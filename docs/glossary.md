@@ -8,8 +8,8 @@
 - **Context** — a shared selection (trip, time window, filters) that linked panels follow.
 - **Model** — a scientist's Python source file with a descriptor, registered from the command line and run by the chunked runner at import or rebuild.
 - **Run variant** — a model run with a different cold-start setting, stored alongside the default.
-- **Stale** — a dataset whose models' code hashes no longer match the registry; it needs a rebuild.
-- **Partial build** — a build that stopped part-way; the user keeps or discards it.
+- **Stale** — a dataset built with superseded models, climatology, parameter mapping or dataset format; it stays viewable and is rebuilt only when the analyst chooses (SRD FR-11).
+- **Partial build** — a build in which one or more models failed (their dependants skipped); the analyst keeps it, marked partial, or discards it (SRD FR-10).
 - **Climatology** — coarse monthly gridded reference data (NetCDF), served through EDR.
 - **Annotation** — a time span and/or area on a trip, with tags, made by an analyst or a model.
 - **Preset** — a saved layout, filter or task setup, held in the browser.
