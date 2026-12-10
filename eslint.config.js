@@ -36,6 +36,9 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // Resetting local state when inputs change is used deliberately in a few places;
+      // we do not run the React Compiler, so this stays a warning.
+      'react-hooks/set-state-in-effect': 'warn',
       // The contract is the seam: the client never reaches into mock internals (AGENTS.md).
       'no-restricted-imports': [
         'error',

@@ -1,0 +1,27 @@
+/** Transient UI state: which dialogs are open. Not part of the undoable view. */
+import { create } from 'zustand';
+
+export interface UiState {
+  statusOpen: boolean;
+  summaryFor: string | null;
+  focusAttention: string | null;
+  importOpen: boolean;
+  helpOpen: boolean;
+  presetsOpen: boolean;
+  stakeholderOpen: boolean;
+  dataOpen: boolean;
+  /** Context whose selection is being annotated (FR-45). */
+  annotateContext: string | null;
+}
+
+export const useUi = create<UiState>(() => ({
+  statusOpen: false,
+  summaryFor: null,
+  focusAttention: null,
+  importOpen: false,
+  helpOpen: false,
+  presetsOpen: false,
+  stakeholderOpen: false,
+  dataOpen: false,
+  annotateContext: null,
+}));
