@@ -59,7 +59,17 @@ browser-only mock that implements the same API contract. Read these before start
   scientists' model scripts.
 - Third-party versions are pinned and hash-locked (NFR-12). uPlot is vendored.
 
-Exact commands are added here when the first package lands.
+Commands (from the repository root):
+
+| What | TypeScript | Python |
+|---|---|---|
+| Install | `pnpm install` | `uv sync` |
+| Lint and format | `pnpm lint`, `pnpm format:check` | `uv run ruff check .`, `uv run ruff format --check .` |
+| Type checks | `pnpm typecheck` | `uv run mypy` |
+| Unit and contract tests | `pnpm test` | `uv run pytest` |
+| End-to-end journeys | `pnpm --filter @embarjo/e2e test` | |
+| Run the client on the mock | `pnpm --filter @embarjo/client dev:mock` | |
+| Requirement matrix | `pnpm matrix` | |
 
 ## Tests
 
