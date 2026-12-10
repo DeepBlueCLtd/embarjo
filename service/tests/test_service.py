@@ -180,3 +180,22 @@ def test_client_served_on_same_origin(tmp_path: Path, trips: Path) -> None:
         assert r.headers["location"] == "/app/"
         assert 'id="root"' in c.get("/app/").text
         assert "x-uuv-api-version" in c.get("/", headers={"accept": "application/json"}).json()
+
+
+def test_text_files_are_read_as_utf8() -> None:
+    """[NFR-04] Windows' default encoding is not UTF-8; every text read names its encoding.
+
+    Found on the Windows runner: the default mapping's "°C" came back as "Â°C".
+    """
+    import re
+
+    root = Path(__file__).resolve().parents[2]
+    bare = re.compile(r"\.read_text\(\)|\.write_text\([^,()]*\)")
+    offenders = [
+        f"{p.relative_to(root)}:{i}"
+        for folder in ("service/src", "helper/src", "launcher/src")
+        for p in (root / folder).rglob("*.py")
+        for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
+        if bare.search(line)
+    ]
+    assert offenders == []

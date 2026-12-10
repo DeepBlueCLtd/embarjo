@@ -81,7 +81,9 @@ class Core:
         self.climatology: Doc = m("climatology", {"version": CLIMATOLOGY_VERSION})
         mapping = m("mapping")
         if mapping is None:
-            text = (resource_root() / "contracts" / "reference" / "mapping.csv").read_text()
+            text = (resource_root() / "contracts" / "reference" / "mapping.csv").read_text(
+                encoding="utf-8"
+            )
             mapping = {"version": mapping_version(text), "text": text}
         self.mapping_doc: Doc = mapping
         if m("initialised") is None:
