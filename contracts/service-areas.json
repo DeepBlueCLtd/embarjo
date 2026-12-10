@@ -1,1 +1,3 @@
-{ "implemented": [] }
+{
+  "implemented": ["core", "import", "observations", "jobs", "annotations", "registry", "reference"]
+}

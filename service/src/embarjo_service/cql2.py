@@ -1,0 +1,311 @@
+"""CQL2-JSON evaluation (contract §5), vectorised over rows or overview buckets.
+
+Raw rows: every value is an exact envelope (lo = hi), so ``could`` and ``must`` agree and
+the result is exact. Overview levels: a bucket's envelope is ``min…max`` (continuous) or
+the set of values present (categorical); a bucket is kept when any value in it **could**
+satisfy the filter, so results over-include (FR-32). Mirrors mock/src/cql2eval.ts.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+import numpy.typing as npt
+
+from .errors import ApiError
+from .timeutil import from_iso
+
+SUPPORTED = {
+    "and", "or", "not", "=", "<>", "<", "<=", ">", ">=", "isNull",
+    "like", "between", "in", "+", "-", "*", "/", "s_intersects",
+    "t_intersects", "t_before", "t_after", "t_during", "t_overlaps", "t_contains",
+}  # fmt: skip
+TEMPORAL = {"t_intersects", "t_before", "t_after", "t_during", "t_overlaps", "t_contains"}
+
+Bool = npt.NDArray[np.bool_]
+Num = npt.NDArray[np.float64]
+
+
+@dataclass
+class NumEnv:
+    lo: Num
+    hi: Num
+
+
+@dataclass
+class SetEnv:
+    #: One set of values per row or bucket.
+    values: list[frozenset[str]]
+
+
+@dataclass
+class NullEnv:
+    pass
+
+
+Env = NumEnv | SetEnv | NullEnv
+Lookup = Callable[[str], Env | None]
+
+
+@dataclass
+class Truth:
+    could: Bool
+    must: Bool
+
+
+def is_expression(x: Any) -> bool:
+    return isinstance(x, dict) and isinstance(x.get("op"), str) and isinstance(x.get("args"), list)
+
+
+def first_unsupported(x: Any, allow_temporal: bool) -> str | None:
+    if isinstance(x, list):
+        for e in x:
+            bad = first_unsupported(e, allow_temporal)
+            if bad:
+                return bad
+        return None
+    if is_expression(x):
+        op = x["op"]
+        if op not in SUPPORTED or (op in TEMPORAL and not allow_temporal):
+            return str(op)
+        return first_unsupported(x["args"], allow_temporal)
+    return None
+
+
+def validate(filter_: Any, *, temporal: bool, known: set[str]) -> dict[str, Any]:
+    if not is_expression(filter_):
+        raise ApiError(400, "InvalidFilter", "filter must be a CQL2-JSON expression")
+    bad = first_unsupported(filter_, temporal)
+    if bad:
+        raise ApiError(400, "UnsupportedOperator", f'CQL2 operator "{bad}" is not supported')
+
+    def check(x: Any) -> None:
+        if isinstance(x, list):
+            for e in x:
+                check(e)
+        elif isinstance(x, dict) and "property" in x and len(x) == 1:
+            if x["property"] not in known:
+                raise ApiError(
+                    400, "UnknownProperty", f'property "{x["property"]}" is not queryable'
+                )
+        elif is_expression(x):
+            check(x["args"])
+
+    check(filter_)
+    return dict(filter_)
+
+
+class Evaluator:
+    def __init__(self, n: int, lookup: Lookup) -> None:
+        self.n = n
+        self.lookup = lookup
+        self.T = np.ones(n, dtype=bool)
+        self.F = np.zeros(n, dtype=bool)
+
+    def const(self, v: float) -> NumEnv:
+        a = np.full(self.n, float(v))
+        return NumEnv(a, a)
+
+    def operand(self, x: Any) -> Env | list[Env]:
+        if x is None:
+            return NullEnv()
+        if isinstance(x, bool):
+            return SetEnv([frozenset([str(x).lower()])] * self.n)
+        if isinstance(x, int | float):
+            return self.const(x)
+        if isinstance(x, str):
+            return SetEnv([frozenset([x])] * self.n)
+        if isinstance(x, list):
+            return [self.operand(e) for e in x]  # type: ignore[misc]
+        if isinstance(x, dict):
+            if "property" in x and len(x) == 1:
+                return self.lookup(x["property"]) or NullEnv()
+            if "timestamp" in x:
+                return self.const(from_iso(x["timestamp"]))
+            if "interval" in x:
+                a, b = x["interval"]
+                return NumEnv(self._end(a, -np.inf, True), self._end(b, np.inf, False))
+            if is_expression(x):
+                return self.arithmetic(x)
+        raise ApiError(400, "InvalidFilter", "unsupported operand")
+
+    def _end(self, v: Any, open_: float, low: bool) -> Num:
+        if v == "..":
+            return np.full(self.n, open_)
+        if isinstance(v, str):
+            return np.full(self.n, from_iso(v))
+        if isinstance(v, dict) and "property" in v:
+            e = self.lookup(v["property"])
+            if isinstance(e, NumEnv):
+                return e.lo if low else e.hi
+        return np.full(self.n, np.nan)
+
+    def arithmetic(self, e: dict[str, Any]) -> Env:
+        a, b = (self.operand(x) for x in e["args"][:2])
+        if not isinstance(a, NumEnv) or not isinstance(b, NumEnv):
+            return NullEnv()
+        op = e["op"]
+        if op == "+":
+            return NumEnv(a.lo + b.lo, a.hi + b.hi)
+        if op == "-":
+            return NumEnv(a.lo - b.hi, a.hi - b.lo)
+        if op in ("*", "/"):
+            with np.errstate(divide="ignore", invalid="ignore"):
+                if op == "*":
+                    c = np.stack([a.lo * b.lo, a.lo * b.hi, a.hi * b.lo, a.hi * b.hi])
+                else:
+                    c = np.stack([a.lo / b.lo, a.lo / b.hi, a.hi / b.lo, a.hi / b.hi])
+            lo, hi = c.min(axis=0), c.max(axis=0)
+            if op == "/":
+                spans_zero = (b.lo <= 0) & (b.hi >= 0)
+                lo = np.where(spans_zero, -np.inf, lo)
+                hi = np.where(spans_zero, np.inf, hi)
+            return NumEnv(lo, hi)
+        raise ApiError(400, "InvalidFilter", f'"{op}" is not an arithmetic operator')
+
+    def compare(self, op: str, a: Env | list[Env], b: Env | list[Env]) -> Truth:
+        if isinstance(a, NumEnv) and isinstance(b, NumEnv):
+            present = ~(np.isnan(a.lo) | np.isnan(b.lo))
+            with np.errstate(invalid="ignore"):
+                if op == "=":
+                    could = (a.lo <= b.hi) & (b.lo <= a.hi)
+                    must = (a.lo == a.hi) & (b.lo == b.hi) & (a.lo == b.lo)
+                elif op == "<>":
+                    could = ~((a.lo == a.hi) & (b.lo == b.hi) & (a.lo == b.lo))
+                    must = (a.hi < b.lo) | (b.hi < a.lo)
+                elif op == "<":
+                    could, must = a.lo < b.hi, a.hi < b.lo
+                elif op == "<=":
+                    could, must = a.lo <= b.hi, a.hi <= b.lo
+                elif op == ">":
+                    could, must = a.hi > b.lo, a.lo > b.hi
+                elif op == ">=":
+                    could, must = a.hi >= b.lo, a.lo >= b.hi
+                else:
+                    return Truth(self.F, self.F)
+            return Truth(could & present, must & present)
+        if isinstance(a, SetEnv) and isinstance(b, SetEnv):
+            could = np.zeros(self.n, dtype=bool)
+            must = np.zeros(self.n, dtype=bool)
+            for i, (vals, lits) in enumerate(zip(a.values, b.values, strict=True)):
+                lit = next(iter(lits), None)
+                if lit is None or not vals:
+                    continue
+                if op == "=":
+                    could[i], must[i] = lit in vals, vals == {lit}
+                elif op == "<>":
+                    could[i], must[i] = vals != {lit}, lit not in vals
+                else:
+                    cmp = [_str_cmp(op, v, lit) for v in vals]
+                    could[i], must[i] = any(cmp), all(cmp)
+            return Truth(could, must)
+        return Truth(self.F, self.F)
+
+    def evaluate(self, e: dict[str, Any]) -> Truth:
+        op, args = e["op"], e["args"]
+        if op in ("and", "or"):
+            parts = [self.evaluate(x) for x in args]
+            fold = np.logical_and if op == "and" else np.logical_or
+            could, must = parts[0].could, parts[0].must
+            for p in parts[1:]:
+                could, must = fold(could, p.could), fold(must, p.must)
+            return Truth(could, must)
+        if op == "not":
+            r = self.evaluate(args[0])
+            return Truth(~r.must, ~r.could)
+        if op == "isNull":
+            v = self.operand(args[0])
+            if isinstance(v, NullEnv):
+                return Truth(self.T, self.T)
+            if isinstance(v, NumEnv):
+                m = np.isnan(v.lo)
+                return Truth(m, m)
+            if isinstance(v, SetEnv):
+                m = np.array([not s for s in v.values], dtype=bool)
+                return Truth(m, m)
+            return Truth(self.F, self.F)
+        if op == "like":
+            v = self.operand(args[0])
+            if not isinstance(v, SetEnv) or not isinstance(args[1], str):
+                return Truth(self.F, self.F)
+            rx = _like(args[1])
+            could = np.array([any(rx.match(s) for s in vals) for vals in v.values], dtype=bool)
+            must = np.array([bool(vals) and all(rx.match(s) for s in vals) for vals in v.values])
+            return Truth(could, must.astype(bool))
+        if op == "between":
+            v, lo, hi = (self.operand(x) for x in args[:3])
+            a, b = self.compare(">=", v, lo), self.compare("<=", v, hi)
+            return Truth(a.could & b.could, a.must & b.must)
+        if op == "in":
+            v = self.operand(args[0])
+            lst = self.operand(args[1])
+            if not isinstance(lst, list):
+                return Truth(self.F, self.F)
+            if isinstance(v, SetEnv):
+                lits = {s for e2 in lst if isinstance(e2, SetEnv) for s in e2.values[0]}
+                could = np.array([bool(vals & lits) for vals in v.values], dtype=bool)
+                must = np.array([bool(vals) and vals <= lits for vals in v.values], dtype=bool)
+                return Truth(could, must)
+            rs = [self.compare("=", v, x) for x in lst]
+            could, must = self.F.copy(), self.F.copy()
+            for r in rs:
+                could, must = could | r.could, must | r.must
+            return Truth(could, must)
+        if op == "s_intersects":
+            return self.spatial(args[1])
+        if op in TEMPORAL:
+            a2, b2 = self.operand(args[0]), self.operand(args[1])
+            if not isinstance(a2, NumEnv) or not isinstance(b2, NumEnv):
+                return Truth(self.F, self.F)
+            with np.errstate(invalid="ignore"):
+                tr = {
+                    "t_intersects": (a2.lo <= b2.hi) & (b2.lo <= a2.hi),
+                    "t_before": a2.hi < b2.lo,
+                    "t_after": a2.lo > b2.hi,
+                    "t_during": (a2.lo > b2.lo) & (a2.hi < b2.hi),
+                    "t_overlaps": (a2.lo < b2.lo) & (a2.hi > b2.lo) & (a2.hi < b2.hi),
+                    "t_contains": (b2.lo > a2.lo) & (b2.hi < a2.hi),
+                }[op]
+            ok = tr & ~np.isnan(a2.lo) & ~np.isnan(b2.lo)
+            return Truth(ok, ok)
+        return self.compare(op, self.operand(args[0]), self.operand(args[1]))
+
+    def spatial(self, g: Any) -> Truth:
+        x = self.lookup("__lon")
+        y = self.lookup("__lat")
+        if not isinstance(x, NumEnv) or not isinstance(y, NumEnv) or not isinstance(g, dict):
+            return Truth(self.F, self.F)
+        if "bbox" in g:
+            w, s, e, n = g["bbox"][:4]
+            r = (x.lo >= w) & (x.lo <= e) & (y.lo >= s) & (y.lo <= n)
+            return Truth(r, r)
+        if g.get("type") == "Polygon":
+            r = points_in_polygon(x.lo, y.lo, g["coordinates"][0])
+            return Truth(r, r)
+        return Truth(self.F, self.F)
+
+
+def points_in_polygon(x: Num, y: Num, ring: Sequence[Sequence[float]]) -> Bool:
+    inside = np.zeros(x.shape, dtype=bool)
+    j = len(ring) - 1
+    for i in range(len(ring)):
+        xi, yi = ring[i][0], ring[i][1]
+        xj, yj = ring[j][0], ring[j][1]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            cross = ((yi > y) != (yj > y)) & (x < (xj - xi) * (y - yi) / (yj - yi) + xi)
+        inside ^= cross
+        j = i
+    return inside
+
+
+def _str_cmp(op: str, v: str, lit: str) -> bool:
+    return {"<": v < lit, "<=": v <= lit, ">": v > lit, ">=": v >= lit}.get(op, False)
+
+
+def _like(pattern: str) -> re.Pattern[str]:
+    out = "".join(".*" if c == "%" else "." if c == "_" else re.escape(c) for c in pattern)
+    return re.compile(f"^{out}$", re.S)

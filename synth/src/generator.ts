@@ -197,13 +197,15 @@ export function generateTrip(spec: TripSpec): { files: SynthFile[]; truth: Groun
     label: spec.label,
     start: iso(start),
     end: iso(start + spec.durationSeconds),
-    fronts: spec.fronts.map((fr) => ({
-      time_start: iso(start + fr.at - fr.width / 2),
-      time_end: iso(start + fr.at + fr.width / 2),
-      lat: Number(track.lat[fr.at]!.toFixed(5)),
-      lon: Number(track.lon[fr.at]!.toFixed(5)),
-      deltaT: fr.deltaT,
-    })),
+    fronts: spec.fronts
+      .filter((fr) => fr.at < track.lat.length)
+      .map((fr) => ({
+        time_start: iso(start + fr.at - fr.width / 2),
+        time_end: iso(start + fr.at + fr.width / 2),
+        lat: Number(track.lat[fr.at]!.toFixed(5)),
+        lon: Number(track.lon[fr.at]!.toFixed(5)),
+        deltaT: fr.deltaT,
+      })),
     awkward: {
       navLateStartSeconds: aw.navLateStart ?? 0,
       gaps: [],

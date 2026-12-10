@@ -1,3 +1,49 @@
 # service/
 
-Planned; see `docs/architecture.md` §2. Built in the delivery plan's wave order.
+The real backend: our own OGC-shaped FastAPI service on `127.0.0.1:8743`, implementing
+`docs/api-contract.md` exactly as the mock does. All data handled here in development and
+tests is SYNTHETIC.
+
+## Run it
+
+```sh
+uv sync
+pnpm exec tsx synth/src/cli.ts /tmp/embarjo-trips 0     # a synthetic trip to import
+EMBARJO_USER_DATA=/tmp/embarjo-user EMBARJO_DATA_ROOTS=/tmp/embarjo-trips uv run embarjo-service
+```
+
+Settings come from the environment (the launcher sets them):
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `EMBARJO_USER_DATA` | User data folder: `user.sqlite`, `datasets/`, `models/`, `logs/` | `~/embarjo-data` |
+| `EMBARJO_DATA_ROOTS` | Folders the analyst may browse for trips (path-separator list) | `<user data>/trips` |
+| `EMBARJO_PORT` | Port (the guard accepts only `127.0.0.1:<port>`) | `8743` |
+| `EMBARJO_HANG_SECONDS` | FR-25 hang limit [proposed] | `120` |
+| `EMBARJO_SEED_MODELS` | `0` skips copying and registering the example models on first start | `1` |
+
+## Layout (`src/embarjo_service/`)
+
+| Module | Role |
+|---|---|
+| `app.py` | FastAPI app: local-request guard (NFR-11), OGC error shape, route registration |
+| `routes/` | One module per contract area: `common`, `reference`, `catalogue`, `observations`, `processes` |
+| `core.py` | Durable state, build fingerprint (stale check), orphan check, dataset file paths |
+| `store.py` | `user.sqlite`: JSON documents, migrated by schema version, never rebuilt |
+| `datafile.py` | Dataset files: one SQLite file per build, disposable, format-versioned |
+| `jobs.py` | One build at a time, queue, cancel, keep/discard, hang restart, crash recovery |
+| `build_worker.py` | One build in its own process: read, quarantine, pair, models, climatology, levels |
+| `ingest.py`, `levels.py`, `cql2.py`, `mapping.py` | Ports of the mock's trip reading, overview levels, CQL2 evaluation and mapping rules |
+| `climatology.py`, `arrow.py` | Synthetic climatology field; Arrow IPC writer |
+
+Models run only inside `build_worker.py` (builds and registration trial runs), never in the
+service process. The climatology is served by our own code over the synthetic field until
+the scientists' NetCDF arrives; pygeoapi then serves it through public configuration.
+
+## Tests
+
+- `uv run pytest service` covers what the shared suite cannot reach: hang detection,
+  restart recovery, `user.sqlite` schema versioning, the guard.
+- The shared contract suite runs against the service in CI (`contract-service` job). Locally:
+  start the service as above, then
+  `EMBARJO_SERVICE_URL=http://127.0.0.1:8743 pnpm vitest run --project contracts contracts/tests/service.test.ts`.

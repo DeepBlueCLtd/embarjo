@@ -4,19 +4,20 @@
 name = "embarjo-workspace"
 version = "0.0.0"
 requires-python = ">=3.12"
-dependencies = ["embarjo-helper[pandas]"]
+dependencies = ["embarjo-helper[pandas]", "embarjo-service"]
 
 [tool.uv.sources]
 embarjo-helper = { workspace = true }
+embarjo-service = { workspace = true }
 
 [tool.uv]
 package = false
 
 [tool.uv.workspace]
-members = ["helper"]
+members = ["helper", "service"]
 
 [dependency-groups]
-dev = ["pytest==8.4.2", "ruff==0.14.10", "mypy==1.19.1", "pandas-stubs==2.3.3.251219"]
+dev = ["httpx==0.29.0", "pyarrow-stubs==20.0.0.20251215", "pytest==8.4.2", "ruff==0.14.10", "mypy==1.19.1", "pandas-stubs==2.3.3.251219"]
 
 [tool.ruff]
 line-length = 100
@@ -29,7 +30,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 [tool.mypy]
 strict = true
 python_version = "3.12"
-files = ["helper/src", "helper/tests"]
+files = ["helper/src", "helper/tests", "service/src", "service/tests"]
 
 # Scientists' model scripts: checked with warnings only (decision record 0003).
 [[tool.mypy.overrides]]
@@ -37,5 +38,5 @@ module = ["examples.*"]
 ignore_errors = true
 
 [tool.pytest.ini_options]
-testpaths = ["helper/tests"]
+testpaths = ["helper/tests", "service/tests"]
 addopts = "-q --junitxml=reports/junit-python.xml"

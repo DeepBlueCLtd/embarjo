@@ -57,10 +57,51 @@ jobs:
             reports/
             e2e/test-results/
 
+  # The shared contract suite against the real service over HTTP (V-01). Areas listed in
+  # contracts/service-areas.json are blocking; the rest are skipped and reported.
+  contract-service:
+    runs-on: ubuntu-latest
+    env:
+      EMBARJO_USER_DATA: /tmp/embarjo-user
+      EMBARJO_DATA_ROOTS: /tmp/embarjo-trips
+      EMBARJO_HANG_SECONDS: '20'
+      EMBARJO_SERVICE_URL: http://127.0.0.1:8743
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.11.32'
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --locked
+      - name: Synthetic trips
+        run: |
+          pnpm exec tsx synth/src/cli.ts "$EMBARJO_DATA_ROOTS" 0
+          pnpm exec tsx synth/src/cli.ts "$EMBARJO_DATA_ROOTS" 1 --hours 6
+      - name: Start the service
+        run: |
+          nohup uv run embarjo-service > "/tmp/service.out" 2>&1 &
+          for i in $(seq 1 60); do curl -sf "$EMBARJO_SERVICE_URL/" > /dev/null && exit 0; sleep 1; done
+          cat "/tmp/service.out"; exit 1
+      - name: Contract tests against the real service
+        run: pnpm vitest run --project contracts contracts/tests/service.test.ts --reporter=default --reporter=junit --outputFile.junit=reports/junit-contract-service.xml
+      - name: Service logs
+        if: failure()
+        run: cat "/tmp/service.out" "$EMBARJO_USER_DATA"/logs/*.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-contract-service
+          path: reports/
+
   # The matrix reads every lane's results, so it runs last.
   matrix:
     if: always()
-    needs: [gates, e2e]
+    needs: [gates, e2e, contract-service]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

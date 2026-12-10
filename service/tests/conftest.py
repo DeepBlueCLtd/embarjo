@@ -1,0 +1,54 @@
+"""Fixtures: a small SYNTHETIC trip on disk and a service app over a temporary user folder."""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+from embarjo_service.app import create_app
+from embarjo_service.settings import Settings
+from fastapi.testclient import TestClient
+
+ORIGIN = "http://127.0.0.1:8743"
+START = datetime(2026, 3, 2, 6, 0, 0, tzinfo=UTC)
+
+
+def write_trip(folder: Path, rows: int = 1200) -> Path:
+    """Two sensors, two files each, 1 Hz. SYNTHETIC data, labelled as such."""
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "README.txt").write_text("SYNTHETIC test trip; not real data\n")
+    half = rows // 2
+    for part, (a, b) in enumerate([(0, half), (half, rows)], start=1):
+        nav = ["Time,Latitude,Longitude,Heading,Speed,Depth,Mode"]
+        ctd = ["Time,Latitude,Longitude,Temperature,Conductivity,Pressure"]
+        for i in range(a, b):
+            t = (START + timedelta(seconds=i)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            lat, lon = 48.5 + i * 1e-5, -16.2 - i * 1e-5
+            mode = "survey" if i < rows * 0.7 else "transit"
+            nav.append(f"{t},{lat:.6f},{lon:.6f},{(250 + i * 0.3) % 360:.2f},1.5,20.0,{mode}")
+            temp = 13 + 2 * math.sin(i / 200)
+            ctd.append(f"{t},{lat:.6f},{lon:.6f},{temp:.4f},41.4,10.1")
+        (folder / f"NAV_{part:04d}.csv").write_text("\n".join(nav) + "\n")
+        (folder / f"CTD_{part:04d}.csv").write_text("\n".join(ctd) + "\n")
+    return folder
+
+
+@pytest.fixture
+def trips(tmp_path: Path) -> Path:
+    root = tmp_path / "trips"
+    write_trip(root / "synthetic-a")
+    return root
+
+
+@pytest.fixture
+def settings(tmp_path: Path, trips: Path) -> Settings:
+    return Settings(user_data=tmp_path / "user", data_roots=[trips], hang_seconds=3)
+
+
+@pytest.fixture
+def client(settings: Settings) -> Iterator[TestClient]:
+    with TestClient(create_app(settings), base_url=ORIGIN) as c:
+        yield c
