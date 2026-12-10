@@ -1,6 +1,6 @@
 # Glossary
 
-- **Trip** — one outing's recorded data: a sequence of CSV files per sensor. ("Mission" is not used.)
+- **Trip** — one outing's recorded data: a sequence of CSV files per sensor. This is the only term used for it.
 - **Dataset** — one imported trip as stored by the service: a disposable SQLite file rebuilt from the retained source CSVs.
 - **Paired row** — one row joining both sensors' readings, matched to the nearest reading within ±0.5 s.
 - **Quarantine** — rows that fail checks at import are set aside and reported, not loaded; import fails only above a threshold.

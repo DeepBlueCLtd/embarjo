@@ -12,7 +12,7 @@ onwards, see the git log.
   translator, job layer, uPlot and OpenLayers choices.
 - **v0.4.** Decision record 0001 (own FastAPI service; pygeoapi for climatology only);
   decisions on import, data management, UI, operations, documentation and process;
-  guided walkthroughs; UTC confirmed; "trip" replaced "mission".
+  guided walkthroughs; UTC confirmed; "trip" adopted as the sole term for one outing's data.
 - **v0.4.3–0.5.** First independent review applied: model integration described; partial
   builds, run variants, stale datasets, registration, trip identity, quarantine of
   awkward boundary rows, backup and restore, local-request guard, proposed values.

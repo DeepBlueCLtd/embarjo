@@ -44,8 +44,8 @@ rules.
   documents for significant components, and navigation help pointing developers to the
   right files. Source code itself is not documented there. A CI check verifies that every
   file path the docs mention exists. Diagrams are Mermaid in markdown.
-- **D-08 Terminology:** the glossary uses **trip** for one outing's recorded data; the
-  term "mission" is not used.
+- **D-08 Terminology:** the glossary uses **trip** for one outing's recorded data and
+  uses no other term for it.
 - **D-09 AI contributions record:** `docs/ai-contributions.md` (see `CONTRIBUTING.md`).
 
 ## 3. Build approach and order

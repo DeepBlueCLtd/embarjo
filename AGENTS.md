@@ -17,7 +17,7 @@ browser-only mock that implements the same API contract. Read these before start
 | `docs/delivery-plan.md` | Build order (mock-first), demo data, docs duties |
 | `docs/vv-strategy.md` | How things are tested |
 | `docs/decisions/` | Why things are as they are |
-| `docs/glossary.md` | Terms. Say **trip**, never "mission" |
+| `docs/glossary.md` | Terms. Always say **trip** for one outing's recorded data |
 
 ## Before you write code
 
