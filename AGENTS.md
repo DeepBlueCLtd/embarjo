@@ -54,8 +54,8 @@ browser-only mock that implements the same API contract. Read these before start
 ## Tooling
 
 - TypeScript: pnpm workspaces, Vite, strict mode, ESLint.
-- Python: uv workspace, Ruff (lint and format), strict type checking for our code and
-  `helper/` (checker to be chosen, see `docs/architecture.md` §7); warnings only for
+- Python: uv workspace, Ruff (lint and format), strict mypy for our code and
+  `helper/` (decision record 0003); warnings only for
   scientists' model scripts.
 - Third-party versions are pinned and hash-locked (NFR-12). uPlot is vendored.
 

@@ -1,4 +1,4 @@
-# UUV Display Retrofit — API contract (draft v0.3)
+# UUV Display Retrofit — API contract (draft v0.4)
 
 **Status:** Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
@@ -7,7 +7,7 @@ served by a mounted pygeoapi); all other paths are our own implementation.** The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to `docs/srd.md` v1.0.
 **Base URL:** `http://127.0.0.1:8743/` (fixed origin). All responses JSON unless stated.
-**API version:** reported in the landing page as `x-uuv-api-version: 0.3`.
+**API version:** reported in the landing page as `x-uuv-api-version: 0.4`.
 
 Items marked **[vendor]** are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked **[verify]** are details to confirm in the
@@ -190,7 +190,7 @@ never by the analyst client (FR-20).
 | `variant-delete` | client | sync | `dataset`, `variant` | — |
 | `tags-rename` | client | sync | `from`, `to` | Updated counts |
 | `tags-merge` | client | sync | `from[]`, `to` | Updated counts |
-| `system-status` | client | sync | — | Server up, running job and progress, queued jobs, recent model failures, disk space |
+| `system-status` | client | sync | — | Server up, running job and progress, queued jobs, recent model failures, disk space, `missing_paths` (registered scripts and trip folders whose paths no longer exist, FR-15) |
 | `model-register` | command line | sync | `path`, descriptor | Registry entry, or a list of failed checks; affected datasets marked stale |
 | `model-disable` · `model-enable` · `model-remove` | command line | sync | `name` | Registry state; affected datasets marked stale |
 | `model-revert` | command line | sync | `name`, `version` | Registry state; affected datasets marked stale |
@@ -247,6 +247,10 @@ Not declared: case/accent-insensitive comparison, array functions, functions.
 5. JavaScript models in the mock use the same descriptor and chunk interface as the
    Python models; Pyodide replaces them later without contract changes.
 
-## 7. Open points
+## 7. Changes
+
+- **v0.4** (10 December 2026): `system-status` gains `missing_paths` (FR-15).
+
+## 8. Open points
 
 - `[verify]` items are confirmed by the first contract tests.

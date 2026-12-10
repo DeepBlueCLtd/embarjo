@@ -349,25 +349,51 @@ release tooling (WP-03, licence scan in WP-01) are not service work and run earl
   resolution labels cross every panel; WP-28 owns the mask rules and each panel WP
   follows them, so panel PRs do not edit each other.
 
-## 10. Gaps found while planning (for the owner)
+### 9.6 Low-intervention mode (December 2026)
+
+The owner is mostly unavailable for a period. Until they say otherwise:
+
+- **One long-running PR** carries the plan and the implementation, built in wave order
+  (§9.3) by one agent, so lanes run in sequence within the PR and the review and
+  contract rules of §9.4 and §9.5 reduce to **one commit per change**: a contract change
+  is its own commit that bumps the contract version and updates the mock and contract
+  tests together.
+- **Decisions are taken, not waited for.** Where the owner would decide, the agent takes
+  the recommended option, records it in §10 and in an ADR where one is due, and posts a
+  **non-blocking PR comment** naming it, so the owner can overturn it later. Choices are
+  kept easy to reverse (behind one module or one setting).
+- **Regular PR comments** report each milestone reached, with what to look at.
+- Work stops only for something that cannot proceed without the owner (for example
+  missing access), and says so plainly.
+- Spec-kit is replaced in this mode by the plan in this document plus the ADRs; each
+  work package's acceptance is its tests.
+
+## 10. Gaps found while planning, and decisions taken
+
+Decisions marked **(taken)** were made by the agent in low-intervention mode (§9.6) and
+await the owner's review; each is reversible.
 
 1. **V-01 real-service contract gate.** Taken literally, the first service PR makes the
-   whole contract suite blocking while most of it is unimplemented. Proposed reading:
-   blocking for implemented areas, the rest skipped and reported, with the skip list only
-   shrinking. Needs an SRD wording change.
-2. **FR-15 missing paths at start-up** has no contract surface; `system-status` does not
-   carry it. Proposed: add it to `system-status` (contract change).
+   whole contract suite blocking while most of it is unimplemented. **Taken:** blocking
+   for implemented areas, the rest skipped and reported, the skip list only shrinking
+   (SRD V-01 reworded).
+2. **FR-15 missing paths at start-up** had no contract surface. **Taken:**
+   `missing_paths` added to `system-status` (contract v0.4).
 3. **D-11** omitted the import and catalogue UI and the status panel, which the first
    V-06 journey needs; scheduled as WP-25 in M2.
-4. **Synthetic generator location.** V-04 suggests Python in `tools/`; D-13 needs a trip
-   generated in the browser. One generator (with fixtures for the other side) or two.
-   Settled in WP-05's plan.
+4. **Synthetic generator location.** V-04 suggests Python; D-13 needs a trip generated
+   in the browser. **Taken:** one TypeScript generator in `synth/`, used by the mock in
+   the browser and from Node to write CSV folders for Python tests, so there is one
+   source of ground truth.
 5. **Two build pipelines.** The mock's TypeScript import pipeline duplicates the
-   service's Python one. Once WP-43 brings Pyodide in, the mock could run the Python
-   pipeline too, cutting R-06. Owner's choice; no change assumed.
-6. **Presets** need the analyst walkthrough (SRD §9) before M2 can exit.
-7. **Open choices added** to `docs/architecture.md` §7: TS unit-test runner, generator
-   location.
-8. **Mock-first and the service.** D-10 holds the service behind M2. An option, not
-   assumed: start WP-50 and WP-51 during wave 5 to surface R-04 earlier. This would
-   revisit decision 0002 item 1.
+   service's Python one; once WP-43 brings Pyodide in, the mock could run the Python
+   pipeline, cutting R-06. **Taken:** no change for now.
+6. **Presets** need the analyst walkthrough (SRD §9). **Taken:** three presets drafted
+   from the SRD, labelled provisional until the walkthrough.
+7. **Open choices added** to `docs/architecture.md` §7 and settled in decision record
+   0003 (**taken**): mypy strict; Vitest for TS unit and contract tests; Zustand for
+   client state; dockview for docking; `apache-arrow` for Arrow decoding; contract tests
+   in TypeScript with an in-process mock adapter and an HTTP adapter; requirement
+   citations as `[FR-01]`-style tags in test titles; generator location as item 4.
+8. **Mock-first and the service.** Starting the service before M2 would revisit decision
+   0002 item 1. **Taken:** D-10 kept.

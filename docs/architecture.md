@@ -2,7 +2,7 @@
 
 **Status:** First version, 10 December 2026. Companion to `docs/srd.md` v1.0 (which
 holds the requirements, including SRD §3 *Architecture* and §4 *Components*) and
-`docs/api-contract.md` v0.3 (which holds the interface). This document says **how the
+`docs/api-contract.md` v0.4 (which holds the interface). This document says **how the
 code is arranged** to meet them, and where to find things. Where it and the SRD differ,
 the SRD wins and this document is corrected.
 
@@ -78,11 +78,12 @@ The three ideas that shape everything else:
 | `helper/` | Model helper library and command-line tool: descriptor, chunk interface, chunked runner, test support, registration commands | Python (uv), pure Python + Pyodide-available packages | C-12 |
 | `launcher/` | Portable app folder build, launcher, `user.sqlite` migration with backup, port check, rotating logs | Python (uv) | C-13 |
 | `contracts/` | Contract-level material shared by both implementations: the contract test suite, shared JSON Schemas and fixtures | see §6 | — |
+| `synth/` | Synthetic trip generator with planted features and ground truth; runs in the browser (mock, stakeholder view) and from Node (CSV folders for Python tests) | TypeScript | — |
 | `e2e/` | Playwright journeys (V-06) and the off-browser journeys that drive launcher, CLI and file system (V-11) | TypeScript | — |
-| `tools/` | Synthetic trip generator (V-04, D-12), requirement-to-test matrix generator (VV-08), docs path check (D-07) | Python / TS | — |
+| `tools/` | Requirement-to-test matrix generator (VV-08), docs path check (D-07) | Python / TS | — |
 | `docs/` | SRD, contract, plans, ADRs, this document, subsystem documents | Markdown + Mermaid | — |
 
-**Workspaces.** TypeScript packages (`client`, `mock`, and any TS parts of `contracts`,
+**Workspaces.** TypeScript packages (`client`, `mock`, `synth`, and any TS parts of `contracts`,
 `e2e`, `tools`) are one **pnpm workspace**. Python packages (`service`, `helper`,
 `launcher`) are one **uv workspace**.
 
@@ -226,19 +227,14 @@ data; simple-statistics, ml-matrix, ml-kmeans; Playwright; Ruff; TypeScript stri
 and ESLint; **Vite** for the client build; **pnpm workspaces** for TypeScript; **uv** for
 Python environments and the workspace.
 
-**Open** — each is settled in the first spec-kit plan that needs it and recorded as an ADR
-in `docs/decisions/`:
+**Settled provisionally** in decision record 0003 (awaiting the owner's review): mypy
+strict; Vitest for TypeScript unit and contract tests; contract tests in TypeScript with
+an in-process mock adapter and an HTTP adapter; `[FR-01]`-style requirement tags in test
+titles; Zustand for client state; dockview for docking; `apache-arrow` for Arrow
+decoding; one TypeScript synthetic generator in `synth/`.
 
-| Choice | Needed by | Constraints from the SRD |
-|---|---|---|
-| Client state management | Shell, contexts | Serialisable for undo, presets, Copy state |
-| Docking panel library | Shell | Any number of panels per type; presets restore layouts |
-| mypy or Pyright | First Python PR | Strict for our code and `helper`; warnings only for scientists' scripts (V-01) |
-| Contract-test language and runner | First contract test | Must drive both the mock (in-browser handler) and the real service over HTTP |
-| Test-to-requirement citation format | Matrix generator | Parseable from pytest, unit-test and Playwright output (VV-08) |
-| Arrow decoding in the client | Data layer | Columnar, 200 000 rows per context within NFR-02 |
-| TypeScript unit-test runner | First TS package (delivery plan WP-01) | Fits Vite and pnpm; output parseable for the requirement-to-test matrix (VV-08) |
-| Where the synthetic trip generator runs | Generator (WP-05) | Python for ingest tests (V-04); a trip generated in the browser for the stakeholder view (D-13) |
+**Open:** none at present. New open choices are settled in the plan that needs them and
+recorded as an ADR in `docs/decisions/`.
 
 ---
 

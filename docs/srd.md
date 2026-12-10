@@ -3,7 +3,7 @@
 
 **Status:** Founding draft for the repository, 10 December 2026. Pre-contract.
 **Owner:** project tech lead.
-**Related documents:** API contract `docs/api-contract.md` (v0.3);
+**Related documents:** API contract `docs/api-contract.md` (v0.4);
 decision records `docs/decisions/`; delivery plan `docs/delivery-plan.md`;
 verification and validation strategy `docs/vv-strategy.md`; `CONTRIBUTING.md`.
 Pre-1.0 history is summarised in `docs/history.md`; after that, see the git log.
@@ -520,8 +520,9 @@ the requirements on testing:
   strict mypy or Pyright for our code and the helper library, warnings only for
   scientists' model scripts; TypeScript: strict mode plus ESLint); unit tests; Playwright
   end-to-end tests of the business processes; contract tests against the mock; tour
-  completeness (FR-40). **Contract tests against the real service** become a blocking
-  gate when the first real-service PR merges; before that they are skipped and reported.
+  completeness (FR-40). **Contract tests against the real service** are blocking for
+  each contract area the service implements, from the first real-service PR; areas not
+  yet implemented are skipped and reported, and the list of skipped areas only shrinks.
 - **V-02 Coverage** is reported, not enforced; the trend per PR is watched.
 - **V-03 Enrichment correctness.** JS enrichments are tested against golden datasets
   with Python reference results.
