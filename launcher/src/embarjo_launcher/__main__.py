@@ -53,7 +53,15 @@ def start_service(settings: config.LauncherSettings) -> subprocess.Popen[bytes]:
     settings.user_data.mkdir(parents=True, exist_ok=True)
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     proc = subprocess.Popen(
-        [sys.executable, "-I", "-m", "embarjo_service"], env=env, creationflags=flags
+        [sys.executable, "-I", "-m", "embarjo_service"],
+        env=env,
+        creationflags=flags,
+        # The service outlives the launcher and logs to files; it must not hold the
+        # launcher's console or pipes open.
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=sys.platform != "win32",
     )
     # Which process is the service, for support and the release smoke test.
     (settings.user_data / "service.pid").write_text(f"{proc.pid}\n", encoding="utf-8")

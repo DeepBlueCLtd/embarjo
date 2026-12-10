@@ -213,7 +213,7 @@ Requirements on testing are SRD §8; the strategy is `docs/vv-strategy.md`.
 | Unit | Beside the code in each package | — |
 | Contract tests | `contracts/` | The mock and the real service (both blocking; the real service on Linux in CI, Windows with the off-browser journeys) |
 | Playwright journeys | `e2e/` | The client on the mock; later on the real service |
-| Off-browser journeys | `e2e/` | Launcher, CLI, file system, then Playwright, on a Windows runner (V-11) |
+| Off-browser journeys | `launcher/tests/` (`EMBARJO_JOURNEYS=1`) | Launcher, the helper CLI and the file system against a real service, on Linux and a Windows runner (V-11) |
 | Model verification | `helper/` and example models | The real chunked runner at several chunk sizes (VV-03) |
 | Performance | `tools/` + CI schedule | Year-sized synthetic trips, read as a trend (V-07, NFR-14) |
 

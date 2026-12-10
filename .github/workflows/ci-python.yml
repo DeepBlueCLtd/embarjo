@@ -21,8 +21,10 @@ jobs:
         run: uv run ruff format --check .
       - name: Type checks (strict mypy)
         run: uv run mypy
-      - name: Tests
+      - name: Tests, including the off-browser journeys (V-11)
         run: uv run pytest
+        env:
+          EMBARJO_JOURNEYS: '1'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
