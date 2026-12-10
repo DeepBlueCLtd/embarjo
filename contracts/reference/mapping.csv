@@ -1,0 +1,8 @@
+parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition
+ctd_temperature,Temperature (CTD),°C,continuous,temperature,,In-situ sea water temperature measured by the CTD
+ctd_conductivity,Conductivity (CTD),mS/cm,continuous,,,Electrical conductivity of sea water
+ctd_pressure,Pressure (CTD),dbar,continuous,,,Sea water pressure
+nav_heading,Heading,°,circular,,,Vehicle heading relative to true north
+nav_speed,Speed,m/s,continuous,,,Speed over ground
+nav_depth,Depth,m,continuous,,,Vehicle depth below the surface
+nav_mode,Mode,,categorical,,,Vehicle operating mode

@@ -1,0 +1,11 @@
+{
+  "description": "Contract §2.2 naming rule. Each case: raw CSV column -> normalised name.",
+  "cases": [
+    ["Temperature", "temperature"],
+    ["Cond. (mS/cm)", "cond_ms_cm"],
+    ["  Depth  m ", "depth_m"],
+    ["Heading--deg", "heading_deg"],
+    ["PRESSURE_dbar", "pressure_dbar"],
+    ["Mode", "mode"]
+  ]
+}

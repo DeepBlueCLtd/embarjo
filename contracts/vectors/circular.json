@@ -1,0 +1,9 @@
+{
+  "description": "AR-05 circular summary: degrees -> circular mean (deg) and spread (1 - R), to 1e-6.",
+  "cases": [
+    { "in": [350, 10], "cmean": 0, "cspread": 0.015192 },
+    { "in": [90, 90, 90], "cmean": 90, "cspread": 0 },
+    { "in": [0, 90], "cmean": 45, "cspread": 0.292893 },
+    { "in": [], "cmean": null, "cspread": null }
+  ]
+}

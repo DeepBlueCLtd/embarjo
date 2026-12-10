@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+uv.lock
+docs/
+*.md
+client/src/vendor/
+dist/
+coverage/
+reports/
+.venv/

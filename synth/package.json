@@ -1,0 +1,9 @@
+{
+  "name": "@embarjo/synth",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "bin": { "embarjo-synth": "./src/cli.ts" },
+  "scripts": { "typecheck": "tsc -p .", "generate": "tsx src/cli.ts" }
+}

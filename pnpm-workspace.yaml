@@ -1,0 +1,9 @@
+packages:
+  - contracts
+  - synth
+  - mock
+  - client
+  - e2e
+
+onlyBuiltDependencies:
+  - esbuild
