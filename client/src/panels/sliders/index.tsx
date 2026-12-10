@@ -103,13 +103,11 @@ function SliderColumn({
   const max = hist ? Math.max(...hist.counts) : 1;
   const title = p?.title ?? s.parameter;
   const remove = () =>
-    useStore
-      .getState()
-      .setView((v) => ({
-        ...v,
-        sliders: v.sliders.filter((x) => x.id !== s.id),
-        filters: v.filters.filter((f) => f.id !== `slider-${s.id}`),
-      }));
+    useStore.getState().setView((v) => ({
+      ...v,
+      sliders: v.sliders.filter((x) => x.id !== s.id),
+      filters: v.filters.filter((f) => f.id !== `slider-${s.id}`),
+    }));
   return (
     <div className="slider-col" data-testid={`slider-${s.id}`}>
       <ParameterPicker
@@ -117,15 +115,13 @@ function SliderColumn({
         parameters={params.filter((x) => isNumericKind(x.kind))}
         value={s.parameter ? [s.parameter] : []}
         onChange={(v) =>
-          useStore
-            .getState()
-            .setView((view) => ({
-              ...view,
-              sliders: view.sliders.map((x) =>
-                x.id === s.id ? { ...x, parameter: v[0] ?? '', lo: null, hi: null } : x,
-              ),
-              filters: view.filters.filter((f) => f.id !== `slider-${s.id}`),
-            }))
+          useStore.getState().setView((view) => ({
+            ...view,
+            sliders: view.sliders.map((x) =>
+              x.id === s.id ? { ...x, parameter: v[0] ?? '', lo: null, hi: null } : x,
+            ),
+            filters: view.filters.filter((f) => f.id !== `slider-${s.id}`),
+          }))
         }
       />
       <div className="slider-title small" title={label(p, s.parameter)}>
@@ -232,21 +228,19 @@ function SlidersPanel({ panelId, contextId }: PanelProps) {
     const first = params.find(
       (p) => isNumericKind(p.kind) && !sliders.some((s) => s.parameter === p.name),
     );
-    useStore
-      .getState()
-      .setView((v) => ({
-        ...v,
-        sliders: [
-          ...v.sliders,
-          {
-            id: `${Date.now().toString(36)}`,
-            context: contextId,
-            parameter: first?.name ?? '',
-            lo: null,
-            hi: null,
-          },
-        ],
-      }));
+    useStore.getState().setView((v) => ({
+      ...v,
+      sliders: [
+        ...v.sliders,
+        {
+          id: `${Date.now().toString(36)}`,
+          context: contextId,
+          parameter: first?.name ?? '',
+          lo: null,
+          hi: null,
+        },
+      ],
+    }));
   };
   return (
     <div className="sliders-panel">

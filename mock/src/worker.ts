@@ -32,16 +32,36 @@ async function serve(msg: WireRequest) {
   const req = new Request(msg.url, { method: msg.method, headers: msg.headers, body: msg.body });
   const res = await (msg.kind === 'cli' ? m.cliTransport : m.transport)(req);
   const body = await res.arrayBuffer();
-  scope.postMessage({ id: msg.id, status: res.status, headers: [...res.headers.entries()], body }, [body]);
+  scope.postMessage({ id: msg.id, status: res.status, headers: [...res.headers.entries()], body }, [
+    body,
+  ]);
 }
 
 scope.onmessage = async (e: MessageEvent<WireRequest | ControlMessage>) => {
   const msg = e.data;
   try {
     if (msg.kind === 'init') {
-      mock = createMock({ store: new IndexedDbStore(`embarjo-mock-${(msg as ControlMessage).namespace ?? 'main'}`), stepDelayMs: 1 });
+      mock = createMock({
+        store: new IndexedDbStore(`embarjo-mock-${(msg as ControlMessage).namespace ?? 'main'}`),
+        stepDelayMs: 1,
+      });
       const m = await mock;
-      m.instrumentation.onEvent((ev) => scope.postMessage({ event: { type: ev.type, stage: ev.stage, job: ev.job && { jobID: ev.job.jobID, processID: ev.job.processID, status: ev.job.status, progress: ev.job.progress, message: ev.job.message, dataset: ev.job.dataset } } }));
+      m.instrumentation.onEvent((ev) =>
+        scope.postMessage({
+          event: {
+            type: ev.type,
+            stage: ev.stage,
+            job: ev.job && {
+              jobID: ev.job.jobID,
+              processID: ev.job.processID,
+              status: ev.job.status,
+              progress: ev.job.progress,
+              message: ev.job.message,
+              dataset: ev.job.dataset,
+            },
+          },
+        }),
+      );
       scope.postMessage({ id: msg.id, ready: true });
     } else if (msg.kind === 'reset') {
       await (await mock!).reset();
@@ -52,7 +72,13 @@ scope.onmessage = async (e: MessageEvent<WireRequest | ControlMessage>) => {
           ? (stage, job) =>
               new Promise<void>((resolve) => {
                 releaseStage = resolve;
-                scope.postMessage({ event: { type: 'held', stage, job: { jobID: job.jobID, processID: job.processID } } });
+                scope.postMessage({
+                  event: {
+                    type: 'held',
+                    stage,
+                    job: { jobID: job.jobID, processID: job.processID },
+                  },
+                });
               })
           : null,
       );

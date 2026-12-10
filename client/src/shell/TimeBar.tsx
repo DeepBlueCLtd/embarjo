@@ -51,15 +51,13 @@ export function togglePlay(): void {
 }
 
 export function stepCursor(seconds: number): void {
-  useStore
-    .getState()
-    .setView(
-      (v) => ({
-        ...v,
-        replay: { ...v.replay, position: Math.max(0, v.replay.position + seconds) },
-      }),
-      false,
-    );
+  useStore.getState().setView(
+    (v) => ({
+      ...v,
+      replay: { ...v.replay, position: Math.max(0, v.replay.position + seconds) },
+    }),
+    false,
+  );
 }
 
 function ReplayControls() {
@@ -410,15 +408,13 @@ function ContextTimeRow({ ctx, master }: { ctx: Context; master: boolean }) {
           aria-label="Overview parameter"
           value={param}
           onChange={(e) =>
-            useStore
-              .getState()
-              .setView((v) => ({
-                ...v,
-                panelSettings: {
-                  ...v.panelSettings,
-                  [`timebar-${ctx.id}`]: { parameter: e.target.value },
-                },
-              }))
+            useStore.getState().setView((v) => ({
+              ...v,
+              panelSettings: {
+                ...v.panelSettings,
+                [`timebar-${ctx.id}`]: { parameter: e.target.value },
+              },
+            }))
           }
         >
           <option value="">Overview: coverage only</option>

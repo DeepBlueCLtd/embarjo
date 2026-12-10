@@ -38,9 +38,7 @@ export function serial<T>(fn: () => Promise<T>): Promise<T> {
   return next;
 }
 
-function desired(
-  contextId: string,
-): {
+function desired(contextId: string): {
   key: string;
   run: () => Promise<ObservationResult>;
   collection: string;

@@ -22,7 +22,8 @@ for (const doc of docs) {
   for (const m of text.matchAll(/`([^`\s]+)`/g)) {
     const p = m[1].replace(/[),.;:]+$/, '').replace(/^\.\//, '');
     const first = p.split('/')[0];
-    if (!p.includes('/') && !/\.(md|json|ts|tsx|py|mjs|toml|yaml|yml|csv|geojson)$/.test(p)) continue;
+    if (!p.includes('/') && !/\.(md|json|ts|tsx|py|mjs|toml|yaml|yml|csv|geojson)$/.test(p))
+      continue;
     if (!top.has(first) || /[*{}<>]/.test(p)) continue;
     if (!existsSync(join(root, p))) problems.push(`${doc}: \`${p}\` does not exist`);
   }

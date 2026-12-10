@@ -167,13 +167,11 @@ function buildPanels(panels: PresetPanel[]): void {
     if (p.settings) settings[id] = p.settings;
     previous = id;
   }
-  useStore
-    .getState()
-    .setView((v) => ({
-      ...v,
-      panelSettings: { ...v.panelSettings, ...settings },
-      layout: api.toJSON(),
-    }));
+  useStore.getState().setView((v) => ({
+    ...v,
+    panelSettings: { ...v.panelSettings, ...settings },
+    layout: api.toJSON(),
+  }));
 }
 
 export function applyPreset(p: Preset, dataset?: string): void {
@@ -204,12 +202,10 @@ export function applyPreset(p: Preset, dataset?: string): void {
     openDataset(datasetId);
     const ctx = useStore.getState().view.contexts[1];
     if (ctx?.parent)
-      useStore
-        .getState()
-        .setView((v) => ({
-          ...v,
-          contexts: v.contexts.map((c) => (c.id === ctx.id ? { ...c, dataset: datasetId } : c)),
-        }));
+      useStore.getState().setView((v) => ({
+        ...v,
+        contexts: v.contexts.map((c) => (c.id === ctx.id ? { ...c, dataset: datasetId } : c)),
+      }));
   }
   useStore.getState().setSession((s) => ({ ...s, preset: p.name }));
 }

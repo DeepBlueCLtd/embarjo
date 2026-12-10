@@ -240,16 +240,14 @@ export function setPanelSetting(
   value: unknown,
   undoable = true,
 ): void {
-  useStore
-    .getState()
-    .setView(
-      (v) => ({
-        ...v,
-        panelSettings: {
-          ...v.panelSettings,
-          [panelId]: { ...v.panelSettings[panelId], [key]: value },
-        },
-      }),
-      undoable,
-    );
+  useStore.getState().setView(
+    (v) => ({
+      ...v,
+      panelSettings: {
+        ...v.panelSettings,
+        [panelId]: { ...v.panelSettings[panelId], [key]: value },
+      },
+    }),
+    undoable,
+  );
 }
