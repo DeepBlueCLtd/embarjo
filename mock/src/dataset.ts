@@ -37,11 +37,15 @@ export function buildLevels(rows: ColumnSet, kinds: Record<string, ParameterKind
   return LEVELS.map(({ seconds }) => buildLevel(rows, kinds, seconds));
 }
 
-export function buildLevel(rows: ColumnSet, kinds: Record<string, ParameterKind>, seconds: number): Level {
+export function buildLevel(
+  rows: ColumnSet,
+  kinds: Record<string, ParameterKind>,
+  seconds: number,
+): Level {
   const n = rows.time.length;
   const groups: [number, number][] = []; // [startIndex, endIndex)
   const starts: number[] = [];
-  for (let i = 0; i < n; ) {
+  for (let i = 0; i < n;) {
     const b = bucketStart(rows.time[i]!, seconds);
     let j = i + 1;
     while (j < n && bucketStart(rows.time[j]!, seconds) === b) j++;

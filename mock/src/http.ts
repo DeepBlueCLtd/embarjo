@@ -53,7 +53,11 @@ export class Router {
     const url = new URL(req.url);
     // Local-request guard (NFR-11, contract §1), emulated so the contract tests hold on both.
     if (url.host !== new URL(ORIGIN).host) {
-      return errorResponse(421, 'MisdirectedRequest', `Host ${url.host} is not ${new URL(ORIGIN).host}`);
+      return errorResponse(
+        421,
+        'MisdirectedRequest',
+        `Host ${url.host} is not ${new URL(ORIGIN).host}`,
+      );
     }
     // The browser drops a script-set Origin header, so the analyst client's mock transport
     // marks its requests with x-mock-origin instead (mock-only; see the mock README).

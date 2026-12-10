@@ -1,6 +1,19 @@
 /** Processes and jobs (contract §4). */
-import type { ModelDescriptor, ProcessId, RegistrationCheck, SystemStatus, TripPreview } from '@embarjo/contracts';
-import { ANALYST_PROCESSES, ASYNC_PROCESSES, COMMAND_LINE_PROCESSES, derivedName, fromIso, parseMapping } from '@embarjo/contracts';
+import type {
+  ModelDescriptor,
+  ProcessId,
+  RegistrationCheck,
+  SystemStatus,
+  TripPreview,
+} from '@embarjo/contracts';
+import {
+  ANALYST_PROCESSES,
+  ASYNC_PROCESSES,
+  COMMAND_LINE_PROCESSES,
+  derivedName,
+  fromIso,
+  parseMapping,
+} from '@embarjo/contracts';
 import { estimateSize, MIN_FREE_DISK } from '../build';
 import { CLIMATOLOGY_VARIABLES } from '../climatology';
 import type { DatasetRecord, JobRecord, MockCore } from '../core';
@@ -16,7 +29,8 @@ type Inputs = Record<string, unknown>;
 
 const str = (inputs: Inputs, key: string): string => {
   const v = inputs[key];
-  if (typeof v !== 'string' || v.trim() === '') throw new HttpError(400, 'InvalidInput', `input "${key}" is required`);
+  if (typeof v !== 'string' || v.trim() === '')
+    throw new HttpError(400, 'InvalidInput', `input "${key}" is required`);
   return v;
 };
 
@@ -29,7 +43,14 @@ function dataset(core: MockCore, inputs: Inputs): DatasetRecord {
 
 function jobDoc(job: JobRecord) {
   const { inputs: _i, cancelRequested: _c, ...info } = job;
-  return { ...info, type: 'process', links: [{ href: `/jobs/${job.jobID}`, rel: 'self' }, { href: `/jobs/${job.jobID}/results`, rel: 'results' }] };
+  return {
+    ...info,
+    type: 'process',
+    links: [
+      { href: `/jobs/${job.jobID}`, rel: 'self' },
+      { href: `/jobs/${job.jobID}/results`, rel: 'results' },
+    ],
+  };
 }
 
 export function registerProcesses(router: Router, core: MockCore, jobs: JobEngine): void {
@@ -39,24 +60,41 @@ export function registerProcesses(router: Router, core: MockCore, jobs: JobEngin
       processes: all.map((id) => ({
         id,
         version: '1.0.0',
-        jobControlOptions: (ASYNC_PROCESSES as readonly string[]).includes(id) ? ['async-execute'] : ['sync-execute'],
+        jobControlOptions: (ASYNC_PROCESSES as readonly string[]).includes(id)
+          ? ['async-execute']
+          : ['sync-execute'],
         links: [{ href: `/processes/${id}`, rel: 'self' }],
       })),
       links: [],
     }),
   );
   router.add('GET', '/processes/{id}', (_r, { id }) => {
-    if (!(all as readonly string[]).includes(id!)) throw new HttpError(404, 'NoSuchProcess', `process ${id} not found`);
-    return json({ id, version: '1.0.0', jobControlOptions: (ASYNC_PROCESSES as readonly string[]).includes(id!) ? ['async-execute'] : ['sync-execute'] });
+    if (!(all as readonly string[]).includes(id!))
+      throw new HttpError(404, 'NoSuchProcess', `process ${id} not found`);
+    return json({
+      id,
+      version: '1.0.0',
+      jobControlOptions: (ASYNC_PROCESSES as readonly string[]).includes(id!)
+        ? ['async-execute']
+        : ['sync-execute'],
+    });
   });
 
   router.add('POST', '/processes/{id}/execution', async (req, { id }) => {
-    if (!(all as readonly string[]).includes(id!)) throw new HttpError(404, 'NoSuchProcess', `process ${id} not found`);
+    if (!(all as readonly string[]).includes(id!))
+      throw new HttpError(404, 'NoSuchProcess', `process ${id} not found`);
     const body = await readJson<{ inputs?: Inputs }>(req);
     const inputs = body.inputs ?? {};
     // FR-20: registry and reference-data processes are for the command-line tool only.
-    if ((COMMAND_LINE_PROCESSES as readonly string[]).includes(id!) && (req.headers.get('origin') ?? req.headers.get('x-mock-origin')) !== null) {
-      throw new HttpError(403, 'CommandLineOnly', `${id} is called only by the helper's command-line tool`);
+    if (
+      (COMMAND_LINE_PROCESSES as readonly string[]).includes(id!) &&
+      (req.headers.get('origin') ?? req.headers.get('x-mock-origin')) !== null
+    ) {
+      throw new HttpError(
+        403,
+        'CommandLineOnly',
+        `${id} is called only by the helper's command-line tool`,
+      );
     }
     if ((ASYNC_PROCESSES as readonly string[]).includes(id!)) {
       const job = await startAsync(core, jobs, id as ProcessId, inputs);
@@ -75,7 +113,8 @@ export function registerProcesses(router: Router, core: MockCore, jobs: JobEngin
   router.add('GET', '/jobs/{id}/results', (_r, { id }) => {
     const job = jobs.get(id!);
     if (!job) throw new HttpError(404, 'NoSuchJob', `job ${id} not found`);
-    if (job.status !== 'successful') throw new HttpError(404, 'ResultNotReady', `job ${id} is ${job.status}`);
+    if (job.status !== 'successful')
+      throw new HttpError(404, 'ResultNotReady', `job ${id} is ${job.status}`);
     const variant = (job.inputs as { variant?: string }).variant;
     return json(variant ? { dataset: job.dataset, variant } : { dataset: job.dataset });
   });
@@ -86,11 +125,17 @@ export function registerProcesses(router: Router, core: MockCore, jobs: JobEngin
   });
 }
 
-async function startAsync(core: MockCore, jobs: JobEngine, id: ProcessId, inputs: Inputs): Promise<JobRecord | { result: unknown }> {
+async function startAsync(
+  core: MockCore,
+  jobs: JobEngine,
+  id: ProcessId,
+  inputs: Inputs,
+): Promise<JobRecord | { result: unknown }> {
   if (id === 'trip-import') {
     const folder = core.vfs.normalise(str(inputs, 'folder'));
     const label = str(inputs, 'label');
-    if (!core.vfs.isTripFolder(folder)) throw new HttpError(400, 'NotATripFolder', `${folder} holds no trip files`);
+    if (!core.vfs.isTripFolder(folder))
+      throw new HttpError(400, 'NotATripFolder', `${folder} holds no trip files`);
     const files = core.vfs.files(folder);
     const hashes = await Promise.all(files.map((f) => sha256(f.text)));
     const dsid = await datasetId(hashes);
@@ -100,7 +145,11 @@ async function startAsync(core: MockCore, jobs: JobEngine, id: ProcessId, inputs
       const onExisting = inputs.on_existing;
       if (onExisting === 'open') return { result: { dataset: dsid, existing: true } };
       if (onExisting !== 'rebuild') {
-        throw new HttpError(409, 'AlreadyImported', `this file set is already imported as ${dsid}; choose on_existing "open" or "rebuild"`);
+        throw new HttpError(
+          409,
+          'AlreadyImported',
+          `this file set is already imported as ${dsid}; choose on_existing "open" or "rebuild"`,
+        );
       }
       return jobs.submit('dataset-rebuild', dsid, { dataset: dsid });
     }
@@ -134,16 +183,26 @@ async function startAsync(core: MockCore, jobs: JobEngine, id: ProcessId, inputs
     return jobs.submit(id, dsid, inputs);
   }
   const d = dataset(core, inputs);
-  if (d.status === 'deleted_annotations_retained' || d.status === 'building' && d.built_with === '') {
+  if (
+    d.status === 'deleted_annotations_retained' ||
+    (d.status === 'building' && d.built_with === '')
+  ) {
     throw new HttpError(409, 'NotBuilt', `dataset ${d.id} has no built version`);
   }
   if (id === 'dataset-rebuild') {
     const present = new Set(core.vfs.files(d.source_folder).map((f) => f.name));
-    const missing = d.files.flatMap((s) => s.files).filter((f) => !present.has(f.name)).map((f) => f.name);
+    const missing = d.files
+      .flatMap((s) => s.files)
+      .filter((f) => !present.has(f.name))
+      .map((f) => f.name);
     if (missing.length) {
       d.sources_present = false;
       await core.save();
-      throw new HttpError(409, 'SourcesMissing', `rebuild refused: source files missing or changed: ${missing.join(', ')}`);
+      throw new HttpError(
+        409,
+        'SourcesMissing',
+        `rebuild refused: source files missing or changed: ${missing.join(', ')}`,
+      );
     }
     return jobs.submit(id, d.id, inputs);
   }
@@ -151,10 +210,15 @@ async function startAsync(core: MockCore, jobs: JobEngine, id: ProcessId, inputs
   const start = str(inputs, 'start_time');
   const window = inputs.window;
   str(inputs, 'label');
-  if (!Array.isArray(window) || window.length !== 2 || window.some((w) => typeof w !== 'string' || Number.isNaN(fromIso(w)))) {
+  if (
+    !Array.isArray(window) ||
+    window.length !== 2 ||
+    window.some((w) => typeof w !== 'string' || Number.isNaN(fromIso(w)))
+  ) {
     throw new HttpError(400, 'InvalidInput', 'window must be [start, end] UTC timestamps');
   }
-  if (Number.isNaN(fromIso(start))) throw new HttpError(400, 'InvalidInput', 'start_time must be a UTC timestamp');
+  if (Number.isNaN(fromIso(start)))
+    throw new HttpError(400, 'InvalidInput', 'start_time must be a UTC timestamp');
   return jobs.submit(id, d.id, inputs);
 }
 
@@ -162,28 +226,50 @@ function rememberFolder(core: MockCore, folder: string): void {
   core.state.recent = [folder, ...core.state.recent.filter((f) => f !== folder)].slice(0, 10);
 }
 
-async function runSync(core: MockCore, jobs: JobEngine, id: ProcessId, inputs: Inputs): Promise<unknown> {
+async function runSync(
+  core: MockCore,
+  jobs: JobEngine,
+  id: ProcessId,
+  inputs: Inputs,
+): Promise<unknown> {
   switch (id) {
     case 'fs-list': {
-      const raw = typeof inputs.path === 'string' && inputs.path.trim() ? core.vfs.normalise(inputs.path) : null;
-      if (raw !== null && !core.vfs.exists(raw)) throw new HttpError(404, 'NotFound', `${raw} does not exist`);
+      const raw =
+        typeof inputs.path === 'string' && inputs.path.trim()
+          ? core.vfs.normalise(inputs.path)
+          : null;
+      if (raw !== null && !core.vfs.exists(raw))
+        throw new HttpError(404, 'NotFound', `${raw} does not exist`);
       const parent = raw && raw !== '/' ? raw.split('/').slice(0, -1).join('/') || '/' : null;
-      return { path: raw, parent, entries: raw ? core.vfs.list(raw) : core.vfs.list(ROOT), roots: [ROOT], recent: core.state.recent };
+      return {
+        path: raw,
+        parent,
+        entries: raw ? core.vfs.list(raw) : core.vfs.list(ROOT),
+        roots: [ROOT],
+        recent: core.state.recent,
+      };
     }
     case 'trip-preview':
       return preview(core, core.vfs.normalise(str(inputs, 'folder')));
     case 'build-resolve': {
       const d = dataset(core, inputs);
       const choice = inputs.choice;
-      if (choice !== 'keep' && choice !== 'discard') throw new HttpError(400, 'InvalidInput', 'choice must be keep or discard');
-      if (!d.pending_resolution) throw new HttpError(409, 'NothingPending', `dataset ${d.id} has no build awaiting a choice`);
+      if (choice !== 'keep' && choice !== 'discard')
+        throw new HttpError(400, 'InvalidInput', 'choice must be keep or discard');
+      if (!d.pending_resolution)
+        throw new HttpError(
+          409,
+          'NothingPending',
+          `dataset ${d.id} has no build awaiting a choice`,
+        );
       await jobs.resolve(d, choice);
       const after = core.state.datasets[d.id];
       return { dataset: d.id, status: after ? after.status : 'discarded' };
     }
     case 'dataset-delete': {
       const d = dataset(core, inputs);
-      if (jobs.jobFor(d.id)) throw new HttpError(409, 'Busy', `dataset ${d.id} has a running or queued job`);
+      if (jobs.jobFor(d.id))
+        throw new HttpError(409, 'Busy', `dataset ${d.id} has a running or queued job`);
       await core.dropData(`data:${d.id}`);
       for (const v of d.variants) await core.dropData(`variant:${d.id}:${v.id}`);
       d.variants = [];
@@ -191,7 +277,10 @@ async function runSync(core: MockCore, jobs: JobEngine, id: ProcessId, inputs: I
       d.pending_resolution = false;
       // Model annotations go with the dataset; manual ones are kept (FR-14).
       for (const [aid, a] of Object.entries(core.state.annotations)) {
-        if (a.source === 'model' && a.dataset_key.every((h) => d.files.some((s) => s.files.some((f) => f.hash === h)))) {
+        if (
+          a.source === 'model' &&
+          a.dataset_key.every((h) => d.files.some((s) => s.files.some((f) => f.hash === h)))
+        ) {
           delete core.state.annotations[aid];
         }
       }
@@ -207,10 +296,12 @@ async function runSync(core: MockCore, jobs: JobEngine, id: ProcessId, inputs: I
     case 'variant-delete': {
       const d = dataset(core, inputs);
       const v = str(inputs, 'variant');
-      if (!d.variants.some((x) => x.id === v)) throw new HttpError(404, 'NotFound', `variant ${v} not found`);
+      if (!d.variants.some((x) => x.id === v))
+        throw new HttpError(404, 'NotFound', `variant ${v} not found`);
       d.variants = d.variants.filter((x) => x.id !== v);
       await core.dropData(`variant:${d.id}:${v}`);
-      for (const [aid, a] of Object.entries(core.state.annotations)) if (a.variant === v) delete core.state.annotations[aid];
+      for (const [aid, a] of Object.entries(core.state.annotations))
+        if (a.variant === v) delete core.state.annotations[aid];
       await core.save();
       return { dataset: d.id, variants: d.variants };
     }
@@ -218,28 +309,37 @@ async function runSync(core: MockCore, jobs: JobEngine, id: ProcessId, inputs: I
     case 'tags-merge': {
       const to = str(inputs, 'to').trim();
       const from = id === 'tags-rename' ? [str(inputs, 'from')] : (inputs.from as unknown);
-      if (!Array.isArray(from) || from.length === 0) throw new HttpError(400, 'InvalidInput', 'from must list tags');
+      if (!Array.isArray(from) || from.length === 0)
+        throw new HttpError(400, 'InvalidInput', 'from must list tags');
       const lower = new Set(from.map((f) => String(f).toLowerCase()));
       for (const a of Object.values(core.state.annotations)) {
         if (!a.tags.some((t) => lower.has(t.toLowerCase()))) continue;
-        const kept = a.tags.filter((t) => !lower.has(t.toLowerCase()) && t.toLowerCase() !== to.toLowerCase());
+        const kept = a.tags.filter(
+          (t) => !lower.has(t.toLowerCase()) && t.toLowerCase() !== to.toLowerCase(),
+        );
         a.tags = [...kept, to];
         a.modified = nowIso();
       }
       await core.save();
       const counts: Record<string, number> = {};
-      for (const a of Object.values(core.state.annotations)) for (const t of a.tags) counts[t] = (counts[t] ?? 0) + 1;
+      for (const a of Object.values(core.state.annotations))
+        for (const t of a.tags) counts[t] = (counts[t] ?? 0) + 1;
       return { counts };
     }
     case 'system-status': {
       const status: SystemStatus = {
         server_up: true,
         running_job: jobs.runningJob() ? jobDoc(jobs.runningJob()!) : null,
-        queued_jobs: jobs.active().filter((j) => j.status !== 'running').map(jobDoc),
+        queued_jobs: jobs
+          .active()
+          .filter((j) => j.status !== 'running')
+          .map(jobDoc),
         recent_model_failures: core.state.failures.slice(0, 10),
         free_disk_bytes: core.freeDiskBytes,
         missing_paths: Object.values(core.state.datasets)
-          .filter((d) => d.status !== 'deleted_annotations_retained' && !core.vfs.exists(d.source_folder))
+          .filter(
+            (d) => d.status !== 'deleted_annotations_retained' && !core.vfs.exists(d.source_folder),
+          )
           .map((d) => ({ kind: 'trip_folder' as const, path: d.source_folder, owner: d.id })),
       };
       return status;
@@ -256,7 +356,11 @@ async function runSync(core: MockCore, jobs: JobEngine, id: ProcessId, inputs: I
       if (!/\.nc$/i.test(path)) return { ok: false, reasons: [`${path} is not a NetCDF file`] };
       core.state.climatology.version = `synthetic-clim-${(await sha256(path)).slice(0, 8)}`;
       await core.save();
-      return { ok: true, version: core.state.climatology.version, variables: Object.keys(CLIMATOLOGY_VARIABLES) };
+      return {
+        ok: true,
+        version: core.state.climatology.version,
+        variables: Object.keys(CLIMATOLOGY_VARIABLES),
+      };
     }
     case 'mapping-update': {
       const text = str(inputs, 'mapping');
@@ -271,7 +375,8 @@ async function runSync(core: MockCore, jobs: JobEngine, id: ProcessId, inputs: I
 }
 
 async function preview(core: MockCore, folder: string): Promise<TripPreview> {
-  if (!core.vfs.isTripFolder(folder)) throw new HttpError(400, 'NotATripFolder', `${folder} holds no trip files`);
+  if (!core.vfs.isTripFolder(folder))
+    throw new HttpError(400, 'NotATripFolder', `${folder} holds no trip files`);
   const files = core.vfs.files(folder);
   const parsed = await parseTrip(files, core.mapping());
   const paired = pairSensors(parsed.sensors);
@@ -296,32 +401,66 @@ async function preview(core: MockCore, folder: string): Promise<TripPreview> {
   };
 }
 
-const REQUIRED: (keyof ModelDescriptor)[] = ['name', 'version', 'inputs', 'outputs', 'annotations', 'seed'];
+const REQUIRED: (keyof ModelDescriptor)[] = [
+  'name',
+  'version',
+  'inputs',
+  'outputs',
+  'annotations',
+  'seed',
+];
 
 /** FR-20: registration checks, then a trial run on a synthetic chunk. */
 async function registerModel(core: MockCore, inputs: Inputs) {
   const path = str(inputs, 'path');
   const descriptor = inputs.descriptor as ModelDescriptor | undefined;
   const checks: RegistrationCheck[] = [];
-  const check = (name: string, ok: boolean, reason: string) => checks.push({ check: name, ok, reason: ok ? null : reason });
+  const check = (name: string, ok: boolean, reason: string) =>
+    checks.push({ check: name, ok, reason: ok ? null : reason });
   const model = core.models.get(path.replace(/^\.?\//, ''));
   check('script exists', !!model, `no model script at ${path}`);
   const missing = REQUIRED.filter((k) => descriptor?.[k] === undefined);
   check('required fields', missing.length === 0, `descriptor lacks ${missing.join(', ')}`);
-  const warnings = path.startsWith('models/') ? [] : [`${path} is outside models/: not covered by backup or upgrade`];
+  const warnings = path.startsWith('models/')
+    ? []
+    : [`${path} is outside models/: not covered by backup or upgrade`];
   if (!model || missing.length || !descriptor) return { ok: false, checks, warnings };
   const candidate = { ...model, descriptor };
   const others = core.activeModels().filter((m) => m.entry.name !== descriptor.name);
   const mapping = core.mapping();
   const available = new Set<string>([...mapping.keys()]);
-  for (const o of others) for (const out of o.entry.outputs) available.add(derivedName(o.entry.name, out.name));
+  for (const o of others)
+    for (const out of o.entry.outputs) available.add(derivedName(o.entry.name, out.name));
   const absent = descriptor.inputs.filter((i) => !available.has(i));
   check('inputs exist', absent.length === 0, `unknown inputs: ${absent.join(', ')}`);
-  const knownUnits = new Set(['', '1', '°C', '°C/min', '°', '°/s', 'm', 'm/s', 'dbar', 'mS/cm', 'kg/m3', 's', 'count', ...[...mapping.values()].map((m) => m.unit)]);
-  const badUnits = descriptor.outputs.filter((o) => !knownUnits.has(o.unit)).map((o) => `${o.name} (${o.unit})`);
-  check('units known', badUnits.length === 0, `units not known to the mapping: ${badUnits.join(', ')}`);
+  const knownUnits = new Set([
+    '',
+    '1',
+    '°C',
+    '°C/min',
+    '°',
+    '°/s',
+    'm',
+    'm/s',
+    'dbar',
+    'mS/cm',
+    'kg/m3',
+    's',
+    'count',
+    ...[...mapping.values()].map((m) => m.unit),
+  ]);
+  const badUnits = descriptor.outputs
+    .filter((o) => !knownUnits.has(o.unit))
+    .map((o) => `${o.name} (${o.unit})`);
+  check(
+    'units known',
+    badUnits.length === 0,
+    `units not known to the mapping: ${badUnits.join(', ')}`,
+  );
   const outNames = descriptor.outputs.map((o) => derivedName(descriptor.name, o.name));
-  const taken = new Set(others.flatMap((o) => o.entry.outputs.map((x) => derivedName(o.entry.name, x.name))));
+  const taken = new Set(
+    others.flatMap((o) => o.entry.outputs.map((x) => derivedName(o.entry.name, x.name))),
+  );
   const dup = outNames.filter((n, i) => outNames.indexOf(n) !== i || taken.has(n));
   check('no duplicate outputs', dup.length === 0, `duplicate outputs: ${dup.join(', ')}`);
   let cycle: string | null = null;
@@ -338,24 +477,45 @@ async function registerModel(core: MockCore, inputs: Inputs) {
     time: Float64Array.from({ length: n }, (_v, i) => 1.7e9 + i),
     lat: new Float64Array(n).fill(50),
     lon: new Float64Array(n).fill(-10),
-    numeric: Object.fromEntries([...mapping.values()].filter((m) => m.kind !== 'categorical' && m.kind !== 'text').map((m) => [m.parameter, Float64Array.from({ length: n }, (_v, i) => 10 + Math.sin(i / 100))])),
-    text: Object.fromEntries([...mapping.values()].filter((m) => m.kind === 'categorical' || m.kind === 'text').map((m) => [m.parameter, new Array(n).fill('survey')])),
+    numeric: Object.fromEntries(
+      [...mapping.values()]
+        .filter((m) => m.kind !== 'categorical' && m.kind !== 'text')
+        .map((m) => [
+          m.parameter,
+          Float64Array.from({ length: n }, (_v, i) => 10 + Math.sin(i / 100)),
+        ]),
+    ),
+    text: Object.fromEntries(
+      [...mapping.values()]
+        .filter((m) => m.kind === 'categorical' || m.kind === 'text')
+        .map((m) => [m.parameter, new Array(n).fill('survey')]),
+    ),
   };
-  const trial = await runModels(rows, [...others.map((o) => o.model), candidate], {}, { hangMs: Math.min(core.opts.hangMs ?? 60_000, 60_000) });
+  const trial = await runModels(
+    rows,
+    [...others.map((o) => o.model), candidate],
+    {},
+    { hangMs: Math.min(core.opts.hangMs ?? 60_000, 60_000) },
+  );
   const outcome = trial.outcomes.find((o) => o.name === descriptor.name)!;
   check('trial run', outcome.outcome === 'ok', outcome.message ?? 'trial run failed');
   if (outcome.outcome !== 'ok') return { ok: false, checks, warnings };
   const entry = await core.registryEntry(candidate);
   entry.path = path;
-  for (const e of core.state.registry) if (e.name === entry.name && e.state !== 'superseded') e.state = 'superseded';
-  core.state.registry = core.state.registry.filter((e) => !(e.name === entry.name && e.version === entry.version));
+  for (const e of core.state.registry)
+    if (e.name === entry.name && e.state !== 'superseded') e.state = 'superseded';
+  core.state.registry = core.state.registry.filter(
+    (e) => !(e.name === entry.name && e.version === entry.version),
+  );
   core.state.registry.push(entry);
   await core.save();
   return { ok: true, checks, warnings, entry, stale: staleIds(core) };
 }
 
 function staleIds(core: MockCore): string[] {
-  return Object.values(core.state.datasets).filter((d) => core.isStale(d)).map((d) => d.id);
+  return Object.values(core.state.datasets)
+    .filter((d) => core.isStale(d))
+    .map((d) => d.id);
 }
 
 async function changeModel(core: MockCore, id: ProcessId, inputs: Inputs) {
@@ -364,17 +524,23 @@ async function changeModel(core: MockCore, id: ProcessId, inputs: Inputs) {
   if (!versions.length) throw new HttpError(404, 'NotFound', `model ${name} is not registered`);
   const current = versions.find((e) => e.state !== 'superseded');
   if (id === 'model-disable' || id === 'model-enable') {
-    if (!current) throw new HttpError(409, 'NoCurrentVersion', `model ${name} has no current version`);
+    if (!current)
+      throw new HttpError(409, 'NoCurrentVersion', `model ${name} has no current version`);
     current.state = id === 'model-disable' ? 'disabled' : 'active';
   } else if (id === 'model-remove') {
     core.state.registry = core.state.registry.filter((e) => e.name !== name);
   } else {
     const version = str(inputs, 'version');
     const target = versions.find((e) => e.version === version);
-    if (!target) throw new HttpError(404, 'NotFound', `model ${name} has no registered version ${version}`);
+    if (!target)
+      throw new HttpError(404, 'NotFound', `model ${name} has no registered version ${version}`);
     for (const e of versions) e.state = 'superseded';
     target.state = 'active';
   }
   await core.save();
-  return { name, registry: core.state.registry.filter((e) => e.name === name), stale: staleIds(core) };
+  return {
+    name,
+    registry: core.state.registry.filter((e) => e.name === name),
+    stale: staleIds(core),
+  };
 }

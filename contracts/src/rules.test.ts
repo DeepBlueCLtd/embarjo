@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { chooseCollection, circularStats, modeWithCounts, normaliseName } from './rules';
 import { firstUnsupportedOperator } from './cql2';
 
-const vec = (name: string) => JSON.parse(readFileSync(new URL(`../vectors/${name}.json`, import.meta.url), 'utf8'));
+const vec = (name: string) =>
+  JSON.parse(readFileSync(new URL(`../vectors/${name}.json`, import.meta.url), 'utf8'));
 
 describe('contract rules', () => {
   test('[AR-05] raw-or-level choice follows contract §6.3', () => {
@@ -23,7 +24,10 @@ describe('contract rules', () => {
   });
 
   test('[AR-05] categorical mode with counts', () => {
-    expect(modeWithCounts(['a', 'b', 'b', null, 'a', 'b'])).toEqual({ mode: 'b', counts: { a: 2, b: 3 } });
+    expect(modeWithCounts(['a', 'b', 'b', null, 'a', 'b'])).toEqual({
+      mode: 'b',
+      counts: { a: 2, b: 3 },
+    });
     expect(modeWithCounts(['b', 'a'])).toEqual({ mode: 'a', counts: { a: 1, b: 1 } });
   });
 

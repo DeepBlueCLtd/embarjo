@@ -23,8 +23,12 @@ export default tseslint.config(
   {
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: {
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
       '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/no-dynamic-delete': 'off',
     },
   },
   {
@@ -35,14 +39,31 @@ export default tseslint.config(
       // The contract is the seam: the client never reaches into mock internals (AGENTS.md).
       'no-restricted-imports': [
         'error',
-        { patterns: [{ group: ['@embarjo/mock/*', '**/mock/src/**'], message: 'Use the transport; never import mock internals.' }] },
+        {
+          patterns: [
+            {
+              group: ['@embarjo/mock/*', '**/mock/src/**'],
+              message: 'Use the transport; never import mock internals.',
+            },
+          ],
+        },
       ],
     },
   },
   {
     files: ['mock/**/*.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [{ group: ['@embarjo/client*', '**/client/src/**'], message: 'The mock must not import from the client.' }] }],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@embarjo/client*', '**/client/src/**'],
+              message: 'The mock must not import from the client.',
+            },
+          ],
+        },
+      ],
     },
   },
 );

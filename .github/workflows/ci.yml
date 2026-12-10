@@ -1,0 +1,39 @@
+# Merge gates (SRD V-01). One workflow per lane (delivery plan §9.4).
+name: ci-typescript
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
+      - name: Format
+        run: pnpm format:check
+      - name: Type checks
+        run: pnpm typecheck
+      - name: Unit and contract tests (mock blocking; real service skipped and reported)
+        run: pnpm vitest run --reporter=default --reporter=junit --outputFile.junit=reports/junit-vitest.xml
+      - name: Duplicate code
+        run: pnpm dupes
+      - name: Documentation paths (D-07)
+        run: pnpm docs:paths
+      - name: Requirement-to-test matrix (VV-08)
+        if: always()
+        run: pnpm matrix && cat reports/requirements-matrix.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-typescript
+          path: reports/

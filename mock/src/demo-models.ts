@@ -51,7 +51,15 @@ function closeFront(o: NonNullable<FrontState['open']>): EmittedAnnotation {
     time_end: o.end,
     geometry: {
       type: 'Polygon',
-      coordinates: [[[minLon, minLat], [maxLon, minLat], [maxLon, maxLat], [minLon, maxLat], [minLon, minLat]]],
+      coordinates: [
+        [
+          [minLon, minLat],
+          [maxLon, minLat],
+          [maxLon, maxLat],
+          [minLon, maxLat],
+          [minLon, minLat],
+        ],
+      ],
     },
     note: `Front: surface-equivalent temperature changed by ${o.peak.toFixed(2)} °C over ${LOOKBACK} s`,
   };
@@ -158,7 +166,8 @@ export const badCrash: JsModel = {
   process(chunk, raw) {
     const state = raw as { calls?: number };
     state.calls = (state.calls ?? 0) + 1;
-    if (state.calls === 3) throw new Error('ZeroDivisionError: division by zero (deliberately bad model)');
+    if (state.calls === 3)
+      throw new Error('ZeroDivisionError: division by zero (deliberately bad model)');
     return { outputs: { value: new Float64Array(chunk.time.length) } };
   },
 };

@@ -75,14 +75,24 @@ export class VirtualFs {
 
   exists(path: string): boolean {
     const p = this.normalise(path);
-    return p === '/' || p === ROOT || this.isTripFolder(p) || this.tripFolders().some((t) => t.startsWith(p + '/'));
+    return (
+      p === '/' ||
+      p === ROOT ||
+      this.isTripFolder(p) ||
+      this.tripFolders().some((t) => t.startsWith(p + '/'))
+    );
   }
 
   list(path: string): FsEntry[] {
     const p = this.normalise(path);
     if (p === '/') return [{ name: 'data', path: ROOT, kind: 'folder' }];
     if (this.isTripFolder(p)) {
-      return this.files(p).map((f) => ({ name: f.name, path: `${p}/${f.name}`, kind: 'file', size: f.text.length }));
+      return this.files(p).map((f) => ({
+        name: f.name,
+        path: `${p}/${f.name}`,
+        kind: 'file',
+        size: f.text.length,
+      }));
     }
     const children = new Map<string, FsEntry>();
     for (const t of this.tripFolders()) {

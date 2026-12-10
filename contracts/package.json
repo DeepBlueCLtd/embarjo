@@ -3,6 +3,16 @@
   "version": "0.4.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./vectors/*": "./vectors/*", "./reference/*": "./reference/*" },
-  "scripts": { "typecheck": "tsc -p ." }
+  "exports": {
+    ".": "./src/index.ts",
+    "./vectors/*": "./vectors/*",
+    "./reference/*": "./reference/*"
+  },
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@embarjo/mock": "workspace:*",
+    "apache-arrow": "21.2.0"
+  }
 }

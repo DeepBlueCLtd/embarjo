@@ -3,6 +3,16 @@
   "minLines": 12,
   "minTokens": 80,
   "reporters": ["console"],
-  "ignore": ["**/node_modules/**", "**/dist/**", "**/vendor/**", "**/*.md", "**/pnpm-lock.yaml", "**/uv.lock", "**/.venv/**", "**/reports/**", "**/test-results/**"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/vendor/**",
+    "**/*.md",
+    "**/pnpm-lock.yaml",
+    "**/uv.lock",
+    "**/.venv/**",
+    "**/reports/**",
+    "**/test-results/**"
+  ],
   "format": ["typescript", "tsx", "python", "javascript"]
 }

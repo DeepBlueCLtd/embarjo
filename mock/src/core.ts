@@ -93,7 +93,9 @@ export class MockCore {
   freeDiskBytes: number;
   /** Mock-only instrumentation (D-13): awaited between build stages. Not in the contract. */
   stageHook: ((stage: string, job: JobRecord) => Promise<void>) | null = null;
-  readonly listeners = new Set<(event: { type: string; job?: JobRecord; stage?: string }) => void>();
+  readonly listeners = new Set<
+    (event: { type: string; job?: JobRecord; stage?: string }) => void
+  >();
 
   constructor(readonly opts: MockOptions) {
     this.vfs = new VirtualFs(opts.demoDurationSeconds, opts.demoTrips);
@@ -184,7 +186,12 @@ export class MockCore {
   }
 
   isStale(d: DatasetRecord): boolean {
-    return d.status !== 'building' && d.status !== 'deleted_annotations_retained' && d.built_with !== '' && d.built_with !== this.buildFingerprint();
+    return (
+      d.status !== 'building' &&
+      d.status !== 'deleted_annotations_retained' &&
+      d.built_with !== '' &&
+      d.built_with !== this.buildFingerprint()
+    );
   }
 
   // Dataset data ------------------------------------------------------------------------
@@ -221,13 +228,17 @@ export class MockCore {
   /** FR-03: orphaned when no live dataset holds every hash in the annotation's key. */
   isOrphaned(a: AnnotationRecord): boolean {
     return !Object.values(this.state.datasets).some(
-      (d) => d.status !== 'deleted_annotations_retained' && d.status !== 'building' && a.dataset_key.every((h) => datasetHashes(d).has(h)),
+      (d) =>
+        d.status !== 'deleted_annotations_retained' &&
+        d.status !== 'building' &&
+        a.dataset_key.every((h) => datasetHashes(d).has(h)),
     );
   }
 
   datasetForKey(key: string[]): DatasetRecord | undefined {
     return Object.values(this.state.datasets).find(
-      (d) => d.status !== 'deleted_annotations_retained' && key.every((h) => datasetHashes(d).has(h)),
+      (d) =>
+        d.status !== 'deleted_annotations_retained' && key.every((h) => datasetHashes(d).has(h)),
     );
   }
 }

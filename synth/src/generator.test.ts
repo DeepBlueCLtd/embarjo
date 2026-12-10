@@ -8,7 +8,11 @@ describe('synthetic trip generator', () => {
 
   test('[V-04] [CON-03] files per sensor are numbered in sequence and repeat the header', () => {
     const ctd = files.filter((f) => f.sensor === 'ctd');
-    expect(ctd.map((f) => f.name).slice(0, 3)).toEqual(['CTD_0001.csv', 'CTD_0002.csv', 'CTD_0003.csv']);
+    expect(ctd.map((f) => f.name).slice(0, 3)).toEqual([
+      'CTD_0001.csv',
+      'CTD_0002.csv',
+      'CTD_0003.csv',
+    ]);
     for (const f of files) expect(f.text.split('\n')[0]).toBe(HEADERS[f.sensor].join(','));
   });
 
@@ -24,7 +28,9 @@ describe('synthetic trip generator', () => {
 
   test('[V-04] [FR-06] awkward cases are recorded in the ground truth', () => {
     expect(truth.synthetic).toBe(true);
-    expect(truth.awkward.gaps).toEqual([{ sensor: 'ctd', after_file: 'CTD_0002.csv', seconds: 40 }]);
+    expect(truth.awkward.gaps).toEqual([
+      { sensor: 'ctd', after_file: 'CTD_0002.csv', seconds: 40 },
+    ]);
     expect(truth.awkward.exactRepeats).toEqual([{ sensor: 'ctd', file: 'CTD_0005.csv', rows: 3 }]);
     expect(truth.awkward.quarantined).toHaveLength(3);
     const q = truth.awkward.quarantined[0]!;

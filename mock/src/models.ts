@@ -44,7 +44,11 @@ export interface JsModel {
   path: string;
   /** The model's source, hashed for provenance (FR-19). */
   source: string;
-  process(chunk: Chunk, state: Record<string, unknown>, ctx: ModelContext): ChunkResult | Promise<ChunkResult>;
+  process(
+    chunk: Chunk,
+    state: Record<string, unknown>,
+    ctx: ModelContext,
+  ): ChunkResult | Promise<ChunkResult>;
   /** Called once after the last chunk, to close open annotations. */
   finish?(state: Record<string, unknown>, ctx: ModelContext): EmittedAnnotation[];
 }
@@ -66,12 +70,14 @@ export interface RunResult {
 /** Topological order by inputs on other models' outputs. Throws on a cycle. */
 export function orderModels(models: JsModel[]): JsModel[] {
   const byOutput = new Map<string, JsModel>();
-  for (const m of models) for (const o of m.descriptor.outputs) byOutput.set(derivedName(m.descriptor.name, o.name), m);
+  for (const m of models)
+    for (const o of m.descriptor.outputs) byOutput.set(derivedName(m.descriptor.name, o.name), m);
   const order: JsModel[] = [];
   const state = new Map<JsModel, 'visiting' | 'done'>();
   const visit = (m: JsModel, path: string[]) => {
     if (state.get(m) === 'done') return;
-    if (state.get(m) === 'visiting') throw new Error(`dependency cycle: ${[...path, m.descriptor.name].join(' -> ')}`);
+    if (state.get(m) === 'visiting')
+      throw new Error(`dependency cycle: ${[...path, m.descriptor.name].join(' -> ')}`);
     state.set(m, 'visiting');
     for (const input of m.descriptor.inputs) {
       const dep = byOutput.get(input);
@@ -80,7 +86,8 @@ export function orderModels(models: JsModel[]): JsModel[] {
     state.set(m, 'done');
     order.push(m);
   };
-  for (const m of [...models].sort((a, b) => a.descriptor.name.localeCompare(b.descriptor.name))) visit(m, []);
+  for (const m of [...models].sort((a, b) => a.descriptor.name.localeCompare(b.descriptor.name)))
+    visit(m, []);
   return order;
 }
 
@@ -95,7 +102,11 @@ export async function runModels(
   rows: ColumnSet,
   models: JsModel[],
   units: Record<string, string>,
-  opts: { hangMs: number; chunkRows?: number; onChunk?: (done: number, total: number) => Promise<void> },
+  opts: {
+    hangMs: number;
+    chunkRows?: number;
+    onChunk?: (done: number, total: number) => Promise<void>;
+  },
 ): Promise<RunResult> {
   const ordered = orderModels(models);
   const n = rows.time.length;
@@ -107,11 +118,14 @@ export async function runModels(
   const failed = new Map<JsModel, string>();
   const skipped = new Map<JsModel, string>();
   const outputOwner = new Map<string, JsModel>();
-  for (const m of ordered) for (const o of m.descriptor.outputs) outputOwner.set(derivedName(m.descriptor.name, o.name), m);
+  for (const m of ordered)
+    for (const o of m.descriptor.outputs)
+      outputOwner.set(derivedName(m.descriptor.name, o.name), m);
   for (const m of ordered) {
     for (const o of m.descriptor.outputs) {
       const name = derivedName(m.descriptor.name, o.name);
-      if (o.kind === 'categorical' || o.kind === 'text') derivedText[name] = new Array(n).fill(null);
+      if (o.kind === 'categorical' || o.kind === 'text')
+        derivedText[name] = new Array(n).fill(null);
       else derived[name] = new Float64Array(n).fill(NaN);
     }
   }
@@ -122,7 +136,9 @@ export async function runModels(
     const end = Math.min(n, start + chunkRows);
     for (const m of ordered) {
       if (failed.has(m) || skipped.has(m)) continue;
-      const dead = m.descriptor.inputs.map((i) => outputOwner.get(i)).find((d) => d && (failed.has(d) || skipped.has(d)));
+      const dead = m.descriptor.inputs
+        .map((i) => outputOwner.get(i))
+        .find((d) => d && (failed.has(d) || skipped.has(d)));
       if (dead) {
         skipped.set(m, `skipped: depends on ${dead.descriptor.name}, which failed`);
         continue;
@@ -134,7 +150,8 @@ export async function runModels(
           failed.set(m, `input ${input} does not exist`);
           break;
         }
-        columns[input] = col instanceof Float64Array ? col.subarray(start, end) : col.slice(start, end);
+        columns[input] =
+          col instanceof Float64Array ? col.subarray(start, end) : col.slice(start, end);
       }
       if (failed.has(m)) continue;
       const chunk: Chunk = {
@@ -145,18 +162,24 @@ export async function runModels(
       };
       try {
         const result = await withTimeout(
-          Promise.resolve().then(() => m.process(chunk, states.get(m)!, { seed: m.descriptor.seed, units })),
+          Promise.resolve().then(() =>
+            m.process(chunk, states.get(m)!, { seed: m.descriptor.seed, units }),
+          ),
           opts.hangMs,
           m.descriptor.name,
         );
         for (const o of m.descriptor.outputs) {
           const out = result.outputs[o.name];
           if (!out || out.length !== end - start) {
-            throw new Error(`output ${o.name} has ${out?.length ?? 0} values for a chunk of ${end - start} rows`);
+            throw new Error(
+              `output ${o.name} has ${out?.length ?? 0} values for a chunk of ${end - start} rows`,
+            );
           }
           const name = derivedName(m.descriptor.name, o.name);
           if (derived[name]) derived[name].set(out as Float64Array, start);
-          else for (let k = 0; k < out.length; k++) derivedText[name]![start + k] = (out as (string | null)[])[k] ?? null;
+          else
+            for (let k = 0; k < out.length; k++)
+              derivedText[name]![start + k] = (out as (string | null)[])[k] ?? null;
         }
         for (const a of result.annotations ?? []) {
           annotations.push({ ...a, model: m.descriptor.name, model_version: m.descriptor.version });
@@ -201,7 +224,10 @@ export async function runModels(
 
 function withTimeout<T>(p: Promise<T>, ms: number, name: string): Promise<T> {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new ModelHungError(`model ${name} made no progress for ${ms / 1000} s (hung)`)), ms);
+    const timer = setTimeout(
+      () => reject(new ModelHungError(`model ${name} made no progress for ${ms / 1000} s (hung)`)),
+      ms,
+    );
     p.then(
       (v) => {
         clearTimeout(timer);

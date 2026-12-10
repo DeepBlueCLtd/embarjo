@@ -24,14 +24,20 @@ export interface Truth {
 const T: Truth = { could: true, must: true };
 const F: Truth = { could: false, must: false };
 
-export function validateFilter(filter: unknown, opts: { temporal: boolean; known: Set<string> }): Cql2Expression {
-  if (!isExpression(filter)) throw new HttpError(400, 'InvalidFilter', 'filter must be a CQL2-JSON expression');
+export function validateFilter(
+  filter: unknown,
+  opts: { temporal: boolean; known: Set<string> },
+): Cql2Expression {
+  if (!isExpression(filter))
+    throw new HttpError(400, 'InvalidFilter', 'filter must be a CQL2-JSON expression');
   const bad = firstUnsupportedOperator(filter, opts.temporal);
-  if (bad) throw new HttpError(400, 'UnsupportedOperator', `CQL2 operator "${bad}" is not supported`);
+  if (bad)
+    throw new HttpError(400, 'UnsupportedOperator', `CQL2 operator "${bad}" is not supported`);
   const check = (x: unknown): void => {
     if (Array.isArray(x)) x.forEach(check);
     else if (isProperty(x)) {
-      if (!opts.known.has(x.property)) throw new HttpError(400, 'UnknownProperty', `property "${x.property}" is not queryable`);
+      if (!opts.known.has(x.property))
+        throw new HttpError(400, 'UnknownProperty', `property "${x.property}" is not queryable`);
     } else if (isExpression(x)) x.args.forEach(check);
   };
   check(filter);
@@ -88,7 +94,10 @@ function arithmetic(e: Cql2Expression, lookup: Lookup): Envelope {
 }
 
 function likeRegex(pattern: string): RegExp {
-  const esc = pattern.replace(/[.+^${}()|[\]\\*?]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.');
+  const esc = pattern
+    .replace(/[.+^${}()|[\]\\*?]/g, '\\$&')
+    .replace(/%/g, '.*')
+    .replace(/_/g, '.');
   return new RegExp(`^${esc}$`, 's');
 }
 
@@ -97,9 +106,15 @@ function compare(op: string, a: Envelope, b: Envelope): Truth {
   if ((a.type === 'num' || a.type === 'time') && (b.type === 'num' || b.type === 'time')) {
     switch (op) {
       case '=':
-        return { could: a.lo <= b.hi && b.lo <= a.hi, must: a.lo === a.hi && b.lo === b.hi && a.lo === b.lo };
+        return {
+          could: a.lo <= b.hi && b.lo <= a.hi,
+          must: a.lo === a.hi && b.lo === b.hi && a.lo === b.lo,
+        };
       case '<>':
-        return { could: !(a.lo === a.hi && b.lo === b.hi && a.lo === b.lo), must: a.hi < b.lo || b.hi < a.lo };
+        return {
+          could: !(a.lo === a.hi && b.lo === b.hi && a.lo === b.lo),
+          must: a.hi < b.lo || b.hi < a.lo,
+        };
       case '<':
         return { could: a.lo < b.hi, must: a.hi < b.lo };
       case '<=':
@@ -121,7 +136,9 @@ function compare(op: string, a: Envelope, b: Envelope): Truth {
       case '<>':
         return { could: !only, must: !has };
       default: {
-        const cmp = [...a.values].map((v) => (op === '<' ? v < lit : op === '<=' ? v <= lit : op === '>' ? v > lit : v >= lit));
+        const cmp = [...a.values].map((v) =>
+          op === '<' ? v < lit : op === '<=' ? v <= lit : op === '>' ? v > lit : v >= lit,
+        );
         return { could: cmp.some(Boolean), must: cmp.length > 0 && cmp.every(Boolean) };
       }
     }
@@ -170,7 +187,10 @@ export function evaluate(e: Cql2Expression, lookup: Lookup): Truth {
       if (v.type === 'set') {
         const lits = new Set(list.flatMap((l) => (l.type === 'set' ? [...l.values] : [])));
         const vals = [...v.values];
-        return { could: vals.some((x) => lits.has(x)), must: vals.length > 0 && vals.every((x) => lits.has(x)) };
+        return {
+          could: vals.some((x) => lits.has(x)),
+          must: vals.length > 0 && vals.every((x) => lits.has(x)),
+        };
       }
       return { could: r.some((t) => t.could), must: r.some((t) => t.must) };
     }
@@ -184,7 +204,8 @@ export function evaluate(e: Cql2Expression, lookup: Lookup): Truth {
         const inside = x >= w && x <= e && y >= s && y <= n;
         return inside ? T : F;
       }
-      if (g.type === 'Polygon') return pointInPolygon(x, y, (g.coordinates as number[][][])[0]!) ? T : F;
+      if (g.type === 'Polygon')
+        return pointInPolygon(x, y, (g.coordinates as number[][][])[0]!) ? T : F;
       return F;
     }
     case 't_intersects':
@@ -195,18 +216,28 @@ export function evaluate(e: Cql2Expression, lookup: Lookup): Truth {
     case 't_contains': {
       const a = operand(args[0]!, lookup) as Envelope;
       const b = operand(args[1]!, lookup) as Envelope;
-      if (a.type !== 'time' || b.type !== 'time' || Number.isNaN(a.lo) || Number.isNaN(b.lo)) return F;
+      if (a.type !== 'time' || b.type !== 'time' || Number.isNaN(a.lo) || Number.isNaN(b.lo))
+        return F;
       const r =
-        e.op === 't_intersects' ? a.lo <= b.hi && b.lo <= a.hi
-        : e.op === 't_before' ? a.hi < b.lo
-        : e.op === 't_after' ? a.lo > b.hi
-        : e.op === 't_during' ? a.lo > b.lo && a.hi < b.hi
-        : e.op === 't_overlaps' ? a.lo < b.lo && a.hi > b.lo && a.hi < b.hi
-        : b.lo > a.lo && b.hi < a.hi;
+        e.op === 't_intersects'
+          ? a.lo <= b.hi && b.lo <= a.hi
+          : e.op === 't_before'
+            ? a.hi < b.lo
+            : e.op === 't_after'
+              ? a.lo > b.hi
+              : e.op === 't_during'
+                ? a.lo > b.lo && a.hi < b.hi
+                : e.op === 't_overlaps'
+                  ? a.lo < b.lo && a.hi > b.lo && a.hi < b.hi
+                  : b.lo > a.lo && b.hi < a.hi;
       return r ? T : F;
     }
     default:
-      return compare(e.op, operand(args[0]!, lookup) as Envelope, operand(args[1]!, lookup) as Envelope);
+      return compare(
+        e.op,
+        operand(args[0]!, lookup) as Envelope,
+        operand(args[1]!, lookup) as Envelope,
+      );
   }
 }
 

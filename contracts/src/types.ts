@@ -67,7 +67,8 @@ export interface FeatureCollection<P> {
 
 // §2.1 datasets ------------------------------------------------------------------------
 
-export type DatasetStatus = 'building' | 'ready' | 'partial' | 'failed' | 'deleted_annotations_retained';
+export type DatasetStatus =
+  'building' | 'ready' | 'partial' | 'failed' | 'deleted_annotations_retained';
 export type BuildKind = 'import' | 'rebuild' | 'cold-start';
 export type ModelOutcome = 'ok' | 'failed' | 'skipped';
 
@@ -293,7 +294,12 @@ export interface BoundaryIssue {
 
 export interface TripPreview {
   folder: string;
-  sensors: { sensor: string; files: string[]; time_start: Timestamp | null; time_end: Timestamp | null }[];
+  sensors: {
+    sensor: string;
+    files: string[];
+    time_start: Timestamp | null;
+    time_end: Timestamp | null;
+  }[];
   boundaries: BoundaryIssue[];
   dropped_repeats: DroppedRepeat[];
   quarantined: QuarantinedRow[];
@@ -354,7 +360,8 @@ export const COMMAND_LINE_PROCESSES = [
 
 export const ASYNC_PROCESSES = ['trip-import', 'dataset-rebuild', 'cold-start-run'] as const;
 
-export type ProcessId = (typeof ANALYST_PROCESSES)[number] | (typeof COMMAND_LINE_PROCESSES)[number];
+export type ProcessId =
+  (typeof ANALYST_PROCESSES)[number] | (typeof COMMAND_LINE_PROCESSES)[number];
 
 /** Model descriptor (FR-19), as given to `model-register`. Same fields in Python and JS. */
 export interface ModelDescriptor {

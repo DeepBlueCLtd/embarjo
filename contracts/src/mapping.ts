@@ -71,15 +71,36 @@ export function parseMapping(text: string): { entries: MappingEntry[]; errors: M
     if (raw.trim() === '') return;
     const cells = splitCsvLine(raw);
     if (cells.length !== MAPPING_HEADER.length) {
-      errors.push({ line, reason: `expected ${MAPPING_HEADER.length} fields, found ${cells.length}` });
+      errors.push({
+        line,
+        reason: `expected ${MAPPING_HEADER.length} fields, found ${cells.length}`,
+      });
       return;
     }
-    const [parameter, display_name, unit, kind, clim, conv, definition] = cells as [string, string, string, string, string, string, string];
-    if (!NAME.test(parameter)) errors.push({ line, reason: `parameter "${parameter}" does not follow the naming rule` });
-    else if (seen.has(parameter)) errors.push({ line, reason: `parameter "${parameter}" is listed twice` });
-    else if (!KINDS.has(kind)) errors.push({ line, reason: `kind "${kind}" is not one of continuous, categorical, circular, text` });
-    else if (kind === 'continuous' && unit.trim() === '') errors.push({ line, reason: `continuous parameter "${parameter}" needs a unit` });
-    else if (conv !== '' && !/^[-+]?\d*\.?\d+(e[-+]?\d+)?\*x([-+]\d*\.?\d+)?$/i.test(conv.replace(/\s/g, '')))
+    const [parameter, display_name, unit, kind, clim, conv, definition] = cells as [
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+    ];
+    if (!NAME.test(parameter))
+      errors.push({ line, reason: `parameter "${parameter}" does not follow the naming rule` });
+    else if (seen.has(parameter))
+      errors.push({ line, reason: `parameter "${parameter}" is listed twice` });
+    else if (!KINDS.has(kind))
+      errors.push({
+        line,
+        reason: `kind "${kind}" is not one of continuous, categorical, circular, text`,
+      });
+    else if (kind === 'continuous' && unit.trim() === '')
+      errors.push({ line, reason: `continuous parameter "${parameter}" needs a unit` });
+    else if (
+      conv !== '' &&
+      !/^[-+]?\d*\.?\d+(e[-+]?\d+)?\*x([-+]\d*\.?\d+)?$/i.test(conv.replace(/\s/g, ''))
+    )
       errors.push({ line, reason: `unit conversion "${conv}" must look like a*x+b` });
     else {
       seen.add(parameter);

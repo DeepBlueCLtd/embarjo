@@ -33,19 +33,43 @@ export interface Cql2Expression {
 /** Operators declared in /conformance (§5). Anything else is a 400 naming the operator. */
 export const SUPPORTED_OPERATORS = new Set([
   // Basic CQL2
-  'and', 'or', 'not', '=', '<>', '<', '<=', '>', '>=', 'isNull',
+  'and',
+  'or',
+  'not',
+  '=',
+  '<>',
+  '<',
+  '<=',
+  '>',
+  '>=',
+  'isNull',
   // Advanced comparison
-  'like', 'between', 'in',
+  'like',
+  'between',
+  'in',
   // Arithmetic
-  '+', '-', '*', '/',
+  '+',
+  '-',
+  '*',
+  '/',
   // Basic spatial
   's_intersects',
   // Temporal (annotations only)
-  't_intersects', 't_before', 't_after', 't_during', 't_overlaps', 't_contains',
+  't_intersects',
+  't_before',
+  't_after',
+  't_during',
+  't_overlaps',
+  't_contains',
 ]);
 
 export const TEMPORAL_OPERATORS = new Set([
-  't_intersects', 't_before', 't_after', 't_during', 't_overlaps', 't_contains',
+  't_intersects',
+  't_before',
+  't_after',
+  't_during',
+  't_overlaps',
+  't_contains',
 ]);
 
 export function isExpression(x: unknown): x is Cql2Expression {

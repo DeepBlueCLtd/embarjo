@@ -39,7 +39,10 @@ export class IndexedDbStore implements KeyValueStore {
       req.onerror = () => reject(req.error);
     });
   }
-  private async tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  private async tx<T>(
+    mode: IDBTransactionMode,
+    fn: (s: IDBObjectStore) => IDBRequest<T>,
+  ): Promise<T> {
     const db = await this.db;
     return new Promise((resolve, reject) => {
       const r = fn(db.transaction('kv', mode).objectStore('kv'));

@@ -12,7 +12,10 @@ import type { Router } from '../http';
 import { HttpError, json, readJson } from '../http';
 import { arrowResponse, type ArrowColumn } from '../arrow';
 
-export const OBSERVATION_COLLECTIONS = ['observations', ...LEVELS.map((l) => l.collection)] as const;
+export const OBSERVATION_COLLECTIONS = [
+  'observations',
+  ...LEVELS.map((l) => l.collection),
+] as const;
 
 export function parseDatetime(value: string | null): [number, number] {
   if (!value) return [-Infinity, Infinity];
@@ -20,7 +23,12 @@ export function parseDatetime(value: string | null): [number, number] {
   const t = (s: string | undefined, open: number) => {
     if (s === undefined || s === '' || s === '..') return open;
     const v = Date.parse(s);
-    if (Number.isNaN(v)) throw new HttpError(400, 'InvalidParameter', `datetime "${value}" is not an ISO 8601 instant or interval`);
+    if (Number.isNaN(v))
+      throw new HttpError(
+        400,
+        'InvalidParameter',
+        `datetime "${value}" is not an ISO 8601 instant or interval`,
+      );
     return v / 1000;
   };
   if (parts.length === 1) {
@@ -42,7 +50,12 @@ interface Query {
   filter: Cql2Expression | null;
 }
 
-async function parseQuery(core: MockCore, collection: string, req: Request, url: URL): Promise<Query> {
+async function parseQuery(
+  core: MockCore,
+  collection: string,
+  req: Request,
+  url: URL,
+): Promise<Query> {
   const p = url.searchParams;
   const dataset = p.get('dataset');
   if (!dataset) throw new HttpError(400, 'MissingParameter', 'dataset is required');
@@ -53,25 +66,39 @@ async function parseQuery(core: MockCore, collection: string, req: Request, url:
   }
   const offset = Number(p.get('offset') ?? 0);
   const f = p.get('f') ?? 'json';
-  if (f !== 'json' && f !== 'arrow') throw new HttpError(400, 'InvalidParameter', `f=${f} is not supported; use json or arrow`);
+  if (f !== 'json' && f !== 'arrow')
+    throw new HttpError(400, 'InvalidParameter', `f=${f} is not supported; use json or arrow`);
   const sortby = p.get('sortby');
-  if (sortby && sortby !== 'time' && sortby !== '+time') throw new HttpError(400, 'InvalidParameter', 'only sortby=time is supported');
+  if (sortby && sortby !== 'time' && sortby !== '+time')
+    throw new HttpError(400, 'InvalidParameter', 'only sortby=time is supported');
   let filter: unknown = null;
   if (req.method === 'POST') {
     const lang = p.get('filter-lang');
-    if (lang && lang !== 'cql2-json') throw new HttpError(400, 'InvalidParameter', 'POST bodies must be CQL2-JSON');
+    if (lang && lang !== 'cql2-json')
+      throw new HttpError(400, 'InvalidParameter', 'POST bodies must be CQL2-JSON');
     filter = await readJson(req);
   } else if (p.get('filter')) {
-    throw new HttpError(400, 'UnsupportedFilterLanguage', 'CQL2-text filters are for debugging on the real service; the mock accepts CQL2-JSON by POST');
+    throw new HttpError(
+      400,
+      'UnsupportedFilterLanguage',
+      'CQL2-text filters are for debugging on the real service; the mock accepts CQL2-JSON by POST',
+    );
   }
   const rawFilter = p.get('raw-filter') === 'true';
-  if (rawFilter && collection === 'observations') throw new HttpError(400, 'InvalidParameter', 'raw-filter applies to overview levels only');
+  if (rawFilter && collection === 'observations')
+    throw new HttpError(400, 'InvalidParameter', 'raw-filter applies to overview levels only');
   const record = core.state.datasets[dataset];
-  if (!record || record.status === 'deleted_annotations_retained') throw new HttpError(404, 'NotFound', `dataset ${dataset} not found`);
+  if (!record || record.status === 'deleted_annotations_retained')
+    throw new HttpError(404, 'NotFound', `dataset ${dataset} not found`);
   const known = new Set(['time', 'geometry', ...Object.keys(record.parameters)]);
   const properties = p.get('properties')?.split(',').filter(Boolean) ?? null;
   for (const prop of properties ?? []) {
-    if (!known.has(prop)) throw new HttpError(400, 'UnknownProperty', `property "${prop}" is not in dataset ${dataset}`);
+    if (!known.has(prop))
+      throw new HttpError(
+        400,
+        'UnknownProperty',
+        `property "${prop}" is not in dataset ${dataset}`,
+      );
   }
   return {
     dataset,
@@ -96,7 +123,10 @@ async function loadData(core: MockCore, q: Query): Promise<DatasetData> {
   return data;
 }
 
-const pos = (lon: number, lat: number): Envelope => ({ type: 'set', values: new Set([`${lon},${lat}`]) });
+const pos = (lon: number, lat: number): Envelope => ({
+  type: 'set',
+  values: new Set([`${lon},${lat}`]),
+});
 
 function rowLookup(data: DatasetData, i: number) {
   const r = data.rows;
@@ -106,19 +136,27 @@ function rowLookup(data: DatasetData, i: number) {
     const n = r.numeric[name];
     if (n) return Number.isNaN(n[i]!) ? { type: 'null' } : { type: 'num', lo: n[i]!, hi: n[i]! };
     const t = r.text[name];
-    if (t) return t[i] === null || t[i] === undefined ? { type: 'null' } : { type: 'set', values: new Set([t[i]!]) };
+    if (t)
+      return t[i] === null || t[i] === undefined
+        ? { type: 'null' }
+        : { type: 'set', values: new Set([t[i]!]) };
     return undefined;
   };
 }
 
 function bucketLookup(level: Level, g: number) {
   return (name: string): Envelope | undefined => {
-    if (name === 'time') return { type: 'time', lo: level.start[g]!, hi: level.start[g]! + level.seconds - 1 };
+    if (name === 'time')
+      return { type: 'time', lo: level.start[g]!, hi: level.start[g]! + level.seconds - 1 };
     if (name === 'geometry') return pos(level.lon[g]!, level.lat[g]!);
     const c = level.columns[name];
     if (!c) return undefined;
-    if (c.kind === 'continuous') return Number.isNaN(c.min[g]!) ? { type: 'null' } : { type: 'num', lo: c.min[g]!, hi: c.max[g]! };
-    if (c.kind === 'circular') return Number.isNaN(c.cmean[g]!) ? { type: 'null' } : { type: 'num', lo: 0, hi: 360 };
+    if (c.kind === 'continuous')
+      return Number.isNaN(c.min[g]!)
+        ? { type: 'null' }
+        : { type: 'num', lo: c.min[g]!, hi: c.max[g]! };
+    if (c.kind === 'circular')
+      return Number.isNaN(c.cmean[g]!) ? { type: 'null' } : { type: 'num', lo: 0, hi: 360 };
     const keys = Object.keys(c.counts[g]!);
     return keys.length ? { type: 'set', values: new Set(keys) } : { type: 'null' };
   };
@@ -129,7 +167,9 @@ export function registerObservations(router: Router, core: MockCore): void {
     const handler = async (req: Request, _p: unknown, url: URL) => {
       const q = await parseQuery(core, collection, req, url);
       const data = await loadData(core, q);
-      return collection === 'observations' ? rawResponse(core, q, data, url) : levelResponse(q, data, collection, url);
+      return collection === 'observations'
+        ? rawResponse(core, q, data, url)
+        : levelResponse(q, data, collection, url);
     };
     router.add('GET', `/collections/${collection}/items`, handler);
     router.add('POST', `/collections/${collection}/items`, handler);
@@ -153,7 +193,8 @@ function rawResponse(core: MockCore, q: Query, data: DatasetData, url: URL): Res
   const a = lowerBound(r.time, q.datetime[0]);
   const b = lowerBound(r.time, q.datetime[1] + 1e-9);
   let idx: number[] = [];
-  for (let i = a; i < b; i++) if (!q.filter || evaluate(q.filter, rowLookup(data, i)).could) idx.push(i);
+  for (let i = a; i < b; i++)
+    if (!q.filter || evaluate(q.filter, rowLookup(data, i)).could) idx.push(i);
   const matched = idx.length;
   idx = idx.slice(q.offset, q.offset + q.limit);
   const names = paramNames(core, q).filter((n) => r.numeric[n] || r.text[n]);
@@ -173,11 +214,23 @@ function rawResponse(core: MockCore, q: Query, data: DatasetData, url: URL): Res
   }
   const features = idx.map((i) => {
     const props: Record<string, unknown> = { dataset: q.dataset, time: toIso(r.time[i]!) };
-    for (const n of names) props[n] = r.numeric[n] ? nanToNull(r.numeric[n]![i]!) : (r.text[n]![i] ?? null);
-    return { type: 'Feature', id: `${q.dataset}:${r.time[i]}`, geometry: { type: 'Point', coordinates: [r.lon[i], r.lat[i]] }, properties: props };
+    for (const n of names)
+      props[n] = r.numeric[n] ? nanToNull(r.numeric[n]![i]!) : (r.text[n]![i] ?? null);
+    return {
+      type: 'Feature',
+      id: `${q.dataset}:${r.time[i]}`,
+      geometry: { type: 'Point', coordinates: [r.lon[i], r.lat[i]] },
+      properties: props,
+    };
   });
   return json(
-    { type: 'FeatureCollection', features, numberMatched: matched, numberReturned: features.length, links: nextLink(url, q, matched) },
+    {
+      type: 'FeatureCollection',
+      features,
+      numberMatched: matched,
+      numberReturned: features.length,
+      links: nextLink(url, q, matched),
+    },
     200,
     headers,
   );
@@ -191,7 +244,11 @@ function levelResponse(q: Query, data: DatasetData, collection: string, url: URL
     // contract §2.3: filter raw rows first, then aggregate; only for short windows.
     const span = q.datetime[1] - q.datetime[0];
     if (!(span <= RAW_FILTER_MAX_SECONDS)) {
-      throw new HttpError(400, 'WindowTooLong', `raw-filter is only offered for windows up to ${RAW_FILTER_MAX_SECONDS / 86400} days`);
+      throw new HttpError(
+        400,
+        'WindowTooLong',
+        `raw-filter is only offered for windows up to ${RAW_FILTER_MAX_SECONDS / 86400} days`,
+      );
     }
     const r = data.rows;
     const a = lowerBound(r.time, q.datetime[0]);
@@ -203,7 +260,9 @@ function levelResponse(q: Query, data: DatasetData, collection: string, url: URL
       time: Float64Array.from(pick(r.time)),
       lat: Float64Array.from(pick(r.lat)),
       lon: Float64Array.from(pick(r.lon)),
-      numeric: Object.fromEntries(Object.entries(r.numeric).map(([k, v]) => [k, Float64Array.from(pick(v))])),
+      numeric: Object.fromEntries(
+        Object.entries(r.numeric).map(([k, v]) => [k, Float64Array.from(pick(v))]),
+      ),
       text: Object.fromEntries(Object.entries(r.text).map(([k, v]) => [k, pick(v)])),
     };
     const kinds = Object.fromEntries(Object.entries(level.columns).map(([k, c]) => [k, c.kind]));
@@ -214,7 +273,8 @@ function levelResponse(q: Query, data: DatasetData, collection: string, url: URL
   const b = lowerBound(level.start, q.datetime[1] + 1e-9);
   let idx: number[] = [];
   for (let g = a; g < b; g++) {
-    if (mode === 'bucket' && q.filter && !evaluate(q.filter, bucketLookup(level, g)).could) continue;
+    if (mode === 'bucket' && q.filter && !evaluate(q.filter, bucketLookup(level, g)).could)
+      continue;
     idx.push(g);
   }
   const matched = idx.length;
@@ -240,7 +300,11 @@ function levelResponse(q: Query, data: DatasetData, collection: string, url: URL
         cols.push({ name: `${n}_cspread`, kind: 'number', values: idx.map((g) => c.cspread[g]!) });
       } else {
         cols.push({ name: `${n}_mode`, kind: 'text', values: idx.map((g) => c.mode[g] ?? null) });
-        cols.push({ name: `${n}_counts`, kind: 'text', values: idx.map((g) => JSON.stringify(c.counts[g])) });
+        cols.push({
+          name: `${n}_counts`,
+          kind: 'text',
+          values: idx.map((g) => JSON.stringify(c.counts[g])),
+        });
       }
     }
     return arrowResponse(cols, headers);
@@ -266,10 +330,21 @@ function levelResponse(q: Query, data: DatasetData, collection: string, url: URL
         props[`${n}_counts`] = c.counts[g];
       }
     }
-    return { type: 'Feature', id: `${q.dataset}:${seconds}:${level.start[g]}`, geometry: { type: 'Point', coordinates: [level.lon[g], level.lat[g]] }, properties: props };
+    return {
+      type: 'Feature',
+      id: `${q.dataset}:${seconds}:${level.start[g]}`,
+      geometry: { type: 'Point', coordinates: [level.lon[g], level.lat[g]] },
+      properties: props,
+    };
   });
   return json(
-    { type: 'FeatureCollection', features, numberMatched: matched, numberReturned: features.length, links: nextLink(url, q, matched) },
+    {
+      type: 'FeatureCollection',
+      features,
+      numberMatched: matched,
+      numberReturned: features.length,
+      links: nextLink(url, q, matched),
+    },
     200,
     headers,
   );

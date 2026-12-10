@@ -3,7 +3,16 @@
  * `bucket_start` as Timestamp(ms, UTC); numbers as Float64 with nulls for missing values;
  * counts and other integers as Int32; text as Utf8.
  */
-import { Float64, Int32, Table, TimestampMillisecond, Utf8, makeData, makeVector, tableToIPC, vectorFromArray } from 'apache-arrow';
+import {
+  Float64,
+  Table,
+  TimestampMillisecond,
+  Utf8,
+  makeData,
+  makeVector,
+  tableToIPC,
+  vectorFromArray,
+} from 'apache-arrow';
 
 export const ARROW_CONTENT_TYPE = 'application/vnd.apache.arrow.stream';
 
@@ -22,7 +31,15 @@ function numberVector(values: number[]) {
     if (Number.isNaN(v)) nulls++;
     else bitmap[i >> 3]! |= 1 << (i & 7);
   });
-  return makeVector(makeData({ type: new Float64(), data, length: n, nullCount: nulls, nullBitmap: nulls ? bitmap : null }));
+  return makeVector(
+    makeData({
+      type: new Float64(),
+      data,
+      length: n,
+      nullCount: nulls,
+      nullBitmap: nulls ? bitmap : null,
+    }),
+  );
 }
 
 export function arrowTable(columns: ArrowColumn[]): Table {
@@ -30,7 +47,13 @@ export function arrowTable(columns: ArrowColumn[]): Table {
   for (const c of columns) {
     if (c.kind === 'time') {
       const data = BigInt64Array.from(c.values, (v) => BigInt(Math.round(v * 1000)));
-      vectors[c.name] = makeVector(makeData({ type: new TimestampMillisecond('UTC'), data: data as never, length: data.length }));
+      vectors[c.name] = makeVector(
+        makeData({
+          type: new TimestampMillisecond('UTC'),
+          data: data as never,
+          length: data.length,
+        }),
+      );
     } else if (c.kind === 'number') vectors[c.name] = numberVector(c.values);
     else if (c.kind === 'int') vectors[c.name] = makeVector(Int32Array.from(c.values));
     else vectors[c.name] = vectorFromArray(c.values, new Utf8()) as never;
@@ -40,5 +63,8 @@ export function arrowTable(columns: ArrowColumn[]): Table {
 
 export function arrowResponse(columns: ArrowColumn[], headers: Record<string, string>): Response {
   const bytes = tableToIPC(arrowTable(columns), 'stream');
-  return new Response(bytes as BodyInit, { status: 200, headers: { 'content-type': ARROW_CONTENT_TYPE, ...headers } });
+  return new Response(bytes as BodyInit, {
+    status: 200,
+    headers: { 'content-type': ARROW_CONTENT_TYPE, ...headers },
+  });
 }

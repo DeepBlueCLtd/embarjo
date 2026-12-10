@@ -42,7 +42,13 @@ export interface MockBackend {
 
 /** Folders of the demo trips, as the mock's file system shows them. */
 export function demoFolders(mock: MockBackend): Promise<string[]> {
-  return mock.cliTransport(new Request(`${ORIGIN}/processes/fs-list/execution`, { method: 'POST', body: JSON.stringify({ inputs: { path: '/data/demo-trips' } }) }))
+  return mock
+    .cliTransport(
+      new Request(`${ORIGIN}/processes/fs-list/execution`, {
+        method: 'POST',
+        body: JSON.stringify({ inputs: { path: '/data/demo-trips' } }),
+      }),
+    )
     .then((r) => r.json() as Promise<{ entries: { path: string }[] }>)
     .then((j) => j.entries.map((e) => e.path));
 }
@@ -53,11 +59,11 @@ export async function createMock(opts: Partial<MockOptions> = {}): Promise<MockB
   await core.load();
   const jobs = new JobEngine(core);
   const router = new Router();
-  registerCommon(router, core);
+  registerReference(router, core);
   registerCatalogue(router, core, jobs);
   registerObservations(router, core);
   registerProcesses(router, core, jobs);
-  registerReference(router, core);
+  registerCommon(router, core);
   await jobs.recover();
 
   const handle: Transport = (req) => router.handle(req);
@@ -101,7 +107,12 @@ export async function createMock(opts: Partial<MockOptions> = {}): Promise<MockB
  */
 async function seed(core: MockCore, mock: MockBackend): Promise<void> {
   const post = (process: string, inputs: unknown) =>
-    mock.transport(new Request(`${ORIGIN}/processes/${process}/execution`, { method: 'POST', body: JSON.stringify({ inputs }) }));
+    mock.transport(
+      new Request(`${ORIGIN}/processes/${process}/execution`, {
+        method: 'POST',
+        body: JSON.stringify({ inputs }),
+      }),
+    );
   for (const folder of core.vfs.tripFolders()) {
     const label = core.vfs.files(folder).length ? labelFor(core, folder) : folder;
     await post('trip-import', { folder, label });
@@ -112,7 +123,12 @@ async function seed(core: MockCore, mock: MockBackend): Promise<void> {
     const start = Date.parse(first.time_start) / 1000 + 3600;
     const end = Math.min(start + 3 * 3600, Date.parse(first.time_end) / 1000);
     const iso = (t: number) => new Date(t * 1000).toISOString().replace('.000Z', 'Z');
-    await post('cold-start-run', { dataset: first.id, start_time: iso(start), window: [iso(start), iso(end)], label: 'Cold start +1 h (demo)' });
+    await post('cold-start-run', {
+      dataset: first.id,
+      start_time: iso(start),
+      window: [iso(start), iso(end)],
+      label: 'Cold start +1 h (demo)',
+    });
     await mock.idle();
   }
   core.state.seeded = true;

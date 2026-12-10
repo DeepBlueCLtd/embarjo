@@ -29,19 +29,51 @@ export const CONFORMANCE = [
   'http://www.opengis.net/spec/ogcapi-processes-1/1.0/conf/async-execute',
 ];
 
-const link = (href: string, rel: string, title?: string) => ({ href, rel, type: 'application/json', ...(title ? { title } : {}) });
+const link = (href: string, rel: string, title?: string) => ({
+  href,
+  rel,
+  type: 'application/json',
+  ...(title ? { title } : {}),
+});
 
 export const COLLECTIONS: Collection[] = [
-  { id: 'datasets', title: 'Dataset catalogue', description: 'One feature per imported trip', itemType: 'feature', links: [] },
+  {
+    id: 'datasets',
+    title: 'Dataset catalogue',
+    description: 'One feature per imported trip',
+    itemType: 'feature',
+    links: [],
+  },
   { id: 'observations', title: 'Observations (raw paired rows)', itemType: 'feature', links: [] },
-  ...LEVELS.map((l) => ({ id: l.collection, title: `Observations, ${l.seconds} s overview level`, itemType: 'feature', links: [] })),
+  ...LEVELS.map((l) => ({
+    id: l.collection,
+    title: `Observations, ${l.seconds} s overview level`,
+    itemType: 'feature',
+    links: [],
+  })),
   { id: 'annotations', title: 'Annotations', itemType: 'feature', links: [] },
   { id: 'tags', title: 'Tag vocabulary', itemType: 'feature', links: [] },
   { id: 'models', title: 'Model registry', itemType: 'feature', links: [] },
-  { id: 'ne-coastline', title: 'Natural Earth coastline (low detail)', itemType: 'feature', links: [] },
+  {
+    id: 'ne-coastline',
+    title: 'Natural Earth coastline (low detail)',
+    itemType: 'feature',
+    links: [],
+  },
   { id: 'ne-land', title: 'Natural Earth land (low detail)', itemType: 'feature', links: [] },
-  { id: 'climatology', title: 'Climatology (EDR)', description: 'Monthly means; synthetic in the mock', links: [] },
-].map((c) => ({ ...c, links: [link(`/collections/${c.id}`, 'self'), ...(c.id === 'climatology' ? [] : [link(`/collections/${c.id}/items`, 'items')])] }));
+  {
+    id: 'climatology',
+    title: 'Climatology (EDR)',
+    description: 'Monthly means; synthetic in the mock',
+    links: [],
+  },
+].map((c) => ({
+  ...c,
+  links: [
+    link(`/collections/${c.id}`, 'self'),
+    ...(c.id === 'climatology' ? [] : [link(`/collections/${c.id}/items`, 'items')]),
+  ],
+}));
 
 export function registerCommon(router: Router, core: MockCore): void {
   router.add('GET', '/', () =>
@@ -64,29 +96,50 @@ export function registerCommon(router: Router, core: MockCore): void {
       openapi: '3.0.3',
       info: { title: 'UUV Display Retrofit API (mock)', version: API_VERSION },
       paths: Object.fromEntries(
-        ['/', '/conformance', '/collections', '/collections/{collectionId}', '/collections/{collectionId}/items', '/collections/{collectionId}/queryables', '/processes', '/processes/{processId}/execution', '/jobs', '/jobs/{jobId}'].map((p) => [p, {}]),
+        [
+          '/',
+          '/conformance',
+          '/collections',
+          '/collections/{collectionId}',
+          '/collections/{collectionId}/items',
+          '/collections/{collectionId}/queryables',
+          '/processes',
+          '/processes/{processId}/execution',
+          '/jobs',
+          '/jobs/{jobId}',
+        ].map((p) => [p, {}]),
       ),
     }),
   );
-  router.add('GET', '/collections', () => json({ collections: COLLECTIONS, links: [link('/collections', 'self')] }));
+  router.add('GET', '/collections', () =>
+    json({ collections: COLLECTIONS, links: [link('/collections', 'self')] }),
+  );
   router.add('GET', '/collections/{id}', (_r, { id }) => {
     const c = COLLECTIONS.find((x) => x.id === id);
     if (!c) throw new HttpError(404, 'NotFound', `collection ${id} not found`);
     return json(c);
   });
-  router.add('GET', '/collections/{id}/queryables', (_r, { id }, url) => json(queryables(core, id!, url.searchParams.get('dataset'))));
+  router.add('GET', '/collections/{id}/queryables', (_r, { id }, url) =>
+    json(queryables(core, id!, url.searchParams.get('dataset'))),
+  );
 }
 
 function queryables(core: MockCore, id: string, dataset: string | null): Queryables {
   const props: Record<string, QueryableProperty> = {};
-  const base = { $schema: 'https://json-schema.org/draft/2019-09/schema', $id: `/collections/${id}/queryables`, type: 'object' as const, title: id };
+  const base = {
+    $schema: 'https://json-schema.org/draft/2019-09/schema',
+    $id: `/collections/${id}/queryables`,
+    type: 'object' as const,
+    title: id,
+  };
   if (id === 'observations' || LEVELS.some((l) => l.collection === id)) {
     props.time = { type: 'string', format: 'date-time', title: 'Time (UTC)' };
     props.geometry = { type: 'string', format: 'geometry-point', title: 'Position' };
     const records = Object.values(core.state.datasets).filter(
       (d) => d.status !== 'deleted_annotations_retained' && (!dataset || d.id === dataset),
     );
-    if (dataset && records.length === 0) throw new HttpError(404, 'NotFound', `dataset ${dataset} not found`);
+    if (dataset && records.length === 0)
+      throw new HttpError(404, 'NotFound', `dataset ${dataset} not found`);
     for (const d of records) {
       for (const [name, p] of Object.entries(d.parameters)) {
         props[name] = {

@@ -116,7 +116,11 @@ export interface TrackState {
 }
 
 /** Precompute track positions so lookups at any second are cheap and deterministic. */
-function buildTrack(spec: TripSpec): { lat: Float64Array; lon: Float64Array; heading: Float64Array } {
+function buildTrack(spec: TripSpec): {
+  lat: Float64Array;
+  lon: Float64Array;
+  heading: Float64Array;
+} {
   const n = spec.durationSeconds + 1;
   const lat = new Float64Array(n);
   const lon = new Float64Array(n);
@@ -141,14 +145,21 @@ function buildTrack(spec: TripSpec): { lat: Float64Array; lon: Float64Array; hea
   return { lat, lon, heading };
 }
 
-export function stateAt(spec: TripSpec, track: ReturnType<typeof buildTrack>, t: number, noise: () => number): TrackState {
+export function stateAt(
+  spec: TripSpec,
+  track: ReturnType<typeof buildTrack>,
+  t: number,
+  noise: () => number,
+): TrackState {
   const depth = 100 - 90 * Math.cos((2 * Math.PI * t) / 1200); // yo-yo, 10..190 m, 20 min
   const surface = 12 - 0.00002 * t + Math.abs(spec.lat) * -0.05 + 4;
   let frontShift = 0;
-  for (const f of spec.fronts) frontShift += (f.deltaT / 2) * (1 + Math.tanh((t - f.at) / (f.width / 4)));
+  for (const f of spec.fronts)
+    frontShift += (f.deltaT / 2) * (1 + Math.tanh((t - f.at) / (f.width / 4)));
   const temperature = surface + frontShift - 3 * (1 - Math.exp(-depth / 80)) + 0.01 * noise();
   const salinity = 35 + 0.05 * Math.sin(t / 5000);
-  const conductivity = 42.914 * (salinity / 35) * (1 + 0.0191 * (temperature - 15)) + 0.002 * noise();
+  const conductivity =
+    42.914 * (salinity / 35) * (1 + 0.0191 * (temperature - 15)) + 0.002 * noise();
   const phase = Math.floor(t / 3600) % MODES.length;
   return {
     lat: track.lat[t]!,
@@ -172,7 +183,8 @@ function rowText(sensor: SensorId, epoch: number, s: TrackState): string {
     : `${common},${f(s.heading, 2)},${f(s.speed, 3)},${f(s.depth, 2)},${s.mode}`;
 }
 
-const fileName = (sensor: SensorId, n: number) => `${sensor.toUpperCase()}_${String(n).padStart(4, '0')}.csv`;
+const fileName = (sensor: SensorId, n: number) =>
+  `${sensor.toUpperCase()}_${String(n).padStart(4, '0')}.csv`;
 
 /** Generate a trip: its files (per sensor, in order) and its ground truth. */
 export function generateTrip(spec: TripSpec): { files: SynthFile[]; truth: GroundTruth } {
@@ -192,7 +204,12 @@ export function generateTrip(spec: TripSpec): { files: SynthFile[]; truth: Groun
       lon: Number(track.lon[fr.at]!.toFixed(5)),
       deltaT: fr.deltaT,
     })),
-    awkward: { navLateStartSeconds: aw.navLateStart ?? 0, gaps: [], exactRepeats: [], quarantined: [] },
+    awkward: {
+      navLateStartSeconds: aw.navLateStart ?? 0,
+      gaps: [],
+      exactRepeats: [],
+      quarantined: [],
+    },
   };
   const files: SynthFile[] = [];
   for (const sensor of ['ctd', 'nav'] as const) {
@@ -216,13 +233,27 @@ export function generateTrip(spec: TripSpec): { files: SynthFile[]; truth: Groun
         for (const bad of aw.ctdBadLines ?? []) {
           if (bad.file === fileNo && bad.afterRow === rowInFile) {
             lines.push(bad.text);
-            truth.awkward.quarantined.push({ sensor, file: fileName(sensor, fileNo), line: lines.length });
+            truth.awkward.quarantined.push({
+              sensor,
+              file: fileName(sensor, fileNo),
+              line: lines.length,
+            });
           }
         }
       }
-      if (sensor === 'nav' && aw.navOutOfOrder?.file === fileNo && aw.navOutOfOrder.afterRow === rowInFile) {
-        lines.push(rowText(sensor, start + t - 30, stateAt(spec, track, Math.max(t - 30, 0), noise)));
-        truth.awkward.quarantined.push({ sensor, file: fileName(sensor, fileNo), line: lines.length });
+      if (
+        sensor === 'nav' &&
+        aw.navOutOfOrder?.file === fileNo &&
+        aw.navOutOfOrder.afterRow === rowInFile
+      ) {
+        lines.push(
+          rowText(sensor, start + t - 30, stateAt(spec, track, Math.max(t - 30, 0), noise)),
+        );
+        truth.awkward.quarantined.push({
+          sensor,
+          file: fileName(sensor, fileNo),
+          line: lines.length,
+        });
       }
       t++;
       if (rowInFile >= spec.rowsPerFile && t <= spec.durationSeconds) {
@@ -231,7 +262,11 @@ export function generateTrip(spec: TripSpec): { files: SynthFile[]; truth: Groun
         flush();
         if (sensor === 'ctd' && aw.ctdGapAfterFile?.file === closedNo) {
           t += aw.ctdGapAfterFile.seconds;
-          truth.awkward.gaps.push({ sensor, after_file: closed, seconds: aw.ctdGapAfterFile.seconds });
+          truth.awkward.gaps.push({
+            sensor,
+            after_file: closed,
+            seconds: aw.ctdGapAfterFile.seconds,
+          });
         }
         if (sensor === 'ctd' && aw.ctdExactRepeatsAfterFile?.file === closedNo) {
           const k = aw.ctdExactRepeatsAfterFile.rows;

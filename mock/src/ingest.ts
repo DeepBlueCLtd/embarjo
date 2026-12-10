@@ -3,7 +3,13 @@
  * check continuity, quarantine unreadable rows, drop exact repeats at file boundaries and
  * pair the sensors. Mirrors the service's build worker; shared vectors keep them aligned.
  */
-import type { BoundaryIssue, DroppedRepeat, MappingEntry, QuarantinedRow, SensorSpan } from '@embarjo/contracts';
+import type {
+  BoundaryIssue,
+  DroppedRepeat,
+  MappingEntry,
+  QuarantinedRow,
+  SensorSpan,
+} from '@embarjo/contracts';
 import { measuredName, splitCsvLine, toIso } from '@embarjo/contracts';
 
 export interface TripFile {
@@ -52,7 +58,10 @@ export function groupFiles(files: TripFile[]): Map<string, TripFile[]> {
   }
   const out = new Map<string, TripFile[]>();
   for (const [sensor, list] of [...groups.entries()].sort(([a], [b]) => a.localeCompare(b))) {
-    out.set(sensor, list.sort((a, b) => a.seq - b.seq).map((x) => x.file));
+    out.set(
+      sensor,
+      list.sort((a, b) => a.seq - b.seq).map((x) => x.file),
+    );
   }
   return out;
 }
@@ -183,7 +192,10 @@ export async function parseSensor(
   };
 }
 
-export async function parseTrip(files: TripFile[], mapping: Map<string, MappingEntry>): Promise<ParsedTrip> {
+export async function parseTrip(
+  files: TripFile[],
+  mapping: Map<string, MappingEntry>,
+): Promise<ParsedTrip> {
   const quarantined: QuarantinedRow[] = [];
   const dropped: DroppedRepeat[] = [];
   const boundaries: BoundaryIssue[] = [];
@@ -229,7 +241,15 @@ export function pairSensors(sensors: SensorSeries[]): PairedData {
     offset_end: null,
   }));
   if (!b) {
-    return { time: a.time, lat: a.lat, lon: a.lon, numeric: a.numeric, text: a.text, spans, offsetWarning: null };
+    return {
+      time: a.time,
+      lat: a.lat,
+      lon: a.lon,
+      numeric: a.numeric,
+      text: a.text,
+      spans,
+      offsetWarning: null,
+    };
   }
   const rowsA: number[] = [];
   const rowsB: number[] = [];
@@ -273,13 +293,22 @@ export function pairSensors(sensors: SensorSeries[]): PairedData {
   }
   const pick = <T>(src: Record<string, T[] | Float64Array>, rows: number[], empty: T) =>
     Object.fromEntries(
-      Object.entries(src).map(([name, arr]) => [name, rows.map((r) => (r >= 0 ? (arr[r] as T) : empty))]),
+      Object.entries(src).map(([name, arr]) => [
+        name,
+        rows.map((r) => (r >= 0 ? (arr[r] as T) : empty)),
+      ]),
     );
   const numeric: Record<string, Float64Array> = {};
-  for (const [name, arr] of Object.entries({ ...pick(a.numeric, rowsA, NaN), ...pick(b.numeric, rowsB, NaN) })) {
+  for (const [name, arr] of Object.entries({
+    ...pick(a.numeric, rowsA, NaN),
+    ...pick(b.numeric, rowsB, NaN),
+  })) {
     numeric[name] = Float64Array.from(arr as number[]);
   }
-  const text = { ...pick(a.text, rowsA, null), ...pick(b.text, rowsB, null) } as Record<string, (string | null)[]>;
+  const text = { ...pick(a.text, rowsA, null), ...pick(b.text, rowsB, null) } as Record<
+    string,
+    (string | null)[]
+  >;
   let offsetWarning: string | null = null;
   if (offsets.length) {
     const k = Math.min(60, offsets.length);

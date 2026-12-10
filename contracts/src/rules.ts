@@ -63,7 +63,10 @@ export function bucketStart(epochSeconds: number, bucketSeconds: number): number
 }
 
 /** Circular mean (degrees, 0..360) and spread (1 - mean resultant length, 0..1). */
-export function circularStats(degrees: readonly number[]): { cmean: number | null; cspread: number | null } {
+export function circularStats(degrees: readonly number[]): {
+  cmean: number | null;
+  cspread: number | null;
+} {
   let s = 0;
   let c = 0;
   let n = 0;
@@ -90,7 +93,8 @@ export function modeWithCounts(values: readonly (string | null)[]): {
   const counts: Record<string, number> = {};
   for (const v of values) if (v !== null && v !== '') counts[v] = (counts[v] ?? 0) + 1;
   let mode: string | null = null;
-  for (const k of Object.keys(counts).sort()) if (mode === null || counts[k]! > counts[mode]!) mode = k;
+  for (const k of Object.keys(counts).sort())
+    if (mode === null || counts[k]! > counts[mode]!) mode = k;
   return { mode, counts };
 }
 
