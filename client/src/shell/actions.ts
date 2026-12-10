@@ -7,7 +7,12 @@ export function openDataset(datasetId: string, contextId?: string): void {
   const d = session.datasets.find((f) => f.id === datasetId)?.properties;
   const ctx = contextId ?? view.contexts[0]?.id;
   if (!d || !ctx || !d.time_start || !d.time_end) return;
-  updateContext(ctx, { dataset: datasetId, variant: null, window: [Date.parse(d.time_start) / 1000, Date.parse(d.time_end) / 1000], selection: null });
+  updateContext(ctx, {
+    dataset: datasetId,
+    variant: null,
+    window: [Date.parse(d.time_start) / 1000, Date.parse(d.time_end) / 1000],
+    selection: null,
+  });
   useStore.getState().setView((v) => ({ ...v, replay: { ...v.replay, position: 0 } }), false);
 }
 

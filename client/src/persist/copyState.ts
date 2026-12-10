@@ -33,7 +33,9 @@ export async function copyState(): Promise<string> {
     await navigator.clipboard.writeText(s);
     useStore.getState().notify('info', 'State copied to the clipboard');
   } catch {
-    useStore.getState().notify('info', 'Clipboard unavailable; the state string is in the browser console');
+    useStore
+      .getState()
+      .notify('info', 'Clipboard unavailable; the state string is in the browser console');
     console.info(s);
   }
   return s;
@@ -41,8 +43,16 @@ export async function copyState(): Promise<string> {
 
 export function restoreState(text: string): void {
   const view = decodeState(text);
-  const missing = view.contexts.filter((c) => c.dataset && !useStore.getState().session.datasets.some((d) => d.id === c.dataset));
+  const missing = view.contexts.filter(
+    (c) => c.dataset && !useStore.getState().session.datasets.some((d) => d.id === c.dataset),
+  );
   useStore.getState().setView(() => view);
   applyLayout(view.layout);
-  if (missing.length) useStore.getState().notify('error', `This installation lacks ${missing.length} dataset(s) named in the state: ${missing.map((c) => c.dataset).join(', ')}`);
+  if (missing.length)
+    useStore
+      .getState()
+      .notify(
+        'error',
+        `This installation lacks ${missing.length} dataset(s) named in the state: ${missing.map((c) => c.dataset).join(', ')}`,
+      );
 }

@@ -20,7 +20,14 @@ export interface MockControl {
 export interface MockEvent {
   type: string;
   stage?: string;
-  job?: { jobID: string; processID: string; status?: string; progress?: number; message?: string; dataset?: string | null };
+  job?: {
+    jobID: string;
+    processID: string;
+    status?: string;
+    progress?: number;
+    message?: string;
+    dataset?: string | null;
+  };
 }
 
 export interface Backend {
@@ -39,7 +46,8 @@ export function previewNamespace(pathname: string): string {
 }
 
 export async function createBackend(): Promise<Backend> {
-  if (BACKEND_KIND === 'http') return { kind: 'http', transport: httpTransport(window.location.origin), mock: null };
+  if (BACKEND_KIND === 'http')
+    return { kind: 'http', transport: httpTransport(window.location.origin), mock: null };
   const { default: MockWorker } = await import('@embarjo/mock/worker?worker');
   const worker: Worker = new MockWorker();
   let seq = 0;
@@ -64,8 +72,14 @@ export async function createBackend(): Promise<Backend> {
     (kind: 'request' | 'cli'): Transport =>
     async (req) => {
       const body = req.method === 'GET' || req.method === 'HEAD' ? null : await req.arrayBuffer();
-      const r = await call({ kind, method: req.method, url: req.url, headers: [...req.headers.entries()], body }, body ? [body] : []);
-      return new Response(r.status === 204 ? null : (r.body as ArrayBuffer), { status: r.status as number, headers: r.headers as [string, string][] });
+      const r = await call(
+        { kind, method: req.method, url: req.url, headers: [...req.headers.entries()], body },
+        body ? [body] : [],
+      );
+      return new Response(r.status === 204 ? null : (r.body as ArrayBuffer), {
+        status: r.status as number,
+        headers: r.headers as [string, string][],
+      });
     };
   await call({ kind: 'init', namespace: previewNamespace(window.location.pathname) });
   return {

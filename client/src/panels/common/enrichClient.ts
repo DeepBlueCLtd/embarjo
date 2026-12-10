@@ -1,7 +1,10 @@
 /** Calls the enrichments in a Web Worker; runs them inline where workers are missing (tests). */
 import * as E from './enrich';
 
-type Fns = Pick<typeof E, 'descriptive' | 'rollingMean' | 'regression' | 'correlationMatrix' | 'kmeans'>;
+type Fns = Pick<
+  typeof E,
+  'descriptive' | 'rollingMean' | 'regression' | 'correlationMatrix' | 'kmeans'
+>;
 
 let worker: Worker | null = null;
 let seq = 0;
@@ -22,7 +25,10 @@ function getWorker(): Worker | null {
   return worker;
 }
 
-export function enrich<K extends keyof Fns>(fn: K, ...args: Parameters<Fns[K]>): Promise<ReturnType<Fns[K]>> {
+export function enrich<K extends keyof Fns>(
+  fn: K,
+  ...args: Parameters<Fns[K]>
+): Promise<ReturnType<Fns[K]>> {
   const w = getWorker();
   if (!w) return Promise.resolve((E[fn] as (...a: unknown[]) => ReturnType<Fns[K]>)(...args));
   const id = ++seq;

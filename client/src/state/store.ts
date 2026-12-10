@@ -3,7 +3,14 @@
  * data, because undo (FR-38), presets (FR-48) and Copy state (FR-54) all depend on it.
  * Server data (catalogue, queryables, jobs) lives in the session part and is not undone.
  */
-import type { Cql2Expression, DatasetProperties, Feature, JobInfo, Queryables, SystemStatus } from '@embarjo/contracts';
+import type {
+  Cql2Expression,
+  DatasetProperties,
+  Feature,
+  JobInfo,
+  Queryables,
+  SystemStatus,
+} from '@embarjo/contracts';
 import { create } from 'zustand';
 
 export const CONTEXT_COLOURS = ['#4e9af1', '#f1a34e', '#5cc46b', '#d65db1', '#e0d04f', '#5fd4d4'];
@@ -82,7 +89,12 @@ export interface Session {
   jobs: Record<string, JobInfo>;
   notices: Notice[];
   /** Footer attention items (FR-50): datasets ready, failed imports, builds awaiting a choice. */
-  attention: { id: string; kind: 'ready' | 'failed' | 'pending'; dataset: string | null; message: string }[];
+  attention: {
+    id: string;
+    kind: 'ready' | 'failed' | 'pending';
+    dataset: string | null;
+    message: string;
+  }[];
   playing: boolean;
   preset: string | null;
   conformance: string[];
@@ -154,7 +166,11 @@ export const useStore = create<Store>((set, get) => ({
     const before = get().view;
     const after = recipe(before);
     if (after === before) return;
-    set(undoable ? { view: after, past: [...get().past, before].slice(-MAX_UNDO), future: [] } : { view: after });
+    set(
+      undoable
+        ? { view: after, past: [...get().past, before].slice(-MAX_UNDO), future: [] }
+        : { view: after },
+    );
   },
   undo() {
     const { past, view, future } = get();
@@ -181,14 +197,21 @@ export const useStore = create<Store>((set, get) => ({
     if (kind === 'error') console.error(message, detail ?? '');
   },
   dismiss(id) {
-    set({ session: { ...get().session, notices: get().session.notices.filter((n) => n.id !== id) } });
+    set({
+      session: { ...get().session, notices: get().session.notices.filter((n) => n.id !== id) },
+    });
   },
 }));
 
 // Helpers -------------------------------------------------------------------------------
 
 export function updateContext(id: string, patch: Partial<Context>, undoable = true): void {
-  useStore.getState().setView((v) => ({ ...v, contexts: v.contexts.map((c) => (c.id === id ? { ...c, ...patch } : c)) }), undoable);
+  useStore
+    .getState()
+    .setView(
+      (v) => ({ ...v, contexts: v.contexts.map((c) => (c.id === id ? { ...c, ...patch } : c)) }),
+      undoable,
+    );
 }
 
 /** The effective window of a context: relative contexts follow their parent (FR-29). */
@@ -211,9 +234,22 @@ export function panelSetting<T>(view: View, panelId: string, key: string, fallba
   return (view.panelSettings[panelId]?.[key] as T | undefined) ?? fallback;
 }
 
-export function setPanelSetting(panelId: string, key: string, value: unknown, undoable = true): void {
-  useStore.getState().setView(
-    (v) => ({ ...v, panelSettings: { ...v.panelSettings, [panelId]: { ...v.panelSettings[panelId], [key]: value } } }),
-    undoable,
-  );
+export function setPanelSetting(
+  panelId: string,
+  key: string,
+  value: unknown,
+  undoable = true,
+): void {
+  useStore
+    .getState()
+    .setView(
+      (v) => ({
+        ...v,
+        panelSettings: {
+          ...v.panelSettings,
+          [panelId]: { ...v.panelSettings[panelId], [key]: value },
+        },
+      }),
+      undoable,
+    );
 }

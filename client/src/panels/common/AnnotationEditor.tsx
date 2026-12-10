@@ -13,14 +13,28 @@ import { reloadAnnotations } from './annotations';
 
 const iso = (t: number) => new Date(t * 1000).toISOString().replace('.000Z', 'Z');
 
-export function TagInput({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+export function TagInput({
+  value,
+  onChange,
+}: {
+  value: string[];
+  onChange: (v: string[]) => void;
+}) {
   const [tags, setTags] = useState<TagProperties[]>([]);
   const [text, setText] = useState('');
   useEffect(() => {
     listTags().then(setTags, () => setTags([]));
   }, []);
   const matches = useMemo(
-    () => tags.filter((t) => text && t.tag.toLowerCase().includes(text.toLowerCase()) && !value.some((v) => v.toLowerCase() === t.tag.toLowerCase())).slice(0, 8),
+    () =>
+      tags
+        .filter(
+          (t) =>
+            text &&
+            t.tag.toLowerCase().includes(text.toLowerCase()) &&
+            !value.some((v) => v.toLowerCase() === t.tag.toLowerCase()),
+        )
+        .slice(0, 8),
     [tags, text, value],
   );
   const add = (t: string) => {
@@ -28,7 +42,8 @@ export function TagInput({ value, onChange }: { value: string[]; onChange: (v: s
     if (!tag) return;
     // Case-insensitive: reuse the existing spelling (FR-46).
     const existing = tags.find((x) => x.tag.toLowerCase() === tag.toLowerCase())?.tag ?? tag;
-    if (!value.some((v) => v.toLowerCase() === existing.toLowerCase())) onChange([...value, existing]);
+    if (!value.some((v) => v.toLowerCase() === existing.toLowerCase()))
+      onChange([...value, existing]);
     setText('');
   };
   return (
@@ -36,7 +51,11 @@ export function TagInput({ value, onChange }: { value: string[]; onChange: (v: s
       {value.map((t) => (
         <span key={t} className="tag">
           {t}
-          <button className="icon" aria-label={`Remove tag ${t}`} onClick={() => onChange(value.filter((v) => v !== t))}>
+          <button
+            className="icon"
+            aria-label={`Remove tag ${t}`}
+            onClick={() => onChange(value.filter((v) => v !== t))}
+          >
             ×
           </button>
         </span>
@@ -75,13 +94,23 @@ export interface AnnotationDraft {
   area: [number, number][] | null;
 }
 
-export function AnnotationEditor({ draft, existing, onDone }: { draft: AnnotationDraft; existing?: AnnotationFeature; onDone: () => void }) {
+export function AnnotationEditor({
+  draft,
+  existing,
+  onDone,
+}: {
+  draft: AnnotationDraft;
+  existing?: AnnotationFeature;
+  onDone: () => void;
+}) {
   const [note, setNote] = useState(existing?.properties.note ?? '');
   const [tags, setTags] = useState<string[]>(existing?.properties.tags ?? []);
   const [busy, setBusy] = useState(false);
   const save = async () => {
     if (tags.length === 0) return useStore.getState().notify('error', 'Add at least one tag');
-    const geometry: Geometry | null = draft.area ? { type: 'Polygon', coordinates: [draft.area] } : (existing?.geometry ?? null);
+    const geometry: Geometry | null = draft.area
+      ? { type: 'Polygon', coordinates: [draft.area] }
+      : (existing?.geometry ?? null);
     const body: AnnotationInput = {
       type: 'Feature',
       geometry,
@@ -109,12 +138,19 @@ export function AnnotationEditor({ draft, existing, onDone }: { draft: Annotatio
   return (
     <div className="annotation-editor" data-testid="annotation-editor">
       <div className="muted small">
-        {draft.time ? `${formatTime(draft.time[0])} – ${formatTime(draft.time[1])}` : 'No time range'}
+        {draft.time
+          ? `${formatTime(draft.time[0])} – ${formatTime(draft.time[1])}`
+          : 'No time range'}
         {draft.area ? ' · with map area' : ''}
       </div>
       <label>
         Note
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={3} aria-label="Note" />
+        <textarea
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          rows={3}
+          aria-label="Note"
+        />
       </label>
       <TagInput value={tags} onChange={setTags} />
       <div className="row">

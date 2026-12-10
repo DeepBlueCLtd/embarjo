@@ -33,14 +33,32 @@ export const PRESETS: Preset[] = [
   {
     id: 'front-survey',
     name: 'Front survey (provisional)',
-    description: 'Find and characterise fronts: surface-equivalent temperature and gradient over time, track map with anomaly, annotations.',
+    description:
+      'Find and characterise fronts: surface-equivalent temperature and gradient over time, track map with anomaly, annotations.',
     readOnly: true,
     contexts: 1,
     panels: [
-      { type: 'plot', context: 0, settings: { mode: 'timeseries', y: ['surface_temp__temperature', 'front_detector__gradient'] } },
-      { type: 'map', context: 0, settings: { colourBy: 'climatology__ctd_temperature_anomaly', heatmap: true }, direction: 'right' },
+      {
+        type: 'plot',
+        context: 0,
+        settings: {
+          mode: 'timeseries',
+          y: ['surface_temp__temperature', 'front_detector__gradient'],
+        },
+      },
+      {
+        type: 'map',
+        context: 0,
+        settings: { colourBy: 'climatology__ctd_temperature_anomaly', heatmap: true },
+        direction: 'right',
+      },
       { type: 'annotations', context: 0, direction: 'below' },
-      { type: 'sliders', context: 0, settings: { parameters: ['front_detector__gradient'] }, direction: 'right' },
+      {
+        type: 'sliders',
+        context: 0,
+        settings: { parameters: ['front_detector__gradient'] },
+        direction: 'right',
+      },
     ],
   },
   {
@@ -50,10 +68,47 @@ export const PRESETS: Preset[] = [
     readOnly: true,
     contexts: 1,
     panels: [
-      { type: 'plot', context: 0, settings: { mode: 'timeseries', y: ['ctd_temperature', 'climatology__ctd_temperature', 'climatology__ctd_temperature_anomaly'] } },
-      { type: 'plot', context: 0, settings: { mode: 'scatter', x: 'ctd_temperature', y: ['ctd_pressure'], colourBy: 'climatology__ctd_temperature_anomaly' }, direction: 'right' },
-      { type: 'map', context: 0, settings: { colourBy: 'climatology__ctd_temperature_anomaly', heatmap: true }, direction: 'below' },
-      { type: 'table', context: 0, settings: { columns: ['ctd_temperature', 'climatology__ctd_temperature', 'climatology__ctd_temperature_anomaly'] }, direction: 'right' },
+      {
+        type: 'plot',
+        context: 0,
+        settings: {
+          mode: 'timeseries',
+          y: [
+            'ctd_temperature',
+            'climatology__ctd_temperature',
+            'climatology__ctd_temperature_anomaly',
+          ],
+        },
+      },
+      {
+        type: 'plot',
+        context: 0,
+        settings: {
+          mode: 'scatter',
+          x: 'ctd_temperature',
+          y: ['ctd_pressure'],
+          colourBy: 'climatology__ctd_temperature_anomaly',
+        },
+        direction: 'right',
+      },
+      {
+        type: 'map',
+        context: 0,
+        settings: { colourBy: 'climatology__ctd_temperature_anomaly', heatmap: true },
+        direction: 'below',
+      },
+      {
+        type: 'table',
+        context: 0,
+        settings: {
+          columns: [
+            'ctd_temperature',
+            'climatology__ctd_temperature',
+            'climatology__ctd_temperature_anomaly',
+          ],
+        },
+        direction: 'right',
+      },
     ],
   },
   {
@@ -65,7 +120,12 @@ export const PRESETS: Preset[] = [
     relativeSecond: true,
     panels: [
       { type: 'plot', context: 0, settings: { mode: 'timeseries', y: ['ctd_temperature'] } },
-      { type: 'plot', context: 1, settings: { mode: 'timeseries', y: ['ctd_temperature'] }, direction: 'right' },
+      {
+        type: 'plot',
+        context: 1,
+        settings: { mode: 'timeseries', y: ['ctd_temperature'] },
+        direction: 'right',
+      },
       { type: 'map', context: 0, direction: 'below' },
       { type: 'statistics', context: 0, direction: 'right' },
     ],
@@ -75,7 +135,12 @@ export const PRESETS: Preset[] = [
 export function defaultLayout(): void {
   buildPanels([
     { type: 'datasets', context: 0 },
-    { type: 'plot', context: 0, settings: { mode: 'timeseries', y: ['ctd_temperature'] }, direction: 'right' },
+    {
+      type: 'plot',
+      context: 0,
+      settings: { mode: 'timeseries', y: ['ctd_temperature'] },
+      direction: 'right',
+    },
     { type: 'map', context: 0, direction: 'below' },
   ]);
 }
@@ -93,26 +158,44 @@ function buildPanels(panels: PresetPanel[]): void {
     const panel = api.getPanel(id);
     const prev = previous ? api.getPanel(previous) : null;
     if (panel && prev && p.direction) {
-      panel.api.moveTo({ group: prev.group, position: p.direction === 'below' ? 'bottom' : p.direction === 'within' ? 'center' : 'right' });
+      panel.api.moveTo({
+        group: prev.group,
+        position:
+          p.direction === 'below' ? 'bottom' : p.direction === 'within' ? 'center' : 'right',
+      });
     }
     if (p.settings) settings[id] = p.settings;
     previous = id;
   }
-  useStore.getState().setView((v) => ({ ...v, panelSettings: { ...v.panelSettings, ...settings }, layout: api.toJSON() }));
+  useStore
+    .getState()
+    .setView((v) => ({
+      ...v,
+      panelSettings: { ...v.panelSettings, ...settings },
+      layout: api.toJSON(),
+    }));
 }
 
 export function applyPreset(p: Preset, dataset?: string): void {
   const store = useStore.getState();
-  const datasetId = dataset ?? store.view.contexts[0]?.dataset ?? store.session.datasets.find((d) => d.properties.status === 'ready')?.id ?? null;
+  const datasetId =
+    dataset ??
+    store.view.contexts[0]?.dataset ??
+    store.session.datasets.find((d) => d.properties.status === 'ready')?.id ??
+    null;
   if (p.view) {
     const view = p.view;
-    store.setView(() => ({ ...view, contexts: view.contexts.map((c, i) => (i === 0 && dataset ? { ...c, dataset } : c)) }));
+    store.setView(() => ({
+      ...view,
+      contexts: view.contexts.map((c, i) => (i === 0 && dataset ? { ...c, dataset } : c)),
+    }));
     applyLayout(view.layout);
   } else {
     const n = p.contexts ?? 1;
     store.setView((v) => {
       const contexts = Array.from({ length: n }, (_x, i) => v.contexts[i] ?? newContext(i));
-      if (p.relativeSecond && contexts[1]) contexts[1] = { ...contexts[1], parent: contexts[0]!.id, offset: 3600, dataset: datasetId };
+      if (p.relativeSecond && contexts[1])
+        contexts[1] = { ...contexts[1], parent: contexts[0]!.id, offset: 3600, dataset: datasetId };
       return { ...v, contexts, filters: [], sliders: [] };
     });
     buildPanels(p.panels ?? []);
@@ -120,7 +203,13 @@ export function applyPreset(p: Preset, dataset?: string): void {
   if (datasetId) {
     openDataset(datasetId);
     const ctx = useStore.getState().view.contexts[1];
-    if (ctx?.parent) useStore.getState().setView((v) => ({ ...v, contexts: v.contexts.map((c) => (c.id === ctx.id ? { ...c, dataset: datasetId } : c)) }));
+    if (ctx?.parent)
+      useStore
+        .getState()
+        .setView((v) => ({
+          ...v,
+          contexts: v.contexts.map((c) => (c.id === ctx.id ? { ...c, dataset: datasetId } : c)),
+        }));
   }
   useStore.getState().setSession((s) => ({ ...s, preset: p.name }));
 }

@@ -16,7 +16,11 @@ export function usePanelExport(panelId: string, draw: Drawer): void {
   }, [panelId, draw]);
 }
 
-export function composePng(content: HTMLCanvasElement, footer: string, theme: 'dark' | 'light'): HTMLCanvasElement {
+export function composePng(
+  content: HTMLCanvasElement,
+  footer: string,
+  theme: 'dark' | 'light',
+): HTMLCanvasElement {
   const footerHeight = 28;
   const out = document.createElement('canvas');
   out.width = content.width;

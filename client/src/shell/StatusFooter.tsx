@@ -36,13 +36,15 @@ export function StatusFooter() {
   const attention = session.attention.length > 0 || !session.serverUp;
   const running = session.status?.running_job;
   return (
-    <footer className={`status-footer ${attention ? 'attention' : ''}`} data-tour="app-footer" role="status">
+    <footer
+      className={`status-footer ${attention ? 'attention' : ''}`}
+      data-tour="app-footer"
+      role="status"
+    >
       <button className="footer-main" onClick={openStatus} title="Open the status panel">
         <span>UUV Display Retrofit {APP_VERSION}</span>
         <span>Dataset: {d?.properties.label ?? '—'}</span>
-        <span>
-          Window: {w ? `${formatTime(w[0])} – ${formatTime(w[1])}` : '—'}
-        </span>
+        <span>Window: {w ? `${formatTime(w[0])} – ${formatTime(w[1])}` : '—'}</span>
         <span>Context: {ctx?.name ?? '—'}</span>
         <span>Preset: {session.preset ?? '—'}</span>
         <span>Times: {prefs.timeZone}</span>
@@ -54,7 +56,13 @@ export function StatusFooter() {
       )}
       {!session.serverUp && <span className="footer-alert">Server not responding</span>}
       {session.attention.map((a) => (
-        <button key={a.id} className={`footer-alert ${a.kind}`} onClick={() => useUi.setState({ statusOpen: true, summaryFor: a.dataset, focusAttention: a.id })}>
+        <button
+          key={a.id}
+          className={`footer-alert ${a.kind}`}
+          onClick={() =>
+            useUi.setState({ statusOpen: true, summaryFor: a.dataset, focusAttention: a.id })
+          }
+        >
           {a.message}
         </button>
       ))}

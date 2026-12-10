@@ -19,7 +19,21 @@ import type { PlotSettings } from './settings';
 
 const M = { l: 60, r: 16, t: 12, b: 40 };
 
-export function Scatter({ panelId, contextId, data, settings, params, onSettings }: { panelId: string; contextId: string; data: ContextData; settings: PlotSettings; params: Parameter[]; onSettings: (p: Partial<PlotSettings>, undoable?: boolean) => void }) {
+export function Scatter({
+  panelId,
+  contextId,
+  data,
+  settings,
+  params,
+  onSettings,
+}: {
+  panelId: string;
+  contextId: string;
+  data: ContextData;
+  settings: PlotSettings;
+  params: Parameter[];
+  onSettings: (p: Partial<PlotSettings>, undoable?: boolean) => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const size = useElementSize(box);
@@ -33,7 +47,10 @@ export function Scatter({ panelId, contextId, data, settings, params, onSettings
   const cols = data.result?.columns ?? null;
   const xs = cols && settings.x ? (numericSeries(cols, settings.x)?.value ?? null) : null;
   const ys = cols && yName ? (numericSeries(cols, yName)?.value ?? null) : null;
-  const zs = cols && settings.z && settings.colourBy === 'z' ? (numericSeries(cols, settings.z)?.value ?? null) : null;
+  const zs =
+    cols && settings.z && settings.colourBy === 'z'
+      ? (numericSeries(cols, settings.z)?.value ?? null)
+      : null;
   const ex = useMemo(() => (xs ? extent(xs) : null), [xs]);
   const ey = useMemo(() => (ys ? extent(ys) : null), [ys]);
   const ez = useMemo(() => (zs ? extent(zs) : null), [zs]);
@@ -47,7 +64,8 @@ export function Scatter({ panelId, contextId, data, settings, params, onSettings
       (c) => {
         if (cancelled) return;
         setClusters(c);
-        if (!settings.centroids || settings.centroids.length !== settings.k) onSettings({ centroids: c.initial }, false);
+        if (!settings.centroids || settings.centroids.length !== settings.k)
+          onSettings({ centroids: c.initial }, false);
       },
       (e: Error) => useStore.getState().notify('error', `k-means failed: ${e.message}`),
     );
@@ -120,7 +138,8 @@ export function Scatter({ panelId, contextId, data, settings, params, onSettings
       if (!Number.isFinite(x) || !Number.isFinite(y) || time[i]! > upTo) continue;
       let colour = categorical(0);
       if (zs && ez) colour = viridis((zs[i]! - ez[0]) / (ez[1] - ez[0] || 1));
-      else if (clusters) colour = clusters.labels[i]! < 0 ? '#888888' : categorical(clusters.labels[i]!);
+      else if (clusters)
+        colour = clusters.labels[i]! < 0 ? '#888888' : categorical(clusters.labels[i]!);
       if (picked && !picked[i]) colour = '#88888855';
       g.fillStyle = colour;
       g.fillRect(px(x) - 1, py(y) - 1, 2.5, 2.5);
@@ -142,7 +161,22 @@ export function Scatter({ panelId, contextId, data, settings, params, onSettings
       g.setLineDash([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [size, theme, xs, ys, zs, ex, ey, ez, clusters, cursor.time, cursor.upTo, lasso, picked, params]);
+  }, [
+    size,
+    theme,
+    xs,
+    ys,
+    zs,
+    ex,
+    ey,
+    ez,
+    clusters,
+    cursor.time,
+    cursor.upTo,
+    lasso,
+    picked,
+    params,
+  ]);
 
   const finishLasso = (poly: [number, number][]) => {
     if (!xs || !ys || !ex || !ey || !cols || poly.length < 3) return setLasso(null);
@@ -162,13 +196,23 @@ export function Scatter({ panelId, contextId, data, settings, params, onSettings
     }
     setPicked(n ? mask : null);
     setLasso(null);
-    if (n) setSelection(contextId, { time: [lo, hi], area: ctx?.selection?.area ?? null, source: panelId });
+    if (n)
+      setSelection(contextId, {
+        time: [lo, hi],
+        area: ctx?.selection?.area ?? null,
+        source: panelId,
+      });
   };
 
   usePanelExport(panelId, () => canvas.current);
 
   return (
-    <div className="plot-canvas scatter" ref={box} data-tour="plot-canvas" data-testid={`scatter-${panelId}`}>
+    <div
+      className="plot-canvas scatter"
+      ref={box}
+      data-tour="plot-canvas"
+      data-testid={`scatter-${panelId}`}
+    >
       <canvas
         ref={canvas}
         onPointerDown={(e) => {
@@ -185,7 +229,12 @@ export function Scatter({ panelId, contextId, data, settings, params, onSettings
         onDoubleClick={() => setPicked(null)}
         aria-label="Scatter plot; drag to lasso points, double-click to clear"
       />
-      {picked && <div className="plot-note">{picked.reduce((a, b) => a + b, 0).toLocaleString()} points lassoed · double-click to clear</div>}
+      {picked && (
+        <div className="plot-note">
+          {picked.reduce((a, b) => a + b, 0).toLocaleString()} points lassoed · double-click to
+          clear
+        </div>
+      )}
       {zs && ez && (
         <div className="colour-bar" title={settings.z ?? ''}>
           <span>{tickLabel(ez[0])}</span>
@@ -196,8 +245,12 @@ export function Scatter({ panelId, contextId, data, settings, params, onSettings
       {clusters && (
         <div className="plot-note right">
           k-means k={settings.k}
-          {clusters.n < clusters.total - clusters.excluded ? ` · ${clusters.n.toLocaleString()} of ${(clusters.total - clusters.excluded).toLocaleString()} points` : ''}
-          {clusters.excluded ? ` · ${clusters.excluded.toLocaleString()} rows with missing values excluded` : ''}
+          {clusters.n < clusters.total - clusters.excluded
+            ? ` · ${clusters.n.toLocaleString()} of ${(clusters.total - clusters.excluded).toLocaleString()} points`
+            : ''}
+          {clusters.excluded
+            ? ` · ${clusters.excluded.toLocaleString()} rows with missing values excluded`
+            : ''}
         </div>
       )}
     </div>

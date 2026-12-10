@@ -38,14 +38,21 @@ export function setSelection(contextId: string, selection: Selection | null): vo
   updateContext(contextId, { selection }, false);
 }
 
-export function useElementSize(ref: RefObject<HTMLElement | null>): { width: number; height: number } {
+export function useElementSize(ref: RefObject<HTMLElement | null>): {
+  width: number;
+  height: number;
+} {
   const [size, setSize] = useState({ width: 0, height: 0 });
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const ro = new ResizeObserver(() => {
       const r = el.getBoundingClientRect();
-      setSize((s) => (Math.round(r.width) === s.width && Math.round(r.height) === s.height ? s : { width: Math.round(r.width), height: Math.round(r.height) }));
+      setSize((s) =>
+        Math.round(r.width) === s.width && Math.round(r.height) === s.height
+          ? s
+          : { width: Math.round(r.width), height: Math.round(r.height) },
+      );
     });
     ro.observe(el);
     return () => ro.disconnect();

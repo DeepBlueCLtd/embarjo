@@ -10,9 +10,18 @@ export function Notices() {
   return (
     <div className="notices" aria-live="polite">
       {notices.map((n) => (
-        <div key={n.id} className={`notice ${n.kind}`} role={n.kind === 'error' ? 'alert' : 'status'}>
+        <div
+          key={n.id}
+          className={`notice ${n.kind}`}
+          role={n.kind === 'error' ? 'alert' : 'status'}
+        >
           <span className="msg">{n.message}</span>
-          <button onClick={() => void navigator.clipboard?.writeText(`${new Date().toISOString()} ${n.message}`)} title="Copy for the feedback table">
+          <button
+            onClick={() =>
+              void navigator.clipboard?.writeText(`${new Date().toISOString()} ${n.message}`)
+            }
+            title="Copy for the feedback table"
+          >
             Copy
           </button>
           <button onClick={() => dismiss(n.id)} aria-label="Dismiss">
@@ -26,7 +35,9 @@ export function Notices() {
 
 /** Route uncaught errors to a visible notice. */
 export function installErrorHandlers(): void {
-  window.addEventListener('error', (e) => useStore.getState().notify('error', `Unexpected error: ${e.message}`));
+  window.addEventListener('error', (e) =>
+    useStore.getState().notify('error', `Unexpected error: ${e.message}`),
+  );
   window.addEventListener('unhandledrejection', (e) => {
     const r = e.reason as { message?: string } | undefined;
     useStore.getState().notify('error', `Unexpected error: ${r?.message ?? String(e.reason)}`);

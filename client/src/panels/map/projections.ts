@@ -14,7 +14,14 @@ function polar(code: string, north: boolean, lon0: number, trueLat: number): voi
   const k0 = (1 + Math.sin(Math.abs(trueLat) * D)) / 2;
   const s = north ? 1 : -1;
   const ext = 9_000_000;
-  addProjection(new Projection({ code, units: 'm', extent: [-ext, -ext, ext, ext], worldExtent: north ? [-180, 0, 180, 90] : [-180, -90, 180, 0] }));
+  addProjection(
+    new Projection({
+      code,
+      units: 'm',
+      extent: [-ext, -ext, ext, ext],
+      worldExtent: north ? [-180, 0, 180, 90] : [-180, -90, 180, 0],
+    }),
+  );
   addCoordinateTransforms(
     'EPSG:4326',
     code,

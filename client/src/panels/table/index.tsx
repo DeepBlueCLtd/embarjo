@@ -34,13 +34,18 @@ function TablePanel({ panelId, contextId }: PanelProps) {
   const columns = useMemo(() => {
     if (!cols) return [] as { name: string; get: (i: number) => string }[];
     const out: { name: string; get: (i: number) => string }[] = [
-      { name: data?.collection === 'observations' ? 'time' : 'bucket_start', get: (i) => formatTime(cols.time[i]!, tz) },
+      {
+        name: data?.collection === 'observations' ? 'time' : 'bucket_start',
+        get: (i) => formatTime(cols.time[i]!, tz),
+      },
       { name: 'lat', get: (i) => exact(cols.lat[i]!) },
       { name: 'lon', get: (i) => exact(cols.lon[i]!) },
     ];
     for (const p of chosen) {
-      for (const [k, v] of Object.entries(cols.numeric)) if (k === p || k.startsWith(`${p}_`)) out.push({ name: k, get: (i) => exact(v[i]!) });
-      for (const [k, v] of Object.entries(cols.text)) if (k === p || k.startsWith(`${p}_`)) out.push({ name: k, get: (i) => v[i] ?? '' });
+      for (const [k, v] of Object.entries(cols.numeric))
+        if (k === p || k.startsWith(`${p}_`)) out.push({ name: k, get: (i) => exact(v[i]!) });
+      for (const [k, v] of Object.entries(cols.text))
+        if (k === p || k.startsWith(`${p}_`)) out.push({ name: k, get: (i) => v[i] ?? '' });
     }
     return out;
   }, [cols, chosen, tz, data?.collection]);
@@ -59,14 +64,31 @@ function TablePanel({ panelId, contextId }: PanelProps) {
     }
     return lo;
   }, [cols, cursor.time]);
-  const jump = (row: number) => box.current?.scrollTo({ top: Math.max(0, row * ROW - size.height / 2) });
+  const jump = (row: number) =>
+    box.current?.scrollTo({ top: Math.max(0, row * ROW - size.height / 2) });
 
-  usePanelExport(panelId, () => (cols ? textCanvas([columns.map((c) => c.name).join('   '), ...Array.from({ length: Math.min(40, last - first) }, (_, k) => columns.map((c) => c.get(first + k)).join('   '))]) : null));
+  usePanelExport(panelId, () =>
+    cols
+      ? textCanvas([
+          columns.map((c) => c.name).join('   '),
+          ...Array.from({ length: Math.min(40, last - first) }, (_, k) =>
+            columns.map((c) => c.get(first + k)).join('   '),
+          ),
+        ])
+      : null,
+  );
 
   return (
     <div className="table-panel">
       <div className="panel-toolbar" data-tour="table-toolbar">
-        <ParameterPicker label="Columns" multiple parameters={params} value={chosen} onChange={(v) => setPanelSetting(panelId, 'columns', v)} testId="table-columns" />
+        <ParameterPicker
+          label="Columns"
+          multiple
+          parameters={params}
+          value={chosen}
+          onChange={(v) => setPanelSetting(panelId, 'columns', v)}
+          testId="table-columns"
+        />
         <span className="spacer" />
         {cursorRow >= 0 && <button onClick={() => jump(cursorRow)}>Go to cursor</button>}
         {sel && cols && (
@@ -83,8 +105,12 @@ function TablePanel({ panelId, contextId }: PanelProps) {
       </div>
       <div className="plot-status muted small" data-tour="table-resolution">
         {data ? resolutionLabel(data.collection, data.bucketSeconds) : ''}
-        {cols ? ` · ${n.toLocaleString()} ${data?.collection === 'observations' ? 'rows' : 'buckets'}` : ''}
-        {data?.collection !== 'observations' && cols ? ' · zoom in to a shorter window for raw rows' : ''}
+        {cols
+          ? ` · ${n.toLocaleString()} ${data?.collection === 'observations' ? 'rows' : 'buckets'}`
+          : ''}
+        {data?.collection !== 'observations' && cols
+          ? ' · zoom in to a shorter window for raw rows'
+          : ''}
         {data?.overInclusive ? ' · filter selects whole buckets and may over-include' : ''}
       </div>
       {!ctx?.dataset ? (
@@ -96,7 +122,13 @@ function TablePanel({ panelId, contextId }: PanelProps) {
           Choose columns to show.
         </p>
       ) : (
-        <div className="table-scroll" ref={box} onScroll={(e) => setScroll(e.currentTarget.scrollTop)} data-tour="table-grid" data-testid={`table-${panelId}`}>
+        <div
+          className="table-scroll"
+          ref={box}
+          onScroll={(e) => setScroll(e.currentTarget.scrollTop)}
+          data-tour="table-grid"
+          data-testid={`table-${panelId}`}
+        >
           <table className="data-table">
             <thead>
               <tr>
@@ -113,7 +145,19 @@ function TablePanel({ panelId, contextId }: PanelProps) {
                   const t = cols.time[i]!;
                   const inSel = sel && t >= sel[0] && t <= sel[1];
                   return (
-                    <tr key={i} className={`${inSel ? 'selected' : ''} ${i === cursorRow ? 'cursor' : ''}`} style={{ height: ROW }} onClick={() => contextId && setSelection(contextId, { time: [t, t], area: ctx.selection?.area ?? null, source: panelId })}>
+                    <tr
+                      key={i}
+                      className={`${inSel ? 'selected' : ''} ${i === cursorRow ? 'cursor' : ''}`}
+                      style={{ height: ROW }}
+                      onClick={() =>
+                        contextId &&
+                        setSelection(contextId, {
+                          time: [t, t],
+                          area: ctx.selection?.area ?? null,
+                          source: panelId,
+                        })
+                      }
+                    >
                       {columns.map((c) => (
                         <td key={c.name}>{c.get(i)}</td>
                       ))}
@@ -136,8 +180,20 @@ export const panel: PanelDefinition = {
   component: TablePanel,
   usesContext: true,
   tour: [
-    { target: 'table-toolbar', title: 'Columns', body: 'Choose which parameters to show. Time and position are always shown.' },
-    { target: 'table-grid', title: 'Exact values', body: 'Values are shown exactly as stored. Rows in the selection are highlighted; click a row to select its time in every linked panel.' },
-    { target: 'table-resolution', title: 'Resolution', body: 'Long windows show overview buckets (mean, min, max). Zoom in to see raw rows.' },
+    {
+      target: 'table-toolbar',
+      title: 'Columns',
+      body: 'Choose which parameters to show. Time and position are always shown.',
+    },
+    {
+      target: 'table-grid',
+      title: 'Exact values',
+      body: 'Values are shown exactly as stored. Rows in the selection are highlighted; click a row to select its time in every linked panel.',
+    },
+    {
+      target: 'table-resolution',
+      title: 'Resolution',
+      body: 'Long windows show overview buckets (mean, min, max). Zoom in to see raw rows.',
+    },
   ],
 };

@@ -23,7 +23,12 @@ import type { PlotSettings } from './settings';
 type Row = (number | null)[];
 
 /** Align series on time, inserting a null row at every gap so lines break (FR-32). */
-export function buildAligned(time: Float64Array, cols: Float64Array[], gapFactor = 1.5, stepOverride?: number): Row[] {
+export function buildAligned(
+  time: Float64Array,
+  cols: Float64Array[],
+  gapFactor = 1.5,
+  stepOverride?: number,
+): Row[] {
   const step = stepOverride ?? typicalStep(time);
   const out: Row[] = [[], ...cols.map(() => [] as Row)];
   for (let i = 0; i < time.length; i++) {
@@ -40,7 +45,21 @@ export function buildAligned(time: Float64Array, cols: Float64Array[], gapFactor
   return out;
 }
 
-export function TimeSeries({ panelId, contextId, data, settings, params, onYRange }: { panelId: string; contextId: string; data: ContextData; settings: PlotSettings; params: Parameter[]; onYRange: (r: [number, number]) => void }) {
+export function TimeSeries({
+  panelId,
+  contextId,
+  data,
+  settings,
+  params,
+  onYRange,
+}: {
+  panelId: string;
+  contextId: string;
+  data: ContextData;
+  settings: PlotSettings;
+  params: Parameter[];
+  onYRange: (r: [number, number]) => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
   const size = useElementSize(box);
@@ -66,7 +85,10 @@ export function TimeSeries({ panelId, contextId, data, settings, params, onYRang
       meta.push({ name: settings.y[i]!, role: 'value', index: i });
       if (settings.errorBars && s.lo && s.hi) {
         arrays.push(s.hi, s.lo);
-        meta.push({ name: settings.y[i]!, role: 'hi', index: i }, { name: settings.y[i]!, role: 'lo', index: i });
+        meta.push(
+          { name: settings.y[i]!, role: 'hi', index: i },
+          { name: settings.y[i]!, role: 'lo', index: i },
+        );
       }
     });
     const step = data.collection === 'observations' ? undefined : data.bucketSeconds;
@@ -95,14 +117,31 @@ export function TimeSeries({ panelId, contextId, data, settings, params, onYRang
     if (!el || !built || size.width < 50 || size.height < 50) return;
     const fg = themeColour('--fg', theme === 'dark' ? '#e6e9ee' : '#1b1f24');
     const grid = themeColour('--grid', theme === 'dark' ? '#2c323b' : '#dde1e7');
-    const series: uPlot.Series[] = [{ label: 'Time', value: (_u, v) => (v == null ? '' : formatTime(v, tz)) }];
+    const series: uPlot.Series[] = [
+      { label: 'Time', value: (_u, v) => (v == null ? '' : formatTime(v, tz)) },
+    ];
     const bands: uPlot.Band[] = [];
     built.meta.forEach((m, k) => {
       const colour = categorical(m.index);
       const p = params.find((x) => x.name === m.name);
-      if (m.role === 'value') series.push({ label: label(p, m.name), stroke: colour, width: 1.5, spanGaps: false, points: { show: false } });
-      else series.push({ label: `${p?.title ?? m.name} ${m.role === 'hi' ? 'max' : 'min'}`, stroke: 'transparent', width: 0, spanGaps: false, points: { show: false } });
-      if (m.role === 'lo') bands.push({ series: [k, k + 1] as [number, number], fill: `${colour}33` });
+      if (m.role === 'value')
+        series.push({
+          label: label(p, m.name),
+          stroke: colour,
+          width: 1.5,
+          spanGaps: false,
+          points: { show: false },
+        });
+      else
+        series.push({
+          label: `${p?.title ?? m.name} ${m.role === 'hi' ? 'max' : 'min'}`,
+          stroke: 'transparent',
+          width: 0,
+          spanGaps: false,
+          points: { show: false },
+        });
+      if (m.role === 'lo')
+        bands.push({ series: [k, k + 1] as [number, number], fill: `${colour}33` });
     });
     const opts: uPlot.Options = {
       width: size.width,
@@ -111,9 +150,26 @@ export function TimeSeries({ panelId, contextId, data, settings, params, onYRang
       bands,
       legend: { show: true, live: true },
       cursor: { drag: { x: true, y: false, setScale: false } },
-      scales: { x: { time: false }, y: { range: () => (yRange ? [yRange[0] - (yRange[1] - yRange[0]) * 0.05 || yRange[0] - 1, yRange[1] + (yRange[1] - yRange[0]) * 0.05 || yRange[1] + 1] : [0, 1]) } },
+      scales: {
+        x: { time: false },
+        y: {
+          range: () =>
+            yRange
+              ? [
+                  yRange[0] - (yRange[1] - yRange[0]) * 0.05 || yRange[0] - 1,
+                  yRange[1] + (yRange[1] - yRange[0]) * 0.05 || yRange[1] + 1,
+                ]
+              : [0, 1],
+        },
+      },
       axes: [
-        { stroke: fg, grid: { stroke: grid }, ticks: { stroke: grid }, values: (_u, vals) => vals.map((v) => formatTime(v, tz).slice(11, 19)), size: 36 },
+        {
+          stroke: fg,
+          grid: { stroke: grid },
+          ticks: { stroke: grid },
+          values: (_u, vals) => vals.map((v) => formatTime(v, tz).slice(11, 19)),
+          size: 36,
+        },
         { stroke: fg, grid: { stroke: grid }, ticks: { stroke: grid }, size: 56 },
       ],
       hooks: {
@@ -122,7 +178,11 @@ export function TimeSeries({ panelId, contextId, data, settings, params, onYRang
             if (u.select.width < 3) return;
             const a = u.posToVal(u.select.left, 'x');
             const b = u.posToVal(u.select.left + u.select.width, 'x');
-            setSelection(contextId, { time: [a, b], area: live.current.selection?.area ?? null, source: panelId });
+            setSelection(contextId, {
+              time: [a, b],
+              area: live.current.selection?.area ?? null,
+              source: panelId,
+            });
             u.setSelect({ left: 0, top: 0, width: 0, height: 0 }, false);
           },
         ],
@@ -181,5 +241,12 @@ export function TimeSeries({ panelId, contextId, data, settings, params, onYRang
 
   usePanelExport(panelId, () => box.current?.querySelector('canvas') ?? null);
 
-  return <div className="plot-canvas" ref={box} data-tour="plot-canvas" data-testid={`timeseries-${panelId}`} />;
+  return (
+    <div
+      className="plot-canvas"
+      ref={box}
+      data-tour="plot-canvas"
+      data-testid={`timeseries-${panelId}`}
+    />
+  );
 }

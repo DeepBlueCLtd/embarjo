@@ -34,7 +34,13 @@ import { NO_DATASET, setSelection, useContext, useCursor, useWindow } from '../c
 import type { PanelDefinition, PanelProps } from '../registry';
 import { panelSetting, setPanelSetting } from '../../state/store';
 import type { ProjectionId } from './projections';
-import { PROJECTIONS, autoProjection, drawable, registerProjections, webglAvailable } from './projections';
+import {
+  PROJECTIONS,
+  autoProjection,
+  drawable,
+  registerProjections,
+  webglAvailable,
+} from './projections';
 
 /** Stable fallback, so the store selector does not return a new object each time. */
 const NONE = {};
@@ -49,20 +55,44 @@ interface MapSettings {
   climatology: 'off' | 'temperature' | 'salinity';
   colourBy: string | null;
 }
-const DEFAULTS: MapSettings = { projection: null, graticule: true, track: true, annotations: true, climatology: 'off', colourBy: null };
+const DEFAULTS: MapSettings = {
+  projection: null,
+  graticule: true,
+  track: true,
+  annotations: true,
+  climatology: 'off',
+  colourBy: null,
+};
 
 type Basemap = { land: [number, number][][][]; coast: [number, number][][] };
 let basemapCache: Promise<Basemap> | null = null;
 function loadBasemap(): Promise<Basemap> {
-  basemapCache ??= Promise.all([getBasemap('ne-land'), getBasemap('ne-coastline')]).then(([land, coast]) => ({
-    land: land.flatMap((f) => (f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : (f.geometry as unknown as { type: string; coordinates: [number, number][][][] }).type === 'MultiPolygon' ? (f.geometry as unknown as { coordinates: [number, number][][][] }).coordinates : [])),
-    coast: coast.flatMap((f) => (f.geometry.type === 'LineString' ? [f.geometry.coordinates] : (f.geometry as unknown as { type: string; coordinates: [number, number][][] }).type === 'MultiLineString' ? (f.geometry as unknown as { coordinates: [number, number][][] }).coordinates : [])),
-  }));
+  basemapCache ??= Promise.all([getBasemap('ne-land'), getBasemap('ne-coastline')]).then(
+    ([land, coast]) => ({
+      land: land.flatMap((f) =>
+        f.geometry.type === 'Polygon'
+          ? [f.geometry.coordinates]
+          : (f.geometry as unknown as { type: string; coordinates: [number, number][][][] })
+                .type === 'MultiPolygon'
+            ? (f.geometry as unknown as { coordinates: [number, number][][][] }).coordinates
+            : [],
+      ),
+      coast: coast.flatMap((f) =>
+        f.geometry.type === 'LineString'
+          ? [f.geometry.coordinates]
+          : (f.geometry as unknown as { type: string; coordinates: [number, number][][] }).type ===
+              'MultiLineString'
+            ? (f.geometry as unknown as { coordinates: [number, number][][] }).coordinates
+            : [],
+      ),
+    }),
+  );
   basemapCache.catch(() => (basemapCache = null));
   return basemapCache;
 }
 
-const tf = (proj: string) => (c: [number, number]) => transform(c, 'EPSG:4326', proj) as [number, number];
+const tf = (proj: string) => (c: [number, number]) =>
+  transform(c, 'EPSG:4326', proj) as [number, number];
 
 function olGeometry(g: Geometry, proj: string): OlGeometry | null {
   const t = tf(proj);
@@ -73,23 +103,42 @@ function olGeometry(g: Geometry, proj: string): OlGeometry | null {
 }
 
 function MapPanel({ panelId, contextId }: PanelProps) {
-  const settings = { ...DEFAULTS, ...useStore((s) => panelSetting<Partial<MapSettings>>(s.view, panelId, 'map', NONE)) };
-  const set = (patch: Partial<MapSettings>) => setPanelSetting(panelId, 'map', { ...panelSetting<Partial<MapSettings>>(useStore.getState().view, panelId, 'map', {}), ...patch });
+  const settings = {
+    ...DEFAULTS,
+    ...useStore((s) => panelSetting<Partial<MapSettings>>(s.view, panelId, 'map', NONE)),
+  };
+  const set = (patch: Partial<MapSettings>) =>
+    setPanelSetting(panelId, 'map', {
+      ...panelSetting<Partial<MapSettings>>(useStore.getState().view, panelId, 'map', {}),
+      ...patch,
+    });
   const ctx = useContext(contextId);
   const window = useWindow(contextId);
   const cursor = useCursor(contextId);
   const theme = useStore((s) => s.prefs.theme);
   const params = useParameters(contextId).filter((p) => isNumericKind(p.kind));
-  const data = useContextData(panelId, contextId, settings.colourBy ? [settings.colourBy] : params.slice(0, 1).map((p) => p.name));
+  const data = useContextData(
+    panelId,
+    contextId,
+    settings.colourBy ? [settings.colourBy] : params.slice(0, 1).map((p) => p.name),
+  );
   const annotations = useDatasetAnnotations(ctx?.dataset ?? null, ctx?.variant ?? null);
   const feature = useStore((s) => s.session.datasets.find((d) => d.id === ctx?.dataset));
-  const bboxKey = feature?.geometry?.type === 'Polygon' ? JSON.stringify(feature.geometry.coordinates[0]) : '';
+  const bboxKey =
+    feature?.geometry?.type === 'Polygon' ? JSON.stringify(feature.geometry.coordinates[0]) : '';
   const dataset = useMemo(() => {
     if (!bboxKey) return null;
     const ring = JSON.parse(bboxKey) as [number, number][];
     const xs = ring.map((c) => c[0]);
     const ys = ring.map((c) => c[1]);
-    return { bbox: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as [number, number, number, number] };
+    return {
+      bbox: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as [
+        number,
+        number,
+        number,
+        number,
+      ],
+    };
   }, [bboxKey]);
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<OlMap | null>(null);
@@ -103,7 +152,9 @@ function MapPanel({ panelId, contextId }: PanelProps) {
   const cols = data?.result?.columns ?? null;
 
   useEffect(() => {
-    loadBasemap().then(setBasemap, (e: Error) => useStore.getState().notify('error', `Basemap failed to load: ${e.message}`));
+    loadBasemap().then(setBasemap, (e: Error) =>
+      useStore.getState().notify('error', `Basemap failed to load: ${e.message}`),
+    );
   }, []);
 
   // Create the map once per projection.
@@ -113,29 +164,121 @@ function MapPanel({ panelId, contextId }: PanelProps) {
       const s = new VectorSource();
       return { s, l: new VectorLayer({ source: s, style: style as Style, zIndex: z }) };
     };
-    const land = src(0, new Style({ fill: new Fill({ color: theme === 'dark' ? '#2a3140' : '#e4e0d4' }) }));
-    const coast = src(1, new Style({ stroke: new Stroke({ color: theme === 'dark' ? '#6b7688' : '#8a8577', width: 1 }) }));
-    const clim = src(2, (f: Feature) => new Style({ fill: new Fill({ color: (f.get('colour') as string).replace('rgb', 'rgba').replace(')', ',0.55)') }) }));
-    const track = src(4, new Style({ stroke: new Stroke({ color: ctx?.colour ?? '#4e9af1', width: 2 }) }));
-    const ann = src(5, (f: Feature) =>
+    const land = src(
+      0,
+      new Style({ fill: new Fill({ color: theme === 'dark' ? '#2a3140' : '#e4e0d4' }) }),
+    );
+    const coast = src(
+      1,
       new Style({
-        stroke: new Stroke({ color: f.get('model') ? '#CC79A7' : '#56B4E9', width: 2 }),
-        fill: new Fill({ color: f.get('model') ? '#CC79A733' : '#56B4E933' }),
-        text: new Text({ text: f.get('label') as string, fill: new Fill({ color: theme === 'dark' ? '#e6e9ee' : '#1b1f24' }), overflow: true }),
+        stroke: new Stroke({ color: theme === 'dark' ? '#6b7688' : '#8a8577', width: 1 }),
       }),
     );
-    const sel = src(6, new Style({ stroke: new Stroke({ color: '#80a0ff', width: 2, lineDash: [6, 4] }), fill: new Fill({ color: 'rgba(128,160,255,0.12)' }) }));
-    const cur = src(7, new Style({ image: new CircleStyle({ radius: 6, stroke: new Stroke({ color: '#ff5555', width: 2 }), fill: new Fill({ color: '#ff555544' }) }) }));
+    const clim = src(
+      2,
+      (f: Feature) =>
+        new Style({
+          fill: new Fill({
+            color: (f.get('colour') as string).replace('rgb', 'rgba').replace(')', ',0.55)'),
+          }),
+        }),
+    );
+    const track = src(
+      4,
+      new Style({ stroke: new Stroke({ color: ctx?.colour ?? '#4e9af1', width: 2 }) }),
+    );
+    const ann = src(
+      5,
+      (f: Feature) =>
+        new Style({
+          stroke: new Stroke({ color: f.get('model') ? '#CC79A7' : '#56B4E9', width: 2 }),
+          fill: new Fill({ color: f.get('model') ? '#CC79A733' : '#56B4E933' }),
+          text: new Text({
+            text: f.get('label') as string,
+            fill: new Fill({ color: theme === 'dark' ? '#e6e9ee' : '#1b1f24' }),
+            overflow: true,
+          }),
+        }),
+    );
+    const sel = src(
+      6,
+      new Style({
+        stroke: new Stroke({ color: '#80a0ff', width: 2, lineDash: [6, 4] }),
+        fill: new Fill({ color: 'rgba(128,160,255,0.12)' }),
+      }),
+    );
+    const cur = src(
+      7,
+      new Style({
+        image: new CircleStyle({
+          radius: 6,
+          stroke: new Stroke({ color: '#ff5555', width: 2 }),
+          fill: new Fill({ color: '#ff555544' }),
+        }),
+      }),
+    );
     const points = new VectorSource();
     const pointLayer = gl
-      ? new WebGLPointsLayer({ source: points, zIndex: 3, style: { 'circle-radius': 3, 'circle-fill-color': ['interpolate', ['linear'], ['get', 'v'], 0, '#440154', 0.25, '#3b528b', 0.5, '#21918c', 0.75, '#5ec962', 1, '#fde725'] } })
-      : new VectorLayer({ source: points, zIndex: 3, style: (f) => new Style({ image: new CircleStyle({ radius: 2.5, fill: new Fill({ color: viridis(f.get('v') as number) }) }) }) });
-    const grat = new Graticule({ strokeStyle: new Stroke({ color: theme === 'dark' ? 'rgba(200,210,230,0.25)' : 'rgba(40,50,70,0.25)', width: 1 }), showLabels: true, wrapX: false, zIndex: 8 });
-    layers.current = { land: land.s, coast: coast.s, clim: clim.s, track: track.s, ann: ann.s, sel: sel.s, cur: cur.s, points };
+      ? new WebGLPointsLayer({
+          source: points,
+          zIndex: 3,
+          style: {
+            'circle-radius': 3,
+            'circle-fill-color': [
+              'interpolate',
+              ['linear'],
+              ['get', 'v'],
+              0,
+              '#440154',
+              0.25,
+              '#3b528b',
+              0.5,
+              '#21918c',
+              0.75,
+              '#5ec962',
+              1,
+              '#fde725',
+            ],
+          },
+        })
+      : new VectorLayer({
+          source: points,
+          zIndex: 3,
+          style: (f) =>
+            new Style({
+              image: new CircleStyle({
+                radius: 2.5,
+                fill: new Fill({ color: viridis(f.get('v') as number) }),
+              }),
+            }),
+        });
+    const grat = new Graticule({
+      strokeStyle: new Stroke({
+        color: theme === 'dark' ? 'rgba(200,210,230,0.25)' : 'rgba(40,50,70,0.25)',
+        width: 1,
+      }),
+      showLabels: true,
+      wrapX: false,
+      zIndex: 8,
+    });
+    layers.current = {
+      land: land.s,
+      coast: coast.s,
+      clim: clim.s,
+      track: track.s,
+      ann: ann.s,
+      sel: sel.s,
+      cur: cur.s,
+      points,
+    };
     const m = new OlMap({
       target: el.current,
       layers: [land.l, coast.l, clim.l, pointLayer, track.l, ann.l, sel.l, cur.l, grat],
-      view: new View({ projection, center: transform([0, midLat], 'EPSG:4326', projection), zoom: 2 }),
+      view: new View({
+        projection,
+        center: transform([0, midLat], 'EPSG:4326', projection),
+        zoom: 2,
+      }),
       controls: [],
       pixelRatio: devicePixelRatio,
     });
@@ -157,8 +300,26 @@ function MapPanel({ panelId, contextId }: PanelProps) {
     const t = tf(projection);
     land.clear();
     coast.clear();
-    land.addFeatures(basemap.land.filter((p) => drawable(projection, p[0]!.map((c) => c[1]))).map((p) => new Feature(new Polygon(p.map((r) => r.map(t))))));
-    coast.addFeatures(basemap.coast.filter((l) => drawable(projection, l.map((c) => c[1]))).map((l) => new Feature(new LineString(l.map(t)))));
+    land.addFeatures(
+      basemap.land
+        .filter((p) =>
+          drawable(
+            projection,
+            p[0]!.map((c) => c[1]),
+          ),
+        )
+        .map((p) => new Feature(new Polygon(p.map((r) => r.map(t))))),
+    );
+    coast.addFeatures(
+      basemap.coast
+        .filter((l) =>
+          drawable(
+            projection,
+            l.map((c) => c[1]),
+          ),
+        )
+        .map((l) => new Feature(new LineString(l.map(t)))),
+    );
   }, [basemap, projection, theme]);
 
   // Overlay visibility.
@@ -169,7 +330,18 @@ function MapPanel({ panelId, contextId }: PanelProps) {
   }, [settings.graticule, settings.track, projection, theme]);
 
   // Track: one line per contiguous run, never bridging gaps or excluded data (FR-32).
-  const runs = useMemo(() => (cols ? contiguousRuns(cols.time, data?.collection === 'observations' ? typicalStep(cols.time) : (data?.bucketSeconds ?? 1)) : []), [cols, data?.collection, data?.bucketSeconds]);
+  const runs = useMemo(
+    () =>
+      cols
+        ? contiguousRuns(
+            cols.time,
+            data?.collection === 'observations'
+              ? typicalStep(cols.time)
+              : (data?.bucketSeconds ?? 1),
+          )
+        : [],
+    [cols, data?.collection, data?.bucketSeconds],
+  );
   useEffect(() => {
     const { track, points } = layers.current;
     if (!track || !points) return;
@@ -180,7 +352,9 @@ function MapPanel({ panelId, contextId }: PanelProps) {
     const upTo = cursor.upTo && cursor.time !== null ? cursor.time : Infinity;
     for (const [a, b] of runs) {
       const coords: [number, number][] = [];
-      for (let i = a; i < b && cols.time[i]! <= upTo; i++) if (Number.isFinite(cols.lon[i]!) && Number.isFinite(cols.lat[i]!)) coords.push(t([cols.lon[i]!, cols.lat[i]!]));
+      for (let i = a; i < b && cols.time[i]! <= upTo; i++)
+        if (Number.isFinite(cols.lon[i]!) && Number.isFinite(cols.lat[i]!))
+          coords.push(t([cols.lon[i]!, cols.lat[i]!]));
       if (coords.length > 1) track.addFeature(new Feature(new LineString(coords)));
     }
     const v = settings.colourBy ? numericSeries(cols, settings.colourBy)?.value : null;
@@ -197,7 +371,16 @@ function MapPanel({ panelId, contextId }: PanelProps) {
       points.addFeatures(feats);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cols, runs, projection, theme, settings.colourBy, cursor.upTo, cursor.upTo ? cursor.time : null, gl]);
+  }, [
+    cols,
+    runs,
+    projection,
+    theme,
+    settings.colourBy,
+    cursor.upTo,
+    cursor.upTo ? cursor.time : null,
+    gl,
+  ]);
 
   // Fit to the trip when the dataset or projection changes.
   const fitKey = `${ctx?.dataset}|${projection}|${theme}|${!!cols}`;
@@ -224,7 +407,8 @@ function MapPanel({ panelId, contextId }: PanelProps) {
       if (cols.time[mid]! < cursor.time) lo = mid + 1;
       else hi = mid;
     }
-    if (Number.isFinite(cols.lon[lo]!)) src.addFeature(new Feature(new Point(tf(projection)([cols.lon[lo]!, cols.lat[lo]!]))));
+    if (Number.isFinite(cols.lon[lo]!))
+      src.addFeature(new Feature(new Point(tf(projection)([cols.lon[lo]!, cols.lat[lo]!]))));
   }, [cursor.time, cols, projection, theme]);
 
   // Annotations with an area, plus temporal ones drawn along the track.
@@ -234,12 +418,19 @@ function MapPanel({ panelId, contextId }: PanelProps) {
     src.clear();
     if (!settings.annotations) return;
     for (const a of annotations) {
-      const label = a.properties.source === 'model' ? (a.properties.model ?? '') : a.properties.tags.join(', ');
+      const label =
+        a.properties.source === 'model' ? (a.properties.model ?? '') : a.properties.tags.join(', ');
       let g = a.geometry ? olGeometry(a.geometry, projection) : null;
       const times = annotationTimes(a);
       if (!g && times && cols) {
         const coords: [number, number][] = [];
-        for (let i = 0; i < cols.length; i++) if (cols.time[i]! >= times[0] && cols.time[i]! <= times[1] && Number.isFinite(cols.lon[i]!)) coords.push(tf(projection)([cols.lon[i]!, cols.lat[i]!]));
+        for (let i = 0; i < cols.length; i++)
+          if (
+            cols.time[i]! >= times[0] &&
+            cols.time[i]! <= times[1] &&
+            Number.isFinite(cols.lon[i]!)
+          )
+            coords.push(tf(projection)([cols.lon[i]!, cols.lat[i]!]));
         if (coords.length > 1) g = new LineString(coords);
       }
       if (!g) continue;
@@ -255,7 +446,8 @@ function MapPanel({ panelId, contextId }: PanelProps) {
     const src = layers.current.sel;
     if (!src) return;
     src.clear();
-    if (ctx?.selection?.area) src.addFeature(new Feature(new Polygon([ctx.selection.area.map(tf(projection))])));
+    if (ctx?.selection?.area)
+      src.addFeature(new Feature(new Polygon([ctx.selection.area.map(tf(projection))])));
   }, [ctx?.selection?.area, projection, theme]);
 
   // Climatology heatmap as polygons (FR-16), over the trip's area and month.
@@ -265,9 +457,18 @@ function MapPanel({ panelId, contextId }: PanelProps) {
     src.clear();
     if (settings.climatology === 'off' || !dataset?.bbox || !window) return;
     const [w, s, e, n] = dataset.bbox;
-    const bbox: [number, number, number, number] = [Math.floor(w) - 3, Math.max(-89, Math.floor(s) - 3), Math.ceil(e) + 3, Math.min(89, Math.ceil(n) + 3)];
+    const bbox: [number, number, number, number] = [
+      Math.floor(w) - 3,
+      Math.max(-89, Math.floor(s) - 3),
+      Math.ceil(e) + 3,
+      Math.min(89, Math.ceil(n) + 3),
+    ];
     let cancelled = false;
-    climatologyCube(bbox, settings.climatology, new Date(window[0] * 1000).toISOString().replace('.000Z', 'Z'))
+    climatologyCube(
+      bbox,
+      settings.climatology,
+      new Date(window[0] * 1000).toISOString().replace('.000Z', 'Z'),
+    )
       .then((cov) => {
         if (cancelled) return;
         const xs = cov.domain.axes.x.values;
@@ -296,7 +497,9 @@ function MapPanel({ panelId, contextId }: PanelProps) {
         src.addFeatures(feats);
         setClimRange(ex);
       })
-      .catch((err: Error) => useStore.getState().notify('error', `Climatology failed: ${err.message}`));
+      .catch((err: Error) =>
+        useStore.getState().notify('error', `Climatology failed: ${err.message}`),
+      );
     return () => {
       cancelled = true;
     };
@@ -310,8 +513,16 @@ function MapPanel({ panelId, contextId }: PanelProps) {
     const draw = new Draw({ type: 'Polygon', source: new VectorSource() });
     draw.on('drawend', (ev) => {
       const g = ev.feature.getGeometry() as Polygon;
-      const ring = g.getCoordinates()[0]!.map((c) => transform(c, projection, 'EPSG:4326') as [number, number]);
-      setSelection(contextId, { time: useStore.getState().view.contexts.find((c) => c.id === contextId)?.selection?.time ?? null, area: ring, source: panelId });
+      const ring = g
+        .getCoordinates()[0]!
+        .map((c) => transform(c, projection, 'EPSG:4326') as [number, number]);
+      setSelection(contextId, {
+        time:
+          useStore.getState().view.contexts.find((c) => c.id === contextId)?.selection?.time ??
+          null,
+        area: ring,
+        source: panelId,
+      });
       setDrawing(false);
     });
     m.addInteraction(draw);
@@ -330,11 +541,17 @@ function MapPanel({ panelId, contextId }: PanelProps) {
     return out;
   });
 
-  const colourExtent = cols && settings.colourBy ? extent(numericSeries(cols, settings.colourBy)?.value ?? []) : null;
+  const colourExtent =
+    cols && settings.colourBy ? extent(numericSeries(cols, settings.colourBy)?.value ?? []) : null;
   return (
     <div className="map-panel">
       <div className="panel-toolbar map-toolbar" data-tour="map-toolbar">
-        <select value={projection} onChange={(e) => set({ projection: e.target.value as ProjectionId })} aria-label="Projection" data-tour="map-projection">
+        <select
+          value={projection}
+          onChange={(e) => set({ projection: e.target.value as ProjectionId })}
+          aria-label="Projection"
+          data-tour="map-projection"
+        >
           {PROJECTIONS.map((p) => (
             <option key={p.id} value={p.id}>
               {p.label}
@@ -343,39 +560,79 @@ function MapPanel({ panelId, contextId }: PanelProps) {
         </select>
         <span className="overlay-toggles" data-tour="map-overlays">
           <label>
-            <input type="checkbox" checked={settings.track} onChange={(e) => set({ track: e.target.checked })} /> Track
+            <input
+              type="checkbox"
+              checked={settings.track}
+              onChange={(e) => set({ track: e.target.checked })}
+            />{' '}
+            Track
           </label>
           <label>
-            <input type="checkbox" checked={settings.graticule} onChange={(e) => set({ graticule: e.target.checked })} /> Grid
+            <input
+              type="checkbox"
+              checked={settings.graticule}
+              onChange={(e) => set({ graticule: e.target.checked })}
+            />{' '}
+            Grid
           </label>
           <label>
-            <input type="checkbox" checked={settings.annotations} onChange={(e) => set({ annotations: e.target.checked })} /> Annotations
+            <input
+              type="checkbox"
+              checked={settings.annotations}
+              onChange={(e) => set({ annotations: e.target.checked })}
+            />{' '}
+            Annotations
           </label>
-          <select value={settings.climatology} onChange={(e) => set({ climatology: e.target.value as MapSettings['climatology'] })} aria-label="Climatology overlay">
+          <select
+            value={settings.climatology}
+            onChange={(e) => set({ climatology: e.target.value as MapSettings['climatology'] })}
+            aria-label="Climatology overlay"
+          >
             <option value="off">No climatology</option>
             <option value="temperature">Climatology: temperature</option>
             <option value="salinity">Climatology: salinity</option>
           </select>
         </span>
-        <ParameterPicker label="Colour" parameters={params} value={settings.colourBy ? [settings.colourBy] : []} onChange={(v) => set({ colourBy: v[0] === settings.colourBy ? null : (v[0] ?? null) })} testId="map-colour" />
+        <ParameterPicker
+          label="Colour"
+          parameters={params}
+          value={settings.colourBy ? [settings.colourBy] : []}
+          onChange={(v) => set({ colourBy: v[0] === settings.colourBy ? null : (v[0] ?? null) })}
+          testId="map-colour"
+        />
         <span className="spacer" />
-        <button className={drawing ? 'active' : ''} onClick={() => setDrawing(!drawing)} data-tour="map-draw" title="Draw an area on the map: click points, double-click to finish">
+        <button
+          className={drawing ? 'active' : ''}
+          onClick={() => setDrawing(!drawing)}
+          data-tour="map-draw"
+          title="Draw an area on the map: click points, double-click to finish"
+        >
           {drawing ? 'Drawing… (double-click ends)' : 'Draw area'}
         </button>
         {ctx?.selection && contextId && (
           <>
             <button onClick={() => annotateSelection(contextId)}>Annotate…</button>
-            <button className="icon" aria-label="Clear selection" onClick={() => setSelection(contextId, null)}>
+            <button
+              className="icon"
+              aria-label="Clear selection"
+              onClick={() => setSelection(contextId, null)}
+            >
               ×
             </button>
           </>
         )}
       </div>
       <div className="map-wrap">
-        <div className="map-canvas" ref={el} data-tour="map-canvas" data-testid={`map-${panelId}`} />
+        <div
+          className="map-canvas"
+          ref={el}
+          data-tour="map-canvas"
+          data-testid={`map-${panelId}`}
+        />
         {!ctx?.dataset && <p className="empty-state overlay">{NO_DATASET}</p>}
         <div className="map-status muted small">
-          {gl ? 'WebGL' : 'Canvas (no WebGL)'} · {data ? resolutionLabel(data.collection, data.bucketSeconds) : ''}
+          {gl ? 'WebGL' : 'Canvas (no WebGL)'} ·{' '}
+          {data ? resolutionLabel(data.collection, data.bucketSeconds) : ''}
           {data?.loading ? ' · loading…' : ''}
         </div>
         {colourExtent && (
@@ -405,9 +662,25 @@ export const panel: PanelDefinition = {
   component: MapPanel,
   usesContext: true,
   tour: [
-    { target: 'map-projection', title: 'Projection', body: 'Switch projection at any time, including polar stereographic for high-latitude trips.' },
-    { target: 'map-overlays', title: 'Overlays', body: 'Turn the track, grid, annotations and the climatology heatmap on and off.' },
-    { target: 'map-draw', title: 'Select an area', body: 'Draw an area to select it for the context, then annotate it.' },
-    { target: 'map-canvas', title: 'The map', body: 'The track breaks at gaps and never joins across excluded data. The red ring is the replay cursor.' },
+    {
+      target: 'map-projection',
+      title: 'Projection',
+      body: 'Switch projection at any time, including polar stereographic for high-latitude trips.',
+    },
+    {
+      target: 'map-overlays',
+      title: 'Overlays',
+      body: 'Turn the track, grid, annotations and the climatology heatmap on and off.',
+    },
+    {
+      target: 'map-draw',
+      title: 'Select an area',
+      body: 'Draw an area to select it for the context, then annotate it.',
+    },
+    {
+      target: 'map-canvas',
+      title: 'The map',
+      body: 'The track breaks at gaps and never joins across excluded data. The red ring is the replay cursor.',
+    },
   ],
 };

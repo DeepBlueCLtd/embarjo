@@ -21,7 +21,10 @@ export function StatusPanel() {
   if (!open) return null;
   const close = () => useUi.setState({ statusOpen: false, summaryFor: null, focusAttention: null });
   const st = session.status;
-  const dismiss = (id: string) => useStore.getState().setSession((s) => ({ ...s, attention: s.attention.filter((a) => a.id !== id) }));
+  const dismiss = (id: string) =>
+    useStore
+      .getState()
+      .setSession((s) => ({ ...s, attention: s.attention.filter((a) => a.id !== id) }));
   const resolve = async (dataset: string, choice: 'keep' | 'discard') => {
     setBusy(true);
     try {
@@ -40,7 +43,9 @@ export function StatusPanel() {
       <section className="status-grid">
         <div>
           <h3>Server</h3>
-          <p className={session.serverUp ? 'ok' : 'bad'}>{session.serverUp ? 'Up' : 'Not responding'}</p>
+          <p className={session.serverUp ? 'ok' : 'bad'}>
+            {session.serverUp ? 'Up' : 'Not responding'}
+          </p>
           <p>Free disk: {st ? formatBytes(st.free_disk_bytes) : '—'}</p>
         </div>
         <div>
@@ -52,7 +57,9 @@ export function StatusPanel() {
               </div>
               <progress max={100} value={st.running_job.progress} />
               <div className="muted">{st.running_job.message}</div>
-              <button onClick={() => void cancelJob(st.running_job!.jobID).then(nudge)}>Cancel</button>
+              <button onClick={() => void cancelJob(st.running_job!.jobID).then(nudge)}>
+                Cancel
+              </button>
             </div>
           ) : (
             <p className="muted">None</p>
@@ -62,7 +69,8 @@ export function StatusPanel() {
             <ul>
               {st.queued_jobs.map((j) => (
                 <li key={j.jobID}>
-                  {j.processID} · {j.dataset} <button onClick={() => void cancelJob(j.jobID).then(nudge)}>Cancel</button>
+                  {j.processID} · {j.dataset}{' '}
+                  <button onClick={() => void cancelJob(j.jobID).then(nudge)}>Cancel</button>
                 </li>
               ))}
             </ul>
@@ -76,7 +84,8 @@ export function StatusPanel() {
             <ul>
               {st.recent_model_failures.map((f, i) => (
                 <li key={i}>
-                  <b>{f.model}</b> on {f.dataset} at {formatTime(Date.parse(f.time) / 1000)}: {f.message}
+                  <b>{f.model}</b> on {f.dataset} at {formatTime(Date.parse(f.time) / 1000)}:{' '}
+                  {f.message}
                 </li>
               ))}
             </ul>
@@ -114,7 +123,9 @@ export function StatusPanel() {
                   </button>
                 </>
               )}
-              {a.kind !== 'pending' && a.dataset && <button onClick={() => useUi.setState({ summaryFor: a.dataset })}>Summary</button>}
+              {a.kind !== 'pending' && a.dataset && (
+                <button onClick={() => useUi.setState({ summaryFor: a.dataset })}>Summary</button>
+              )}
               {a.kind !== 'pending' && <button onClick={() => dismiss(a.id)}>Dismiss</button>}
             </li>
           ))}
@@ -125,11 +136,15 @@ export function StatusPanel() {
           <h3>Import summary: {summary.label}</h3>
           <p>
             Status {summary.status}
-            {summary.stale ? ' · stale' : ''} · {summary.time_start ? `${formatTime(Date.parse(summary.time_start) / 1000)} – ${formatTime(Date.parse(summary.time_end!) / 1000)}` : 'no data'}
+            {summary.stale ? ' · stale' : ''} ·{' '}
+            {summary.time_start
+              ? `${formatTime(Date.parse(summary.time_start) / 1000)} – ${formatTime(Date.parse(summary.time_end!) / 1000)}`
+              : 'no data'}
           </p>
           <p>
-            Files:{' '}
-            {summary.files.map((s) => `${s.sensor} ${s.files.length}`).join(', ')} · Exact repeats dropped: {summary.dropped_repeats.length} · Quarantined rows: {summary.quarantined.length}
+            Files: {summary.files.map((s) => `${s.sensor} ${s.files.length}`).join(', ')} · Exact
+            repeats dropped: {summary.dropped_repeats.length} · Quarantined rows:{' '}
+            {summary.quarantined.length}
           </p>
           {summary.quarantined.length > 0 && (
             <table className="small">
@@ -151,7 +166,11 @@ export function StatusPanel() {
               </tbody>
             </table>
           )}
-          <p>Models: {summary.models.map((m) => `${m.name} ${m.version} (${m.outcome})`).join(', ') || 'none'}</p>
+          <p>
+            Models:{' '}
+            {summary.models.map((m) => `${m.name} ${m.version} (${m.outcome})`).join(', ') ||
+              'none'}
+          </p>
           {(summary.status === 'ready' || summary.status === 'partial') && (
             <div className="row">
               <span>Open with preset:</span>

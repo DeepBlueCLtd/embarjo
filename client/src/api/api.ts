@@ -37,10 +37,16 @@ export function setTransport(t: Transport): void {
   transport = t;
 }
 
-async function send(method: string, path: string, body?: unknown, query?: Record<string, string | number | undefined | null>): Promise<Response> {
+async function send(
+  method: string,
+  path: string,
+  body?: unknown,
+  query?: Record<string, string | number | undefined | null>,
+): Promise<Response> {
   if (!transport) throw new Error('transport not set');
   const url = new URL(path, ORIGIN);
-  for (const [k, v] of Object.entries(query ?? {})) if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
+  for (const [k, v] of Object.entries(query ?? {}))
+    if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
   const init: RequestInit = { method };
   if (body !== undefined) {
     init.body = JSON.stringify(body);
@@ -62,62 +68,113 @@ async function send(method: string, path: string, body?: unknown, query?: Record
   return res;
 }
 
-const getJson = async <T>(path: string, query?: Record<string, string | number | undefined | null>) => (await send('GET', path, undefined, query)).json() as Promise<T>;
+const getJson = async <T>(
+  path: string,
+  query?: Record<string, string | number | undefined | null>,
+) => (await send('GET', path, undefined, query)).json() as Promise<T>;
 
 export type JobOrResult<T> = { job: JobInfo } | { result: T };
 
-export async function execute<T = unknown>(process: string, inputs: Record<string, unknown>): Promise<JobOrResult<T>> {
+export async function execute<T = unknown>(
+  process: string,
+  inputs: Record<string, unknown>,
+): Promise<JobOrResult<T>> {
   const res = await send('POST', `/processes/${process}/execution`, { inputs });
   const body = await res.json();
   return res.status === 201 ? { job: body as JobInfo } : { result: body as T };
 }
 
-export async function executeSync<T>(process: string, inputs: Record<string, unknown> = {}): Promise<T> {
+export async function executeSync<T>(
+  process: string,
+  inputs: Record<string, unknown> = {},
+): Promise<T> {
   const r = await execute<T>(process, inputs);
   if ('job' in r) throw new Error(`${process} unexpectedly ran asynchronously`);
   return r.result;
 }
 
 export const getJob = (id: string) => getJson<JobInfo>(`/jobs/${id}`);
-export const cancelJob = async (id: string) => (await send('DELETE', `/jobs/${id}`)).json() as Promise<JobInfo>;
+export const cancelJob = async (id: string) =>
+  (await send('DELETE', `/jobs/${id}`)).json() as Promise<JobInfo>;
 
-export const listDatasets = async () => (await getJson<FeatureCollection<DatasetProperties>>('/collections/datasets/items')).features;
-export const getDataset = (id: string) => getJson<Feature<DatasetProperties>>(`/collections/datasets/items/${id}`);
-export const getQueryables = (dataset: string) => getJson<Queryables>('/collections/observations/queryables', { dataset });
+export const listDatasets = async () =>
+  (await getJson<FeatureCollection<DatasetProperties>>('/collections/datasets/items')).features;
+export const getDataset = (id: string) =>
+  getJson<Feature<DatasetProperties>>(`/collections/datasets/items/${id}`);
+export const getQueryables = (dataset: string) =>
+  getJson<Queryables>('/collections/observations/queryables', { dataset });
 export const getConformance = () => getJson<{ conformsTo: string[] }>('/conformance');
 export const systemStatus = () => executeSync<SystemStatus>('system-status');
 export const fsList = (path?: string) => executeSync<FsListResult>('fs-list', path ? { path } : {});
 export const tripPreview = (folder: string) => executeSync<TripPreview>('trip-preview', { folder });
-export const listModels = async () => (await getJson<FeatureCollection<ModelRegistryProperties>>('/collections/models/items')).features.map((f) => f.properties);
-export const listTags = async () => (await getJson<FeatureCollection<TagProperties>>('/collections/tags/items')).features.map((f) => f.properties);
+export const listModels = async () =>
+  (
+    await getJson<FeatureCollection<ModelRegistryProperties>>('/collections/models/items')
+  ).features.map((f) => f.properties);
+export const listTags = async () =>
+  (await getJson<FeatureCollection<TagProperties>>('/collections/tags/items')).features.map(
+    (f) => f.properties,
+  );
 
 export type AnnotationFeature = Feature<AnnotationProperties>;
-export async function listAnnotations(dataset: string, variant: string | null): Promise<AnnotationFeature[]> {
-  return (await getJson<FeatureCollection<AnnotationProperties>>('/collections/annotations/items', { dataset, variant, limit: 100000 })).features;
+export async function listAnnotations(
+  dataset: string,
+  variant: string | null,
+): Promise<AnnotationFeature[]> {
+  return (
+    await getJson<FeatureCollection<AnnotationProperties>>('/collections/annotations/items', {
+      dataset,
+      variant,
+      limit: 100000,
+    })
+  ).features;
 }
 export async function createAnnotation(body: AnnotationInput): Promise<AnnotationFeature> {
   return (await send('POST', '/collections/annotations/items', body)).json();
 }
-export async function replaceAnnotation(id: string, body: AnnotationInput): Promise<AnnotationFeature> {
+export async function replaceAnnotation(
+  id: string,
+  body: AnnotationInput,
+): Promise<AnnotationFeature> {
   return (await send('PUT', `/collections/annotations/items/${id}`, body)).json();
 }
 export async function deleteAnnotation(id: string): Promise<void> {
   await send('DELETE', `/collections/annotations/items/${id}`);
 }
 export async function exportAnnotations(dataset: string, format: 'csv' | 'json'): Promise<string> {
-  return (await send('GET', '/collections/annotations/items', undefined, { dataset, f: format, limit: 100000 })).text();
+  return (
+    await send('GET', '/collections/annotations/items', undefined, {
+      dataset,
+      f: format,
+      limit: 100000,
+    })
+  ).text();
 }
 
-export async function getBasemap(id: 'ne-coastline' | 'ne-land'): Promise<{ type: 'Feature'; geometry: Geometry }[]> {
-  return (await getJson<{ features: { type: 'Feature'; geometry: Geometry }[] }>(`/collections/${id}/items`)).features;
+export async function getBasemap(
+  id: 'ne-coastline' | 'ne-land',
+): Promise<{ type: 'Feature'; geometry: Geometry }[]> {
+  return (
+    await getJson<{ features: { type: 'Feature'; geometry: Geometry }[] }>(
+      `/collections/${id}/items`,
+    )
+  ).features;
 }
 
 export interface Coverage {
   domain: { axes: { x: { values: number[] }; y: { values: number[] }; t: { values: string[] } } };
   ranges: Record<string, { shape: number[]; values: (number | null)[] }>;
 }
-export const climatologyCube = (bbox: [number, number, number, number], parameter: string, datetime: string) =>
-  getJson<Coverage>('/collections/climatology/cube', { bbox: bbox.join(','), 'parameter-name': parameter, datetime });
+export const climatologyCube = (
+  bbox: [number, number, number, number],
+  parameter: string,
+  datetime: string,
+) =>
+  getJson<Coverage>('/collections/climatology/cube', {
+    bbox: bbox.join(','),
+    'parameter-name': parameter,
+    datetime,
+  });
 
 /** Columns decoded from Arrow: times in epoch seconds; numbers with NaN for missing. */
 export interface Columns {
@@ -159,10 +216,19 @@ export async function queryObservations(q: ObservationQuery): Promise<Observatio
     'filter-lang': q.filter ? 'cql2-json' : undefined,
     'raw-filter': q.filter && q.rawFilter ? 'true' : undefined,
   };
-  const res = q.filter ? await send('POST', `/collections/${q.collection}/items`, q.filter, query) : await send('GET', `/collections/${q.collection}/items`, undefined, query);
+  const res = q.filter
+    ? await send('POST', `/collections/${q.collection}/items`, q.filter, query)
+    : await send('GET', `/collections/${q.collection}/items`, undefined, query);
   const table = tableFromIPC(new Uint8Array(await res.arrayBuffer()));
   const n = table.numRows;
-  const columns: Columns = { length: n, time: new Float64Array(n), lon: new Float64Array(n), lat: new Float64Array(n), numeric: {}, text: {} };
+  const columns: Columns = {
+    length: n,
+    time: new Float64Array(n),
+    lon: new Float64Array(n),
+    lat: new Float64Array(n),
+    numeric: {},
+    text: {},
+  };
   for (const field of table.schema.fields) {
     const vec = table.getChild(field.name)!;
     const type = String(field.type);
@@ -184,5 +250,9 @@ export async function queryObservations(q: ObservationQuery): Promise<Observatio
     }
   }
   const mode = res.headers.get('x-uuv-filter-mode');
-  return { columns, filterMode: mode === 'bucket' || mode === 'exact' ? mode : null, matched: Number(res.headers.get('x-uuv-number-matched') ?? n) };
+  return {
+    columns,
+    filterMode: mode === 'bucket' || mode === 'exact' ? mode : null,
+    matched: Number(res.headers.get('x-uuv-number-matched') ?? n),
+  };
 }

@@ -24,6 +24,9 @@ export function startSessionSaving(): void {
     if (s.prefs !== prev.prefs) void dbPut('kv', s.prefs, 'prefs').catch(() => undefined);
     if (s.view === prev.view) return;
     if (timer) clearTimeout(timer);
-    timer = setTimeout(() => void dbPut('kv', useStore.getState().view, 'session').catch(() => undefined), 500);
+    timer = setTimeout(
+      () => void dbPut('kv', useStore.getState().view, 'session').catch(() => undefined),
+      500,
+    );
   });
 }

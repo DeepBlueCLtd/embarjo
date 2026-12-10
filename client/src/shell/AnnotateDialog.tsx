@@ -7,8 +7,15 @@ import { useUi } from './ui';
 
 export function annotateSelection(contextId: string): void {
   const ctx = useStore.getState().view.contexts.find((c) => c.id === contextId);
-  if (!ctx?.dataset) return useStore.getState().notify('error', 'Open a trip in this context first');
-  if (!ctx.selection?.time && !ctx.selection?.area) return useStore.getState().notify('error', 'Select a time range on a plot or the time bar, or draw an area on the map, first');
+  if (!ctx?.dataset)
+    return useStore.getState().notify('error', 'Open a trip in this context first');
+  if (!ctx.selection?.time && !ctx.selection?.area)
+    return useStore
+      .getState()
+      .notify(
+        'error',
+        'Select a time range on a plot or the time bar, or draw an area on the map, first',
+      );
   useUi.setState({ annotateContext: contextId });
 }
 
@@ -21,7 +28,16 @@ export function AnnotateDialog() {
   if (!key) return null;
   return (
     <Dialog title="New annotation" onClose={close} testId="annotate-dialog">
-      <AnnotationEditor draft={{ dataset: ctx.dataset, datasetKey: key, variant: ctx.variant, time: ctx.selection?.time ?? null, area: ctx.selection?.area ?? null }} onDone={close} />
+      <AnnotationEditor
+        draft={{
+          dataset: ctx.dataset,
+          datasetKey: key,
+          variant: ctx.variant,
+          time: ctx.selection?.time ?? null,
+          area: ctx.selection?.area ?? null,
+        }}
+        onDone={close}
+      />
     </Dialog>
   );
 }

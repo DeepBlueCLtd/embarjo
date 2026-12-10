@@ -26,7 +26,10 @@ export function useReplayClock(): void {
       const dt = (now - last) / 1000;
       last = now;
       const { view, setView, setSession } = useStore.getState();
-      const lengths = view.contexts.map((c) => effectiveWindow(view, c)).filter(Boolean).map((w) => w![1] - w![0]);
+      const lengths = view.contexts
+        .map((c) => effectiveWindow(view, c))
+        .filter(Boolean)
+        .map((w) => w![1] - w![0]);
       const max = lengths.length ? Math.min(...lengths) : 0;
       const position = view.replay.position + dt * view.replay.speed;
       if (position >= max) {
@@ -48,7 +51,15 @@ export function togglePlay(): void {
 }
 
 export function stepCursor(seconds: number): void {
-  useStore.getState().setView((v) => ({ ...v, replay: { ...v.replay, position: Math.max(0, v.replay.position + seconds) } }), false);
+  useStore
+    .getState()
+    .setView(
+      (v) => ({
+        ...v,
+        replay: { ...v.replay, position: Math.max(0, v.replay.position + seconds) },
+      }),
+      false,
+    );
 }
 
 function ReplayControls() {
@@ -57,27 +68,62 @@ function ReplayControls() {
   const setView = useStore((s) => s.setView);
   return (
     <div className="replay" data-tour="app-replay">
-      <button className="icon" onClick={() => stepCursor(-replay.speed)} title="Step back (←)" aria-label="Step back">
+      <button
+        className="icon"
+        onClick={() => stepCursor(-replay.speed)}
+        title="Step back (←)"
+        aria-label="Step back"
+      >
         ⏮
       </button>
-      <button className="icon play" onClick={togglePlay} title="Play or pause (Space)" aria-label={playing ? 'Pause' : 'Play'}>
+      <button
+        className="icon play"
+        onClick={togglePlay}
+        title="Play or pause (Space)"
+        aria-label={playing ? 'Pause' : 'Play'}
+      >
         {playing ? '⏸' : '▶'}
       </button>
-      <button className="icon" onClick={() => stepCursor(replay.speed)} title="Step forward (→)" aria-label="Step forward">
+      <button
+        className="icon"
+        onClick={() => stepCursor(replay.speed)}
+        title="Step forward (→)"
+        aria-label="Step forward"
+      >
         ⏭
       </button>
-      <select value={replay.speed} onChange={(e) => setView((v) => ({ ...v, replay: { ...v.replay, speed: Number(e.target.value) } }), false)} aria-label="Replay speed">
+      <select
+        value={replay.speed}
+        onChange={(e) =>
+          setView((v) => ({ ...v, replay: { ...v.replay, speed: Number(e.target.value) } }), false)
+        }
+        aria-label="Replay speed"
+      >
         {SPEEDS.map((s) => (
           <option key={s} value={s}>
             ×{s}
           </option>
         ))}
       </select>
-      <select value={replay.mode} onChange={(e) => setView((v) => ({ ...v, replay: { ...v.replay, mode: e.target.value as 'upto' | 'whole' } }))} aria-label="Replay display">
+      <select
+        value={replay.mode}
+        onChange={(e) =>
+          setView((v) => ({
+            ...v,
+            replay: { ...v.replay, mode: e.target.value as 'upto' | 'whole' },
+          }))
+        }
+        aria-label="Replay display"
+      >
         <option value="whole">Whole window + cursor</option>
         <option value="upto">Data up to cursor</option>
       </select>
-      <button className="icon" onClick={() => setView((v) => ({ ...v, replay: { ...v.replay, position: 0 } }), false)} title="Back to the window start" aria-label="Rewind">
+      <button
+        className="icon"
+        onClick={() => setView((v) => ({ ...v, replay: { ...v.replay, position: 0 } }), false)}
+        title="Back to the window start"
+        aria-label="Rewind"
+      >
         ⟲
       </button>
       <span className="muted">{formatDuration(replay.position)}</span>
@@ -87,8 +133,14 @@ function ReplayControls() {
 
 function useOverview(ctx: Context) {
   const datasets = useStore((s) => s.session.datasets);
-  const [overview, setOverview] = useState<{ time: Float64Array; value: Float64Array | null; annotations: AnnotationFeature[] } | null>(null);
-  const param = useStore((s) => (s.view.panelSettings[`timebar-${ctx.id}`]?.parameter as string | undefined) ?? '');
+  const [overview, setOverview] = useState<{
+    time: Float64Array;
+    value: Float64Array | null;
+    annotations: AnnotationFeature[];
+  } | null>(null);
+  const param = useStore(
+    (s) => (s.view.panelSettings[`timebar-${ctx.id}`]?.parameter as string | undefined) ?? '',
+  );
   const d = datasets.find((x) => x.id === ctx.dataset)?.properties;
   useEffect(() => {
     if (!d?.time_start || !d.time_end || (d.status !== 'ready' && d.status !== 'partial')) {
@@ -99,10 +151,28 @@ function useOverview(ctx: Context) {
     const start = Date.parse(d.time_start) / 1000;
     const end = Date.parse(d.time_end) / 1000;
     const collection = end - start > 7 * 86400 ? 'observations-1h' : 'observations-10m';
-    void serial(() => queryObservations({ collection, dataset: d.id, variant: ctx.variant, start, end, properties: param ? [param] : ['ctd_temperature'], filter: null, rawFilter: false }))
+    void serial(() =>
+      queryObservations({
+        collection,
+        dataset: d.id,
+        variant: ctx.variant,
+        start,
+        end,
+        properties: param ? [param] : ['ctd_temperature'],
+        filter: null,
+        rawFilter: false,
+      }),
+    )
       .then(async (r) => {
         const annotations = await listAnnotations(d.id, ctx.variant);
-        if (!cancelled) setOverview({ time: r.columns.time, value: param ? (r.columns.numeric[`${param}_mean`] ?? r.columns.numeric[`${param}_cmean`] ?? null) : null, annotations });
+        if (!cancelled)
+          setOverview({
+            time: r.columns.time,
+            value: param
+              ? (r.columns.numeric[`${param}_mean`] ?? r.columns.numeric[`${param}_cmean`] ?? null)
+              : null,
+            annotations,
+          });
       })
       .catch(() => undefined);
     return () => {
@@ -118,9 +188,16 @@ function ContextTimeRow({ ctx, master }: { ctx: Context; master: boolean }) {
   const records = useSavedPresets((s) => s.records);
   const queryables = useStore((s) => (ctx.dataset ? s.session.queryables[ctx.dataset] : undefined));
   const canvas = useRef<HTMLCanvasElement>(null);
-  const drag = useRef<{ mode: 'pan' | 'start' | 'end' | 'new'; x0: number; w0: [number, number] } | null>(null);
+  const drag = useRef<{
+    mode: 'pan' | 'start' | 'end' | 'new';
+    x0: number;
+    w0: [number, number];
+  } | null>(null);
   const window = effectiveWindow(view, ctx);
-  const span: [number, number] | null = d?.time_start && d.time_end ? [Date.parse(d.time_start) / 1000, Date.parse(d.time_end) / 1000] : null;
+  const span: [number, number] | null =
+    d?.time_start && d.time_end
+      ? [Date.parse(d.time_start) / 1000, Date.parse(d.time_end) / 1000]
+      : null;
   const theme = useStore((s) => s.prefs.theme);
 
   useEffect(() => {
@@ -135,14 +212,21 @@ function ContextTimeRow({ ctx, master }: { ctx: Context; master: boolean }) {
     g.fillStyle = theme === 'dark' ? '#2b3340' : '#d8dee8';
     if (overview) {
       const step = overview.time.length > 1 ? overview.time[1]! - overview.time[0]! : 600;
-      for (let i = 0; i < overview.time.length; i++) g.fillRect(x(overview.time[i]!), h * 0.55, Math.max(1, x(overview.time[i]! + step) - x(overview.time[i]!)), h * 0.45);
+      for (let i = 0; i < overview.time.length; i++)
+        g.fillRect(
+          x(overview.time[i]!),
+          h * 0.55,
+          Math.max(1, x(overview.time[i]! + step) - x(overview.time[i]!)),
+          h * 0.45,
+        );
       if (overview.value) {
         let lo = Infinity;
         let hi = -Infinity;
-        for (const v of overview.value) if (!Number.isNaN(v)) {
-          lo = Math.min(lo, v);
-          hi = Math.max(hi, v);
-        }
+        for (const v of overview.value)
+          if (!Number.isNaN(v)) {
+            lo = Math.min(lo, v);
+            hi = Math.max(hi, v);
+          }
         g.strokeStyle = theme === 'dark' ? '#9fb3c8' : '#46607a';
         g.lineWidth = devicePixelRatio;
         g.beginPath();
@@ -229,7 +313,14 @@ function ContextTimeRow({ ctx, master }: { ctx: Context; master: boolean }) {
           const t = toTime(e.clientX);
           const r = canvas.current!.getBoundingClientRect();
           const px = (span[1] - span[0]) / r.width;
-          const mode = Math.abs(t - window[0]) < 6 * px ? 'start' : Math.abs(t - window[1]) < 6 * px ? 'end' : t > window[0] && t < window[1] ? 'pan' : 'new';
+          const mode =
+            Math.abs(t - window[0]) < 6 * px
+              ? 'start'
+              : Math.abs(t - window[1]) < 6 * px
+                ? 'end'
+                : t > window[0] && t < window[1]
+                  ? 'pan'
+                  : 'new';
           drag.current = { mode, x0: t, w0: window };
           (e.target as HTMLElement).setPointerCapture(e.pointerId);
         }}
@@ -262,13 +353,31 @@ function ContextTimeRow({ ctx, master }: { ctx: Context; master: boolean }) {
         }}
       />
       <div className="time-tools">
-        <button className="icon" disabled={!editable} onClick={() => zoom(0.5)} title="Zoom in" aria-label="Zoom in">
+        <button
+          className="icon"
+          disabled={!editable}
+          onClick={() => zoom(0.5)}
+          title="Zoom in"
+          aria-label="Zoom in"
+        >
           +
         </button>
-        <button className="icon" disabled={!editable} onClick={() => zoom(2)} title="Zoom out" aria-label="Zoom out">
+        <button
+          className="icon"
+          disabled={!editable}
+          onClick={() => zoom(2)}
+          title="Zoom out"
+          aria-label="Zoom out"
+        >
           −
         </button>
-        <button className="icon" disabled={!editable} onClick={() => setWindow(span)} title="Whole trip" aria-label="Whole trip">
+        <button
+          className="icon"
+          disabled={!editable}
+          onClick={() => setWindow(span)}
+          title="Whole trip"
+          aria-label="Whole trip"
+        >
           ↔
         </button>
         <span className="muted">{window ? formatDuration(window[1] - window[0]) : ''}</span>
@@ -300,7 +409,17 @@ function ContextTimeRow({ ctx, master }: { ctx: Context; master: boolean }) {
         <select
           aria-label="Overview parameter"
           value={param}
-          onChange={(e) => useStore.getState().setView((v) => ({ ...v, panelSettings: { ...v.panelSettings, [`timebar-${ctx.id}`]: { parameter: e.target.value } } }))}
+          onChange={(e) =>
+            useStore
+              .getState()
+              .setView((v) => ({
+                ...v,
+                panelSettings: {
+                  ...v.panelSettings,
+                  [`timebar-${ctx.id}`]: { parameter: e.target.value },
+                },
+              }))
+          }
         >
           <option value="">Overview: coverage only</option>
           {Object.entries(queryables?.properties ?? {})

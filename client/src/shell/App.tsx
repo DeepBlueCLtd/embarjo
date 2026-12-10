@@ -40,7 +40,21 @@ export function App() {
     if (api.panels.length === 0) defaultLayout();
     setReady(true);
     const empty = useStore.getState().session.datasets.length === 0;
-    if (!tourDone('app') && !navigator.webdriver) setTimeout(() => startTour('app', empty ? [...APP_TOUR.slice(0, 1), APP_TOUR.find((s) => s.target === 'app-import')!, ...APP_TOUR.slice(1)] : APP_TOUR), 600);
+    if (!tourDone('app') && !navigator.webdriver)
+      setTimeout(
+        () =>
+          startTour(
+            'app',
+            empty
+              ? [
+                  ...APP_TOUR.slice(0, 1),
+                  APP_TOUR.find((s) => s.target === 'app-import')!,
+                  ...APP_TOUR.slice(1),
+                ]
+              : APP_TOUR,
+          ),
+        600,
+      );
   };
   return (
     <div className="app">

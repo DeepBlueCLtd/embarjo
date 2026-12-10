@@ -38,25 +38,64 @@ export function serial<T>(fn: () => Promise<T>): Promise<T> {
   return next;
 }
 
-function desired(contextId: string): { key: string; run: () => Promise<ObservationResult>; collection: string; bucketSeconds: number; overInclusive: boolean; params: string[] } | null {
+function desired(
+  contextId: string,
+): {
+  key: string;
+  run: () => Promise<ObservationResult>;
+  collection: string;
+  bucketSeconds: number;
+  overInclusive: boolean;
+  params: string[];
+} | null {
   const view = useStore.getState().view;
   const ctx = view.contexts.find((c) => c.id === contextId);
   if (!ctx?.dataset) return null;
   const window = effectiveWindow(view, ctx);
   if (!window) return null;
-  const params = [...new Set(Object.values(useData.getState().needs).filter((n) => n.context === contextId).flatMap((n) => n.params))].sort();
+  const params = [
+    ...new Set(
+      Object.values(useData.getState().needs)
+        .filter((n) => n.context === contextId)
+        .flatMap((n) => n.params),
+    ),
+  ].sort();
   if (params.length === 0) return null;
   const { collection, bucketSeconds } = chooseCollection(window[1] - window[0]);
   const filter = contextFilter(view, contextId);
-  const rawFilter = collection !== 'observations' && !!filter && ctx.exactFilter && window[1] - window[0] <= RAW_FILTER_MAX_SECONDS;
-  const key = JSON.stringify([ctx.dataset, ctx.variant, window, collection, filter, rawFilter, params]);
+  const rawFilter =
+    collection !== 'observations' &&
+    !!filter &&
+    ctx.exactFilter &&
+    window[1] - window[0] <= RAW_FILTER_MAX_SECONDS;
+  const key = JSON.stringify([
+    ctx.dataset,
+    ctx.variant,
+    window,
+    collection,
+    filter,
+    rawFilter,
+    params,
+  ]);
   return {
     key,
     collection,
     bucketSeconds,
     overInclusive: collection !== 'observations' && !!filter && !rawFilter,
     params,
-    run: () => serial(() => queryObservations({ collection, dataset: ctx.dataset!, variant: ctx.variant, start: window[0], end: window[1], properties: params, filter, rawFilter })),
+    run: () =>
+      serial(() =>
+        queryObservations({
+          collection,
+          dataset: ctx.dataset!,
+          variant: ctx.variant,
+          start: window[0],
+          end: window[1],
+          properties: params,
+          filter,
+          rawFilter,
+        }),
+      ),
   };
 }
 
@@ -79,12 +118,19 @@ export async function pump(): Promise<void> {
         const have = useData.getState().byContext[id];
         if (!want) continue;
         if (have && have.key === want.key && !have.error) continue;
-        const base = { key: want.key, collection: want.collection, bucketSeconds: want.bucketSeconds, overInclusive: want.overInclusive, params: want.params };
+        const base = {
+          key: want.key,
+          collection: want.collection,
+          bucketSeconds: want.bucketSeconds,
+          overInclusive: want.overInclusive,
+          params: want.params,
+        };
         setContextData(id, { ...base, loading: true, error: null, result: have?.result ?? null });
         try {
           const result = await want.run();
           // Discard a result that went stale while it was loading.
-          if (desired(id)?.key === want.key) setContextData(id, { ...base, loading: false, error: null, result });
+          if (desired(id)?.key === want.key)
+            setContextData(id, { ...base, loading: false, error: null, result });
           else rerun = true;
         } catch (e) {
           const msg = e instanceof Error ? e.message : String(e);
@@ -105,7 +151,18 @@ function setContextData(id: string, d: ContextData): void {
 // Re-run whenever the view changes in a way that affects queries.
 let lastViewKey = '';
 useStore.subscribe((s) => {
-  const k = JSON.stringify([s.view.contexts.map((c) => [c.id, c.dataset, c.variant, c.window, c.parent, c.offset, c.exactFilter]), s.view.filters]);
+  const k = JSON.stringify([
+    s.view.contexts.map((c) => [
+      c.id,
+      c.dataset,
+      c.variant,
+      c.window,
+      c.parent,
+      c.offset,
+      c.exactFilter,
+    ]),
+    s.view.filters,
+  ]);
   if (k !== lastViewKey) {
     lastViewKey = k;
     void pump();
@@ -113,11 +170,20 @@ useStore.subscribe((s) => {
 });
 
 /** A panel's view of its context's data; declares the parameters the panel needs. */
-export function useContextData(panelId: string, contextId: string | null, params: string[]): ContextData | null {
+export function useContextData(
+  panelId: string,
+  contextId: string | null,
+  params: string[],
+): ContextData | null {
   const paramsKey = params.join(',');
   useEffect(() => {
     if (!contextId) return;
-    useData.setState((s) => ({ needs: { ...s.needs, [panelId]: { context: contextId, params: paramsKey ? paramsKey.split(',') : [] } } }));
+    useData.setState((s) => ({
+      needs: {
+        ...s.needs,
+        [panelId]: { context: contextId, params: paramsKey ? paramsKey.split(',') : [] },
+      },
+    }));
     void pump();
     return () => {
       useData.setState((s) => {

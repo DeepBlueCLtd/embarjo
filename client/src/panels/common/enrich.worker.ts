@@ -1,7 +1,11 @@
 /** Web Worker host for the enrichments (FR-43), so large computations never block the UI. */
 import * as E from './enrich';
 
-type Call = { id: number; fn: 'descriptive' | 'rollingMean' | 'regression' | 'correlationMatrix' | 'kmeans'; args: unknown[] };
+type Call = {
+  id: number;
+  fn: 'descriptive' | 'rollingMean' | 'regression' | 'correlationMatrix' | 'kmeans';
+  args: unknown[];
+};
 
 self.onmessage = (e: MessageEvent<Call>) => {
   const { id, fn, args } = e.data;

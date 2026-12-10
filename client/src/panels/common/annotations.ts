@@ -8,18 +8,28 @@ import { listAnnotations } from '../../api/api';
 import { useAnnotations } from '../../shell/annotationNav';
 import { useStore } from '../../state/store';
 
-const key = (dataset: string, variant: string | null) => (variant ? `${dataset}|${variant}` : dataset);
+const key = (dataset: string, variant: string | null) =>
+  variant ? `${dataset}|${variant}` : dataset;
 
-export async function reloadAnnotations(dataset: string, variant: string | null = null): Promise<void> {
+export async function reloadAnnotations(
+  dataset: string,
+  variant: string | null = null,
+): Promise<void> {
   try {
     const list = await listAnnotations(dataset, variant);
-    useAnnotations.setState((s) => ({ byDataset: { ...s.byDataset, [key(dataset, variant)]: list }, version: s.version + 1 }));
+    useAnnotations.setState((s) => ({
+      byDataset: { ...s.byDataset, [key(dataset, variant)]: list },
+      version: s.version + 1,
+    }));
   } catch (e) {
     useStore.getState().notify('error', `Could not load annotations: ${(e as Error).message}`);
   }
 }
 
-export function useDatasetAnnotations(dataset: string | null, variant: string | null): AnnotationFeature[] {
+export function useDatasetAnnotations(
+  dataset: string | null,
+  variant: string | null,
+): AnnotationFeature[] {
   const k = dataset ? key(dataset, variant) : '';
   const list = useAnnotations((s) => (k ? s.byDataset[k] : undefined));
   useEffect(() => {

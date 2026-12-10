@@ -29,7 +29,8 @@ export function ImportDialog() {
       const l = await fsList(p);
       setListing(l);
       if (l.path) setPath(l.path);
-      if (l.entries.some((e) => e.kind === 'file' && /\.csv$/i.test(e.name))) await loadPreview(l.path!);
+      if (l.entries.some((e) => e.kind === 'file' && /\.csv$/i.test(e.name)))
+        await loadPreview(l.path!);
       else setPreview(null);
     } catch (e) {
       setError((e as Error).message);
@@ -66,12 +67,21 @@ export function ImportDialog() {
     if (!preview) return;
     setBusy(true);
     try {
-      const r = await execute<{ dataset: string }>('trip-import', { folder: preview.folder, label: label || preview.folder, ...(onExisting ? { on_existing: onExisting } : {}) });
+      const r = await execute<{ dataset: string }>('trip-import', {
+        folder: preview.folder,
+        label: label || preview.folder,
+        ...(onExisting ? { on_existing: onExisting } : {}),
+      });
       if ('result' in r) {
         await refreshCatalogue();
         openDataset(r.result.dataset);
       } else {
-        useStore.getState().notify('info', `Importing “${label}” in the background; the footer will say when it is ready`);
+        useStore
+          .getState()
+          .notify(
+            'info',
+            `Importing “${label}” in the background; the footer will say when it is ready`,
+          );
       }
       nudge();
       close();
@@ -86,7 +96,13 @@ export function ImportDialog() {
     <Dialog title="Import a trip" onClose={close} wide testId="import-dialog">
       <div className="picker">
         <div className="row">
-          <input className="grow" value={path} onChange={(e) => setPath(e.target.value)} placeholder="Paste a folder path, e.g. copied from Explorer" aria-label="Folder path" />
+          <input
+            className="grow"
+            value={path}
+            onChange={(e) => setPath(e.target.value)}
+            placeholder="Paste a folder path, e.g. copied from Explorer"
+            aria-label="Folder path"
+          />
           <button onClick={() => void browse(path)}>Go</button>
           {listing?.parent && <button onClick={() => void browse(listing.parent!)}>Up</button>}
         </div>
@@ -149,7 +165,12 @@ export function ImportDialog() {
             File boundaries:{' '}
             {preview.boundaries.length === 0
               ? 'continuous'
-              : preview.boundaries.map((b) => `${b.kind} of ${b.seconds} ${b.kind === 'gap' ? 's' : 'rows'} between ${b.after_file} and ${b.before_file}${b.exact_repeats ? ` (${b.exact_repeats} exact repeats dropped)` : ''}`).join('; ')}
+              : preview.boundaries
+                  .map(
+                    (b) =>
+                      `${b.kind} of ${b.seconds} ${b.kind === 'gap' ? 's' : 'rows'} between ${b.after_file} and ${b.before_file}${b.exact_repeats ? ` (${b.exact_repeats} exact repeats dropped)` : ''}`,
+                  )
+                  .join('; ')}
           </p>
           <p>
             Rows quarantined so far: <b>{preview.quarantined.length}</b>
@@ -161,15 +182,24 @@ export function ImportDialog() {
             ))}
           </p>
           <p>
-            Estimated dataset size {formatBytes(preview.estimated_size_bytes)}; free disk space {formatBytes(preview.free_disk_bytes)}.
-            {preview.low_disk_warning && <b className="bad"> Free space after the import would be low.</b>}
+            Estimated dataset size {formatBytes(preview.estimated_size_bytes)}; free disk space{' '}
+            {formatBytes(preview.free_disk_bytes)}.
+            {preview.low_disk_warning && (
+              <b className="bad"> Free space after the import would be low.</b>
+            )}
           </p>
           <div className="row">
             <label>
-              Label <input value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Trip label" />
+              Label{' '}
+              <input
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                aria-label="Trip label"
+              />
             </label>
             <span className="spacer" />
-            {preview.existing_dataset && preview.existing_dataset.status !== 'deleted_annotations_retained' ? (
+            {preview.existing_dataset &&
+            preview.existing_dataset.status !== 'deleted_annotations_retained' ? (
               <>
                 <span>This file set is already imported ({preview.existing_dataset.status}).</span>
                 <button disabled={busy} onClick={() => void start('open')}>

@@ -33,7 +33,11 @@ export function openDb(): Promise<IDBDatabase> {
   return dbPromise;
 }
 
-function run<T>(store: StoreName, mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+function run<T>(
+  store: StoreName,
+  mode: IDBTransactionMode,
+  fn: (s: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
   return openDb().then(
     (db) =>
       new Promise<T>((resolve, reject) => {
@@ -44,10 +48,14 @@ function run<T>(store: StoreName, mode: IDBTransactionMode, fn: (s: IDBObjectSto
   );
 }
 
-export const dbGetAll = <T>(store: StoreName) => run<T[]>(store, 'readonly', (s) => s.getAll() as IDBRequest<T[]>);
-export const dbPut = (store: StoreName, value: unknown, key?: string) => run(store, 'readwrite', (s) => s.put(value, key));
-export const dbDelete = (store: StoreName, key: string) => run(store, 'readwrite', (s) => s.delete(key));
-export const dbGet = <T>(store: StoreName, key: string) => run<T | undefined>(store, 'readonly', (s) => s.get(key) as IDBRequest<T | undefined>);
+export const dbGetAll = <T>(store: StoreName) =>
+  run<T[]>(store, 'readonly', (s) => s.getAll() as IDBRequest<T[]>);
+export const dbPut = (store: StoreName, value: unknown, key?: string) =>
+  run(store, 'readwrite', (s) => s.put(value, key));
+export const dbDelete = (store: StoreName, key: string) =>
+  run(store, 'readwrite', (s) => s.delete(key));
+export const dbGet = <T>(store: StoreName, key: string) =>
+  run<T | undefined>(store, 'readonly', (s) => s.get(key) as IDBRequest<T | undefined>);
 export const dbClear = (store: StoreName) => run(store, 'readwrite', (s) => s.clear());
 
 /** Ask the browser not to evict our data (NFR-05). */
@@ -85,11 +93,14 @@ export async function exportAll(): Promise<ExportBundle> {
 }
 
 export async function importAll(bundle: ExportBundle): Promise<void> {
-  if (bundle.kind !== 'embarjo-browser-data') throw new Error('not an export of this app’s browser data');
-  if (bundle.version > DB_VERSION) throw new Error(`export is from a newer version (${bundle.version}); upgrade first`);
+  if (bundle.kind !== 'embarjo-browser-data')
+    throw new Error('not an export of this app’s browser data');
+  if (bundle.version > DB_VERSION)
+    throw new Error(`export is from a newer version (${bundle.version}); upgrade first`);
   for (const store of ['presets', 'savedQueries', 'dataOfInterest'] as const) {
     for (const item of (bundle[store] ?? []) as unknown[]) await dbPut(store, item);
   }
   if (bundle.prefs) await dbPut('kv', bundle.prefs, 'prefs');
-  if (Array.isArray(bundle.tours)) localStorage.setItem('embarjo-tours', JSON.stringify(bundle.tours));
+  if (Array.isArray(bundle.tours))
+    localStorage.setItem('embarjo-tours', JSON.stringify(bundle.tours));
 }

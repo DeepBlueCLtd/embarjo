@@ -31,16 +31,32 @@ interface StatsSettings {
   k: number;
   centroids: number[][] | null;
 }
-const DEFAULTS: StatsSettings = { kind: 'descriptive', params: [], rollingSeconds: 600, k: 3, centroids: null };
+const DEFAULTS: StatsSettings = {
+  kind: 'descriptive',
+  params: [],
+  rollingSeconds: 600,
+  k: 3,
+  centroids: null,
+};
 
 type Result =
   | { kind: 'descriptive'; rows: { name: string; d: Descriptive }[] }
   | { kind: 'rolling'; rows: { name: string; values: Float64Array; time: Float64Array }[] }
   | { kind: 'regression'; r: Regression; x: string; y: string }
-  | { kind: 'correlation'; r: number[][]; n: number[][]; names: string[]; used: number; total: number }
+  | {
+      kind: 'correlation';
+      r: number[][];
+      n: number[][];
+      names: string[];
+      used: number;
+      total: number;
+    }
   | { kind: 'kmeans'; c: Clusters; names: string[]; sizes: number[] };
 
-function sample(cols: Float64Array[], budget: number): { cols: Float64Array[]; n: number; total: number } {
+function sample(
+  cols: Float64Array[],
+  budget: number,
+): { cols: Float64Array[]; n: number; total: number } {
   const total = cols[0]?.length ?? 0;
   const s = downsample(total, budget);
   if (s.n === total) return { cols, n: total, total };
@@ -77,41 +93,75 @@ function Sparkline({ time, values }: { time: Float64Array; values: Float64Array 
 }
 
 function StatisticsPanel({ panelId, contextId }: PanelProps) {
-  const settings = { ...DEFAULTS, ...useStore((s) => panelSetting<Partial<StatsSettings>>(s.view, panelId, 'stats', NONE)) };
-  const set = (patch: Partial<StatsSettings>, undoable = true) => setPanelSetting(panelId, 'stats', { ...panelSetting<Partial<StatsSettings>>(useStore.getState().view, panelId, 'stats', {}), ...patch }, undoable);
+  const settings = {
+    ...DEFAULTS,
+    ...useStore((s) => panelSetting<Partial<StatsSettings>>(s.view, panelId, 'stats', NONE)),
+  };
+  const set = (patch: Partial<StatsSettings>, undoable = true) =>
+    setPanelSetting(
+      panelId,
+      'stats',
+      {
+        ...panelSetting<Partial<StatsSettings>>(useStore.getState().view, panelId, 'stats', {}),
+        ...patch,
+      },
+      undoable,
+    );
   const ctx = useContext(contextId);
   const params = useParameters(contextId).filter((p) => isNumericKind(p.kind));
   const data = useContextData(panelId, contextId, settings.params);
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const cols = data?.result?.columns ?? null;
-  const key = JSON.stringify([settings.kind, settings.params, settings.rollingSeconds, settings.k, settings.centroids]);
+  const key = JSON.stringify([
+    settings.kind,
+    settings.params,
+    settings.rollingSeconds,
+    settings.k,
+    settings.centroids,
+  ]);
 
   useEffect(() => {
     setResult(null);
     if (!cols || settings.params.length === 0) return;
-    const series = settings.params.map((p) => numericSeries(cols, p)?.value ?? new Float64Array(cols.length).fill(NaN));
+    const series = settings.params.map(
+      (p) => numericSeries(cols, p)?.value ?? new Float64Array(cols.length).fill(NaN),
+    );
     let cancelled = false;
     setBusy(true);
     const done = (r: Result) => !cancelled && setResult(r);
     let job: Promise<unknown>;
     switch (settings.kind) {
       case 'descriptive':
-        job = Promise.all(series.map((s) => enrich('descriptive', s))).then((ds) => done({ kind: 'descriptive', rows: ds.map((d, i) => ({ name: settings.params[i]!, d })) }));
+        job = Promise.all(series.map((s) => enrich('descriptive', s))).then((ds) =>
+          done({ kind: 'descriptive', rows: ds.map((d, i) => ({ name: settings.params[i]!, d })) }),
+        );
         break;
       case 'rolling': {
-        const step = data?.collection === 'observations' ? typicalStep(cols.time) : (data?.bucketSeconds ?? 1);
+        const step =
+          data?.collection === 'observations' ? typicalStep(cols.time) : (data?.bucketSeconds ?? 1);
         const runs = contiguousRuns(cols.time, step);
-        job = Promise.all(series.map((s) => enrich('rollingMean', cols.time, s, settings.rollingSeconds, runs))).then((vs) => done({ kind: 'rolling', rows: vs.map((values, i) => ({ name: settings.params[i]!, values, time: cols.time })) }));
+        job = Promise.all(
+          series.map((s) => enrich('rollingMean', cols.time, s, settings.rollingSeconds, runs)),
+        ).then((vs) =>
+          done({
+            kind: 'rolling',
+            rows: vs.map((values, i) => ({ name: settings.params[i]!, values, time: cols.time })),
+          }),
+        );
         break;
       }
       case 'regression':
         if (series.length < 2) return void setBusy(false);
-        job = enrich('regression', series[0]!, series[1]!).then((r) => done({ kind: 'regression', r, x: settings.params[0]!, y: settings.params[1]! }));
+        job = enrich('regression', series[0]!, series[1]!).then((r) =>
+          done({ kind: 'regression', r, x: settings.params[0]!, y: settings.params[1]! }),
+        );
         break;
       case 'correlation': {
         const s = sample(series, BUDGETS.correlation);
-        job = enrich('correlationMatrix', s.cols).then((m) => done({ kind: 'correlation', ...m, names: settings.params, used: s.n, total: s.total }));
+        job = enrich('correlationMatrix', s.cols).then((m) =>
+          done({ kind: 'correlation', ...m, names: settings.params, used: s.n, total: s.total }),
+        );
         break;
       }
       case 'kmeans':
@@ -123,7 +173,9 @@ function StatisticsPanel({ panelId, contextId }: PanelProps) {
         });
         break;
     }
-    job.catch((e: Error) => useStore.getState().notify('error', `Statistics failed: ${e.message}`)).finally(() => !cancelled && setBusy(false));
+    job
+      .catch((e: Error) => useStore.getState().notify('error', `Statistics failed: ${e.message}`))
+      .finally(() => !cancelled && setBusy(false));
     return () => {
       cancelled = true;
     };
@@ -139,25 +191,60 @@ function StatisticsPanel({ panelId, contextId }: PanelProps) {
   return (
     <div className="statistics-panel">
       <div className="panel-toolbar" data-tour="stats-toolbar">
-        <select value={settings.kind} onChange={(e) => set({ kind: e.target.value as Kind, centroids: null })} aria-label="Statistic" data-tour="stats-kind">
+        <select
+          value={settings.kind}
+          onChange={(e) => set({ kind: e.target.value as Kind, centroids: null })}
+          aria-label="Statistic"
+          data-tour="stats-kind"
+        >
           <option value="descriptive">Descriptive</option>
           <option value="rolling">Rolling mean</option>
           <option value="regression">Regression (first two)</option>
           <option value="correlation">Correlation matrix</option>
           <option value="kmeans">k-means clusters</option>
         </select>
-        <ParameterPicker label="Parameters" multiple parameters={params} value={settings.params} onChange={(v) => set({ params: v, centroids: null })} testId="stats-params" />
+        <ParameterPicker
+          label="Parameters"
+          multiple
+          parameters={params}
+          value={settings.params}
+          onChange={(v) => set({ params: v, centroids: null })}
+          testId="stats-params"
+        />
         {settings.kind === 'rolling' && (
           <label>
-            Window <input type="number" min={1} value={settings.rollingSeconds} onChange={(e) => set({ rollingSeconds: Math.max(1, Number(e.target.value)) })} style={{ width: '5em' }} aria-label="Rolling window in seconds" /> s
+            Window{' '}
+            <input
+              type="number"
+              min={1}
+              value={settings.rollingSeconds}
+              onChange={(e) => set({ rollingSeconds: Math.max(1, Number(e.target.value)) })}
+              style={{ width: '5em' }}
+              aria-label="Rolling window in seconds"
+            />{' '}
+            s
           </label>
         )}
         {settings.kind === 'kmeans' && (
           <>
             <label>
-              k <input type="number" min={2} max={8} value={settings.k} onChange={(e) => set({ k: Math.min(8, Math.max(2, Number(e.target.value))), centroids: null })} style={{ width: '3em' }} aria-label="Number of clusters" />
+              k{' '}
+              <input
+                type="number"
+                min={2}
+                max={8}
+                value={settings.k}
+                onChange={(e) =>
+                  set({ k: Math.min(8, Math.max(2, Number(e.target.value))), centroids: null })
+                }
+                style={{ width: '3em' }}
+                aria-label="Number of clusters"
+              />
             </label>
-            <button onClick={() => set({ centroids: null })} title="Forget the saved starting centroids and choose new ones">
+            <button
+              onClick={() => set({ centroids: null })}
+              title="Forget the saved starting centroids and choose new ones"
+            >
               Re-seed
             </button>
           </>
@@ -170,7 +257,9 @@ function StatisticsPanel({ panelId, contextId }: PanelProps) {
       </div>
       <div className="stats-result" data-tour="stats-result" data-testid={`stats-${panelId}`}>
         {!ctx?.dataset && <p className="empty-state">{NO_DATASET}</p>}
-        {ctx?.dataset && settings.params.length === 0 && <p className="empty-state">Choose parameters.</p>}
+        {ctx?.dataset && settings.params.length === 0 && (
+          <p className="empty-state">Choose parameters.</p>
+        )}
         {result?.kind === 'descriptive' && (
           <table className="stats-table">
             <thead>
@@ -210,16 +299,19 @@ function StatisticsPanel({ panelId, contextId }: PanelProps) {
           ))}
         {result?.kind === 'regression' && (
           <p>
-            {title(result.y)} = {formatNumber(result.r.slope)} × {title(result.x)} + {formatNumber(result.r.intercept)}
+            {title(result.y)} = {formatNumber(result.r.slope)} × {title(result.x)} +{' '}
+            {formatNumber(result.r.intercept)}
             <br />
-            r² = {formatNumber(result.r.r2)} · n = {result.r.n.toLocaleString()} · {result.r.excluded.toLocaleString()} rows with missing values excluded
+            r² = {formatNumber(result.r.r2)} · n = {result.r.n.toLocaleString()} ·{' '}
+            {result.r.excluded.toLocaleString()} rows with missing values excluded
           </p>
         )}
         {result?.kind === 'correlation' && (
           <>
             {result.used < result.total && (
               <p className="muted small">
-                {result.used.toLocaleString()} of {result.total.toLocaleString()} points (budget {BUDGETS.correlation.toLocaleString()})
+                {result.used.toLocaleString()} of {result.total.toLocaleString()} points (budget{' '}
+                {BUDGETS.correlation.toLocaleString()})
               </p>
             )}
             <table className="corr-table">
@@ -236,7 +328,14 @@ function StatisticsPanel({ panelId, contextId }: PanelProps) {
                   <tr key={i}>
                     <th>{title(result.names[i]!)}</th>
                     {row.map((v, j) => (
-                      <td key={j} style={{ background: Number.isFinite(v) ? viridis((v + 1) / 2) : undefined, color: Number.isFinite(v) && v > 0.3 ? '#000' : '#fff' }} title={`n = ${result.n[i]![j]}`}>
+                      <td
+                        key={j}
+                        style={{
+                          background: Number.isFinite(v) ? viridis((v + 1) / 2) : undefined,
+                          color: Number.isFinite(v) && v > 0.3 ? '#000' : '#fff',
+                        }}
+                        title={`n = ${result.n[i]![j]}`}
+                      >
                         {formatNumber(v)}
                       </td>
                     ))}
@@ -249,7 +348,10 @@ function StatisticsPanel({ panelId, contextId }: PanelProps) {
         {result?.kind === 'kmeans' && (
           <>
             <p className="muted small">
-              {result.c.n.toLocaleString()} of {(result.c.total - result.c.excluded).toLocaleString()} points used (budget {BUDGETS.kmeans.toLocaleString()}) · {result.c.excluded.toLocaleString()} with missing values excluded · starting centroids saved
+              {result.c.n.toLocaleString()} of{' '}
+              {(result.c.total - result.c.excluded).toLocaleString()} points used (budget{' '}
+              {BUDGETS.kmeans.toLocaleString()}) · {result.c.excluded.toLocaleString()} with missing
+              values excluded · starting centroids saved
             </p>
             <table className="stats-table">
               <thead>
@@ -289,8 +391,20 @@ export const panel: PanelDefinition = {
   component: StatisticsPanel,
   usesContext: true,
   tour: [
-    { target: 'stats-kind', title: 'Choose a statistic', body: 'Descriptive and rolling statistics, regression, a correlation matrix or k-means clusters, on the data in view.' },
-    { target: 'stats-status', title: 'Missing values', body: 'Missing values are excluded and counted, never filled in. Rolling statistics restart at every gap. Large inputs are down-sampled and say so.' },
-    { target: 'stats-result', title: 'Results', body: 'Results are recomputed when the view changes. Settings are saved with the layout; results are not.' },
+    {
+      target: 'stats-kind',
+      title: 'Choose a statistic',
+      body: 'Descriptive and rolling statistics, regression, a correlation matrix or k-means clusters, on the data in view.',
+    },
+    {
+      target: 'stats-status',
+      title: 'Missing values',
+      body: 'Missing values are excluded and counted, never filled in. Rolling statistics restart at every gap. Large inputs are down-sampled and say so.',
+    },
+    {
+      target: 'stats-result',
+      title: 'Results',
+      body: 'Results are recomputed when the view changes. Settings are saved with the layout; results are not.',
+    },
   ],
 };

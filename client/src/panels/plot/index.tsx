@@ -21,19 +21,35 @@ function PlotPanel({ panelId, contextId }: PanelProps) {
   const params = useParameters(contextId);
   const ctx = useContext(contextId);
   const numeric = params.filter((p) => isNumericKind(p.kind));
-  const needed = settings.mode === 'timeseries' ? settings.y : [settings.x, settings.y[0], settings.colourBy === 'z' ? settings.z : null].filter((v): v is string => !!v);
+  const needed =
+    settings.mode === 'timeseries'
+      ? settings.y
+      : [settings.x, settings.y[0], settings.colourBy === 'z' ? settings.z : null].filter(
+          (v): v is string => !!v,
+        );
   const data = useContextData(panelId, contextId, needed);
   const onYRange = useCallback((r: [number, number]) => set({ yRange: r }, false), [set]);
   const sel = ctx?.selection?.time ?? null;
   return (
     <div className="plot-panel">
       <div className="panel-toolbar" data-tour="plot-toolbar">
-        <select value={settings.mode} onChange={(e) => set({ mode: e.target.value as 'timeseries' | 'scatter', yRange: null })} aria-label="Plot type" data-tour="plot-mode">
+        <select
+          value={settings.mode}
+          onChange={(e) => set({ mode: e.target.value as 'timeseries' | 'scatter', yRange: null })}
+          aria-label="Plot type"
+          data-tour="plot-mode"
+        >
           <option value="timeseries">Time series</option>
           <option value="scatter">Scatter</option>
         </select>
         {settings.mode === 'scatter' && (
-          <ParameterPicker label="X" parameters={numeric} value={settings.x ? [settings.x] : []} onChange={(v) => set({ x: v[0] ?? null, centroids: null })} testId="plot-x" />
+          <ParameterPicker
+            label="X"
+            parameters={numeric}
+            value={settings.x ? [settings.x] : []}
+            onChange={(v) => set({ x: v[0] ?? null, centroids: null })}
+            testId="plot-x"
+          />
         )}
         <ParameterPicker
           label="Y"
@@ -45,19 +61,48 @@ function PlotPanel({ panelId, contextId }: PanelProps) {
         />
         {settings.mode === 'timeseries' ? (
           <label title="Show the min–max envelope of each overview bucket">
-            <input type="checkbox" checked={settings.errorBars} onChange={(e) => set({ errorBars: e.target.checked })} /> Error bars
+            <input
+              type="checkbox"
+              checked={settings.errorBars}
+              onChange={(e) => set({ errorBars: e.target.checked })}
+            />{' '}
+            Error bars
           </label>
         ) : (
           <>
-            <select value={settings.colourBy} onChange={(e) => set({ colourBy: e.target.value as 'none' | 'z' | 'cluster' })} aria-label="Colour by" data-tour="plot-colour">
+            <select
+              value={settings.colourBy}
+              onChange={(e) => set({ colourBy: e.target.value as 'none' | 'z' | 'cluster' })}
+              aria-label="Colour by"
+              data-tour="plot-colour"
+            >
               <option value="none">Single colour</option>
               <option value="z">Colour by Z</option>
               <option value="cluster">Colour by cluster</option>
             </select>
-            {settings.colourBy === 'z' && <ParameterPicker label="Z" parameters={numeric} value={settings.z ? [settings.z] : []} onChange={(v) => set({ z: v[0] ?? null })} testId="plot-z" />}
+            {settings.colourBy === 'z' && (
+              <ParameterPicker
+                label="Z"
+                parameters={numeric}
+                value={settings.z ? [settings.z] : []}
+                onChange={(v) => set({ z: v[0] ?? null })}
+                testId="plot-z"
+              />
+            )}
             {settings.colourBy === 'cluster' && (
               <label>
-                k <input type="number" min={2} max={8} value={settings.k} onChange={(e) => set({ k: Math.min(8, Math.max(2, Number(e.target.value))), centroids: null })} aria-label="Number of clusters" style={{ width: '3em' }} />
+                k{' '}
+                <input
+                  type="number"
+                  min={2}
+                  max={8}
+                  value={settings.k}
+                  onChange={(e) =>
+                    set({ k: Math.min(8, Math.max(2, Number(e.target.value))), centroids: null })
+                  }
+                  aria-label="Number of clusters"
+                  style={{ width: '3em' }}
+                />
               </label>
             )}
           </>
@@ -71,11 +116,20 @@ function PlotPanel({ panelId, contextId }: PanelProps) {
         {sel && contextId && (
           <span className="selection-tools" data-tour="plot-selection">
             <span className="muted small">{formatDuration(sel[1] - sel[0])} selected</span>
-            <button onClick={() => updateContext(contextId, { window: [sel[0], sel[1]], selection: null })} title="Make the selection the context's time window">
+            <button
+              onClick={() =>
+                updateContext(contextId, { window: [sel[0], sel[1]], selection: null })
+              }
+              title="Make the selection the context's time window"
+            >
               Zoom
             </button>
             <button onClick={() => annotateSelection(contextId)}>Annotate…</button>
-            <button className="icon" aria-label="Clear selection" onClick={() => setSelection(contextId, null)}>
+            <button
+              className="icon"
+              aria-label="Clear selection"
+              onClick={() => setSelection(contextId, null)}
+            >
               ×
             </button>
           </span>
@@ -83,21 +137,45 @@ function PlotPanel({ panelId, contextId }: PanelProps) {
       </div>
       <div className="plot-status muted small" data-tour="plot-resolution">
         {data ? resolutionLabel(data.collection, data.bucketSeconds) : ''}
-        {data?.result ? ` · ${data.result.columns.length.toLocaleString()} ${data.collection === 'observations' ? 'rows' : 'buckets'}` : ''}
+        {data?.result
+          ? ` · ${data.result.columns.length.toLocaleString()} ${data.collection === 'observations' ? 'rows' : 'buckets'}`
+          : ''}
         {data?.overInclusive ? ' · filter selects whole buckets and may over-include' : ''}
-        {data?.result?.filterMode === 'exact' && data.collection !== 'observations' ? ' · exact filter' : ''}
+        {data?.result?.filterMode === 'exact' && data.collection !== 'observations'
+          ? ' · exact filter'
+          : ''}
         {data?.loading ? ' · loading…' : ''}
         {data?.error ? ` · ${data.error}` : ''}
       </div>
       {!ctx?.dataset || !contextId ? (
-        <p className="empty-state" data-tour="plot-canvas">{NO_DATASET}</p>
-      ) : needed.length === 0 || (settings.mode === 'scatter' && (!settings.x || !settings.y[0])) ? (
-        <p className="empty-state" data-tour="plot-canvas">Choose {settings.mode === 'scatter' ? 'X and Y parameters' : 'one or more parameters'} to plot.</p>
+        <p className="empty-state" data-tour="plot-canvas">
+          {NO_DATASET}
+        </p>
+      ) : needed.length === 0 ||
+        (settings.mode === 'scatter' && (!settings.x || !settings.y[0])) ? (
+        <p className="empty-state" data-tour="plot-canvas">
+          Choose {settings.mode === 'scatter' ? 'X and Y parameters' : 'one or more parameters'} to
+          plot.
+        </p>
       ) : data ? (
         settings.mode === 'timeseries' ? (
-          <TimeSeries panelId={panelId} contextId={contextId} data={data} settings={settings} params={params} onYRange={onYRange} />
+          <TimeSeries
+            panelId={panelId}
+            contextId={contextId}
+            data={data}
+            settings={settings}
+            params={params}
+            onYRange={onYRange}
+          />
         ) : (
-          <Scatter panelId={panelId} contextId={contextId} data={data} settings={settings} params={params} onSettings={set} />
+          <Scatter
+            panelId={panelId}
+            contextId={contextId}
+            data={data}
+            settings={settings}
+            params={params}
+            onSettings={set}
+          />
         )
       ) : null}
     </div>
@@ -111,10 +189,30 @@ export const panel: PanelDefinition = {
   component: PlotPanel,
   usesContext: true,
   tour: [
-    { target: 'plot-mode', title: 'Plot type', body: 'Switch between a time series and a scatter plot.' },
-    { target: 'param-picker', title: 'Parameters', body: 'Pick parameters from a searchable list: measured and derived are grouped apart, recently used first. Derived parameters show their model and version.' },
-    { target: 'plot-resolution', title: 'Resolution', body: 'The plot says whether it shows raw rows or an overview level, and warns when a filter selects whole buckets.' },
-    { target: 'plot-canvas', title: 'Select', body: 'Drag across the plot to select a time range (or lasso points in a scatter). Every panel on the same context shows the selection.' },
-    { target: 'panel-context', title: 'Context', body: 'The colour badge shows which context this plot follows. Change it here.' },
+    {
+      target: 'plot-mode',
+      title: 'Plot type',
+      body: 'Switch between a time series and a scatter plot.',
+    },
+    {
+      target: 'param-picker',
+      title: 'Parameters',
+      body: 'Pick parameters from a searchable list: measured and derived are grouped apart, recently used first. Derived parameters show their model and version.',
+    },
+    {
+      target: 'plot-resolution',
+      title: 'Resolution',
+      body: 'The plot says whether it shows raw rows or an overview level, and warns when a filter selects whole buckets.',
+    },
+    {
+      target: 'plot-canvas',
+      title: 'Select',
+      body: 'Drag across the plot to select a time range (or lasso points in a scatter). Every panel on the same context shows the selection.',
+    },
+    {
+      target: 'panel-context',
+      title: 'Context',
+      body: 'The colour badge shows which context this plot follows. Change it here.',
+    },
   ],
 };

@@ -14,11 +14,25 @@ export function TourOverlay() {
     return () => clearInterval(t);
   }, [step, active]);
   if (!active || !step) return null;
-  const top = rect ? Math.min(rect.bottom + 10, window.innerHeight - 180) : window.innerHeight / 2 - 80;
-  const left = rect ? Math.min(Math.max(rect.left, 10), window.innerWidth - 380) : window.innerWidth / 2 - 180;
+  const top = rect
+    ? Math.min(rect.bottom + 10, window.innerHeight - 180)
+    : window.innerHeight / 2 - 80;
+  const left = rect
+    ? Math.min(Math.max(rect.left, 10), window.innerWidth - 380)
+    : window.innerWidth / 2 - 180;
   return (
     <div className="tour-layer" data-testid="tour">
-      {rect && <div className="tour-highlight" style={{ top: rect.top - 4, left: rect.left - 4, width: rect.width + 8, height: rect.height + 8 }} />}
+      {rect && (
+        <div
+          className="tour-highlight"
+          style={{
+            top: rect.top - 4,
+            left: rect.left - 4,
+            width: rect.width + 8,
+            height: rect.height + 8,
+          }}
+        />
+      )}
       <div className="tour-card" style={{ top, left }} role="dialog" aria-label="Tour">
         <div className="tour-count">
           {active.index + 1} / {active.steps.length}

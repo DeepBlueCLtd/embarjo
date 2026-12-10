@@ -3,7 +3,14 @@
  * type (FR-35); the layout is part of the serialisable view, so presets and Copy state
  * restore it (FR-48, FR-54).
  */
-import { DockviewReact, themeDark, themeLight, type DockviewApi, type DockviewReadyEvent, type IDockviewPanelProps } from 'dockview-react';
+import {
+  DockviewReact,
+  themeDark,
+  themeLight,
+  type DockviewApi,
+  type DockviewReadyEvent,
+  type IDockviewPanelProps,
+} from 'dockview-react';
 import 'dockview-react/dist/styles/dockview.css';
 import { useEffect, useMemo, useRef } from 'react';
 import { PANELS, panelByType } from '../panels/registry';
@@ -23,7 +30,10 @@ export interface PanelParams {
 }
 
 let seq = 0;
-export function addPanel(type: string, context: string | null = useStore.getState().view.contexts[0]?.id ?? null): string | null {
+export function addPanel(
+  type: string,
+  context: string | null = useStore.getState().view.contexts[0]?.id ?? null,
+): string | null {
   if (!api) return null;
   const def = panelByType(type);
   if (!def) return null;
@@ -50,7 +60,12 @@ export function setPanelContext(panelId: string, context: string): void {
 export function saveLayout(): void {
   if (!api || applying) return;
   const layout = api.toJSON();
-  useStore.getState().setView((v) => (JSON.stringify(v.layout) === JSON.stringify(layout) ? v : { ...v, layout }), true);
+  useStore
+    .getState()
+    .setView(
+      (v) => (JSON.stringify(v.layout) === JSON.stringify(layout) ? v : { ...v, layout }),
+      true,
+    );
 }
 
 /** Restore a layout from the view (preset, undo, Copy state). */

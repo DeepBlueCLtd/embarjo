@@ -32,19 +32,31 @@ export function ParameterPicker({
     window.addEventListener('mousedown', onDown);
     return () => window.removeEventListener('mousedown', onDown);
   }, [open]);
-  const list = parameters.filter((p) => (filter ? filter(p) : true)).filter((p) => !q || `${p.title} ${p.name}`.toLowerCase().includes(q.toLowerCase()));
-  const recent = recentParameters().map((n) => list.find((p) => p.name === n)).filter((p): p is Parameter => !!p);
+  const list = parameters
+    .filter((p) => (filter ? filter(p) : true))
+    .filter((p) => !q || `${p.title} ${p.name}`.toLowerCase().includes(q.toLowerCase()));
+  const recent = recentParameters()
+    .map((n) => list.find((p) => p.name === n))
+    .filter((p): p is Parameter => !!p);
   const pick = (name: string) => {
     touchParameter(name);
-    if (multiple) onChange(value.includes(name) ? value.filter((v) => v !== name) : [...value, name]);
+    if (multiple)
+      onChange(value.includes(name) ? value.filter((v) => v !== name) : [...value, name]);
     else {
       onChange([name]);
       setOpen(false);
     }
   };
   const item = (p: Parameter, key: string) => (
-    <button key={key} className={`param-item ${value.includes(p.name) ? 'selected' : ''}`} onClick={() => pick(p.name)} title={p.name}>
-      {multiple && <input type="checkbox" readOnly checked={value.includes(p.name)} tabIndex={-1} />}
+    <button
+      key={key}
+      className={`param-item ${value.includes(p.name) ? 'selected' : ''}`}
+      onClick={() => pick(p.name)}
+      title={p.name}
+    >
+      {multiple && (
+        <input type="checkbox" readOnly checked={value.includes(p.name)} tabIndex={-1} />
+      )}
       <span>{p.title}</span>
       <span className="muted">
         {p.unit}
@@ -60,7 +72,13 @@ export function ParameterPicker({
       </button>
       {open && (
         <div className="param-popup" role="listbox">
-          <input autoFocus placeholder="Search parameters" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search parameters" />
+          <input
+            autoFocus
+            placeholder="Search parameters"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            aria-label="Search parameters"
+          />
           {recent.length > 0 && !q && (
             <>
               <div className="group">Recently used</div>

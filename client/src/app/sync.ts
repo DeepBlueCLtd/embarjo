@@ -18,19 +18,43 @@ export async function refreshCatalogue(): Promise<Feature<DatasetProperties>[]> 
     const d = f.properties;
     const before = previous.get(d.id);
     if (!first) {
-      const becameReady = (before?.status === 'building' || (before && before.job)) && !d.job && (d.status === 'ready' || d.status === 'partial') && !d.pending_resolution;
+      const becameReady =
+        (before?.status === 'building' || (before && before.job)) &&
+        !d.job &&
+        (d.status === 'ready' || d.status === 'partial') &&
+        !d.pending_resolution;
       if (becameReady && before?.status === 'building') {
-        attention.push({ id: `ready-${d.id}-${Date.now()}`, kind: 'ready', dataset: d.id, message: `New dataset ready: ${d.label}` });
+        attention.push({
+          id: `ready-${d.id}-${Date.now()}`,
+          kind: 'ready',
+          dataset: d.id,
+          message: `New dataset ready: ${d.label}`,
+        });
       }
       if (before?.status === 'building' && d.status === 'failed') {
-        attention.push({ id: `failed-${d.id}-${Date.now()}`, kind: 'failed', dataset: d.id, message: `Import failed: ${d.label}` });
+        attention.push({
+          id: `failed-${d.id}-${Date.now()}`,
+          kind: 'failed',
+          dataset: d.id,
+          message: `Import failed: ${d.label}`,
+        });
       }
     }
-    if (d.pending_resolution && !attention.some((a) => a.kind === 'pending' && a.dataset === d.id)) {
-      attention.push({ id: `pending-${d.id}`, kind: 'pending', dataset: d.id, message: `Build of ${d.label} awaits keep or discard` });
+    if (
+      d.pending_resolution &&
+      !attention.some((a) => a.kind === 'pending' && a.dataset === d.id)
+    ) {
+      attention.push({
+        id: `pending-${d.id}`,
+        kind: 'pending',
+        dataset: d.id,
+        message: `Build of ${d.label} awaits keep or discard`,
+      });
     }
   }
-  const pendingIds = new Set(datasets.filter((f) => f.properties.pending_resolution).map((f) => f.id));
+  const pendingIds = new Set(
+    datasets.filter((f) => f.properties.pending_resolution).map((f) => f.id),
+  );
   const kept = attention.filter((a) => a.kind !== 'pending' || pendingIds.has(a.dataset ?? ''));
   previous = new Map(datasets.map((f) => [f.id, f.properties]));
   first = false;
@@ -40,11 +64,15 @@ export async function refreshCatalogue(): Promise<Feature<DatasetProperties>[]> 
     const d = f.properties;
     const cacheKey = `${d.id}`;
     const have = useStore.getState().session.queryables[cacheKey];
-    const fresh = have && (have as unknown as { _built?: string })._built === `${d.status}:${d.models.map((m) => m.code_hash + m.outcome).join()}:${d.time_end}`;
+    const fresh =
+      have &&
+      (have as unknown as { _built?: string })._built ===
+        `${d.status}:${d.models.map((m) => m.code_hash + m.outcome).join()}:${d.time_end}`;
     if ((d.status === 'ready' || d.status === 'partial') && !fresh) {
       try {
         const q = await getQueryables(d.id);
-        (q as unknown as { _built?: string })._built = `${d.status}:${d.models.map((m) => m.code_hash + m.outcome).join()}:${d.time_end}`;
+        (q as unknown as { _built?: string })._built =
+          `${d.status}:${d.models.map((m) => m.code_hash + m.outcome).join()}:${d.time_end}`;
         setSession((s) => ({ ...s, queryables: { ...s.queryables, [cacheKey]: q } }));
       } catch {
         /* reported when used */
@@ -71,7 +99,9 @@ async function tick(): Promise<void> {
     useStore.getState().setSession((s) => ({ ...s, serverUp: false }));
     void e;
   }
-  const busy = !!useStore.getState().session.status?.running_job || (useStore.getState().session.status?.queued_jobs.length ?? 0) > 0;
+  const busy =
+    !!useStore.getState().session.status?.running_job ||
+    (useStore.getState().session.status?.queued_jobs.length ?? 0) > 0;
   timer = setTimeout(() => void tick(), busy ? 700 : 4000);
 }
 

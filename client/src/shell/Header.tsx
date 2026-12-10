@@ -10,7 +10,15 @@ import { useSavedPresets } from '../persist/presetsStore';
 import { BACKEND_KIND } from '../backend/backend';
 import { copyState } from '../persist/copyState';
 
-function Menu({ label, children, tour }: { label: string; children: React.ReactNode; tour?: string }) {
+function Menu({
+  label,
+  children,
+  tour,
+}: {
+  label: string;
+  children: React.ReactNode;
+  tour?: string;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <div className="menu" data-tour={tour} onMouseLeave={() => setOpen(false)}>
@@ -35,7 +43,16 @@ function Contexts() {
       {contexts.map((c) => {
         const d = datasets.find((x) => x.id === c.dataset)?.properties;
         return (
-          <div key={c.id} className="context-chip" style={{ borderColor: c.colour }} title={c.parent ? `Relative to ${contexts.find((p) => p.id === c.parent)?.name}` : 'Absolute context'}>
+          <div
+            key={c.id}
+            className="context-chip"
+            style={{ borderColor: c.colour }}
+            title={
+              c.parent
+                ? `Relative to ${contexts.find((p) => p.id === c.parent)?.name}`
+                : 'Absolute context'
+            }
+          >
             <span className="swatch" style={{ background: c.colour }} />
             <b>{c.name}</b>
             <select
@@ -46,7 +63,10 @@ function Contexts() {
                 updateContext(c.id, {
                   dataset: e.target.value || null,
                   variant: null,
-                  window: ds?.time_start && ds.time_end && !c.parent ? [Date.parse(ds.time_start) / 1000, Date.parse(ds.time_end) / 1000] : c.window,
+                  window:
+                    ds?.time_start && ds.time_end && !c.parent
+                      ? [Date.parse(ds.time_start) / 1000, Date.parse(ds.time_end) / 1000]
+                      : c.window,
                 });
               }}
             >
@@ -61,7 +81,11 @@ function Contexts() {
                 ))}
             </select>
             {d && d.variants.length > 0 && (
-              <select aria-label={`${c.name} run variant`} value={c.variant ?? ''} onChange={(e) => updateContext(c.id, { variant: e.target.value || null })}>
+              <select
+                aria-label={`${c.name} run variant`}
+                value={c.variant ?? ''}
+                onChange={(e) => updateContext(c.id, { variant: e.target.value || null })}
+              >
                 <option value="">Full run</option>
                 {d.variants.map((v) => (
                   <option key={v.id} value={v.id}>
@@ -87,7 +111,13 @@ function Contexts() {
               <button
                 className="icon"
                 aria-label={`Remove ${c.name}`}
-                onClick={() => setView((v) => ({ ...v, contexts: v.contexts.filter((x) => x.id !== c.id && x.parent !== c.id), filters: v.filters.filter((f) => f.context !== c.id) }))}
+                onClick={() =>
+                  setView((v) => ({
+                    ...v,
+                    contexts: v.contexts.filter((x) => x.id !== c.id && x.parent !== c.id),
+                    filters: v.filters.filter((f) => f.context !== c.id),
+                  }))
+                }
               >
                 ×
               </button>
@@ -96,13 +126,31 @@ function Contexts() {
         );
       })}
       <Menu label="+ Context">
-        <button onClick={() => setView((v) => ({ ...v, contexts: [...v.contexts, newContext(v.contexts.length)] }))}>Absolute context</button>
+        <button
+          onClick={() =>
+            setView((v) => ({ ...v, contexts: [...v.contexts, newContext(v.contexts.length)] }))
+          }
+        >
+          Absolute context
+        </button>
         {contexts
           .filter((c) => !c.parent)
           .map((c) => (
             <button
               key={c.id}
-              onClick={() => setView((v) => ({ ...v, contexts: [...v.contexts, newContext(v.contexts.length, { parent: c.id, dataset: c.dataset, offset: 3600 })] }))}
+              onClick={() =>
+                setView((v) => ({
+                  ...v,
+                  contexts: [
+                    ...v.contexts,
+                    newContext(v.contexts.length, {
+                      parent: c.id,
+                      dataset: c.dataset,
+                      offset: 3600,
+                    }),
+                  ],
+                }))
+              }
             >
               Relative to {c.name}
             </button>
@@ -156,24 +204,42 @@ export function Header() {
         <hr />
         <button onClick={() => useUi.setState({ presetsOpen: true })}>Save as… / manage</button>
       </Menu>
-      <button onClick={undo} disabled={!canUndo} title="Undo (Ctrl+Z): browser-held changes only" aria-label="Undo">
+      <button
+        onClick={undo}
+        disabled={!canUndo}
+        title="Undo (Ctrl+Z): browser-held changes only"
+        aria-label="Undo"
+      >
         ↶
       </button>
       <button onClick={redo} disabled={!canRedo} title="Redo (Ctrl+Y)" aria-label="Redo">
         ↷
       </button>
-      <button onClick={() => setPrefs({ timeZone: prefs.timeZone === 'UTC' ? 'local' : 'UTC' })} title="Switch between UTC and local time">
+      <button
+        onClick={() => setPrefs({ timeZone: prefs.timeZone === 'UTC' ? 'local' : 'UTC' })}
+        title="Switch between UTC and local time"
+      >
         {prefs.timeZone}
       </button>
-      <button onClick={() => setPrefs({ theme: prefs.theme === 'dark' ? 'light' : 'dark' })} title="Light or dark theme" aria-label="Toggle theme">
+      <button
+        onClick={() => setPrefs({ theme: prefs.theme === 'dark' ? 'light' : 'dark' })}
+        title="Light or dark theme"
+        aria-label="Toggle theme"
+      >
         {prefs.theme === 'dark' ? '☾' : '☀'}
       </button>
       <Menu label="Help" tour="app-help">
         <button onClick={() => startTour('app', APP_TOUR)}>App tour</button>
         <button onClick={() => useUi.setState({ helpOpen: true })}>Guide and shortcuts</button>
         <button onClick={() => void copyState()}>Copy state</button>
-        <button onClick={() => useUi.setState({ dataOpen: true })}>Export all / import browser data</button>
-        {BACKEND_KIND === 'mock' && <button onClick={() => useUi.setState({ stakeholderOpen: true })}>How it works (stakeholder view)</button>}
+        <button onClick={() => useUi.setState({ dataOpen: true })}>
+          Export all / import browser data
+        </button>
+        {BACKEND_KIND === 'mock' && (
+          <button onClick={() => useUi.setState({ stakeholderOpen: true })}>
+            How it works (stakeholder view)
+          </button>
+        )}
       </Menu>
     </header>
   );

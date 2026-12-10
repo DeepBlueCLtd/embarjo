@@ -24,7 +24,8 @@ export interface Sampled {
 
 /** Even-stride down-sampling to a budget; "n of N points" is shown when n < N. */
 export function downsample(total: number, budget: number): Sampled {
-  if (total <= budget) return { idx: Uint32Array.from({ length: total }, (_, i) => i), n: total, total };
+  if (total <= budget)
+    return { idx: Uint32Array.from({ length: total }, (_, i) => i), n: total, total };
   const idx = new Uint32Array(budget);
   const step = total / budget;
   for (let i = 0; i < budget; i++) idx[i] = Math.floor(i * step);
@@ -49,7 +50,18 @@ export function descriptive(values: ArrayLike<number>): Descriptive {
   const xs: number[] = [];
   for (let i = 0; i < values.length; i++) if (ok(values[i])) xs.push(values[i]!);
   const excluded = values.length - xs.length;
-  if (xs.length === 0) return { n: 0, excluded, mean: NaN, sd: NaN, min: NaN, p05: NaN, median: NaN, p95: NaN, max: NaN };
+  if (xs.length === 0)
+    return {
+      n: 0,
+      excluded,
+      mean: NaN,
+      sd: NaN,
+      min: NaN,
+      p05: NaN,
+      median: NaN,
+      p95: NaN,
+      max: NaN,
+    };
   const sorted = xs.sort((a, b) => a - b);
   return {
     n: xs.length,
@@ -68,7 +80,12 @@ export function descriptive(values: ArrayLike<number>): Descriptive {
  * Rolling mean over a trailing time window, restarted at each contiguous run (FR-44).
  * `runs` are [start, end) row ranges; rows outside every run come back NaN.
  */
-export function rollingMean(time: ArrayLike<number>, values: ArrayLike<number>, windowSeconds: number, runs: [number, number][]): Float64Array {
+export function rollingMean(
+  time: ArrayLike<number>,
+  values: ArrayLike<number>,
+  windowSeconds: number,
+  runs: [number, number][],
+): Float64Array {
   const out = new Float64Array(values.length).fill(NaN);
   for (const [a, b] of runs) {
     let lo = a;
@@ -105,7 +122,8 @@ export function regression(x: ArrayLike<number>, y: ArrayLike<number>): Regressi
   for (let i = 0; i < x.length; i++) if (ok(x[i]) && ok(y[i])) pts.push([x[i]!, y[i]!]);
   const excluded = x.length - pts.length;
   const xs = pts.map((p) => p[0]);
-  if (pts.length < 2 || ss.variance(xs) === 0) return { n: pts.length, excluded, slope: NaN, intercept: NaN, r2: NaN };
+  if (pts.length < 2 || ss.variance(xs) === 0)
+    return { n: pts.length, excluded, slope: NaN, intercept: NaN, r2: NaN };
   const { m, b } = ss.linearRegression(pts);
   const r2 = ss.rSquared(pts, ss.linearRegressionLine({ m, b }));
   return { n: pts.length, excluded, slope: m, intercept: b, r2 };
@@ -129,7 +147,8 @@ export function correlationMatrix(columns: ArrayLike<number>[]): { r: number[][]
         }
       }
       let v = NaN;
-      if (xs.length > 2 && ss.variance(xs) > 0 && ss.variance(ys) > 0) v = ss.sampleCorrelation(xs, ys);
+      if (xs.length > 2 && ss.variance(xs) > 0 && ss.variance(ys) > 0)
+        v = ss.sampleCorrelation(xs, ys);
       r[a]![b] = r[b]![a] = v;
       n[a]![b] = n[b]![a] = xs.length;
     }
@@ -153,7 +172,11 @@ export interface Clusters {
  * k-means on standardised (z-score) columns. `initial` reuses saved centroids (FR-43);
  * otherwise k-means++ with a fixed seed so the same data gives the same clusters.
  */
-export function kmeans(columns: ArrayLike<number>[], k: number, initial: number[][] | null = null): Clusters {
+export function kmeans(
+  columns: ArrayLike<number>[],
+  k: number,
+  initial: number[][] | null = null,
+): Clusters {
   const total = columns[0]?.length ?? 0;
   const rows: number[] = [];
   for (let i = 0; i < total; i++) if (columns.every((c) => ok(c[i]))) rows.push(i);
@@ -162,13 +185,24 @@ export function kmeans(columns: ArrayLike<number>[], k: number, initial: number[
   const used = Array.from(s.idx, (j) => rows[j]!);
   const stats = columns.map((c) => {
     const xs = used.map((i) => c[i]!);
-    return { mean: xs.length ? ss.mean(xs) : 0, sd: xs.length > 1 ? ss.standardDeviation(xs) || 1 : 1 };
+    return {
+      mean: xs.length ? ss.mean(xs) : 0,
+      sd: xs.length > 1 ? ss.standardDeviation(xs) || 1 : 1,
+    };
   });
   const data = used.map((i) => columns.map((c, d) => (c[i]! - stats[d]!.mean) / stats[d]!.sd));
   const labels = new Int32Array(total).fill(-1);
-  if (data.length < k) return { labels, centroids: [], initial: initial ?? [], n: data.length, total, excluded };
-  const init = initial && initial.length === k && initial.every((c) => c.length === columns.length) ? initial : null;
-  const result = mlKmeans(data, k, { initialization: init ?? 'kmeans++', seed: 42, maxIterations: 100 });
+  if (data.length < k)
+    return { labels, centroids: [], initial: initial ?? [], n: data.length, total, excluded };
+  const init =
+    initial && initial.length === k && initial.every((c) => c.length === columns.length)
+      ? initial
+      : null;
+  const result = mlKmeans(data, k, {
+    initialization: init ?? 'kmeans++',
+    seed: 42,
+    maxIterations: 100,
+  });
   result.clusters.forEach((c, j) => (labels[used[j]!] = c));
   const centroids = result.centroids.map((c) => c.map((v, d) => v * stats[d]!.sd + stats[d]!.mean));
   const firstInit = init ?? result.centroids.map((c) => [...c]);

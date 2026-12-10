@@ -9,13 +9,28 @@ import { startTour } from '../tours/tour';
 import { exportPanelPng } from './png';
 import { setPanelContext } from './Dock';
 
-export function ContextBadge({ contextId, onChange }: { contextId: string | null; onChange?: (id: string) => void }) {
+export function ContextBadge({
+  contextId,
+  onChange,
+}: {
+  contextId: string | null;
+  onChange?: (id: string) => void;
+}) {
   const contexts = useStore((s) => s.view.contexts);
   const ctx = contexts.find((c) => c.id === contextId);
   return (
-    <label className="context-badge" style={{ borderColor: ctx?.colour ?? '#888' }} title="Context this panel follows" data-tour="panel-context">
+    <label
+      className="context-badge"
+      style={{ borderColor: ctx?.colour ?? '#888' }}
+      title="Context this panel follows"
+      data-tour="panel-context"
+    >
       <span className="swatch" style={{ background: ctx?.colour ?? '#888' }} />
-      <select value={contextId ?? ''} onChange={(e) => onChange?.(e.target.value)} aria-label="Context">
+      <select
+        value={contextId ?? ''}
+        onChange={(e) => onChange?.(e.target.value)}
+        aria-label="Context"
+      >
         {contexts.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}
@@ -26,18 +41,44 @@ export function ContextBadge({ contextId, onChange }: { contextId: string | null
   );
 }
 
-export function PanelFrame({ def, panelId, contextId }: { def: PanelDefinition; panelId: string; contextId: string | null }) {
+export function PanelFrame({
+  def,
+  panelId,
+  contextId,
+}: {
+  def: PanelDefinition;
+  panelId: string;
+  contextId: string | null;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const Component = def.component;
   return (
-    <div className={`panel panel-${def.type}`} ref={ref} data-panel-type={def.type} data-panel-id={panelId}>
+    <div
+      className={`panel panel-${def.type}`}
+      ref={ref}
+      data-panel-type={def.type}
+      data-panel-id={panelId}
+    >
       <div className="panel-frame-bar">
-        {def.usesContext && <ContextBadge contextId={contextId} onChange={(id) => setPanelContext(panelId, id)} />}
+        {def.usesContext && (
+          <ContextBadge contextId={contextId} onChange={(id) => setPanelContext(panelId, id)} />
+        )}
         <span className="spacer" />
-        <button className="icon" title="Save panel as PNG (status footer included)" data-tour="panel-png" onClick={() => void exportPanelPng(panelId, def.title)}>
+        <button
+          className="icon"
+          title="Save panel as PNG (status footer included)"
+          data-tour="panel-png"
+          onClick={() => void exportPanelPng(panelId, def.title)}
+        >
           PNG
         </button>
-        <button className="icon" title={`${def.title}: short tour`} data-tour="panel-help" aria-label={`${def.title} help`} onClick={() => startTour(`panel-${def.type}`, def.tour, ref.current)}>
+        <button
+          className="icon"
+          title={`${def.title}: short tour`}
+          data-tour="panel-help"
+          aria-label={`${def.title} help`}
+          onClick={() => startTour(`panel-${def.type}`, def.tour, ref.current)}
+        >
           ?
         </button>
       </div>

@@ -32,20 +32,46 @@ function ColdStart({ d, onDone }: { d: DatasetProperties; onDone: () => void }) 
   return (
     <div className="inline-form" data-testid="cold-start-form">
       <label>
-        Start <input value={start} onChange={(e) => setStart(e.target.value)} aria-label="Cold start time (UTC)" />
+        Start{' '}
+        <input
+          value={start}
+          onChange={(e) => setStart(e.target.value)}
+          aria-label="Cold start time (UTC)"
+        />
       </label>
       <label>
-        Window <input type="number" min={1} value={hours} onChange={(e) => setHours(Number(e.target.value))} aria-label="Window length in hours" /> h
+        Window{' '}
+        <input
+          type="number"
+          min={1}
+          value={hours}
+          onChange={(e) => setHours(Number(e.target.value))}
+          aria-label="Window length in hours"
+        />{' '}
+        h
       </label>
       <label>
-        Label <input value={label} onChange={(e) => setLabel(e.target.value)} aria-label="Variant label" />
+        Label{' '}
+        <input
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          aria-label="Variant label"
+        />
       </label>
       <button
         className="primary"
         onClick={() => {
           const s = parseIsoTime(start);
-          if (Number.isNaN(s)) return useStore.getState().notify('error', 'Cold start time is not a valid UTC time');
-          void run(() => execute('cold-start-run', { dataset: d.id, start_time: iso(s), window: [iso(s), iso(s + hours * 3600)], label })).then(onDone);
+          if (Number.isNaN(s))
+            return useStore.getState().notify('error', 'Cold start time is not a valid UTC time');
+          void run(() =>
+            execute('cold-start-run', {
+              dataset: d.id,
+              start_time: iso(s),
+              window: [iso(s), iso(s + hours * 3600)],
+              label,
+            }),
+          ).then(onDone);
         }}
       >
         Run models from a cold start
@@ -59,65 +85,123 @@ function Row({ d }: { d: DatasetProperties }) {
   const [mode, setMode] = useState<'none' | 'relabel' | 'delete' | 'cold'>('none');
   const [label, setLabel] = useState(d.label);
   const status = useStore((s) => s.session.status);
-  const job = status?.running_job?.dataset === d.id ? status.running_job : status?.queued_jobs.find((j) => j.dataset === d.id);
+  const job =
+    status?.running_job?.dataset === d.id
+      ? status.running_job
+      : status?.queued_jobs.find((j) => j.dataset === d.id);
   const contexts = useStore((s) => s.view.contexts);
   const viewable = d.status === 'ready' || d.status === 'partial';
   return (
     <li className={`dataset status-${d.status}`} data-testid={`dataset-${d.id}`}>
       <div className="row">
         <b className="grow">{d.label}</b>
-        <span className={`badge ${d.status}`}>{d.status === 'deleted_annotations_retained' ? 'deleted, annotations retained' : d.status}</span>
+        <span className={`badge ${d.status}`}>
+          {d.status === 'deleted_annotations_retained' ? 'deleted, annotations retained' : d.status}
+        </span>
         {d.stale && <span className="badge stale">stale</span>}
         {d.pending_resolution && <span className="badge pending">awaiting keep/discard</span>}
-        {!d.sources_present && <span className="badge failed" title="Rebuilds are refused until the files are back">sources missing</span>}
+        {!d.sources_present && (
+          <span className="badge failed" title="Rebuilds are refused until the files are back">
+            sources missing
+          </span>
+        )}
       </div>
       <div className="muted small">
-        {d.time_start ? `${formatTime(Date.parse(d.time_start) / 1000)} – ${formatTime(Date.parse(d.time_end!) / 1000)}` : 'not built'} · {d.source_folder} · {formatBytes(d.size_bytes)} ·{' '}
+        {d.time_start
+          ? `${formatTime(Date.parse(d.time_start) / 1000)} – ${formatTime(Date.parse(d.time_end!) / 1000)}`
+          : 'not built'}{' '}
+        · {d.source_folder} · {formatBytes(d.size_bytes)} ·{' '}
         {d.files.map((s) => `${s.sensor} ${s.files.length} files`).join(', ')}
       </div>
       {d.models.length > 0 && (
         <div className="muted small">
-          Models: {d.models.map((m) => `${m.name} ${m.version}${m.outcome !== 'ok' ? ` (${m.outcome})` : ''}`).join(', ')} · mapping {d.mapping_version} · climatology {d.climatology_version}
+          Models:{' '}
+          {d.models
+            .map((m) => `${m.name} ${m.version}${m.outcome !== 'ok' ? ` (${m.outcome})` : ''}`)
+            .join(', ')}{' '}
+          · mapping {d.mapping_version} · climatology {d.climatology_version}
         </div>
       )}
       {job && (
         <div className="row small">
-          {job.status === 'running' ? <progress max={100} value={job.progress} /> : <span>queued</span>} {job.message}
+          {job.status === 'running' ? (
+            <progress max={100} value={job.progress} />
+          ) : (
+            <span>queued</span>
+          )}{' '}
+          {job.message}
         </div>
       )}
       <div className="row actions">
         {viewable &&
           contexts.map((c) => (
-            <button key={c.id} onClick={() => openDataset(d.id, c.id)} title={`Open in ${c.name}`} style={{ borderColor: c.colour }}>
+            <button
+              key={c.id}
+              onClick={() => openDataset(d.id, c.id)}
+              title={`Open in ${c.name}`}
+              style={{ borderColor: c.colour }}
+            >
               Open in {c.name}
             </button>
           ))}
         {d.stale && viewable && (
           <>
-            <button className="primary" onClick={() => void run(() => execute('dataset-rebuild', { dataset: d.id }))}>
+            <button
+              className="primary"
+              onClick={() => void run(() => execute('dataset-rebuild', { dataset: d.id }))}
+            >
               Rebuild now
             </button>
             <span className="muted small">or later: it stays viewable</span>
           </>
         )}
-        {!d.stale && viewable && <button onClick={() => void run(() => execute('dataset-rebuild', { dataset: d.id }))}>Rebuild</button>}
+        {!d.stale && viewable && (
+          <button onClick={() => void run(() => execute('dataset-rebuild', { dataset: d.id }))}>
+            Rebuild
+          </button>
+        )}
         {d.pending_resolution && (
           <>
-            <button onClick={() => void run(() => executeSync('build-resolve', { dataset: d.id, choice: 'keep' }))}>Keep partial build</button>
-            <button onClick={() => void run(() => executeSync('build-resolve', { dataset: d.id, choice: 'discard' }))}>Discard</button>
+            <button
+              onClick={() =>
+                void run(() => executeSync('build-resolve', { dataset: d.id, choice: 'keep' }))
+              }
+            >
+              Keep partial build
+            </button>
+            <button
+              onClick={() =>
+                void run(() => executeSync('build-resolve', { dataset: d.id, choice: 'discard' }))
+              }
+            >
+              Discard
+            </button>
           </>
         )}
         {viewable && <button onClick={() => setMode('cold')}>Cold start…</button>}
-        {d.status !== 'deleted_annotations_retained' && <button onClick={() => setMode('relabel')}>Relabel</button>}
-        {d.status !== 'deleted_annotations_retained' && !job && <button onClick={() => setMode('delete')}>Delete…</button>}
+        {d.status !== 'deleted_annotations_retained' && (
+          <button onClick={() => setMode('relabel')}>Relabel</button>
+        )}
+        {d.status !== 'deleted_annotations_retained' && !job && (
+          <button onClick={() => setMode('delete')}>Delete…</button>
+        )}
         {(d.status === 'ready' || d.status === 'partial' || d.status === 'failed') && (
-          <button onClick={() => useUi.setState({ statusOpen: true, summaryFor: d.id })}>Summary</button>
+          <button onClick={() => useUi.setState({ statusOpen: true, summaryFor: d.id })}>
+            Summary
+          </button>
         )}
       </div>
       {mode === 'relabel' && (
         <div className="inline-form">
           <input value={label} onChange={(e) => setLabel(e.target.value)} aria-label="New label" />
-          <button className="primary" onClick={() => void run(() => executeSync('dataset-relabel', { dataset: d.id, label })).then(() => setMode('none'))}>
+          <button
+            className="primary"
+            onClick={() =>
+              void run(() => executeSync('dataset-relabel', { dataset: d.id, label })).then(() =>
+                setMode('none'),
+              )
+            }
+          >
             Save
           </button>
           <button onClick={() => setMode('none')}>Cancel</button>
@@ -125,8 +209,18 @@ function Row({ d }: { d: DatasetProperties }) {
       )}
       {mode === 'delete' && (
         <div className="inline-form confirm">
-          <span>Delete the dataset file? Manual annotations are kept and reattach if the trip is imported again.</span>
-          <button className="danger" onClick={() => void run(() => executeSync('dataset-delete', { dataset: d.id })).then(() => setMode('none'))}>
+          <span>
+            Delete the dataset file? Manual annotations are kept and reattach if the trip is
+            imported again.
+          </span>
+          <button
+            className="danger"
+            onClick={() =>
+              void run(() => executeSync('dataset-delete', { dataset: d.id })).then(() =>
+                setMode('none'),
+              )
+            }
+          >
             Delete
           </button>
           <button onClick={() => setMode('none')}>Cancel</button>
@@ -138,7 +232,13 @@ function Row({ d }: { d: DatasetProperties }) {
           {d.variants.map((v) => (
             <li key={v.id}>
               Variant “{v.label}” from {formatTime(Date.parse(v.start_time) / 1000)}{' '}
-              <button onClick={() => void run(() => executeSync('variant-delete', { dataset: d.id, variant: v.id }))}>Delete variant</button>
+              <button
+                onClick={() =>
+                  void run(() => executeSync('variant-delete', { dataset: d.id, variant: v.id }))
+                }
+              >
+                Delete variant
+              </button>
             </li>
           ))}
         </ul>
@@ -154,7 +254,11 @@ function DatasetsPanel(_props: PanelProps) {
       <div className="panel-toolbar" data-tour="datasets-toolbar">
         <b>{datasets.length} trips</b>
         <span className="spacer" />
-        <button className="primary" onClick={() => useUi.setState({ importOpen: true })} data-tour="datasets-import">
+        <button
+          className="primary"
+          onClick={() => useUi.setState({ importOpen: true })}
+          data-tour="datasets-import"
+        >
           Import trip…
         </button>
       </div>
@@ -179,8 +283,20 @@ export const panel: PanelDefinition = {
   component: DatasetsPanel,
   usesContext: false,
   tour: [
-    { target: 'datasets-list', title: 'The catalogue', body: 'Each imported trip with its state: ready, partial, stale, building, failed, or deleted with annotations retained.' },
-    { target: 'datasets-import', title: 'Import', body: 'Import another trip folder. A preview shows files, gaps and quarantined rows before anything is imported.' },
-    { target: 'panel-help', title: 'Stale datasets', body: 'After a model, mapping or climatology change, datasets are marked stale but stay viewable. You choose Rebuild now or later.' },
+    {
+      target: 'datasets-list',
+      title: 'The catalogue',
+      body: 'Each imported trip with its state: ready, partial, stale, building, failed, or deleted with annotations retained.',
+    },
+    {
+      target: 'datasets-import',
+      title: 'Import',
+      body: 'Import another trip folder. A preview shows files, gaps and quarantined rows before anything is imported.',
+    },
+    {
+      target: 'panel-help',
+      title: 'Stale datasets',
+      body: 'After a model, mapping or climatology change, datasets are marked stale but stay viewable. You choose Rebuild now or later.',
+    },
   ],
 };

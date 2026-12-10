@@ -18,13 +18,34 @@ export interface PlotSettings {
   yRange: [number, number] | null;
 }
 
-export const DEFAULT_PLOT: PlotSettings = { mode: 'timeseries', y: [], x: null, z: null, colourBy: 'none', k: 3, centroids: null, errorBars: true, yRange: null };
+export const DEFAULT_PLOT: PlotSettings = {
+  mode: 'timeseries',
+  y: [],
+  x: null,
+  z: null,
+  colourBy: 'none',
+  k: 3,
+  centroids: null,
+  errorBars: true,
+  yRange: null,
+};
 
-export function usePlotSettings(panelId: string): [PlotSettings, (patch: Partial<PlotSettings>, undoable?: boolean) => void] {
+export function usePlotSettings(
+  panelId: string,
+): [PlotSettings, (patch: Partial<PlotSettings>, undoable?: boolean) => void] {
   const s = useStore((st) => panelSetting<Partial<PlotSettings>>(st.view, panelId, 'plot', NONE));
   const settings = { ...DEFAULT_PLOT, ...s };
   return [
     settings,
-    (patch, undoable = true) => setPanelSetting(panelId, 'plot', { ...panelSetting<Partial<PlotSettings>>(useStore.getState().view, panelId, 'plot', {}), ...patch }, undoable),
+    (patch, undoable = true) =>
+      setPanelSetting(
+        panelId,
+        'plot',
+        {
+          ...panelSetting<Partial<PlotSettings>>(useStore.getState().view, panelId, 'plot', {}),
+          ...patch,
+        },
+        undoable,
+      ),
   ];
 }

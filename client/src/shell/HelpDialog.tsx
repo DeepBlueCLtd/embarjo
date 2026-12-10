@@ -65,7 +65,10 @@ export function HelpDialog() {
           >
             App tour
           </button>
-          <p className="muted">Each panel has its own short tour behind its ? button: {PANELS.map((p) => p.title).join(', ')}.</p>
+          <p className="muted">
+            Each panel has its own short tour behind its ? button:{' '}
+            {PANELS.map((p) => p.title).join(', ')}.
+          </p>
         </section>
       </div>
     </Dialog>

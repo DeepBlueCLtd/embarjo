@@ -40,7 +40,13 @@ export async function loadSaved(): Promise<void> {
 
 export async function savePresetAs(name: string): Promise<Preset> {
   const view = useStore.getState().view;
-  const preset: Preset = { id: `user-${Date.now().toString(36)}`, name, description: 'Saved by the analyst', readOnly: false, view: structuredClone(view) };
+  const preset: Preset = {
+    id: `user-${Date.now().toString(36)}`,
+    name,
+    description: 'Saved by the analyst',
+    readOnly: false,
+    view: structuredClone(view),
+  };
   await dbPut('presets', preset);
   await loadSaved();
   return preset;
@@ -52,8 +58,15 @@ export async function deletePreset(id: string): Promise<void> {
 }
 
 export async function saveQuery(name: string, contextId: string): Promise<void> {
-  const filters = useStore.getState().view.filters.filter((f) => f.context === contextId).map(({ context: _c, ...rest }) => rest);
-  await dbPut('savedQueries', { id: `q-${Date.now().toString(36)}`, name, filters } satisfies SavedQuery);
+  const filters = useStore
+    .getState()
+    .view.filters.filter((f) => f.context === contextId)
+    .map(({ context: _c, ...rest }) => rest);
+  await dbPut('savedQueries', {
+    id: `q-${Date.now().toString(36)}`,
+    name,
+    filters,
+  } satisfies SavedQuery);
   await loadSaved();
 }
 

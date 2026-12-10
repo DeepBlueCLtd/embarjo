@@ -26,7 +26,9 @@ export function useParameters(contextId: string | null): Parameter[] {
           unit: p['x-uuv-unit'] ?? '',
           kind: p['x-uuv-kind'] ?? 'continuous',
           group: p['x-uuv-group'] ?? 'measured',
-          ...(p['x-uuv-model'] ? { model: p['x-uuv-model'], modelVersion: p['x-uuv-model-version'] ?? '' } : {}),
+          ...(p['x-uuv-model']
+            ? { model: p['x-uuv-model'], modelVersion: p['x-uuv-model-version'] ?? '' }
+            : {}),
         })),
     [q],
   );
@@ -45,7 +47,10 @@ export function recentParameters(): string[] {
 }
 export function touchParameter(name: string): void {
   try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify([name, ...recentParameters().filter((n) => n !== name)].slice(0, 8)));
+    localStorage.setItem(
+      RECENT_KEY,
+      JSON.stringify([name, ...recentParameters().filter((n) => n !== name)].slice(0, 8)),
+    );
   } catch {
     /* ignore */
   }

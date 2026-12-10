@@ -1,7 +1,11 @@
 /** Time and number display (FR-37): times stored in UTC, displayed in UTC by default. */
 import { useStore } from '../state/store';
 
-export function formatTime(t: number, zone: 'UTC' | 'local' = useStore.getState().prefs.timeZone, withDate = true): string {
+export function formatTime(
+  t: number,
+  zone: 'UTC' | 'local' = useStore.getState().prefs.timeZone,
+  withDate = true,
+): string {
   const d = new Date(t * 1000);
   if (Number.isNaN(d.getTime())) return '—';
   if (zone === 'UTC') {
@@ -34,4 +38,6 @@ export function formatBytes(n: number): string {
   return `${Math.round(n / 1e3)} kB`;
 }
 
-export const parseIsoTime = (s: string): number => Date.parse(s.trim().replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(s.trim()) ? '' : 'Z')) / 1000;
+export const parseIsoTime = (s: string): number =>
+  Date.parse(s.trim().replace(' ', 'T') + (/[zZ]|[+-]\d\d:?\d\d$/.test(s.trim()) ? '' : 'Z')) /
+  1000;

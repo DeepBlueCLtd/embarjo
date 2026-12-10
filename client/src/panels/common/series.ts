@@ -15,7 +15,12 @@ export function numericSeries(c: Columns, name: string): Series | null {
   const raw = c.numeric[name];
   if (raw) return { value: raw, lo: null, hi: null };
   const mean = c.numeric[`${name}_mean`];
-  if (mean) return { value: mean, lo: c.numeric[`${name}_min`] ?? null, hi: c.numeric[`${name}_max`] ?? null };
+  if (mean)
+    return {
+      value: mean,
+      lo: c.numeric[`${name}_min`] ?? null,
+      hi: c.numeric[`${name}_max`] ?? null,
+    };
   const cmean = c.numeric[`${name}_cmean`];
   if (cmean) {
     const spread = c.numeric[`${name}_cspread`];
@@ -38,7 +43,12 @@ export function textSeries(c: Columns, name: string): (string | null)[] | null {
 /** Human description of a resolution (FR-31). */
 export function resolutionLabel(collection: string, bucketSeconds: number): string {
   if (collection === 'observations') return 'Raw rows';
-  const unit = bucketSeconds >= 3600 ? `${bucketSeconds / 3600} h` : bucketSeconds >= 60 ? `${bucketSeconds / 60} min` : `${bucketSeconds} s`;
+  const unit =
+    bucketSeconds >= 3600
+      ? `${bucketSeconds / 3600} h`
+      : bucketSeconds >= 60
+        ? `${bucketSeconds / 60} min`
+        : `${bucketSeconds} s`;
   return `${unit} overview (mean, min–max)`;
 }
 
@@ -48,7 +58,8 @@ export function typicalStep(time: Float64Array): number {
   const n = Math.min(time.length - 1, 2001);
   const stride = Math.max(1, Math.floor((time.length - 1) / n));
   const steps: number[] = [];
-  for (let i = stride; i < time.length; i += stride) steps.push((time[i]! - time[i - stride]!) / stride);
+  for (let i = stride; i < time.length; i += stride)
+    steps.push((time[i]! - time[i - stride]!) / stride);
   steps.sort((a, b) => a - b);
   return Math.max(steps[Math.floor(steps.length / 2)] ?? 1, 1e-6);
 }
