@@ -237,6 +237,8 @@ in `docs/decisions/`:
 | Contract-test language and runner | First contract test | Must drive both the mock (in-browser handler) and the real service over HTTP |
 | Test-to-requirement citation format | Matrix generator | Parseable from pytest, unit-test and Playwright output (VV-08) |
 | Arrow decoding in the client | Data layer | Columnar, 200 000 rows per context within NFR-02 |
+| TypeScript unit-test runner | First TS package (delivery plan WP-01) | Fits Vite and pnpm; output parseable for the requirement-to-test matrix (VV-08) |
+| Where the synthetic trip generator runs | Generator (WP-05) | Python for ingest tests (V-04); a trip generated in the browser for the stakeholder view (D-13) |
 
 ---
 
