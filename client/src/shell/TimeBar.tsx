@@ -12,6 +12,7 @@ import { saveDataOfInterest, useSavedPresets } from '../persist/presetsStore';
 import type { Context } from '../state/store';
 import { effectiveWindow, updateContext, useStore } from '../state/store';
 import { formatDuration, formatTime, parseIsoTime } from '../util/format';
+import { askText } from './Ask';
 
 const SPEEDS = [1, 10, 60, 300, 1800];
 
@@ -386,8 +387,11 @@ function ContextTimeRow({ ctx, master }: { ctx: Context; master: boolean }) {
           onChange={(e) => {
             const v = e.target.value;
             if (v === '__save' && window) {
-              const label = prompt('Label for this data-of-interest record');
-              if (label) void saveDataOfInterest({ label, dataset: ctx.dataset!, window });
+              const dataset = ctx.dataset!;
+              const span = window;
+              void askText('Save data of interest', 'Label for this record').then((label) => {
+                if (label) void saveDataOfInterest({ label, dataset, window: span });
+              });
             } else {
               const r = records.find((x) => x.id === v);
               if (r) setWindow(r.window);

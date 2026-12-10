@@ -6,6 +6,8 @@ import { APP_TOUR } from './appTour';
 import { addPanel, PANEL_TYPES } from './Dock';
 import { PRESETS, applyPreset } from './presets';
 import { useUi } from './ui';
+import { askConfirm } from './Ask';
+import { getBackend } from '../backend/current';
 import { useSavedPresets } from '../persist/presetsStore';
 import { BACKEND_KIND } from '../backend/backend';
 import { copyState } from '../persist/copyState';
@@ -241,8 +243,31 @@ export function Header() {
           </button>
         )}
       </Menu>
+      {BACKEND_KIND === 'mock' && (
+        <button
+          data-testid="reset-demo"
+          title="Clear everything you changed in this preview and start again with the demo trips"
+          onClick={() => void resetDemo()}
+        >
+          Reset demo
+        </button>
+      )}
     </header>
   );
+}
+
+/** D-12: clear this preview's visitor state (mock store and browser data), then reload. */
+async function resetDemo(): Promise<void> {
+  const ok = await askConfirm(
+    'Reset demo',
+    'Clear everything you changed in this preview (imports, annotations, layouts) and start again with the demo trips?',
+    'Reset',
+  );
+  if (!ok) return;
+  await getBackend()?.mock?.reset();
+  const url = new URL(window.location.href);
+  url.searchParams.set('reset-browser-data', '1');
+  window.location.replace(url.toString());
 }
 
 export { updateContext };

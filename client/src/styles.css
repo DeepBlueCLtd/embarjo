@@ -1039,3 +1039,94 @@ input[type='checkbox'] {
   --dv-background-color: var(--bg);
   --dv-group-view-background-color: var(--bg);
 }
+
+/* In-app dialogs (Ask.tsx) */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.row.end {
+  justify-content: flex-end;
+}
+
+/* Stakeholder view (D-13), mock only */
+.sv {
+  display: grid;
+  gap: 12px;
+}
+.sv-client,
+.sv-block,
+.sv-console {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  transition:
+    background 0.3s,
+    border-color 0.3s;
+}
+.sv-client-rows {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  margin-top: 4px;
+}
+.sv-backend {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.sv-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 64px;
+}
+.sv-active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.sv-done {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--border));
+}
+.sv-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.sv-start {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+  border: none;
+}
+.sv-start.off {
+  background: #c0392b;
+}
+.sv-start.on {
+  background: #1e8449;
+}
+.sv-explain {
+  flex: 1;
+  min-height: 64px;
+}
+.sv-console pre {
+  max-height: 160px;
+  overflow: auto;
+  font-size: 12px;
+  margin: 6px 0;
+}
+.sv-console input {
+  width: 100%;
+  font-family: monospace;
+}
+.sv-stale {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

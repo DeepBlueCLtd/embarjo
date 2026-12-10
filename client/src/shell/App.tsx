@@ -20,6 +20,7 @@ import { PresetsDialog } from './PresetsDialog';
 import { DataDialog } from './DataDialog';
 import { AnnotateDialog } from './AnnotateDialog';
 import { StakeholderView } from '../stakeholder/StakeholderView';
+import { AskDialog } from './Ask';
 
 export function App() {
   const theme = useStore((s) => s.prefs.theme);
@@ -70,6 +71,7 @@ export function App() {
       <DataDialog />
       <AnnotateDialog />
       <StakeholderView />
+      <AskDialog />
       <Notices />
       <TourOverlay />
     </div>

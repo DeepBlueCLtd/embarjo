@@ -10,6 +10,7 @@ import type { FilterChip } from '../state/store';
 import { useStore } from '../state/store';
 import { deleteQuery, saveQuery, useSavedPresets } from '../persist/presetsStore';
 import { formatNumber } from '../util/format';
+import { askText } from './Ask';
 
 interface Condition {
   parameter: string;
@@ -253,8 +254,10 @@ export function FilterBar() {
             onChange={(e) => {
               const v = e.target.value;
               if (v === '__save') {
-                const name = window.prompt('Name for this saved query');
-                if (name && ctx) void saveQuery(name, ctx.id);
+                const id = ctx?.id;
+                void askText('Save query', 'Name for this saved query').then((name) => {
+                  if (name && id) void saveQuery(name, id);
+                });
               } else if (v.startsWith('del:')) void deleteQuery(v.slice(4));
               else {
                 const q = queries.find((x) => x.id === v);
