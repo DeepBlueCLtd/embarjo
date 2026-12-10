@@ -1,0 +1,70 @@
+# Release pipeline (WP-63; D-14, V-12, VV-12): the portable folder for Windows, its
+# smoke test, bill of materials, licence scan and release report. A tag v<version>
+# publishes a GitHub release; a manual run only uploads the artefacts.
+name: release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build (e.g. 0.1.0)
+        required: true
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      VERSION: ${{ github.event.inputs.version || github.ref_name }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.11.32'
+      - name: Version
+        run: echo "VERSION=${VERSION#v}" >> "$GITHUB_ENV"
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --locked
+      - name: Tests for the report
+        run: |
+          uv run pytest
+          pnpm vitest run --reporter=default --reporter=junit --outputFile.junit=reports/junit-vitest.xml
+          node tools/req-matrix.mjs
+      - name: Build the client
+        run: pnpm --filter @embarjo/client build
+      - name: Build the portable folder (OPS-01)
+        run: uv run python tools/release/build_portable.py --version "$VERSION" --out dist
+      - name: Smoke test the folder
+        run: uv run python tools/release/build_portable.py --smoke "dist/app-$VERSION"
+      - name: Bill of materials and licence scan
+        run: uv run python tools/release/sbom.py "dist/app-$VERSION" --out reports
+      - name: Release report
+        run: |
+          uv run python tools/release/report.py --version "$VERSION" --reports reports
+          cat reports/release-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path "dist/app-$env:VERSION" -DestinationPath "dist/app-$env:VERSION.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: embarjo-${{ env.VERSION }}
+          path: |
+            dist/app-${{ env.VERSION }}.zip
+            reports/
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "dist/app-$VERSION.zip" \
+            reports/release-report.md reports/sbom.cdx.json reports/licences.md \
+            --title "embarjo $VERSION" --notes-file reports/release-report.md

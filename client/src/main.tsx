@@ -4,7 +4,7 @@ import { setTransport } from './api/api';
 import { startSync } from './app/sync';
 import { createBackend } from './backend/backend';
 import { loadSaved } from './persist/presetsStore';
-import { requestPersistence } from './persist/db';
+import { requestPersistence, resetIfRequested } from './persist/db';
 import { restoreSession, startSessionSaving } from './persist/session';
 import { App } from './shell/App';
 import { installErrorHandlers } from './shell/Notices';
@@ -14,6 +14,7 @@ async function main() {
   installErrorHandlers();
   const root = createRoot(document.getElementById('root')!);
   root.render(<div className="loading">Starting…</div>);
+  await resetIfRequested(window.location, window.history);
   const backend = await createBackend();
   setBackend(backend);
   setTransport(backend.transport);

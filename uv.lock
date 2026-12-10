@@ -5,6 +5,7 @@ requires-python = ">=3.12"
 [manifest]
 members = [
     "embarjo-helper",
+    "embarjo-launcher",
     "embarjo-service",
     "embarjo-workspace",
 ]
@@ -88,6 +89,17 @@ requires-dist = [
 provides-extras = ["pandas"]
 
 [[package]]
+name = "embarjo-launcher"
+version = "0.1.0"
+source = { editable = "launcher" }
+dependencies = [
+    { name = "embarjo-service" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "embarjo-service", editable = "service" }]
+
+[[package]]
 name = "embarjo-service"
 version = "0.1.0"
 source = { editable = "service" }
@@ -112,6 +124,7 @@ version = "0.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "embarjo-helper", extra = ["pandas"] },
+    { name = "embarjo-launcher" },
     { name = "embarjo-service" },
 ]
 
@@ -128,6 +141,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "embarjo-helper", extras = ["pandas"], editable = "helper" },
+    { name = "embarjo-launcher", editable = "launcher" },
     { name = "embarjo-service", editable = "service" },
 ]
 

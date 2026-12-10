@@ -6,8 +6,8 @@ holds the requirements, including SRD §3 *Architecture* and §4 *Components*) a
 code is arranged** to meet them, and where to find things. Where it and the SRD differ,
 the SRD wins and this document is corrected.
 
-Nothing is built yet. Paths below are the **planned** layout; each row is confirmed when
-the first code lands there (the D-07 path check then applies to it).
+Every package in the layout below now exists (PR 4). Each package's README describes its
+modules; the D-07 path check applies to every path named here.
 
 ---
 
@@ -68,7 +68,7 @@ The three ideas that shape everything else:
 
 ---
 
-## 2. Repository layout (planned)
+## 2. Repository layout
 
 | Path | What | Language / tooling | SRD components |
 |---|---|---|---|
@@ -76,11 +76,11 @@ The three ideas that shape everything else:
 | `mock/` | Browser implementation of the whole API contract over synthetic demo trips; in-browser store; model Web Worker (JS models, later Pyodide) | TypeScript | C-14 |
 | `service/` | FastAPI app: Features + CQL2, transactions, `f=arrow`, overview levels, catalogue, tags, registry, job layer, local-request guard; mounts pygeoapi for climatology; the build worker | Python (uv) | C-06 to C-11 |
 | `helper/` | Model helper library and command-line tool: descriptor, chunk interface, chunked runner, test support, registration commands | Python (uv), pure Python + Pyodide-available packages | C-12 |
-| `launcher/` | Portable app folder build, launcher, `user.sqlite` migration with backup, port check, rotating logs | Python (uv) | C-13 |
+| `launcher/` | Launcher: settings file, port check, service start, browser opening, `user.sqlite` backup before upgrade and rollback | Python (uv) | C-13 |
 | `contracts/` | Contract-level material shared by both implementations: the contract test suite, shared JSON Schemas and fixtures | see §6 | — |
 | `synth/` | Synthetic trip generator with planted features and ground truth; runs in the browser (mock, stakeholder view) and from Node (CSV folders for Python tests) | TypeScript | — |
 | `e2e/` | Playwright journeys (V-06) and the off-browser journeys that drive launcher, CLI and file system (V-11) | TypeScript | — |
-| `tools/` | Requirement-to-test matrix generator (VV-08), docs path check (D-07) | Python / TS | — |
+| `tools/` | Requirement-to-test matrix generator (VV-08), docs path check (D-07); `tools/release/` builds the portable folder, bill of materials, licence scan and release report (WP-63) | Python / TS | — |
 | `docs/` | SRD, contract, plans, ADRs, this document, subsystem documents | Markdown + Mermaid | — |
 
 **Workspaces.** TypeScript packages (`client`, `mock`, `synth`, and any TS parts of `contracts`,
@@ -110,18 +110,21 @@ One FastAPI process bound to `127.0.0.1:8743` (NFR-09).
 |---|---|---|---|
 | Local-request guard | Reject wrong `Host` (421) and foreign `Origin` on state changes (403) | §1 | NFR-11 |
 | Features | `datasets`, `observations`, overview levels, `annotations`, `tags`, `models`, basemap | §2 | C-06 |
-| CQL2 → SQL | Our own translator; CQL2-JSON by POST; 400 naming unsupported operators | §2.2, §5 | FR-32, FR-34 |
+| CQL2 evaluation | Our own evaluator, vectorised with numpy over the rows or buckets in the time window (`cql2.py`, a port of the mock's); CQL2-JSON by POST; 400 naming unsupported operators | §2.2, §5 | FR-32, FR-34 |
 | Columnar output | `f=arrow` (Arrow IPC), the client's default | §2.2 | AR-05, NFR-02 |
 | Query serialisation | One data query at a time | §6 | AR-08 |
 | Transactions | Part 4 create/replace/delete on manual annotations only | §2.4 | FR-45–47 |
 | Processes + job layer | Sync and async processes; one build at a time, queue, cancel, crash recovery, pending keep/discard | §4 | C-10, FR-09, FR-10 |
-| Climatology EDR | pygeoapi's ASGI app mounted at `/collections/climatology/**`, stock xarray provider; listed in our `/collections`. Fallback: xarray behind the same paths | §2.8 | AR-01, C-08 |
+| Climatology EDR | Target: pygeoapi's ASGI app mounted at `/collections/climatology/**` with the stock xarray provider. **Now:** our own code serves the synthetic field behind the same paths until the scientists' NetCDF arrives (R-01) | §2.8 | AR-01, C-08 |
 
 ### 3.2 Build side
 
-Builds (import, rebuild, cold start) run in a **separate worker process** so a bad model
-cannot take the service down (FR-25, NFR-06). The job layer starts the worker, streams
-progress, and enforces the hang limit.
+Builds (import, rebuild, cold start) and registration trial runs happen in a **separate
+worker process** (`build_worker.py`), so a bad model cannot take the service down (FR-25,
+NFR-06). The job thread (`jobs.py`) starts the worker and reads its JSON lines: progress,
+and a heartbeat around every model call. When a model makes no progress for the hang
+limit, the job thread kills the worker and restarts the build with that model marked
+failed (hung); FR-10 keep/discard then applies.
 
 ```mermaid
 flowchart LR
@@ -140,8 +143,8 @@ the previous version stays until the new one is accepted.
 
 | Store | Holds | Lifetime | Changed by |
 |---|---|---|---|
-| `datasets/{id}.sqlite` | Paired rows, derived tables, overview levels, model annotations, variants, format version | Disposable; rebuilt, never migrated | Builds only |
-| `user.sqlite` | Catalogue, manual annotations, tags, model registry | Kept; migrated with backup on upgrade | Service, launcher migration |
+| `datasets/{id}.sqlite`, `{id}~{variant}.sqlite`, `{id}.pending.sqlite` | Paired rows with derived columns, overview levels, format version; one file per version, variant and build awaiting keep/discard | Disposable; rebuilt, never migrated; an unknown format shows stale | Builds only |
+| `user.sqlite` | Catalogue, manual and model annotations, tags, model registry, jobs, recent folders | Kept; migrated by schema version (`store.py`); the launcher backs it up first | Service; launcher backup |
 | `models/` | Scientists' Python source files | Kept; scientists own them | Scientists |
 | mapping, climatology | Installed reference data | Kept; replacement marks datasets stale | Helper CLI via processes |
 | `logs/` | Rotating server logs | Rotated | Service |
@@ -208,7 +211,7 @@ Requirements on testing are SRD §8; the strategy is `docs/vv-strategy.md`.
 | Layer | Where | Runs against |
 |---|---|---|
 | Unit | Beside the code in each package | — |
-| Contract tests | `contracts/` | The mock (blocking now) and the real service (blocking from the first real-service PR; Linux and Windows) |
+| Contract tests | `contracts/` | The mock and the real service (both blocking; the real service on Linux in CI, Windows with the off-browser journeys) |
 | Playwright journeys | `e2e/` | The client on the mock; later on the real service |
 | Off-browser journeys | `e2e/` | Launcher, CLI, file system, then Playwright, on a Windows runner (V-11) |
 | Model verification | `helper/` and example models | The real chunked runner at several chunk sizes (VV-03) |
@@ -247,7 +250,7 @@ recorded as an ADR in `docs/decisions/`.
 | A panel | `client/` panels, its tour, and its Playwright journey |
 | Import, pairing, quarantine, overview levels | `service/` build worker |
 | The scientist's model interface | `helper/` (a breaking change is a major version, `CONTRIBUTING.md`) |
-| Packaging, upgrade, rollback | `launcher/` |
+| Packaging, upgrade, rollback | `launcher/`, `tools/release/` |
 | Why something was decided | `docs/decisions/`, then `docs/history.md` |
 | A term | `docs/glossary.md` |
 

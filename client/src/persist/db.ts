@@ -104,3 +104,22 @@ export async function importAll(bundle: ExportBundle): Promise<void> {
   if (Array.isArray(bundle.tours))
     localStorage.setItem('embarjo-tours', JSON.stringify(bundle.tours));
 }
+
+/**
+ * OPS-04 rollback: the launcher's "reset browser data" opens the app with
+ * `?reset-browser-data=1`. Before anything opens the database, delete it, then drop the
+ * parameter; the analyst then imports the pre-upgrade export (FR-15).
+ */
+export async function resetIfRequested(location: Location, history: History): Promise<boolean> {
+  const url = new URL(location.href);
+  if (url.searchParams.get('reset-browser-data') !== '1') return false;
+  await new Promise<void>((resolve, reject) => {
+    const req = indexedDB.deleteDatabase(DB_NAME);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+    req.onblocked = () => resolve();
+  });
+  url.searchParams.delete('reset-browser-data');
+  history.replaceState(null, '', url.pathname + url.search + url.hash);
+  return true;
+}

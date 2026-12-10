@@ -84,7 +84,8 @@ jobs:
           pnpm exec tsx synth/src/cli.ts "$EMBARJO_DATA_ROOTS" 1 --hours 6
       - name: Start the service
         run: |
-          nohup uv run embarjo-service > "/tmp/service.out" 2>&1 &
+          nohup .venv/bin/embarjo-service > /tmp/service.out 2>&1 &
+          echo $! > /tmp/service.pid
           for i in $(seq 1 60); do curl -sf "$EMBARJO_SERVICE_URL/" > /dev/null && exit 0; sleep 1; done
           cat "/tmp/service.out"; exit 1
       - name: Contract tests against the real service
@@ -92,10 +93,42 @@ jobs:
       - name: Service logs
         if: failure()
         run: cat "/tmp/service.out" "$EMBARJO_USER_DATA"/logs/*.log || true
+      # A running service would hold uv's cache lock and stall setup-uv's cleanup.
+      - name: Stop the service
+        if: always()
+        run: kill "$(cat /tmp/service.pid)" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: reports-contract-service
+          path: reports/
+
+  # The portable folder builds and starts (OPS-01, OPS-03); Windows runs in release.yml.
+  portable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.11.32'
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --locked
+      - run: pnpm --filter @embarjo/client build
+      - name: Build the portable folder
+        run: uv run python tools/release/build_portable.py --version 0.0.0-ci --out dist
+      - name: Smoke test
+        run: uv run python tools/release/build_portable.py --smoke dist/app-0.0.0-ci
+      - name: Bill of materials and licence scan
+        run: uv run python tools/release/sbom.py dist/app-0.0.0-ci --out reports
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-portable
           path: reports/
 
   # The matrix reads every lane's results, so it runs last.

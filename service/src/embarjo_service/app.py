@@ -10,13 +10,15 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import RedirectResponse, Response
+from starlette.staticfiles import StaticFiles
 
-from .core import Core
+from .core import Core, resource_root
 from .errors import ApiError
 from .jobs import JobEngine
 from .routes import catalogue, common, observations, processes, reference
@@ -53,6 +55,7 @@ def create_app(settings: Settings, *, start_jobs: bool = True) -> FastAPI:
     app.state.jobs = jobs
 
     allowed_host = f"{settings.host}:{settings.port}"
+    client_dir = settings.client_dir or _bundled_client()
 
     @app.middleware("http")
     async def guard(
@@ -68,6 +71,10 @@ def create_app(settings: Settings, *, start_jobs: bool = True) -> FastAPI:
             and origin != settings.origin
         ):
             return error_response(403, "ForbiddenOrigin", f"Origin {origin} may not change state")
+        # A browser opening the root gets the app; API clients get the landing page.
+        accept = request.headers.get("accept", "")
+        if request.url.path == "/" and client_dir and "text/html" in accept:
+            return RedirectResponse("/app/", 302)
         return await call_next(request)
 
     @app.exception_handler(ApiError)
@@ -99,4 +106,18 @@ def create_app(settings: Settings, *, start_jobs: bool = True) -> FastAPI:
     common.register(routes, core)
     for method, path, handler in routes.items:
         app.add_route(path, handler, methods=[method])
+    if client_dir:
+        app.mount("/app", StaticFiles(directory=client_dir, html=True), name="client")
     return app
+
+
+def _bundled_client() -> Path | None:
+    """The built client next to the resources (portable folder or a local build)."""
+    try:
+        root = resource_root()
+    except RuntimeError:
+        return None
+    for candidate in (root / "client-dist", root / "client" / "dist"):
+        if (candidate / "index.html").is_file():
+            return candidate
+    return None

@@ -21,6 +21,8 @@ class Settings:
     min_free_disk: int = 2_000_000_000
     #: Register the demo models on first start (synthetic demo set-up).
     seed_models: bool = True
+    #: Built client (``client/dist``), served at ``/app/`` on the same origin (AR-10).
+    client_dir: Path | None = None
 
     @property
     def origin(self) -> str:
@@ -36,4 +38,7 @@ class Settings:
             port=int(os.environ.get("EMBARJO_PORT", "8743")),
             hang_seconds=float(os.environ.get("EMBARJO_HANG_SECONDS", "120")),
             seed_models=os.environ.get("EMBARJO_SEED_MODELS", "1") != "0",
+            client_dir=Path(os.environ["EMBARJO_CLIENT_DIR"])
+            if os.environ.get("EMBARJO_CLIENT_DIR")
+            else None,
         )

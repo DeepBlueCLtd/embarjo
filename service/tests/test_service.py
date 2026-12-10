@@ -9,6 +9,7 @@ from typing import Any
 
 import pyarrow as pa
 import pytest
+from embarjo_service.app import create_app
 from embarjo_service.core import Core
 from embarjo_service.jobs import JobEngine
 from embarjo_service.settings import Settings
@@ -153,3 +154,29 @@ def test_user_sqlite_is_migrated_not_rebuilt(tmp_path: Path) -> None:
     con.close()
     with pytest.raises(RuntimeError, match="newer than this release"):
         Store(path)
+
+
+def test_no_telemetry_sdk_installed() -> None:
+    """[NFR-04] offline: FastAPI brings the OpenTelemetry API only; no SDK or exporter."""
+    import importlib.util
+
+    for module in ("opentelemetry.sdk", "opentelemetry.exporter"):
+        try:
+            found = importlib.util.find_spec(module) is not None
+        except ModuleNotFoundError:
+            found = False
+        assert not found, f"{module} is installed"
+
+
+def test_client_served_on_same_origin(tmp_path: Path, trips: Path) -> None:
+    """[AR-10] [OPS-03] the built client is served at /app/; a browser at / is sent there."""
+    client_dir = tmp_path / "client"
+    client_dir.mkdir()
+    (client_dir / "index.html").write_text('<div id="root"></div>')
+    s = Settings(user_data=tmp_path / "u", data_roots=[trips], client_dir=client_dir)
+    with TestClient(create_app(s), base_url="http://127.0.0.1:8743") as c:
+        r = c.get("/", headers={"accept": "text/html"}, follow_redirects=False)
+        assert r.status_code == 302
+        assert r.headers["location"] == "/app/"
+        assert 'id="root"' in c.get("/app/").text
+        assert "x-uuv-api-version" in c.get("/", headers={"accept": "application/json"}).json()

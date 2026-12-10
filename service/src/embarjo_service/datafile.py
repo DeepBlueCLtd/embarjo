@@ -123,9 +123,16 @@ def write(path: Path, data: DatasetData) -> None:
     tmp.replace(path)
 
 
+class FormatMismatch(Exception):
+    """The file was written by another format version: stale, rebuild it (OPS-04)."""
+
+
 def read(path: Path) -> DatasetData:
     con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
     try:
+        row = con.execute("SELECT value FROM meta WHERE key='format_version'").fetchone()
+        if row is None or row[0] != FORMAT_VERSION:
+            raise FormatMismatch(f"{path.name} has format {row and row[0]}, not {FORMAT_VERSION}")
         kinds: dict[str, str] = json.loads(
             con.execute("SELECT value FROM meta WHERE key='kinds'").fetchone()[0]
         )

@@ -1,0 +1,19 @@
+[project]
+name = "embarjo-launcher"
+version = "0.1.0"
+description = "Launcher for the portable app folder (C-13, OPS-01 to OPS-04)"
+requires-python = ">=3.12"
+dependencies = ["embarjo-service"]
+
+[project.scripts]
+embarjo = "embarjo_launcher.__main__:main"
+
+[tool.uv.sources]
+embarjo-service = { workspace = true }
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/embarjo_launcher"]

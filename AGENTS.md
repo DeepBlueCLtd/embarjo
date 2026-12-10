@@ -70,6 +70,9 @@ Commands (from the repository root):
 | End-to-end journeys | `pnpm --filter @embarjo/e2e test` | |
 | Run the client on the mock | `pnpm --filter @embarjo/client dev:mock` | |
 | Requirement matrix | `pnpm matrix` | |
+| Run the real service | | `uv run embarjo-service` (settings: `service/README.md`) |
+| Contract tests on the real service | `EMBARJO_SERVICE_URL=http://127.0.0.1:8743 pnpm vitest run --project contracts contracts/tests/service.test.ts` | |
+| Portable folder, smoke test, bill of materials | | `uv run python tools/release/build_portable.py --version X --out dist`, then `--smoke dist/app-X`, then `tools/release/sbom.py dist/app-X` |
 
 ## Tests
 

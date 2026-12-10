@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import os
 import shutil
+import sqlite3
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -208,7 +209,10 @@ class Core:
         p = self.data_path(dataset, variant)
         if not p.is_file():
             return None
-        return self.cache.get(p)
+        try:
+            return self.cache.get(p)
+        except (datafile.FormatMismatch, sqlite3.DatabaseError):
+            return None  # unknown format: the dataset shows stale and offers a rebuild
 
     def drop_data(self, path: Path) -> None:
         self.cache.drop(path)
