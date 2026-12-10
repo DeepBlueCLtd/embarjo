@@ -4,7 +4,7 @@
  * "open existing" or "rebuild". The import runs as a background job; completion shows in
  * the footer and never takes the screen (FR-08).
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FsListResult, TripPreview } from '@embarjo/contracts';
 import { execute, fsList, tripPreview } from '../api/api';
 import { nudge, refreshCatalogue } from '../app/sync';
@@ -22,6 +22,8 @@ export function ImportDialog() {
   const [preview, setPreview] = useState<TripPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // The analyst may type a path before the first listing arrives; never overwrite it.
+  const typed = useRef(false);
 
   const browse = async (p?: string) => {
     setError(null);
@@ -57,7 +59,10 @@ export function ImportDialog() {
     setError(null);
     setLabel('');
     // FR-01: the picker opens on the most recently used folder.
-    void fsList().then((l) => browse(l.recent[0] ?? l.roots[0]));
+    typed.current = false;
+    void fsList().then((l) => {
+      if (!typed.current) void browse(l.recent[0] ?? l.roots[0]);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -99,7 +104,10 @@ export function ImportDialog() {
           <input
             className="grow"
             value={path}
-            onChange={(e) => setPath(e.target.value)}
+            onChange={(e) => {
+              typed.current = true;
+              setPath(e.target.value);
+            }}
             placeholder="Paste a folder path, e.g. copied from Explorer"
             aria-label="Folder path"
           />

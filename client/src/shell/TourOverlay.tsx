@@ -33,7 +33,13 @@ export function TourOverlay() {
           }}
         />
       )}
-      <div className="tour-card" style={{ top, left }} role="dialog" aria-label="Tour">
+      <div
+        className="tour-card"
+        style={{ top, left }}
+        role="dialog"
+        aria-label="Tour"
+        data-target-found={rect ? 'yes' : 'no'}
+      >
         <div className="tour-count">
           {active.index + 1} / {active.steps.length}
         </div>

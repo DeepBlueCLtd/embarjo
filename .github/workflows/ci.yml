@@ -29,11 +29,48 @@ jobs:
         run: pnpm dupes
       - name: Documentation paths (D-07)
         run: pnpm docs:paths
-      - name: Requirement-to-test matrix (VV-08)
-        if: always()
-        run: pnpm matrix && cat reports/requirements-matrix.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: reports-typescript
           path: reports/
+
+  # End-to-end journeys (V-06) against the client on the mock backend.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @embarjo/e2e exec playwright install --with-deps chromium
+      - name: Playwright journeys
+        run: pnpm --filter @embarjo/e2e test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-e2e
+          path: |
+            reports/
+            e2e/test-results/
+
+  # The matrix reads every lane's results, so it runs last.
+  matrix:
+    if: always()
+    needs: [gates, e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: reports-*
+          merge-multiple: true
+          path: reports/
+      - name: Requirement-to-test matrix (VV-08)
+        run: node tools/req-matrix.mjs && cat reports/requirements-matrix.md >> "$GITHUB_STEP_SUMMARY"

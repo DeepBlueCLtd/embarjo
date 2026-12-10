@@ -81,7 +81,10 @@ export async function createBackend(): Promise<Backend> {
         headers: r.headers as [string, string][],
       });
     };
-  await call({ kind: 'init', namespace: previewNamespace(window.location.pathname) });
+  // `?demo=none` starts with an empty catalogue and its own storage (first-run journeys).
+  const empty = new URLSearchParams(window.location.search).get('demo') === 'none';
+  const namespace = previewNamespace(window.location.pathname) + (empty ? '-empty' : '');
+  await call({ kind: 'init', namespace, seed: !empty });
   return {
     kind: 'mock',
     transport: send('request'),

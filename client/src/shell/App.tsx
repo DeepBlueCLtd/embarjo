@@ -40,7 +40,7 @@ export function App() {
     if (api.panels.length === 0) defaultLayout();
     setReady(true);
     const empty = useStore.getState().session.datasets.length === 0;
-    if (!tourDone('app') && !navigator.webdriver)
+    if (!tourDone('app'))
       setTimeout(
         () =>
           startTour(

@@ -19,6 +19,8 @@ interface ControlMessage {
   id: number;
   kind: 'init' | 'reset' | 'hold' | 'release' | 'remove-file' | 'add-trip';
   namespace?: string;
+  /** false starts with an empty catalogue (first-run journeys). */
+  seed?: boolean;
   stages?: boolean;
   args?: unknown[];
 }
@@ -44,6 +46,7 @@ scope.onmessage = async (e: MessageEvent<WireRequest | ControlMessage>) => {
       mock = createMock({
         store: new IndexedDbStore(`embarjo-mock-${(msg as ControlMessage).namespace ?? 'main'}`),
         stepDelayMs: 1,
+        seedDemo: (msg as ControlMessage).seed !== false,
       });
       const m = await mock;
       m.instrumentation.onEvent((ev) =>
