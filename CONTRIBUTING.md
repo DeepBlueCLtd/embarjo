@@ -8,7 +8,7 @@ How work is done in this repository. Requirements are in `docs/srd.md`; delivery
 - **Big features** — anything that changes an interface, a stored format or the panel
   set — go through spec-kit: specify, plan, tasks, implement.
 - **Small changes** — an issue with acceptance tests, then a PR.
-- **Agents:** Claude Code. Each plan lists the existing modules it found and will reuse.
+- **Agents:** Claude Code, following `AGENTS.md`. Each plan lists the existing modules it found and will reuse.
 - **Visibility:** progress is reported as PR comments with preview links.
 
 ## Review
