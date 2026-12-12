@@ -98,27 +98,38 @@ cases (a sensor starting late, a gap between files, an overlap at a file boundar
 quarantinable rows). Demo annotations and a cold-start variant are produced through the
 mock&#39;s own import and model paths, not written directly. Visitor state is kept in the
 browser, <strong>separately per PR preview</strong>, with a visible <strong>reset demo</strong> button.</li>
-<li id="D-13" class="req"><a class="anchor" href="#D-13" aria-label="Link to D-13">#</a><strong>D-13 Stakeholder &quot;how it works&quot; view:</strong> a temporary view of the real software,
-running on the mock backend.<ul>
-<li>A <strong>simplified client</strong> across the top; the backend drawn below as simple blocks:
-CSV files, import and verification, SQLite store, model registry, model runner,
-service API.</li>
-<li>A <strong>big start button</strong> (red when off, green when running) starts the analyst&#39;s
-journey: CSV import, verification, storing, models running, the client connecting,
-retrieving data at different overview levels, and filtered queries. The &quot;CSV import&quot;
-stage reads a synthetic trip generated in the browser.</li>
-<li>A separate <strong>scientist block</strong>, shown as a <strong>mock command line</strong>, where a typed
-registration command calls the mock&#39;s real registration endpoint and prints the
-result; the registry updates, datasets go stale, the client shows &quot;rebuild now or
-later&quot;, and choosing &quot;now&quot; runs the rebuild.</li>
-<li>The blocks are driven by the mock&#39;s <strong>real events</strong> (jobs, model runs, queries), not
-a scripted animation.</li>
-<li>It <strong>pauses at each stage</strong> with a short <strong>on-screen explanation</strong>, and has a
-slow-motion speed. Pausing uses a mock-only instrumentation hook (documented in the
-mock&#39;s README, not part of the API contract).</li>
-<li>It is removed when [the real service is accepted, proposed]. Acceptance: a
-Playwright test runs the analyst and scientist journeys in the view and checks that
-every block lights in order from real mock events.</li>
+<li id="D-13" class="req"><a class="anchor" href="#D-13" aria-label="Link to D-13">#</a><strong>D-13 Stakeholder walkthrough</strong> (owner&#39;s direction, 12 December 2026; replaces the
+first in-app dialog): a <strong>separate page</strong> of the client build, <code>walkthrough.html</code>,
+over the <strong>same API contract</strong>, so it runs on the mock (project site, PR previews)
+and on the real service (<code>/app/walkthrough.html</code>). The app&#39;s Help menu opens it.<ul>
+<li>It draws the <strong>sub-systems</strong> of the app: analyst client, scientist command line,
+service API, climatology, catalogue and model registry, job queue and build worker,
+dataset store, trip CSV folder, import and verification, model runner, overview
+levels.</li>
+<li>The presenter walks stakeholders through one <strong>information process</strong> at a time
+(a trip is imported; the analyst explores a trip; a scientist registers a model and
+a stale trip is rebuilt). A <strong>Next</strong> button (or a presentation clicker: right arrow,
+Page Down, Space) sets the pace; there is no auto-play.</li>
+<li>Each step shows <strong>messages travelling between components</strong> along right-angled
+connectors with rounded corners, with what they carry; each component doing work
+<strong>glows</strong> and carries a <strong>label</strong> saying what it is doing; a short narration
+explains the step.</li>
+<li>Each process shows <strong>only the components it uses</strong>: the others fade out and the
+rest move into a simpler two-row layout (animated). The page is shallow enough to
+present from a tablet held landscape without scrolling (feedback, 12 December
+2026; tablets are still not a target device).</li>
+<li>Every step says where its content comes from. <strong>Live:</strong> made by a real request when
+Next was pressed. <strong>Recorded:</strong> observed from a real job and shown at the
+presenter&#39;s pace. <strong>Explanation only:</strong> no request behind it. On the mock, builds
+pause at each stage with a mock-only instrumentation hook (the mock&#39;s README, not
+the contract), so every build stage is live. The real service has no such hook: its
+build stages are recorded from the job&#39;s progress messages, and stages that finished
+between two polls are shown as explanation only. On the real service the import
+scenario rebuilds a trip already imported, and registration is explained, not run
+(registry changes come only from the helper command line).</li>
+<li>It is removed when [the real service is accepted, proposed]. Acceptance: Playwright
+tests step through every scenario on the mock and check the step order, that each
+step has working components with labels, and that the build stages are live.</li>
 </ul>
 </li>
 </ul>
@@ -1048,4 +1059,4 @@ citations as <code>[FR-01]</code>-style tags in test titles; generator location 
 <li><strong>Mock-first and the service.</strong> Starting the service before M2 would revisit decision
 0002 item 1. <strong>Taken:</strong> D-10 kept.</li>
 </ol>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/896606b6b2bc1663eae75e3a2d67f5ea44007274/docs/delivery-plan.md"><code>docs/delivery-plan.md</code></a> at <code>896606b</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c2a410424a60789d1ce7638493c1686339ba5fcc/docs/delivery-plan.md"><code>docs/delivery-plan.md</code></a> at <code>c2a4104</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

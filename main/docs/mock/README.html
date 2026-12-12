@@ -97,16 +97,16 @@ transport marks its requests with <code>x-mock-origin</code> instead. The guard 
 <li><strong>Reset demo (D-12).</strong> <code>MockBackend.reset()</code> clears the visitor&#39;s state and seeds the
 demo trips again. The client&#39;s &quot;Reset demo&quot; button calls it, then clears its own
 browser data.</li>
-<li><strong>Instrumentation (D-13), for the stakeholder view only:</strong><ul>
+<li><strong>Instrumentation (D-13), for the stakeholder walkthrough only</strong> (<code>client/src/walkthrough/</code>):<ul>
 <li><code>onEvent(listener)</code> receives <code>job</code>, <code>progress</code> and <code>stage</code> events from real jobs.</li>
 <li><code>setStageHook(hook)</code> is awaited each time a build enters a stage (<code>read</code>, <code>pair</code>,
 <code>models</code>, <code>climatology</code>, <code>levels</code>, <code>store</code>). In the worker, the <code>hold</code> message
 installs a hook that posts a <code>held</code> event and waits for a <code>release</code> message. That is
-how the view pauses at each stage.</li>
+how the walkthrough pauses at each stage.</li>
 <li><code>addTrip(spec)</code> generates a synthetic trip in the browser and adds its folder.</li>
 <li><code>removeSourceFile(folder, name)</code> and <code>setFreeDisk(bytes)</code> support FR-07 and FR-09
 tests.</li>
 </ul>
 </li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/896606b6b2bc1663eae75e3a2d67f5ea44007274/mock/README.md"><code>mock/README.md</code></a> at <code>896606b</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c2a410424a60789d1ce7638493c1686339ba5fcc/mock/README.md"><code>mock/README.md</code></a> at <code>c2a4104</code></p></main></body></html>

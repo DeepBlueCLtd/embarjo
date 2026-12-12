@@ -141,7 +141,7 @@ models in one worker, in chunks. Replay and view-time enrichment never run model
 </tr>
 <tr>
 <td><code>synth/</code></td>
-<td>Synthetic trip generator with planted features and ground truth; runs in the browser (mock, stakeholder view) and from Node (CSV folders for Python tests)</td>
+<td>Synthetic trip generator with planted features and ground truth; runs in the browser (mock, stakeholder walkthrough) and from Node (CSV folders for Python tests)</td>
 <td>TypeScript</td>
 <td>—</td>
 </tr>
@@ -342,7 +342,11 @@ and rebuild.</p>
 <p>The data layer sends every request through one <strong>transport</strong> interface. Two
 implementations exist: HTTP <code>fetch</code> to the real service, and the mock&#39;s in-browser
 handler. Which one is used is fixed at start-up (real app: HTTP; site and PR previews:
-mock). Nothing else in the client knows which is in use.</p>
+mock). Nothing else in the client knows which is in use. The HTTP transport reads each
+request body into bytes before sending it (<code>contracts/src/transport.ts</code>): Chromium will
+not send a streamed body over HTTP/1.1, which is what the service speaks.</p>
+<p>The client build has two pages over this seam: the analyst app (<code>client/index.html</code>) and
+the stakeholder walkthrough (<code>client/walkthrough.html</code>, D-13).</p>
 <h3 id="43-client-state">4.3 Client state</h3>
 <p>Contexts (dataset, window, filters, selection, variant), layout, replay clock and undo
 history must be <strong>serialisable</strong>, because undo (FR-38), presets (FR-48) and Copy state
@@ -358,7 +362,7 @@ progress, queue, cancel, keep/discard.</li>
 <li><strong>Models:</strong> run in a Web Worker. First as JavaScript with the same descriptor and
 chunk interface as the Python models; later Pyodide runs the real <code>helper</code> library and
 Python models, loaded only when needed.</li>
-<li><strong>Instrumentation:</strong> a mock-only hook lets the stakeholder &quot;how it works&quot; view (D-13)
+<li><strong>Instrumentation:</strong> a mock-only hook lets the stakeholder walkthrough (D-13)
 pause jobs between stages. It is documented in the mock&#39;s README and is <strong>not</strong> part
 of the contract.</li>
 </ul>
@@ -444,6 +448,10 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 <td><code>client/</code> panels, its tour, and its Playwright journey</td>
 </tr>
 <tr>
+<td>The stakeholder walkthrough (D-13)</td>
+<td><code>client/walkthrough.html</code>, <code>client/src/walkthrough/</code></td>
+</tr>
+<tr>
 <td>Import, pairing, quarantine, overview levels</td>
 <td><code>service/</code> build worker</td>
 </tr>
@@ -470,4 +478,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/896606b6b2bc1663eae75e3a2d67f5ea44007274/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>896606b</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c2a410424a60789d1ce7638493c1686339ba5fcc/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>c2a4104</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
