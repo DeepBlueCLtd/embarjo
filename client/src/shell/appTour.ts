@@ -15,7 +15,7 @@ export const APP_TOUR: TourStep[] = [
   {
     target: 'app-filters',
     title: 'Filter Builder',
-    body: 'Build filters on any parameter. Each filter becomes a chip coloured by its context. Excluded data is masked: lines never join across it. Collapse the bar to a line of chips.',
+    body: 'The current query is a line of chips, each coloured by its context. Use + Filter to build one; edit a chip with its pencil or a double-click, remove it with ×, untick it to switch it off. Excluded data is masked: lines never join across it.',
   },
   {
     target: 'app-timebar',
@@ -25,7 +25,12 @@ export const APP_TOUR: TourStep[] = [
   {
     target: 'app-dock',
     title: 'Panels',
-    body: 'Plots, map, data table, annotations, parameter sliders and statistics. Drag tabs to dock panels anywhere; add any number of each from the Panels menu.',
+    body: 'Plots, map, data table, annotations, parameter sliders and statistics appear here. Drag tabs to dock panels anywhere. With no panels open, this area offers every panel type and the stored layouts.',
+  },
+  {
+    target: 'app-add-panel',
+    title: 'Add panel',
+    body: 'Add any number of each panel type from here. New panels follow Context A; change that with the colour badge on the panel.',
   },
   {
     target: 'app-presets',

@@ -23,6 +23,8 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.15.0",
     "jscpd": "5.4.3",
+    "marked": "18.4.1",
+    "mermaid": "12.4.1",
     "prettier": "3.10.2",
     "tsx": "4.23.15",
     "typescript": "6.0.3",

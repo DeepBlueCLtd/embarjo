@@ -13,10 +13,14 @@ export function watchErrors(page: Page): string[] {
   return errors;
 }
 
-/** Open the app with the three synthetic demo trips and wait until they are ready. */
+/**
+ * Open the app with the three synthetic demo trips, add the Datasets panel (the app
+ * starts with no panels) and wait until the trips are ready.
+ */
 export async function openWithDemo(page: Page): Promise<void> {
   await skipTours(page);
   await page.goto('./');
+  await addPanel(page, 'Datasets');
   await expect(page.locator('.dataset .badge.ready')).toHaveCount(3, { timeout: 90_000 });
 }
 
@@ -41,8 +45,12 @@ export async function pickParams(page: Page, testId: string, names: RegExp[]): P
   await page.locator('.app-header .brand').click();
 }
 
-/** Add a panel from the Panels menu. */
+/** Add a panel with the header's Add panel button. */
 export async function addPanel(page: Page, title: string): Promise<void> {
-  await page.getByRole('button', { name: /^Panels/ }).click();
-  await page.locator('.menu-items button', { hasText: title }).first().click();
+  await page.locator('.app-header').getByRole('button', { name: 'Add panel' }).click();
+  await page
+    .locator('.add-panel-popover .panel-tile', { has: page.locator('b', { hasText: title }) })
+    .first()
+    .click();
+  await expect(page.locator('.add-panel-popover')).toBeHidden();
 }

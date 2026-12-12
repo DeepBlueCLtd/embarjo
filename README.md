@@ -8,3 +8,5 @@ their own Python analysis models.
 - Architecture: [`docs/architecture.md`](docs/architecture.md)
 - API contract: [`docs/api-contract.md`](docs/api-contract.md)
 - How we work: [`CONTRIBUTING.md`](CONTRIBUTING.md); AI agents: [`AGENTS.md`](AGENTS.md)
+- Project site: <https://deepbluecltd.github.io/embarjo/> (app previews on synthetic data,
+  these documents, and the release report for main and every pull request)

@@ -175,6 +175,7 @@ function TablePanel({ panelId, contextId }: PanelProps) {
 
 export const panel: PanelDefinition = {
   type: 'table',
+  icon: 'M1.5 2.5h13v11h-13zM1.5 6h13M1.5 9.5h13M6 2.5v11',
   title: 'Data table',
   description: 'Exact values; linked selection',
   component: TablePanel,

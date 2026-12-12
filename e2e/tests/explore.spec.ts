@@ -10,6 +10,7 @@ test('explore: plot a measured and a derived parameter at raw resolution [V-06] 
 }) => {
   const errors = watchErrors(page);
   await openTrip(page, 'mid-latitude, 6 h');
+  await addPanel(page, 'Plot');
   await pickParams(page, 'plot-y', [/^Temperature/, /surface_temp/]);
   const plot = page.locator('.plot-panel');
   await expect(plot.locator('.plot-status')).toContainText('Raw rows');
@@ -20,6 +21,7 @@ test('explore: plot a measured and a derived parameter at raw resolution [V-06] 
 
 test('a long window uses an overview level and says so [V-06] [FR-31]', async ({ page }) => {
   await openTrip(page, 'mid-latitude, 3 days');
+  await addPanel(page, 'Plot');
   await pickParams(page, 'plot-y', [/^Temperature/]);
   await expect(page.locator('.plot-panel .plot-status')).toContainText('overview');
 });
@@ -28,6 +30,7 @@ test('select on the plot, annotate, and export the annotations [V-06] [FR-45] [F
   page,
 }) => {
   await openTrip(page, 'mid-latitude, 6 h');
+  await addPanel(page, 'Plot');
   await pickParams(page, 'plot-y', [/^Temperature/]);
   const canvas = page.locator('.plot-panel .u-over');
   const box = (await canvas.boundingBox())!;
@@ -87,4 +90,52 @@ test('replay moves the cursor without rerunning models [V-06] [FR-41] [FR-42]', 
   await page.waitForTimeout(1500);
   await page.locator('.timebar .play').click();
   await expect(page.locator('.timebar')).not.toContainText(/⟲\s*0 s/);
+});
+
+test('build a filter in the popup, edit it from its chip, then remove it [V-06] [FR-32]', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await openTrip(page, 'mid-latitude, 6 h');
+  const bar = page.locator('.filterbar');
+  await bar.getByRole('button', { name: '+ Filter' }).click();
+  const dialog = page.getByTestId('filter-dialog');
+  await expect(dialog).toContainText('Add filter');
+  const param = dialog.getByLabel('Parameter');
+  const temperature = param.locator('option', { hasText: /^Temperature/ }).first();
+  const label = (await temperature.textContent())!;
+  await param.selectOption((await temperature.getAttribute('value'))!);
+  await dialog.getByLabel('Operator').selectOption('>');
+  await dialog.getByLabel('Value').fill('5');
+  await dialog.getByRole('button', { name: '+ Condition' }).click();
+  await dialog.getByRole('button', { name: /Match any/ }).click();
+  await dialog.getByLabel('Operator').nth(1).selectOption('isNull');
+  await expect(dialog.getByTestId('filter-preview')).toContainText('OR');
+  await dialog.getByRole('button', { name: 'Add filter' }).click();
+  await expect(dialog).toBeHidden();
+
+  // The chip shows the query as tokens: parameter, operator, value, combinator.
+  const chip = bar.locator('.filter-chip');
+  await expect(chip).toHaveCount(1);
+  await expect(chip.locator('.token.param').first()).toHaveText(label);
+  await expect(chip.locator('.token.op').first()).toHaveText('>');
+  await expect(chip.locator('.token.value').first()).toHaveText('5');
+  await expect(chip.locator('.token.logic')).toHaveText('OR');
+
+  // Double-click reopens it for editing, filled in from the chip.
+  await chip.dblclick();
+  await expect(dialog).toContainText('Edit filter');
+  await expect(dialog.getByLabel('Value')).toHaveValue('5');
+  await dialog.getByLabel('Value').fill('7');
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
+  await expect(chip).toHaveCount(1);
+  await expect(chip.locator('.token.value').first()).toHaveText('7');
+
+  // The pencil opens the same editor; × removes the chip.
+  await chip.getByRole('button', { name: /^Edit filter/ }).click();
+  await expect(dialog).toContainText('Edit filter');
+  await page.keyboard.press('Escape');
+  await chip.getByRole('button', { name: /^Remove filter/ }).click();
+  await expect(chip).toHaveCount(0);
+  expect(errors).toEqual([]);
 });

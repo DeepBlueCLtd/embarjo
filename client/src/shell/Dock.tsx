@@ -13,7 +13,7 @@ import {
 } from 'dockview-react';
 import 'dockview-react/dist/styles/dockview.css';
 import { useEffect, useMemo, useRef } from 'react';
-import { PANELS, panelByType } from '../panels/registry';
+import { panelByType } from '../panels/registry';
 import { useStore } from '../state/store';
 import { PanelFrame } from './PanelFrame';
 
@@ -87,7 +87,14 @@ function PanelHost(props: IDockviewPanelProps<PanelParams>) {
   return <PanelFrame def={def} panelId={props.api.id} contextId={props.params.context} />;
 }
 
-export function Dock({ onReady }: { onReady: (api: DockviewApi) => void }) {
+export function Dock({
+  onReady,
+  empty,
+}: {
+  onReady: (api: DockviewApi) => void;
+  /** Shown while the dock holds no panels. */
+  empty?: React.FunctionComponent;
+}) {
   const theme = useStore((s) => s.prefs.theme);
   const components = useMemo(() => ({ panel: PanelHost }), []);
   const ready = useRef(onReady);
@@ -99,6 +106,7 @@ export function Dock({ onReady }: { onReady: (api: DockviewApi) => void }) {
       <DockviewReact
         theme={theme === 'dark' ? themeDark : themeLight}
         components={components}
+        {...(empty ? { watermarkComponent: empty } : {})}
         onReady={(e: DockviewReadyEvent) => {
           api = e.api;
           e.api.onDidLayoutChange(() => saveLayout());
@@ -108,5 +116,3 @@ export function Dock({ onReady }: { onReady: (api: DockviewApi) => void }) {
     </div>
   );
 }
-
-export const PANEL_TYPES = PANELS;

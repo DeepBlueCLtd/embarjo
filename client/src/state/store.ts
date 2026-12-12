@@ -71,7 +71,6 @@ export interface View {
 export interface Prefs {
   theme: 'dark' | 'light';
   timeZone: 'UTC' | 'local';
-  filterBarCollapsed: boolean;
 }
 
 export interface Notice {
@@ -147,7 +146,7 @@ let noticeSeq = 0;
 
 export const useStore = create<Store>((set, get) => ({
   view: initialView(),
-  prefs: { theme: 'dark', timeZone: 'UTC', filterBarCollapsed: false },
+  prefs: { theme: 'dark', timeZone: 'UTC' },
   session: {
     datasets: [],
     queryables: {},

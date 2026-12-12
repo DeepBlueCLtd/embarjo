@@ -184,6 +184,7 @@ function PlotPanel({ panelId, contextId }: PanelProps) {
 
 export const panel: PanelDefinition = {
   type: 'plot',
+  icon: 'M1.5 1.5v13h13M3 12l3.5-5 3 2.5L14 3',
   title: 'Plot',
   description: 'Time series or scatter; error bars; colour by Z or cluster',
   component: PlotPanel,

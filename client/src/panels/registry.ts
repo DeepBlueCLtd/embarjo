@@ -15,8 +15,10 @@ export interface PanelProps {
 export interface PanelDefinition {
   type: string;
   title: string;
-  /** One line for the "add panel" menu. */
+  /** One line for the "add panel" tiles. */
   description: string;
+  /** SVG path data on a 16 x 16 grid, drawn as a stroke, for the "add panel" tiles. */
+  icon?: string;
   component: ComponentType<PanelProps>;
   /** Whether the panel binds to a context (shows a colour badge, FR-29). */
   usesContext: boolean;
