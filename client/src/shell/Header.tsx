@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useStore, newContext, updateContext } from '../state/store';
 import { startTour } from '../tours/tour';
 import { APP_TOUR } from './appTour';
-import { addPanel, PANEL_TYPES } from './Dock';
+import { AddPanelButton } from './AddPanel';
 import { PRESETS, applyPreset } from './presets';
 import { useUi } from './ui';
 import { askConfirm } from './Ask';
@@ -181,17 +181,11 @@ export function Header() {
         )}
       </div>
       <Contexts />
+      <AddPanelButton />
       <span className="spacer" />
       <button data-tour="app-import" onClick={() => useUi.setState({ importOpen: true })}>
         Import trip…
       </button>
-      <Menu label="Panels">
-        {PANEL_TYPES.map((p) => (
-          <button key={p.type} onClick={() => addPanel(p.type)} title={p.description}>
-            {p.title}
-          </button>
-        ))}
-      </Menu>
       <Menu label="Presets" tour="app-presets">
         {PRESETS.map((p) => (
           <button key={p.id} onClick={() => applyPreset(p)} title={p.description}>

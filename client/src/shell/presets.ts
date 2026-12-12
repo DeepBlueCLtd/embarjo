@@ -1,5 +1,5 @@
 /**
- * Presets (FR-48): layout, panel settings, parameters, filters and contexts. Three shipped
+ * Presets (FR-48): layout, panel settings, parameters, filters and contexts. The shipped
  * presets are read-only; analysts "save as" their own (held in the browser, FR-49).
  * The shipped presets are PROVISIONAL until the walkthrough with analysts (SRD §9;
  * delivery plan §10 item 6).
@@ -30,6 +30,24 @@ export interface Preset {
 }
 
 export const PRESETS: Preset[] = [
+  {
+    id: 'trip-overview',
+    name: 'Trip overview (provisional)',
+    description:
+      'The trip catalogue, a temperature plot and the track map: a first look at a trip.',
+    readOnly: true,
+    contexts: 1,
+    panels: [
+      { type: 'datasets', context: 0 },
+      {
+        type: 'plot',
+        context: 0,
+        settings: { mode: 'timeseries', y: ['ctd_temperature'] },
+        direction: 'right',
+      },
+      { type: 'map', context: 0, direction: 'below' },
+    ],
+  },
   {
     id: 'front-survey',
     name: 'Front survey (provisional)',
@@ -131,19 +149,6 @@ export const PRESETS: Preset[] = [
     ],
   },
 ];
-
-export function defaultLayout(): void {
-  buildPanels([
-    { type: 'datasets', context: 0 },
-    {
-      type: 'plot',
-      context: 0,
-      settings: { mode: 'timeseries', y: ['ctd_temperature'] },
-      direction: 'right',
-    },
-    { type: 'map', context: 0, direction: 'below' },
-  ]);
-}
 
 function buildPanels(panels: PresetPanel[]): void {
   const api = dockApi();

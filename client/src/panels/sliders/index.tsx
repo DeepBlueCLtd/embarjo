@@ -274,6 +274,7 @@ function SlidersPanel({ panelId, contextId }: PanelProps) {
 
 export const panel: PanelDefinition = {
   type: 'sliders',
+  icon: 'M4 2v12M12 2v12M2 6h4M10 10h4',
   title: 'Sliders',
   description: 'Range sliders with histograms; each one is a filter chip',
   component: SlidersPanel,

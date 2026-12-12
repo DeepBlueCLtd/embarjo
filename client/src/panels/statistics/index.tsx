@@ -386,6 +386,7 @@ function StatisticsPanel({ panelId, contextId }: PanelProps) {
 
 export const panel: PanelDefinition = {
   type: 'statistics',
+  icon: 'M3 14V8M7 14V3M11 14V6M1.5 14.5h13',
   title: 'Statistics',
   description: 'Descriptive, rolling, regression, correlation, k-means',
   component: StatisticsPanel,

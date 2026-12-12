@@ -12,6 +12,8 @@ export interface UiState {
   dataOpen: boolean;
   /** Context whose selection is being annotated (FR-45). */
   annotateContext: string | null;
+  /** The Filter Builder popup (FR-32): a new filter (id null) or the chip being edited. */
+  filterEdit: { id: string | null } | null;
 }
 
 export const useUi = create<UiState>(() => ({
@@ -24,4 +26,5 @@ export const useUi = create<UiState>(() => ({
   stakeholderOpen: false,
   dataOpen: false,
   annotateContext: null,
+  filterEdit: null,
 }));

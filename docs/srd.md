@@ -338,10 +338,12 @@ the client only shows their consequences.
   time slider.**
 - **FR-31 Resolution display.** Panels state their resolution (raw or overview level) and
   keep the y-axis range when switching.
-- **FR-32 Filter Builder.** Graphical CQL2 builder: fixed across the top, **collapsible
-  to a line of filter chips**, each chip coloured by its context. Results are a
-  **mask**; lines are never drawn across excluded data. On overview levels a filter
-  selects whole buckets and may over-include, and the panel says so. **[S 1, 3]**
+- **FR-32 Filter Builder.** Graphical CQL2 builder. The current query is shown as a
+  **line of filter chips fixed across the top**, each chip coloured by its context and
+  drawn as its parts (parameter, operator, value, AND/OR/NOT), with small controls to
+  edit (also by double-click) and remove it; building and editing happen in a popup.
+  Results are a **mask**; lines are never drawn across excluded data. On overview levels
+  a filter selects whole buckets and may over-include, and the panel says so. **[S 1, 3]**
 - **FR-33 Parameter slider panel.** A tall, narrow vertical panel holding **any number of
   range sliders side by side** (the panel widens as sliders are added). Each slider has a
   parameter drop-down, a small histogram of that parameter and a remove button. Sliders
