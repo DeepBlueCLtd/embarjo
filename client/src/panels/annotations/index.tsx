@@ -332,6 +332,7 @@ function AnnotationsPanel({ panelId, contextId }: PanelProps) {
 
 export const panel: PanelDefinition = {
   type: 'annotations',
+  icon: 'M2 4h7M5 8h9M2 12h5',
   title: 'Annotations',
   description: 'Gantt and list; create, tag, export',
   component: AnnotationsPanel,

@@ -657,6 +657,7 @@ function MapPanel({ panelId, contextId }: PanelProps) {
 
 export const panel: PanelDefinition = {
   type: 'map',
+  icon: 'M1.5 3.5l4-1.5 5 2 4-1.5v10l-4 1.5-5-2-4 1.5zM5.5 2v10M10.5 4v10',
   title: 'Map',
   description: 'Track, basemap, climatology, annotations; polar projections',
   component: MapPanel,

@@ -20,7 +20,9 @@ guided tours teach the screen; this guide explains the work.
 
 ## Filters
 
-- Build filters in the **Filter Builder** across the top. Each filter becomes a chip coloured by its context; untick a chip to switch it off.
+- The current query is the line of **filter chips** across the top. Each chip is coloured by its context and shows its filter as parts: parameter, operator, value, and AND, OR or NOT between them.
+- Choose **+ Filter** (or press F) to build a filter in the **Filter Builder** popup: pick the context, add conditions, choose whether all or any must match, and tick NOT to exclude the matches.
+- On a chip, the pencil (or a double-click) reopens it in the Filter Builder, × removes it, and the tick box switches it off. Slider chips are adjusted in the Sliders panel.
 - Filtered data is a **mask**: lines never join across excluded data.
 - On overview levels a filter keeps whole summary buckets, so it may over-include; the panel says so. For windows up to 31 days the app filters exact rows instead.
 - The **parameter slider panel** gives quick range filters with a histogram per parameter. Sliders combine with AND; use the Filter Builder for OR and other logic.
@@ -42,7 +44,8 @@ guided tours teach the screen; this guide explains the work.
 
 ## Saving your work
 
-- **Presets** bundle layout, panels, parameters, filters and contexts. Three are shipped (marked provisional until the analyst walkthrough); use **Save as** for your own.
+- The app opens with no panels. Its start screen offers every panel type and the stored layouts; **Add panel** in the header adds any panel later.
+- **Presets** (stored layouts) bundle layout, panels, parameters, filters and contexts. Four are shipped (marked provisional until the analyst walkthrough); use **Save as** for your own.
 - Presets, layouts, saved queries and data-of-interest records live in this browser. Before backing up the user data folder, use **Help › Export all / import browser data**.
 - **Copy state** puts a string on the clipboard that restores the full session on any installation holding the same datasets.
 

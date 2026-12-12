@@ -278,6 +278,7 @@ function DatasetsPanel(_props: PanelProps) {
 
 export const panel: PanelDefinition = {
   type: 'datasets',
+  icon: 'M2 3.5h12v3H2zM2 9.5h12v3H2z',
   title: 'Datasets',
   description: 'The trip catalogue: open, relabel, delete, rebuild, cold start',
   component: DatasetsPanel,

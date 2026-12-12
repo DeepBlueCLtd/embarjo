@@ -45,11 +45,8 @@ export const SHORTCUTS: Shortcut[] = [
   },
   {
     keys: 'F',
-    action: 'Collapse or expand the Filter Builder',
-    run: () =>
-      useStore
-        .getState()
-        .setPrefs({ filterBarCollapsed: !useStore.getState().prefs.filterBarCollapsed }),
+    action: 'Add a filter (opens the Filter Builder)',
+    run: () => useUi.setState({ filterEdit: { id: null } }),
     match: (e) => e.key.toLowerCase() === 'f' && !ctrl(e),
   },
   {

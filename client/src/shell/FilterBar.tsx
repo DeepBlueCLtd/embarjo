@@ -1,298 +1,196 @@
 /**
- * Filter Builder (FR-32): a graphical CQL2 builder fixed across the top, collapsible to a
- * line of filter chips, each coloured by its context. It offers only what /conformance
- * and the queryables declare (contract §6.1). Results are a mask: panels never draw lines
- * across excluded data.
+ * Filter Builder (FR-32), part one: the line of filter chips fixed across the top. Each
+ * chip shows its filter as tokens (parameter, operator, value, AND/OR), coloured by its
+ * context, with small controls to switch it off, edit it (also by double-click) and
+ * remove it. Building and editing happen in the popup (FilterDialog.tsx). Results are a
+ * mask: panels never draw lines across excluded data.
  */
-import { useState } from 'react';
-import type { Cql2Expression, QueryableProperty } from '@embarjo/contracts';
 import type { FilterChip } from '../state/store';
 import { useStore } from '../state/store';
 import { deleteQuery, saveQuery, useSavedPresets } from '../persist/presetsStore';
-import { formatNumber } from '../util/format';
 import { askText } from './Ask';
+import type { Query } from './filterQuery';
+import { exprToQuery, opLabel } from './filterQuery';
+import { useUi } from './ui';
 
-interface Condition {
-  parameter: string;
-  op: string;
-  value: string;
-  value2: string;
+function Tokens({ f, title }: { f: FilterChip; title: (p: string) => string }) {
+  const q = f.source === 'builder' ? exprToQuery(f.expr) : null;
+  if (!q) return <span className="token text">{f.label}</span>;
+  return <QueryTokens q={q} title={title} />;
 }
 
-const NUMERIC_OPS = ['>', '>=', '<', '<=', '=', '<>', 'between', 'isNull'];
-const TEXT_OPS = ['=', '<>', 'in', 'like', 'isNull'];
-const ADVANCED = new Set(['between', 'in', 'like']);
-
-export function conditionExpr(c: Condition, numeric: boolean): Cql2Expression {
-  const prop = { property: c.parameter };
-  const lit = (v: string) => (numeric ? Number(v) : v);
-  if (c.op === 'isNull') return { op: 'isNull', args: [prop] };
-  if (c.op === 'between') return { op: 'between', args: [prop, Number(c.value), Number(c.value2)] };
-  if (c.op === 'in')
-    return { op: 'in', args: [prop, c.value.split(',').map((s) => lit(s.trim()))] };
-  return { op: c.op, args: [prop, lit(c.value)] };
-}
-
-export function conditionLabel(c: Condition, title: string): string {
-  if (c.op === 'isNull') return `${title} is empty`;
-  if (c.op === 'between') return `${title} ${c.value}…${c.value2}`;
-  if (c.op === 'in') return `${title} in {${c.value}}`;
-  return `${title} ${c.op} ${c.value}`;
-}
-
-function isNumeric(q: QueryableProperty | undefined): boolean {
-  return q?.type === 'number' || q?.type === 'integer';
+/** A query as tokens: parameter, operator, value, with AND/OR and NOT between them. */
+export function QueryTokens({ q, title }: { q: Query; title: (p: string) => string }) {
+  return (
+    <>
+      {q.negate && <span className="token logic">NOT</span>}
+      {q.negate && q.conditions.length > 1 && <span className="token paren">(</span>}
+      {q.conditions.map((c, i) => (
+        <span key={i} className="cond-tokens">
+          {i > 0 && <span className="token logic">{q.combinator.toUpperCase()}</span>}
+          <span className="token param">{title(c.parameter)}</span>
+          <span className="token op">{opLabel(c.op)}</span>
+          {c.op === 'between' ? (
+            <span className="token value">
+              {c.value} … {c.value2}
+            </span>
+          ) : c.op === 'in' ? (
+            <span className="token value">{`{${c.value}}`}</span>
+          ) : c.op !== 'isNull' ? (
+            <span className="token value">{c.value}</span>
+          ) : null}
+        </span>
+      ))}
+      {q.negate && q.conditions.length > 1 && <span className="token paren">)</span>}
+    </>
+  );
 }
 
 export function FilterBar() {
   const view = useStore((s) => s.view);
-  const collapsed = useStore((s) => s.prefs.filterBarCollapsed);
-  const setPrefs = useStore((s) => s.setPrefs);
   const setView = useStore((s) => s.setView);
-  const conformance = useStore((s) => s.session.conformance.join(' '));
   const queries = useSavedPresets((s) => s.queries);
-  const [contextId, setContextId] = useState(view.contexts[0]?.id ?? '');
-  const ctx = view.contexts.find((c) => c.id === contextId) ?? view.contexts[0];
-  const queryables = useStore((s) =>
-    ctx?.dataset ? s.session.queryables[ctx.dataset] : undefined,
-  );
-  const params = Object.entries(queryables?.properties ?? {}).filter(
-    ([k]) => k !== 'time' && k !== 'geometry',
-  );
-  const [conditions, setConditions] = useState<Condition[]>([]);
-  const [combinator, setCombinator] = useState<'and' | 'or'>('and');
-  const [negate, setNegate] = useState(false);
-  const advanced = conformance.includes('advanced-comparison-operators');
+  const queryables = useStore((s) => s.session.queryables);
+  const multi = view.contexts.length > 1;
 
-  const add = () => {
-    if (!ctx || conditions.length === 0) return;
-    const parts = conditions.map((c) =>
-      conditionExpr(c, isNumeric(queryables?.properties[c.parameter])),
-    );
-    let expr: Cql2Expression = parts.length === 1 ? parts[0]! : { op: combinator, args: parts };
-    if (negate) expr = { op: 'not', args: [expr] };
-    const labels = conditions.map((c) =>
-      conditionLabel(c, queryables?.properties[c.parameter]?.title ?? c.parameter),
-    );
-    const label = (negate ? 'NOT ' : '') + labels.join(combinator === 'and' ? ' AND ' : ' OR ');
-    const chip: FilterChip = {
-      id: `f-${Date.now().toString(36)}`,
-      context: ctx.id,
-      label,
-      expr,
-      enabled: true,
-      source: 'builder',
-    };
-    setView((v) => ({ ...v, filters: [...v.filters, chip] }));
-    setConditions([]);
-    setNegate(false);
+  const edit = (f: FilterChip) => {
+    if (f.source === 'builder' && exprToQuery(f.expr)) useUi.setState({ filterEdit: { id: f.id } });
   };
-
-  const chips = (
-    <div className="chips" data-testid="filter-chips">
-      {view.filters.map((f) => {
-        const c = view.contexts.find((x) => x.id === f.context);
-        return (
-          <span
-            key={f.id}
-            className={`chip ${f.enabled ? '' : 'disabled'}`}
-            style={{ borderColor: c?.colour, background: `${c?.colour ?? '#888'}22` }}
-            title={`${c?.name}: ${f.label}`}
-          >
-            <input
-              type="checkbox"
-              checked={f.enabled}
-              aria-label={`Enable filter ${f.label}`}
-              onChange={() =>
-                setView((v) => ({
-                  ...v,
-                  filters: v.filters.map((x) =>
-                    x.id === f.id ? { ...x, enabled: !x.enabled } : x,
-                  ),
-                }))
-              }
-            />
-            {f.source === 'slider' ? '⇕ ' : ''}
-            {f.label}
-            <button
-              className="icon"
-              aria-label={`Remove filter ${f.label}`}
-              onClick={() =>
-                setView((v) => ({
-                  ...v,
-                  filters: v.filters.filter((x) => x.id !== f.id),
-                  sliders:
-                    f.source === 'slider'
-                      ? v.sliders.filter((s) => `slider-${s.id}` !== f.id)
-                      : v.sliders,
-                }))
-              }
-            >
-              ×
-            </button>
-          </span>
-        );
-      })}
-      {view.filters.length === 0 && <span className="muted">No filters</span>}
-    </div>
-  );
+  const remove = (f: FilterChip) =>
+    setView((v) => ({
+      ...v,
+      filters: v.filters.filter((x) => x.id !== f.id),
+      sliders:
+        f.source === 'slider' ? v.sliders.filter((s) => `slider-${s.id}` !== f.id) : v.sliders,
+    }));
+  const toggle = (f: FilterChip) =>
+    setView((v) => ({
+      ...v,
+      filters: v.filters.map((x) => (x.id === f.id ? { ...x, enabled: !x.enabled } : x)),
+    }));
 
   return (
-    <div className={`filterbar ${collapsed ? 'collapsed' : ''}`} data-tour="app-filters">
-      <button
-        className="icon"
-        onClick={() => setPrefs({ filterBarCollapsed: !collapsed })}
-        aria-label={collapsed ? 'Expand Filter Builder' : 'Collapse Filter Builder'}
-        title="Collapse or expand the Filter Builder"
-      >
-        {collapsed ? '▸' : '▾'}
-      </button>
-      <b>Filters</b>
-      {chips}
-      {!collapsed && (
-        <div className="builder">
-          <select
-            value={ctx?.id ?? ''}
-            onChange={(e) => setContextId(e.target.value)}
-            aria-label="Filter context"
-          >
-            {view.contexts.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <label>
-            <input type="checkbox" checked={negate} onChange={(e) => setNegate(e.target.checked)} />{' '}
-            NOT
-          </label>
-          {conditions.map((c, i) => {
-            const q = queryables?.properties[c.parameter];
-            const ops = (isNumeric(q) ? NUMERIC_OPS : TEXT_OPS).filter(
-              (o) => advanced || !ADVANCED.has(o),
-            );
-            const update = (patch: Partial<Condition>) =>
-              setConditions(conditions.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-            return (
-              <span key={i} className="condition">
-                {i > 0 && (
-                  <select
-                    value={combinator}
-                    onChange={(e) => setCombinator(e.target.value as 'and' | 'or')}
-                    aria-label="Combine with"
+    <div className="filterbar" data-tour="app-filters">
+      <b className="filterbar-title">Filters</b>
+      <div className="chips" data-testid="filter-chips">
+        {view.filters.map((f) => {
+          const c = view.contexts.find((x) => x.id === f.context);
+          const props = c?.dataset ? queryables[c.dataset]?.properties : undefined;
+          const title = (p: string) => props?.[p]?.title ?? p;
+          const editable = f.source === 'builder' && exprToQuery(f.expr) !== null;
+          return (
+            <span
+              key={f.id}
+              className={`chip filter-chip ${f.enabled ? '' : 'disabled'}`}
+              style={{ borderColor: c?.colour, background: `${c?.colour ?? '#888'}1a` }}
+              title={
+                `${c?.name}: ${f.label}` +
+                (editable
+                  ? ' (double-click to edit)'
+                  : f.source === 'slider'
+                    ? ' (adjust it in the Sliders panel)'
+                    : '')
+              }
+              onDoubleClick={() => edit(f)}
+            >
+              <input
+                type="checkbox"
+                checked={f.enabled}
+                aria-label={`Enable filter ${f.label}`}
+                onChange={() => toggle(f)}
+              />
+              {multi && <span className="token ctx">{c?.name}</span>}
+              {f.source === 'slider' && (
+                <span className="token logic" aria-label="Slider filter">
+                  ⇕
+                </span>
+              )}
+              <Tokens f={f} title={title} />
+              <span className="chip-actions">
+                {editable && (
+                  <button
+                    className="icon"
+                    aria-label={`Edit filter ${f.label}`}
+                    title="Edit"
+                    onClick={() => edit(f)}
                   >
-                    <option value="and">AND</option>
-                    <option value="or">OR</option>
-                  </select>
-                )}
-                <select
-                  value={c.parameter}
-                  onChange={(e) => update({ parameter: e.target.value })}
-                  aria-label="Parameter"
-                >
-                  {params.map(([k, p]) => (
-                    <option key={k} value={k}>
-                      {p.title}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={c.op}
-                  onChange={(e) => update({ op: e.target.value })}
-                  aria-label="Operator"
-                >
-                  {ops.map((o) => (
-                    <option key={o} value={o}>
-                      {o === 'isNull' ? 'is empty' : o}
-                    </option>
-                  ))}
-                </select>
-                {c.op !== 'isNull' && (
-                  <input
-                    value={c.value}
-                    onChange={(e) => update({ value: e.target.value })}
-                    aria-label="Value"
-                    placeholder={c.op === 'in' ? 'a, b, c' : (q?.['x-uuv-unit'] ?? '')}
-                    size={8}
-                  />
-                )}
-                {c.op === 'between' && (
-                  <input
-                    value={c.value2}
-                    onChange={(e) => update({ value2: e.target.value })}
-                    aria-label="Upper value"
-                    size={8}
-                  />
+                    ✎
+                  </button>
                 )}
                 <button
                   className="icon"
-                  aria-label="Remove condition"
-                  onClick={() => setConditions(conditions.filter((_x, j) => j !== i))}
+                  aria-label={`Remove filter ${f.label}`}
+                  title="Remove"
+                  onClick={() => remove(f)}
                 >
                   ×
                 </button>
               </span>
-            );
-          })}
-          <button
-            disabled={params.length === 0}
-            onClick={() =>
-              setConditions([
-                ...conditions,
-                { parameter: params[0]?.[0] ?? '', op: '>', value: '', value2: '' },
-              ])
-            }
-          >
-            + Condition
-          </button>
-          <button className="primary" disabled={conditions.length === 0} onClick={add}>
-            Add filter
-          </button>
-          <select
-            value=""
-            aria-label="Saved queries"
-            onChange={(e) => {
-              const v = e.target.value;
-              if (v === '__save') {
-                const id = ctx?.id;
-                void askText('Save query', 'Name for this saved query').then((name) => {
-                  if (name && id) void saveQuery(name, id);
-                });
-              } else if (v.startsWith('del:')) void deleteQuery(v.slice(4));
-              else {
-                const q = queries.find((x) => x.id === v);
-                if (q && ctx)
-                  setView((vw) => ({
-                    ...vw,
-                    filters: [
-                      ...vw.filters.filter((f) => f.context !== ctx.id),
-                      ...q.filters.map((f) => ({
-                        ...f,
-                        id: `${f.id}-${Date.now().toString(36)}`,
-                        context: ctx.id,
-                      })),
-                    ],
-                  }));
-              }
-            }}
-          >
-            <option value="">Saved queries…</option>
+            </span>
+          );
+        })}
+        {view.filters.length === 0 && <span className="muted">No filters: all data shown</span>}
+      </div>
+      <button
+        className="add-filter"
+        data-tour="app-add-filter"
+        onClick={() => useUi.setState({ filterEdit: { id: null } })}
+        title="Build a filter (F)"
+      >
+        + Filter
+      </button>
+      <span className="spacer" />
+      <select
+        value=""
+        aria-label="Saved queries"
+        onChange={(e) => {
+          // "__save" saves the first context's filters (kept for existing journeys).
+          const value =
+            e.target.value === '__save' ? `save|${view.contexts[0]?.id}` : e.target.value;
+          const [kind, ctxId, queryId] = value.split('|');
+          if (kind === 'save' && ctxId) {
+            void askText('Save query', 'Name for this saved query').then((name) => {
+              if (name) void saveQuery(name, ctxId);
+            });
+          } else if (kind === 'del' && queryId) void deleteQuery(queryId);
+          else if (kind === 'load' && ctxId) {
+            const q = queries.find((x) => x.id === queryId);
+            if (q)
+              setView((vw) => ({
+                ...vw,
+                filters: [
+                  ...vw.filters.filter((f) => f.context !== ctxId),
+                  ...q.filters.map((f) => ({
+                    ...f,
+                    id: `${f.id}-${Date.now().toString(36)}`,
+                    context: ctxId,
+                  })),
+                ],
+              }));
+          }
+        }}
+      >
+        <option value="">Saved queries…</option>
+        {view.contexts.map((c, i) => (
+          <optgroup key={c.id} label={multi ? c.name : 'Load into this view'}>
             {queries.map((q) => (
-              <option key={q.id} value={q.id}>
+              <option key={q.id} value={`load|${c.id}|${q.id}`}>
                 {q.name}
               </option>
             ))}
-            <option value="__save">Save this context’s filters…</option>
+            <option value={i === 0 ? '__save' : `save|${c.id}`}>Save {c.name}’s filters…</option>
+          </optgroup>
+        ))}
+        {queries.length > 0 && (
+          <optgroup label="Delete">
             {queries.map((q) => (
-              <option key={`d${q.id}`} value={`del:${q.id}`}>
+              <option key={`d${q.id}`} value={`del||${q.id}`}>
                 Delete “{q.name}”
               </option>
             ))}
-          </select>
-        </div>
-      )}
+          </optgroup>
+        )}
+      </select>
     </div>
   );
 }
-
-export { formatNumber };
