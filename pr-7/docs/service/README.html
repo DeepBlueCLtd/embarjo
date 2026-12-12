@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>service/ · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-7</span></b><a href="../../../pr-7/">App preview</a><a href="../../../pr-7/docs/">Documentation</a><a href="../../../pr-7/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="service">service/</h1>
+<p>The real backend: our own OGC-shaped FastAPI service on <code>127.0.0.1:8743</code>, implementing
+<code>docs/api-contract.md</code> exactly as the mock does. All data handled here in development and
+tests is SYNTHETIC.</p>
+<h2 id="run-it">Run it</h2>
+<pre><code>uv sync
+pnpm exec tsx synth/src/cli.ts /tmp/embarjo-trips 0     # a synthetic trip to import
+EMBARJO_USER_DATA=/tmp/embarjo-user EMBARJO_DATA_ROOTS=/tmp/embarjo-trips uv run embarjo-service</code></pre>
+<p>Settings come from the environment (the launcher sets them):</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>EMBARJO_USER_DATA</code></td>
+<td>User data folder: <code>user.sqlite</code>, <code>datasets/</code>, <code>models/</code>, <code>logs/</code></td>
+<td><code>~/embarjo-data</code></td>
+</tr>
+<tr>
+<td><code>EMBARJO_DATA_ROOTS</code></td>
+<td>Folders the analyst may browse for trips (path-separator list)</td>
+<td><code>&lt;user data&gt;/trips</code></td>
+</tr>
+<tr>
+<td><code>EMBARJO_PORT</code></td>
+<td>Port (the guard accepts only <code>127.0.0.1:&lt;port&gt;</code>)</td>
+<td><code>8743</code></td>
+</tr>
+<tr>
+<td><code>EMBARJO_HANG_SECONDS</code></td>
+<td>FR-25 hang limit [proposed]</td>
+<td><code>120</code></td>
+</tr>
+<tr>
+<td><code>EMBARJO_SEED_MODELS</code></td>
+<td><code>0</code> skips copying and registering the example models on first start</td>
+<td><code>1</code></td>
+</tr>
+</tbody></table>
+<h2 id="layout-srcembarjo_service">Layout (<code>src/embarjo_service/</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>app.py</code></td>
+<td>FastAPI app: local-request guard (NFR-11), OGC error shape, route registration</td>
+</tr>
+<tr>
+<td><code>routes/</code></td>
+<td>One module per contract area: <code>common</code>, <code>reference</code>, <code>catalogue</code>, <code>observations</code>, <code>processes</code></td>
+</tr>
+<tr>
+<td><code>core.py</code></td>
+<td>Durable state, build fingerprint (stale check), orphan check, dataset file paths</td>
+</tr>
+<tr>
+<td><code>store.py</code></td>
+<td><code>user.sqlite</code>: JSON documents, migrated by schema version, never rebuilt</td>
+</tr>
+<tr>
+<td><code>datafile.py</code></td>
+<td>Dataset files: one SQLite file per build, disposable, format-versioned</td>
+</tr>
+<tr>
+<td><code>jobs.py</code></td>
+<td>One build at a time, queue, cancel, keep/discard, hang restart, crash recovery</td>
+</tr>
+<tr>
+<td><code>build_worker.py</code></td>
+<td>One build in its own process: read, quarantine, pair, models, climatology, levels</td>
+</tr>
+<tr>
+<td><code>ingest.py</code>, <code>levels.py</code>, <code>cql2.py</code>, <code>mapping.py</code></td>
+<td>Ports of the mock&#39;s trip reading, overview levels, CQL2 evaluation and mapping rules</td>
+</tr>
+<tr>
+<td><code>climatology.py</code>, <code>arrow.py</code></td>
+<td>Synthetic climatology field; Arrow IPC writer</td>
+</tr>
+</tbody></table>
+<p>Models run only inside <code>build_worker.py</code> (builds and registration trial runs), never in the
+service process. The climatology is served by our own code over the synthetic field until
+the scientists&#39; NetCDF arrives; pygeoapi then serves it through public configuration.</p>
+<h2 id="tests">Tests</h2>
+<ul>
+<li><code>uv run pytest service</code> covers what the shared suite cannot reach: hang detection,
+restart recovery, <code>user.sqlite</code> schema versioning, the guard.</li>
+<li>The shared contract suite runs against the service in CI (<code>contract-service</code> job). Locally:
+start the service as above, then
+<code>EMBARJO_SERVICE_URL=http://127.0.0.1:8743 pnpm vitest run --project contracts contracts/tests/service.test.ts</code>.</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3f3efbe702164361c869373b86d2ed3fb8fcf1fe/service/README.md"><code>service/README.md</code></a> at <code>3f3efbe</code></p></main></body></html>

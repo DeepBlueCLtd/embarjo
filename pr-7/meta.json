@@ -1,0 +1,8 @@
+{
+  "target": "pr-7",
+  "pr": 7,
+  "title": "Fix Windows paths that broke the first release build",
+  "sha": "3f3efbe702164361c869373b86d2ed3fb8fcf1fe",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/48968103208",
+  "updated": "2026-12-12T11:23:19.578Z"
+}

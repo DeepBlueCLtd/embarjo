@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AGENTS.md · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· pr-7</span></b><a href="../../pr-7/">App preview</a><a href="../../pr-7/docs/">Documentation</a><a href="../../pr-7/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="agentsmd">AGENTS.md</h1>
+<p>Instructions for AI coding agents working in this repository. Humans: see
+<code>CONTRIBUTING.md</code>. Claude Code loads this file through <code>CLAUDE.md</code>.</p>
+<h2 id="what-this-is">What this is</h2>
+<p>An offline, single-user desktop analysis app for recorded UUV sensor data: a React/TS
+client in the browser, our own OGC-shaped FastAPI service on <code>127.0.0.1:8743</code>, and a
+browser-only mock that implements the same API contract. Read these before starting:</p>
+<table>
+<thead>
+<tr>
+<th>Read</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>docs/architecture.md</code></td>
+<td>Layout, components, seams, what is decided and what is open</td>
+</tr>
+<tr>
+<td><code>docs/srd.md</code></td>
+<td>Requirements (IDs such as FR-05, NFR-11)</td>
+</tr>
+<tr>
+<td><code>docs/api-contract.md</code></td>
+<td>The interface both the service and the mock implement</td>
+</tr>
+<tr>
+<td><code>docs/delivery-plan.md</code></td>
+<td>Build order (mock-first), demo data, docs duties</td>
+</tr>
+<tr>
+<td><code>docs/vv-strategy.md</code></td>
+<td>How things are tested</td>
+</tr>
+<tr>
+<td><code>docs/decisions/</code></td>
+<td>Why things are as they are</td>
+</tr>
+<tr>
+<td><code>docs/glossary.md</code></td>
+<td>Terms. Always say <strong>trip</strong> for one outing&#39;s recorded data</td>
+</tr>
+</tbody></table>
+<h2 id="before-you-write-code">Before you write code</h2>
+<ol>
+<li><strong>Find what exists and reuse it.</strong> Search the code and <code>docs/architecture.md</code>&#39;s
+&quot;Where to look&quot; table. Every plan lists the existing modules it found and will reuse.
+A duplicate-code detector runs in CI.</li>
+<li><strong>Pick the workflow.</strong> Anything that changes an interface, a stored format or the
+panel set goes through spec-kit (specify, plan, tasks, implement). Anything else: an
+issue with acceptance tests, then a PR.</li>
+<li><strong>Check the open choices</strong> in <code>docs/architecture.md</code> §7. If your work needs one, settle
+it in your plan and add an ADR in <code>docs/decisions/</code>; do not pick silently.</li>
+</ol>
+<h2 id="rules-that-are-easy-to-break">Rules that are easy to break</h2>
+<ul>
+<li><strong>The contract is the seam.</strong> The client talks to the API only through the data
+layer&#39;s transport. Never import <code>mock/</code> internals into <code>client/</code>. A contract change
+updates <code>docs/api-contract.md</code>, the service, the mock and the contract tests together.</li>
+<li><strong>Mock-first.</strong> The UI is built to production standard against the mock before the
+real service exists. Mock behaviour must match the contract exactly (jobs, queue,
+cancel, errors), not approximately.</li>
+<li><strong>Dataset files are disposable.</strong> Never write a migration for a dataset file; bump its
+format version so it is rebuilt. Only <code>user.sqlite</code> and IndexedDB are migrated.</li>
+<li><strong>Models never run outside a build.</strong> Not during replay, not for enrichment, not from
+the analyst client. Registry changes come only from the helper CLI.</li>
+<li><strong>Nothing is silently changed or patched:</strong> bad rows are quarantined and reported;
+stale datasets are flagged, not rebuilt automatically.</li>
+<li><strong><code>helper/</code> stays Pyodide-compatible:</strong> pure Python plus Pyodide-available packages.</li>
+<li><strong>pygeoapi</strong> is used only for the climatology EDR collection, through public
+configuration. Never import its internals.</li>
+<li><strong>Offline.</strong> No runtime network calls, CDNs or telemetry. No GDAL, no DuckDB.</li>
+<li><strong>Local-request guard (NFR-11)</strong> must stay in front of every route.</li>
+<li><strong>Times are UTC</strong> in storage and on the wire.</li>
+</ul>
+<h2 id="tooling">Tooling</h2>
+<ul>
+<li>TypeScript: pnpm workspaces, Vite, strict mode, ESLint.</li>
+<li>Python: uv workspace, Ruff (lint and format), strict mypy for our code and
+<code>helper/</code> (decision record 0003); warnings only for
+scientists&#39; model scripts.</li>
+<li>Third-party versions are pinned and hash-locked (NFR-12). uPlot is vendored.</li>
+</ul>
+<p>Commands (from the repository root):</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>TypeScript</th>
+<th>Python</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Install</td>
+<td><code>pnpm install</code></td>
+<td><code>uv sync</code></td>
+</tr>
+<tr>
+<td>Lint and format</td>
+<td><code>pnpm lint</code>, <code>pnpm format:check</code></td>
+<td><code>uv run ruff check .</code>, <code>uv run ruff format --check .</code></td>
+</tr>
+<tr>
+<td>Type checks</td>
+<td><code>pnpm typecheck</code></td>
+<td><code>uv run mypy</code></td>
+</tr>
+<tr>
+<td>Unit and contract tests</td>
+<td><code>pnpm test</code></td>
+<td><code>uv run pytest</code></td>
+</tr>
+<tr>
+<td>End-to-end journeys</td>
+<td><code>pnpm --filter @embarjo/e2e test</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Run the client on the mock</td>
+<td><code>pnpm --filter @embarjo/client dev:mock</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Requirement matrix</td>
+<td><code>pnpm matrix</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Run the real service</td>
+<td></td>
+<td><code>uv run embarjo-service</code> (settings: <code>service/README.md</code>)</td>
+</tr>
+<tr>
+<td>Contract tests on the real service</td>
+<td><code>EMBARJO_SERVICE_URL=http://127.0.0.1:8743 pnpm vitest run --project contracts contracts/tests/service.test.ts</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Portable folder, smoke test, bill of materials</td>
+<td></td>
+<td><code>uv run python tools/release/build_portable.py --version X --out dist</code>, then <code>--smoke dist/app-X</code>, then <code>tools/release/sbom.py dist/app-X</code></td>
+</tr>
+</tbody></table>
+<h2 id="tests">Tests</h2>
+<ul>
+<li>Every test cites the SRD requirement IDs it covers. The citation format is set by the
+first PR that builds the requirement-to-test matrix generator; follow it from then on.</li>
+<li>Bug fixes are test-first: a failing test that shows the bug, then the fix.</li>
+<li>Merge gates: lint, format, type checks, unit tests, Playwright journeys, contract tests
+against the mock (and the real service once it exists), tour completeness.</li>
+<li>A new or changed panel needs its tour updated; a test fails otherwise (FR-40).</li>
+</ul>
+<h2 id="documentation-duties-in-every-pr">Documentation duties in every PR</h2>
+<ul>
+<li>Update system documentation the change affects, and correct any it made outdated
+(including <code>docs/architecture.md</code> and the glossary).</li>
+<li>Every file path a doc mentions must exist (CI check, D-07). Diagrams are Mermaid.</li>
+<li>Update <code>docs/ai-contributions.md</code> when a human verified the work.</li>
+</ul>
+<h2 id="requirements-contract-and-decisions">Requirements, contract and decisions</h2>
+<p>You may edit <code>docs/srd.md</code>, <code>docs/api-contract.md</code> and <code>docs/decisions/</code> in the PR whose
+change needs it. <strong>Flag every such edit in the PR description</strong> under a heading
+&quot;Needs owner sign-off&quot;, listing the IDs or sections touched. The owner signs off
+anything touching interfaces or user data.</p>
+<ul>
+<li>Requirement IDs are permanent. Keep ID order within a section; mark withdrawn ones
+&quot;withdrawn&quot;; never reuse an ID.</li>
+<li>Values marked <strong>[proposed]</strong> stay marked until the owner confirms them.</li>
+<li>A contract change bumps the contract version.</li>
+</ul>
+<h2 id="never-commit">Never commit</h2>
+<p>Customer, programme or personal names; real data; secrets. Demo and test data is
+synthetic and labelled as such. The repository will become public with its full history.</p>
+<h2 id="pull-requests">Pull requests</h2>
+<ul>
+<li>Short-lived branches off main; trunk-based.</li>
+<li>Each PR is reviewed by a fresh agent session against the checklist in
+<code>CONTRIBUTING.md</code>. Write the PR description so that reviewer can check each item.</li>
+<li>Report progress as PR comments with preview links.</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3f3efbe702164361c869373b86d2ed3fb8fcf1fe/AGENTS.md"><code>AGENTS.md</code></a> at <code>3f3efbe</code></p></main></body></html>
