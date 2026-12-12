@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0002. Outcomes of the independent strategy review · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-8</span></b><a href="../../../pr-8/">App preview</a><a href="../../../pr-8/docs/">Documentation</a><a href="../../../pr-8/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="0002-outcomes-of-the-independent-strategy-review">0002. Outcomes of the independent strategy review</h1>
+<p><strong>Status:</strong> Accepted, 10 December 2026.
+<strong>Context:</strong> An independent strategy review of the SRD, API contract and spike results
+judged the engineering sound but raised concerns about the order of work, the scope for
+one tech lead, and assurance. The owner decided each recommendation as below. Recording
+them here makes the accepted risks deliberate rather than accidental.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Recommendation</th>
+<th>Decision</th>
+<th>Consequence / accepted risk</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Build a thin real-backend slice on Windows before UI breadth</td>
+<td><strong>Rejected.</strong> The whole UI is built first on the mock backend, to production standard</td>
+<td>Accepted risk: real-service performance, packaging and Windows behaviour surface later. Contained by the shared contract tests, the AR-02 re-validation and the weekly Windows runs (V-11).</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Split scope into a contract baseline and priced options</td>
+<td><strong>Partly accepted.</strong> DuckDB is dropped; all other features are kept</td>
+<td>Exact filtering on overview levels uses SQLite, up to [31 days, proposed]. Scope remains as in the SRD.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Move presets and saved queries from the browser to the server database</td>
+<td><strong>Rejected.</strong> They stay in browser IndexedDB</td>
+<td>Accepted risk: browser-storage loss. Safeguards: fixed origin, <code>persist()</code>, &quot;export all&quot;, launcher &quot;reset browser data&quot; for rollback.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Shrink the mock to the read path with scripted jobs</td>
+<td><strong>Rejected.</strong> The mock implements the whole contract</td>
+<td>Accepted cost: the mock is a second implementation maintained for the support term.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Narrow the OGC surface to data paths, plain JSON for admin</td>
+<td><strong>Rejected.</strong> OGC shaping is kept throughout</td>
+<td>Accepted cost: OGC-shaped admin endpoints.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Replace fail-on-first-bad-row with a quarantine rule; retain source CSVs</td>
+<td><strong>Accepted</strong></td>
+<td>SRD FR-06 (quarantine with threshold) and FR-07 (source retention).</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Independent assurance evidence</td>
+<td><strong>Accepted in automated form</strong></td>
+<td>Release report linking every requirement to passing-test evidence, software bill of materials and licence scan (SRD V-12). A committed deny-list of sensitive terms was rejected, since the list itself would expose them.</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Environment questionnaire for customer IT</td>
+<td><strong>Not needed</strong></td>
+<td>The laptops are in a laboratory environment and not locked down (SRD CON-01).</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Written position on AI-assisted development</td>
+<td><strong>Accepted as a maintained record</strong></td>
+<td><code>docs/ai-contributions.md</code> records the general nature of AI contributions and each occasion of human verification.</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Legacy-display baseline and a lessons log</td>
+<td><strong>Rejected</strong></td>
+<td>—</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Time-box pygeoapi for climatology with an xarray fallback</td>
+<td><strong>Accepted</strong></td>
+<td>Decision record 0001.</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Summary rule for circular and categorical parameters</td>
+<td><strong>Accepted</strong></td>
+<td>Circular mean and spread; most common value with counts (SRD AR-05).</td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/8a2b43a40c46d57286778f90d403155712f6ebdd/docs/decisions/0002-strategy-review-outcomes.md"><code>docs/decisions/0002-strategy-review-outcomes.md</code></a> at <code>8a2b43a</code></p></main></body></html>

@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UUV Display Retrofit — API contract (draft v0.4) · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· pr-8</span></b><a href="../../pr-8/">App preview</a><a href="../../pr-8/docs/">Documentation</a><a href="../../pr-8/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="uuv-display-retrofit--api-contract-draft-v04">UUV Display Retrofit — API contract (draft v0.4)</h1>
+<p><strong>Status:</strong> Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
+record 0001) and by the browser mock backend; one shared contract-test suite runs
+against both. <strong>The climatology EDR collection follows pygeoapi 0.24 conventions (it is
+served by a mounted pygeoapi); all other paths are our own implementation.</strong> The
+contract describes behaviour, not implementation. Any change is a versioned change to
+this document. Requirement IDs refer to <code>docs/srd.md</code> v1.0.
+<strong>Base URL:</strong> <code>http://127.0.0.1:8743/</code> (fixed origin). All responses JSON unless stated.
+<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.4</code>.</p>
+<p>Items marked <strong>[vendor]</strong> are our extensions beyond the OGC standards; everything else
+is standard OGC API behaviour. Items marked <strong>[verify]</strong> are details to confirm in the
+first contract tests.</p>
+<hr>
+<h2 id="1-common-resources">1. Common resources</h2>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET /</code></td>
+<td>Landing page; links; <code>x-uuv-api-version</code></td>
+</tr>
+<tr>
+<td><code>GET /conformance</code></td>
+<td>Declared conformance classes (the Filter Builder reads this, §6)</td>
+</tr>
+<tr>
+<td><code>GET /openapi</code></td>
+<td>OpenAPI document</td>
+</tr>
+<tr>
+<td><code>GET /collections</code></td>
+<td>All collections below</td>
+</tr>
+<tr>
+<td><code>GET /collections/{id}/queryables</code></td>
+<td>Filterable properties with type and unit (§3)</td>
+</tr>
+</tbody></table>
+<p>Errors use the OGC exception shape <code>{ &quot;code&quot;: &quot;...&quot;, &quot;description&quot;: &quot;...&quot; }</code>. An
+unsupported CQL2 operator returns <strong>400</strong> naming the operator.</p>
+<p><strong>Local-request guard (NFR-11):</strong> requests whose <code>Host</code> is not <code>127.0.0.1:8743</code> are
+rejected with <strong>421</strong>; state-changing requests (POST, PUT, DELETE) that carry an
+<code>Origin</code> other than <code>http://127.0.0.1:8743</code> are rejected with <strong>403</strong>. Requests without
+an <code>Origin</code> header (the command-line tool) are accepted.</p>
+<hr>
+<h2 id="2-collections-ogc-api--features-unless-stated">2. Collections (OGC API – Features unless stated)</h2>
+<h3 id="21-datasets--the-catalogue">2.1 <code>datasets</code> — the catalogue</h3>
+<p>One feature per imported trip; geometry = track bounding box (or null before the first
+build completes).</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>id</code></td>
+<td>string</td>
+<td>Derived from the sorted set of source file hashes (FR-03)</td>
+</tr>
+<tr>
+<td><code>label</code></td>
+<td>string</td>
+<td>Analyst-given trip label, editable</td>
+</tr>
+<tr>
+<td><code>source_folder</code></td>
+<td>string</td>
+<td>Folder the trip was imported from (file names do not identify the trip)</td>
+</tr>
+<tr>
+<td><code>sources_present</code></td>
+<td>boolean</td>
+<td>False if a source file is missing or changed (FR-07)</td>
+</tr>
+<tr>
+<td><code>files</code></td>
+<td>array</td>
+<td>Per sensor: ordered file names, hashes, row counts</td>
+</tr>
+<tr>
+<td><code>quarantined</code></td>
+<td>array</td>
+<td>File name, line number and reason per quarantined row (FR-06); dropped exact repeats listed separately</td>
+</tr>
+<tr>
+<td><code>time_start</code>, <code>time_end</code></td>
+<td>timestamp (UTC)</td>
+<td>Overlap and per-sensor spans in <code>sensors</code></td>
+</tr>
+<tr>
+<td><code>sensors</code></td>
+<td>array</td>
+<td>Sensor ids, spans, pairing offset at start and end</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>enum</td>
+<td><code>building</code> · <code>ready</code> · <code>partial</code> · <code>failed</code> · <code>deleted_annotations_retained</code>. While a rebuild runs, <code>status</code> is that of the previous version</td>
+</tr>
+<tr>
+<td><code>stale</code></td>
+<td>boolean</td>
+<td>Independent of <code>status</code> (FR-11)</td>
+</tr>
+<tr>
+<td><code>job</code></td>
+<td>string or null</td>
+<td>Id of a running or queued job for this dataset</td>
+</tr>
+<tr>
+<td><code>build_kind</code></td>
+<td>enum or null</td>
+<td><code>import</code> · <code>rebuild</code> · <code>cold-start</code>, while <code>job</code> is set</td>
+</tr>
+<tr>
+<td><code>pending_resolution</code></td>
+<td>boolean</td>
+<td>True while a build with model failures awaits keep/discard (FR-10)</td>
+</tr>
+<tr>
+<td><code>models</code></td>
+<td>array</td>
+<td>Per model: name, version, code hash, outcome (<code>ok</code> · <code>failed</code> · <code>skipped</code>)</td>
+</tr>
+<tr>
+<td><code>variants</code></td>
+<td>array</td>
+<td>Run variants: <code>id</code>, <code>label</code>, <code>start_time</code>, window, <code>created</code> (FR-28)</td>
+</tr>
+<tr>
+<td><code>format_version</code></td>
+<td>string</td>
+<td>Dataset file format version (OPS-04)</td>
+</tr>
+<tr>
+<td><code>climatology_version</code>, <code>mapping_version</code></td>
+<td>string</td>
+<td>Reference data used</td>
+</tr>
+<tr>
+<td><code>size_bytes</code></td>
+<td>integer</td>
+<td>Disk usage</td>
+</tr>
+</tbody></table>
+<p>Read-only through Features; changed only through processes (§4).</p>
+<h3 id="22-observations--raw-rows">2.2 <code>observations</code> — raw rows</h3>
+<p>One feature per paired row (FR-05). Geometry: Point (WGS84 lon/lat).</p>
+<ul>
+<li>Properties: <code>dataset</code>, <code>time</code> (UTC), then one property per parameter.</li>
+<li><strong>Property naming rule:</strong><ul>
+<li>Measured: <code>{sensor}_{column}</code>, where <code>{sensor}</code> is the sensor&#39;s short name and
+<code>{column}</code> is the CSV column name converted to lower case, with any run of
+non-alphanumeric characters replaced by a single underscore. Example:
+<code>ctd_temperature</code>.</li>
+<li>Derived: <code>{model}__{output}</code> (double underscore), same normalisation.</li>
+<li>Display names, units and kinds come from the <strong>mapping file</strong> and are published
+through queryables, never inferred from the name.</li>
+<li>A collision after normalisation is an import error naming both columns.</li>
+</ul>
+</li>
+<li>Query parameters: <code>datetime</code> (interval, required in practice), <code>dataset</code> (required),
+<code>variant</code> (optional run variant id; default the full run), <code>properties</code> (column
+selection), <code>limit</code> (≤ 200 000), <code>offset</code>, <code>sortby=time</code>.</li>
+<li><strong>Filtering:</strong> <code>POST /collections/observations/items</code> with a CQL2-JSON body
+(<code>filter-lang=cql2-json</code>) <strong>[verify content type]</strong>; GET with CQL2-text <code>filter=</code> is
+accepted for debugging only.</li>
+<li><strong>Formats:</strong> <code>f=json</code> (GeoJSON, slow above ~50k rows); <strong><code>f=arrow</code> [vendor]</strong>
+(Apache Arrow IPC, columnar, the client&#39;s default).</li>
+<li>The server serialises queries: the client sends one at a time.</li>
+</ul>
+<h3 id="23-observations-10s--1m--10m--1h--overview-levels-vendor-semantics">2.3 <code>observations-10s</code>, <code>-1m</code>, <code>-10m</code>, <code>-1h</code> — overview levels [vendor semantics]</h3>
+<p>Same query parameters (including <code>variant</code>) and formats as §2.2. One feature per time
+bucket. Levels cover measured and derived parameters (built after models run).</p>
+<ul>
+<li>Properties: <code>dataset</code>, <code>bucket_start</code>, <code>bucket_seconds</code>, <code>n</code> (rows in bucket), and per
+parameter, by kind (AR-05):<ul>
+<li>continuous: <code>{name}_min</code>, <code>{name}_max</code>, <code>{name}_mean</code>;</li>
+<li>circular: <code>{name}_cmean</code> (circular mean), <code>{name}_cspread</code> (circular spread);</li>
+<li>categorical: <code>{name}_mode</code>, <code>{name}_counts</code> (value → count).</li>
+</ul>
+</li>
+<li>Geometry: Point at the bucket&#39;s mean position.</li>
+<li><strong>Filter semantics:</strong> a predicate on parameter <code>p</code> is evaluated against the bucket&#39;s
+envelope (continuous: <code>p_min</code>…<code>p_max</code>; categorical: the values present). A bucket is
+kept if any value in it <strong>could</strong> satisfy the predicate, so results <strong>over-include</strong>.
+Responses carry <code>&quot;x-uuv-filter-mode&quot;: &quot;bucket&quot;</code>.</li>
+<li><strong><code>raw-filter=true</code> [vendor]:</strong> filter raw rows first, then aggregate. Exact, only for
+windows ≤ [31 days, proposed] (else 400). Responses carry
+<code>&quot;x-uuv-filter-mode&quot;: &quot;exact&quot;</code>.</li>
+</ul>
+<h3 id="24-annotations--manual-and-model-annotations-features-part-4-transactions">2.4 <code>annotations</code> — manual and model annotations (Features Part 4 transactions)</h3>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>id</code></td>
+<td>string</td>
+<td></td>
+</tr>
+<tr>
+<td><code>dataset_key</code></td>
+<td>array of string</td>
+<td>Source file hashes, so annotations survive dataset deletion</td>
+</tr>
+<tr>
+<td><code>orphaned</code></td>
+<td>boolean</td>
+<td>True when no dataset contains all hashes in <code>dataset_key</code> (FR-03)</td>
+</tr>
+<tr>
+<td><code>variant</code></td>
+<td>string or null</td>
+<td>Model annotations from a run variant</td>
+</tr>
+<tr>
+<td><code>time_start</code>, <code>time_end</code></td>
+<td>timestamp or null</td>
+<td>Temporal extent (optional)</td>
+</tr>
+<tr>
+<td>geometry</td>
+<td>GeoJSON or null</td>
+<td>Spatial extent (optional)</td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>string</td>
+<td>Free text</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td>array of string</td>
+<td>Manual annotations only</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>enum</td>
+<td><code>manual</code> · <code>model</code></td>
+</tr>
+<tr>
+<td><code>model</code>, <code>model_version</code></td>
+<td>string</td>
+<td>Model annotations only</td>
+</tr>
+<tr>
+<td><code>created</code>, <code>modified</code></td>
+<td>timestamp</td>
+<td></td>
+</tr>
+</tbody></table>
+<ul>
+<li><code>POST /collections/annotations/items</code>, <code>PUT …/items/{id}</code>, <code>DELETE …/items/{id}</code>:
+manual annotations only; model annotations return 403.</li>
+<li>Formats: <code>f=json</code> (GeoJSON export), <code>f=csv</code> (one row per annotation, bbox columns).</li>
+<li>Filters: CQL2 incl. temporal functions on <code>time_start</code>/<code>time_end</code>.</li>
+</ul>
+<h3 id="25-tags--tag-vocabulary">2.5 <code>tags</code> — tag vocabulary</h3>
+<p>One feature (null geometry) per distinct manual tag, with <code>usage_count</code>. Read-only;
+rename and merge go through processes (§4). Matching is case-insensitive.</p>
+<h3 id="26-models--the-model-registry-vendor-collection">2.6 <code>models</code> — the model registry [vendor collection]</h3>
+<p>One feature (null geometry) per registered model version: <code>name</code>, <code>version</code>, <code>path</code>
+(relative to the user data folder where possible), <code>code_hash</code> (script plus imported
+local modules plus helper library version), <code>hash_matches</code> (false if any of these changed
+since registration), <code>inputs</code>, <code>outputs</code> (with units), <code>annotations</code>, <code>seed</code>, <code>state</code>
+(<code>active</code> · <code>disabled</code> · <code>superseded</code>), <code>registered</code>. Read-only; changed through
+processes (§4).</p>
+<h3 id="27-basemap-ne-coastline-ne-land">2.7 Basemap: <code>ne-coastline</code>, <code>ne-land</code></h3>
+<p>Natural Earth, served as static GeoJSON features (no GDAL). The graticule is generated
+client-side.</p>
+<h3 id="28-climatology--ogc-api--edr-pygeoapi-mounted">2.8 <code>climatology</code> — OGC API – EDR (pygeoapi, mounted)</h3>
+<ul>
+<li><code>GET /collections/climatology</code> lists parameters, units and the monthly time axis.</li>
+<li>Queries used: <code>position</code>, <code>area</code>, <code>cube</code> (CoverageJSON). Time is month-of-year.</li>
+<li>Ingest-time comparison reads the same collection through the same queries.</li>
+<li>Reloaded after <code>climatology-install</code> without restarting the service (FR-16).</li>
+</ul>
+<hr>
+<h2 id="3-queryables">3. Queryables</h2>
+<p><code>GET /collections/{id}/queryables</code> returns JSON Schema properties. Each parameter
+carries <strong>[vendor]</strong> keywords, filled from the mapping file:</p>
+<pre><code>&quot;ctd_temperature&quot;: {
+  &quot;type&quot;: &quot;number&quot;,
+  &quot;title&quot;: &quot;Temperature (CTD)&quot;,
+  &quot;x-uuv-unit&quot;: &quot;°C&quot;,
+  &quot;x-uuv-kind&quot;: &quot;continuous&quot;,
+  &quot;x-uuv-group&quot;: &quot;measured&quot;,
+  &quot;x-uuv-sensor&quot;: &quot;ctd&quot;
+}</code></pre>
+<p><code>x-uuv-kind</code> ∈ <code>continuous</code> · <code>categorical</code> · <code>circular</code> · <code>text</code>. Derived parameters
+add <code>x-uuv-group: &quot;derived&quot;</code>, <code>x-uuv-model</code>, <code>x-uuv-model-version</code>.</p>
+<hr>
+<h2 id="4-processes-ogc-api--processes-style-async-via-our-job-layer">4. Processes (OGC API – Processes style; async via our job layer)</h2>
+<p><strong>Callers:</strong> the analyst client calls the analyst processes. Model registry and
+reference-data processes are called <strong>only by the helper library&#39;s command-line tool</strong>,
+never by the analyst client (FR-20).</p>
+<table>
+<thead>
+<tr>
+<th>Process</th>
+<th>Caller</th>
+<th>Mode</th>
+<th>Inputs</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>fs-list</code></td>
+<td>client</td>
+<td>sync</td>
+<td><code>path</code> (or none: configured roots and recent folders)</td>
+<td>Folders and files at path</td>
+</tr>
+<tr>
+<td><code>trip-preview</code></td>
+<td>client</td>
+<td>sync</td>
+<td><code>folder</code></td>
+<td>Files per sensor, ordering, time span, boundary gaps/overlaps, exact repeats to be dropped, quarantined rows so far, estimated size, free disk space, existing dataset id (and its status) if the file set is already imported</td>
+</tr>
+<tr>
+<td><code>trip-import</code></td>
+<td>client</td>
+<td>async</td>
+<td><code>folder</code>, <code>label</code>, <code>on_existing</code> (<code>open</code> · <code>rebuild</code>)</td>
+<td>Dataset id</td>
+</tr>
+<tr>
+<td><code>dataset-rebuild</code></td>
+<td>client</td>
+<td>async</td>
+<td><code>dataset</code></td>
+<td>Dataset id</td>
+</tr>
+<tr>
+<td><code>build-resolve</code></td>
+<td>client</td>
+<td>sync</td>
+<td><code>dataset</code>, <code>choice</code> (<code>keep</code> · <code>discard</code>)</td>
+<td>New status</td>
+</tr>
+<tr>
+<td><code>dataset-delete</code></td>
+<td>client</td>
+<td>sync</td>
+<td><code>dataset</code></td>
+<td>Status <code>deleted_annotations_retained</code></td>
+</tr>
+<tr>
+<td><code>dataset-relabel</code></td>
+<td>client</td>
+<td>sync</td>
+<td><code>dataset</code>, <code>label</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>cold-start-run</code></td>
+<td>client</td>
+<td>async</td>
+<td><code>dataset</code>, <code>start_time</code>, window, <code>label</code></td>
+<td>Variant id</td>
+</tr>
+<tr>
+<td><code>variant-delete</code></td>
+<td>client</td>
+<td>sync</td>
+<td><code>dataset</code>, <code>variant</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>tags-rename</code></td>
+<td>client</td>
+<td>sync</td>
+<td><code>from</code>, <code>to</code></td>
+<td>Updated counts</td>
+</tr>
+<tr>
+<td><code>tags-merge</code></td>
+<td>client</td>
+<td>sync</td>
+<td><code>from[]</code>, <code>to</code></td>
+<td>Updated counts</td>
+</tr>
+<tr>
+<td><code>system-status</code></td>
+<td>client</td>
+<td>sync</td>
+<td>—</td>
+<td>Server up, running job and progress, queued jobs, recent model failures, disk space, <code>missing_paths</code> (registered scripts and trip folders whose paths no longer exist, FR-15)</td>
+</tr>
+<tr>
+<td><code>model-register</code></td>
+<td>command line</td>
+<td>sync</td>
+<td><code>path</code>, descriptor</td>
+<td>Registry entry, or a list of failed checks; affected datasets marked stale</td>
+</tr>
+<tr>
+<td><code>model-disable</code> · <code>model-enable</code> · <code>model-remove</code></td>
+<td>command line</td>
+<td>sync</td>
+<td><code>name</code></td>
+<td>Registry state; affected datasets marked stale</td>
+</tr>
+<tr>
+<td><code>model-revert</code></td>
+<td>command line</td>
+<td>sync</td>
+<td><code>name</code>, <code>version</code></td>
+<td>Registry state; affected datasets marked stale</td>
+</tr>
+<tr>
+<td><code>climatology-install</code></td>
+<td>command line</td>
+<td>sync</td>
+<td><code>path</code></td>
+<td>Validated version, or rejection reasons; datasets marked stale</td>
+</tr>
+<tr>
+<td><code>mapping-update</code></td>
+<td>command line</td>
+<td>sync</td>
+<td>mapping file</td>
+<td>Version, or rejection with line and reason; datasets marked stale</td>
+</tr>
+</tbody></table>
+<ul>
+<li>Async jobs: <code>POST /processes/{id}/execution</code> with <code>Prefer: respond-async</code> → <code>201</code> and
+<code>Location: /jobs/{jobId}</code>.</li>
+<li><code>GET /jobs/{jobId}</code>: <code>status</code> (<code>accepted</code> · <code>queued</code> · <code>running</code> · <code>successful</code> ·
+<code>failed</code> · <code>dismissed</code>) and <code>progress</code> (0–100) with a <code>message</code>.</li>
+<li><code>DELETE /jobs/{jobId}</code>: <strong>cancels</strong> a running or queued job; the previous dataset
+version stays intact.</li>
+<li><strong>One build at a time:</strong> a further import, rebuild or cold start is accepted with
+status <code>queued</code>. A queued build of a dataset with <code>pending_resolution</code> true waits for
+<code>build-resolve</code>; other queued builds proceed.</li>
+<li>A build in which models failed ends with the dataset&#39;s <code>pending_resolution</code> true; the
+client asks the analyst and calls <code>build-resolve</code>.</li>
+<li>A build that needs a model whose <code>hash_matches</code> is false fails with a message naming
+the model (FR-19).</li>
+<li>A rebuild of a dataset whose <code>sources_present</code> is false is refused, naming the missing
+or changed files (FR-07).</li>
+<li>If free disk space falls below the configured threshold during a job, the job ends
+<code>failed</code> with a disk-space message and its partial files are removed.</li>
+<li>An import whose quarantined rows exceed the threshold (FR-06) ends <code>failed</code>, with the
+quarantine list in the job message.</li>
+</ul>
+<hr>
+<h2 id="5-conformance-declared">5. Conformance declared</h2>
+<ul>
+<li>OGC API – Features: Core, GeoJSON, Queryables, Filter (Part 3), Create/Replace/Delete
+(Part 4, <code>annotations</code> only).</li>
+<li>CQL2: Basic, Advanced Comparison, Basic Spatial Functions (+ spatial literals),
+Property–Property, Arithmetic, Temporal Functions (<code>annotations</code> only), CQL2-JSON
+(CQL2-text for debugging).</li>
+<li>OGC API – EDR: Core, CoverageJSON (<code>climatology</code>).</li>
+<li>OGC API – Processes: Core, JSON, Job list, Dismiss, async execution.</li>
+</ul>
+<p>Not declared: case/accent-insensitive comparison, array functions, functions.</p>
+<hr>
+<h2 id="6-rules-for-clients-and-the-mock">6. Rules for clients and the mock</h2>
+<ol>
+<li>The client offers only what <code>/conformance</code> and queryables declare.</li>
+<li>The client sends one data query at a time.</li>
+<li>The client uses raw <code>observations</code> if the window holds at most 200 000 paired rows,
+otherwise the finest overview level whose bucket count is at most 200 000.</li>
+<li>The mock implements every path, parameter, header and status code above, including
+queued jobs, <code>build-resolve</code>, run variants, quarantine, 400 naming operators, bucket
+filter mode and async progress. Its data is synthetic demo trips, labelled as
+synthetic. Mock-only instrumentation for the stakeholder view (holding a job between
+stages) is documented in the mock&#39;s README and is not part of this contract.</li>
+<li>JavaScript models in the mock use the same descriptor and chunk interface as the
+Python models; Pyodide replaces them later without contract changes.</li>
+</ol>
+<h2 id="7-changes">7. Changes</h2>
+<ul>
+<li><strong>v0.4</strong> (10 December 2026): <code>system-status</code> gains <code>missing_paths</code> (FR-15).</li>
+</ul>
+<h2 id="8-open-points">8. Open points</h2>
+<ul>
+<li><code>[verify]</code> items are confirmed by the first contract tests.</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/8a2b43a40c46d57286778f90d403155712f6ebdd/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>8a2b43a</code></p></main></body></html>

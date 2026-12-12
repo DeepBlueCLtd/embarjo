@@ -1,0 +1,1062 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delivery plan · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· pr-8</span></b><a href="../../pr-8/">App preview</a><a href="../../pr-8/docs/">Documentation</a><a href="../../pr-8/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="delivery-plan">Delivery plan</h1>
+<p><strong>Status:</strong> Draft, 10 December 2026; work breakdown (§8) and parallel delivery (§9)
+added. Companion to <code>docs/srd.md</code> v1.0. This document holds how the work is delivered;
+requirements live in the SRD. IDs (including milestone <code>M</code> and work package <code>WP</code> IDs)
+follow the SRD&#39;s ID rules.</p>
+<hr>
+<h2 id="1-repository-and-communication">1. Repository and communication</h2>
+<ul>
+<li id="D-01" class="req"><a class="anchor" href="#D-01" aria-label="Link to D-01">#</a><strong>D-01 Repository.</strong> A GitHub repository, <strong>private at first</strong>, made public once the
+project has settled. Customer, programme and personal names and real data are kept out
+of all commits from the first commit, because the whole history becomes public. The
+content check in D-02 applies to every document before its first commit.</li>
+<li id="D-02" class="req"><a class="anchor" href="#D-02" aria-label="Link to D-02">#</a><strong>D-02 Project site (GitHub Pages)</strong> for the customer&#39;s analysts and scientists and for
+the team and stakeholders: the project&#39;s aims, <strong>PR previews</strong>, a preview of <strong>main</strong>,
+a <strong>glossary</strong>, the <strong>SRD and decision records</strong>, the <strong>verification and validation
+strategy with the latest release report</strong> (<code>docs/vv-strategy.md</code>), and a <strong>blog</strong> with
+a post for each large feature. Previews run on the <strong>mock backend</strong> with synthetic data,
+labelled as such on every screen. Pages on a private repository needs a paid plan, and
+the site itself may still be public; confirm before publishing. Documents are published
+only after a <strong>content check</strong> (no customer, programme or personal names, no real data)
+and owner approval.</li>
+<li id="D-03" class="req"><a class="anchor" href="#D-03" aria-label="Link to D-03">#</a><strong>D-03 Blog posts</strong> are drafted in the feature&#39;s PR and embed a live, retained PR
+instance, so each post keeps showing what it describes.</li>
+</ul>
+<h2 id="2-documentation">2. Documentation</h2>
+<ul>
+<li id="D-04" class="req"><a class="anchor" href="#D-04" aria-label="Link to D-04">#</a><strong>D-04 Analyst guide:</strong> one source, published on the site and bundled in the app
+(offline). The guided walkthroughs (SRD FR-40) complement it.</li>
+<li id="D-05" class="req"><a class="anchor" href="#D-05" aria-label="Link to D-05">#</a><strong>D-05 Feedback during dogfooding:</strong> analysts record issues as screenshots and
+observations in a Word <strong>feedback table</strong>, with the status footer visible and the
+&quot;Copy state&quot; string pasted; triaged weekly.</li>
+<li id="D-06" class="req"><a class="anchor" href="#D-06" aria-label="Link to D-06">#</a><strong>D-06 Scientist guide:</strong> a written guide on the site plus <strong>example model source files
+shipped with the app</strong>; the examples run in CI. A <strong>training script</strong> walks scientists
+step by step through writing, testing and registering a model. It is a plain Python
+file with <code># %%</code> cell markers: it runs from the command line and, in VS Code with the
+Python and Jupyter extensions, cell by cell in the Interactive Window. <code>ipykernel</code> is
+included in the embedded Python for this purpose only; no Jupyter server or notebook UI
+is shipped. It is for learning only: real models are Python source files written in a
+text editor.</li>
+<li id="D-07" class="req"><a class="anchor" href="#D-07" aria-label="Link to D-07">#</a><strong>D-07 Maintainer documentation:</strong> markdown in the repository beside the code:
+<code>docs/architecture.md</code>, <code>docs/glossary.md</code>, subsystem architecture documents,
+documents for significant components, and navigation help pointing developers to the
+right files. Source code itself is not documented there. A CI check verifies that every
+file path the docs mention exists. Diagrams are Mermaid in markdown.</li>
+<li id="D-08" class="req"><a class="anchor" href="#D-08" aria-label="Link to D-08">#</a><strong>D-08 Terminology:</strong> the glossary uses <strong>trip</strong> for one outing&#39;s recorded data and
+uses no other term for it.</li>
+<li id="D-09" class="req"><a class="anchor" href="#D-09" aria-label="Link to D-09">#</a><strong>D-09 AI contributions record:</strong> <code>docs/ai-contributions.md</code> (see <code>CONTRIBUTING.md</code>).</li>
+</ul>
+<h2 id="3-build-approach-and-order">3. Build approach and order</h2>
+<ul>
+<li id="D-10" class="req"><a class="anchor" href="#D-10" aria-label="Link to D-10">#</a><strong>D-10 Mock-first.</strong> The <strong>whole UI is built first against the mock backend, to
+production standard</strong> with the full test regime, giving a fully interactive site that
+shows every user interaction, data flow and capability. The real service follows, held
+to the same contract (decision record 0002, item 1, accepted risk).</li>
+<li id="D-11" class="req"><a class="anchor" href="#D-11" aria-label="Link to D-11">#</a><strong>D-11 Build order:</strong> shell, contexts and time slider; plot; map; data table and
+annotations Gantt; parameter slider panel and Filter Builder; enrichments and presets.
+Each panel ships with its tour. This is the <strong>priority order</strong>; work packages run in
+parallel where §9 allows, and the import and catalogue screens (WP-25) are built
+alongside the panels because the first V-06 journey needs them.</li>
+<li id="D-12" class="req"><a class="anchor" href="#D-12" aria-label="Link to D-12">#</a><strong>D-12 Demo data for the mock:</strong> several small trips (hours to a few days), including a
+mid-latitude and a far-north one; <strong>planted features with ground truth</strong>, plus awkward
+cases (a sensor starting late, a gap between files, an overlap at a file boundary,
+quarantinable rows). Demo annotations and a cold-start variant are produced through the
+mock&#39;s own import and model paths, not written directly. Visitor state is kept in the
+browser, <strong>separately per PR preview</strong>, with a visible <strong>reset demo</strong> button.</li>
+<li id="D-13" class="req"><a class="anchor" href="#D-13" aria-label="Link to D-13">#</a><strong>D-13 Stakeholder walkthrough</strong> (owner&#39;s direction, 12 December 2026; replaces the
+first in-app dialog): a <strong>separate page</strong> of the client build, <code>walkthrough.html</code>,
+over the <strong>same API contract</strong>, so it runs on the mock (project site, PR previews)
+and on the real service (<code>/app/walkthrough.html</code>). The app&#39;s Help menu opens it.<ul>
+<li>It draws the <strong>sub-systems</strong> of the app: analyst client, scientist command line,
+service API, climatology, catalogue and model registry, job queue and build worker,
+dataset store, trip CSV folder, import and verification, model runner, overview
+levels.</li>
+<li>The presenter walks stakeholders through one <strong>information process</strong> at a time
+(a trip is imported; the analyst explores a trip; a scientist registers a model and
+a stale trip is rebuilt). A <strong>Next</strong> button (or a presentation clicker: right arrow,
+Page Down, Space) sets the pace; there is no auto-play.</li>
+<li>Each step shows <strong>messages travelling between components</strong> along right-angled
+connectors with rounded corners, with what they carry; each component doing work
+<strong>glows</strong> and carries a <strong>label</strong> saying what it is doing; a short narration
+explains the step.</li>
+<li>Each process shows <strong>only the components it uses</strong>: the others fade out and the
+rest move into a simpler two-row layout (animated). The page is shallow enough to
+present from a tablet held landscape without scrolling (feedback, 12 December
+2026; tablets are still not a target device).</li>
+<li>Every step says where its content comes from. <strong>Live:</strong> made by a real request when
+Next was pressed. <strong>Recorded:</strong> observed from a real job and shown at the
+presenter&#39;s pace. <strong>Explanation only:</strong> no request behind it. On the mock, builds
+pause at each stage with a mock-only instrumentation hook (the mock&#39;s README, not
+the contract), so every build stage is live. The real service has no such hook: its
+build stages are recorded from the job&#39;s progress messages, and stages that finished
+between two polls are shown as explanation only. On the real service the import
+scenario rebuilds a trip already imported, and registration is explained, not run
+(registry changes come only from the helper command line).</li>
+<li>It is removed when [the real service is accepted, proposed]. Acceptance: Playwright
+tests step through every scenario on the mock and check the step order, that each
+step has working components with labels, and that the build stages are live.</li>
+</ul>
+</li>
+</ul>
+<h2 id="4-packaging-and-release">4. Packaging and release</h2>
+<ul>
+<li id="D-14" class="req"><a class="anchor" href="#D-14" aria-label="Link to D-14">#</a><strong>D-14 Releases</strong> are tags on main with semantic versions (see <code>CONTRIBUTING.md</code>); the
+version names the portable folder (SRD OPS-01). Each release publishes the release
+report, bill of materials and licence scan (SRD V-12).</li>
+</ul>
+<h2 id="5-dependencies-on-others">5. Dependencies on others</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>From</th>
+<th>Needed for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Real CSV headers per sensor and file numbering format</td>
+<td>Customer</td>
+<td>Synthetic generator fidelity; property naming; ordering files in a trip</td>
+</tr>
+<tr>
+<td>Climatology variables and definitions</td>
+<td>Scientists</td>
+<td>Spike 8; SRD FR-12, FR-16, FR-17</td>
+</tr>
+<tr>
+<td>Model definition documents with reference inputs, outputs and tolerances</td>
+<td>Scientists</td>
+<td>Model verification (<code>docs/vv-strategy.md</code>)</td>
+</tr>
+<tr>
+<td>A representative laptop</td>
+<td>Customer</td>
+<td>Reference configuration (SRD NFR-01)</td>
+</tr>
+<tr>
+<td>Agreement on the level of formal testing</td>
+<td>QA</td>
+<td><code>docs/vv-strategy.md</code> VV-11</td>
+</tr>
+</tbody></table>
+<h2 id="6-research-spikes-results-10-december-2026">6. Research spikes (results, 10 December 2026)</h2>
+<p>Throwaway code, timeboxed, one finding each. Measured on a 4-vCPU Linux cloud machine
+with synthetic data on an assumed layout.</p>
+<table>
+<thead>
+<tr>
+<th>Spike</th>
+<th>Result</th>
+<th>Underwrites (SRD)</th>
+<th>Conditions carried forward</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0 Synthetic data</td>
+<td>Pass</td>
+<td>V-04, D-12</td>
+<td>Regenerate for per-sensor file sequences and quarantinable rows</td>
+</tr>
+<tr>
+<td>1 CQL2 + SQLite</td>
+<td>Pass, 3 conditions</td>
+<td>FR-32, FR-34, FR-45, NFR-02</td>
+<td>Own CQL2→SQL; POST CQL2-JSON; re-run on our service (AR-02)</td>
+</tr>
+<tr>
+<td>2 Large window into browser</td>
+<td>Pass, 3 conditions</td>
+<td>NFR-02, AR-05, AR-08</td>
+<td>200 000 paired rows per context; columnar format; one query at a time</td>
+</tr>
+<tr>
+<td>3 SQLite at year scale</td>
+<td>Pass with conditions</td>
+<td>AR-03, AR-05, NFR-03</td>
+<td>Overview levels; exact long filtered views too slow beyond about a month</td>
+</tr>
+<tr>
+<td>4 Jobs</td>
+<td>Pass only with own job layer</td>
+<td>FR-04, FR-09, FR-10, FR-28</td>
+<td>Job layer re-hosted in our service (decision 0001)</td>
+</tr>
+<tr>
+<td>5 Chunked runner</td>
+<td>Pass with conditions</td>
+<td>FR-05, FR-22, FR-25, NFR-03</td>
+<td>Re-run on the paired, multi-file layout</td>
+</tr>
+<tr>
+<td>6 Plot rendering</td>
+<td>Pass (uPlot + own code)</td>
+<td>FR-31, FR-35, FR-55</td>
+<td>Vendor uPlot; keep y-range on level switch</td>
+</tr>
+<tr>
+<td>7 OpenLayers projections</td>
+<td>Pass with conditions</td>
+<td>FR-35 Map, C-09</td>
+<td>Own clipping and graticule; canvas fallback</td>
+</tr>
+<tr>
+<td>8 Climatology via EDR</td>
+<td>Not started</td>
+<td>FR-12, FR-16, FR-17</td>
+<td>Waits for the scientists&#39; variable list; time-boxed (decision 0001)</td>
+</tr>
+<tr>
+<td>9 JS enrichment</td>
+<td>Pass with conditions</td>
+<td>FR-43</td>
+<td>Save centroids; own rolling code; NaN contract; Arquero not used</td>
+</tr>
+<tr>
+<td>10 Offline Windows 10</td>
+<td>Prepared, not run</td>
+<td>NFR-04, NFR-14</td>
+<td>Indicative only, not a gate</td>
+</tr>
+</tbody></table>
+<h2 id="7-risks">7. Risks</h2>
+<ul>
+<li><strong>R-01</strong> Spike 8 (climatology via EDR) is blocked on the scientists&#39; variable list;
+SRD FR-12, FR-16 and FR-17 rest on it. Mitigation: time-box and xarray fallback.</li>
+<li><strong>R-02</strong> No representative target hardware yet; NFR-02/03 and Windows behaviour are
+unproven (NFR-14). Mitigation: weekly Windows runs (V-11), laptop check before release.</li>
+<li><strong>R-03</strong> Backend spike results were measured on pygeoapi-hosted code (SRD AR-02).</li>
+<li><strong>R-04</strong> Mock-first build (D-10): real-backend issues surface later. Accepted
+(decision 0002); contained by shared contract tests.</li>
+<li><strong>R-05</strong> Browser-held analyst data can be lost (decision 0002); safeguards in SRD
+FR-15, FR-49, NFR-05, OPS-04.</li>
+<li><strong>R-06</strong> The mock is a full second implementation to maintain (decision 0002).</li>
+<li><strong>R-07</strong> No authentication on the local service; mitigated by SRD NFR-11.</li>
+<li><strong>R-08</strong> One tech lead through the support term; maintainer documentation (D-07) must
+let a second person take over.</li>
+<li><strong>R-09</strong> Parallel agent lanes (§9) outrun the owner&#39;s review and sign-off. Mitigation:
+at most the concurrency in §9.5; contract and stored-format changes serialised.</li>
+<li><strong>R-10</strong> The mock and the service drift apart on behaviour the contract does not pin
+down (CQL2 edge cases, overview-level maths, job timing). Mitigation: shared test
+vectors in <code>contracts/</code> (WP-06), contract settled during M1 (§9.4).</li>
+</ul>
+<h2 id="8-work-breakdown">8. Work breakdown</h2>
+<p>The work is cut into <strong>work packages</strong> (WP), each one or a few PRs, grouped under
+<strong>milestones</strong> (M) that act as gates. Paths are the planned layout of
+<code>docs/architecture.md</code> §2. <em>Flow</em> is the workflow from <code>CONTRIBUTING.md</code>: <strong>spec</strong> =
+spec-kit (changes an interface, a stored format or the panel set), <strong>issue</strong> = an issue
+with acceptance tests. <em>Size</em> is a rough relative guess (S, M, L) for scheduling only.
+Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, its tour.</p>
+<h3 id="81-milestones">8.1 Milestones</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Milestone</th>
+<th>Exit criteria</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>M0</td>
+<td>Foundations</td>
+<td>All merge gates (V-01) run on an empty client and mock; one unit test per language, one contract test and one Playwright test pass and cite IDs; the matrix generator, path check and a PR preview work</td>
+</tr>
+<tr>
+<td>M1</td>
+<td>Walking skeleton on the mock</td>
+<td>A PR preview shows a seeded synthetic trip in a plot with the time slider and replay; contract tests for contract §1–§3 pass on the mock; <code>[verify]</code> items settled (contract v0.4)</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>Whole UI on the mock (D-10 gate)</td>
+<td>Every V-06 journey that does not need the launcher passes on the mock; planted features found; tour completeness passes; contract tests pass on the mock for all of §1–§4; the stakeholder view&#39;s acceptance test passes (D-13)</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>Real service</td>
+<td>Contract tests blocking on the real service (Linux and Windows); V-06 journeys pass on it; AR-02 re-validation done; NFR-02/03 trends recorded (NFR-14)</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>Packaging and Windows</td>
+<td>Portable folder runs offline on the Windows runner; V-08 and V-11 journeys pass; release report, bill of materials and licence scan produced (V-12)</td>
+</tr>
+<tr>
+<td>M5</td>
+<td>Release 1.0</td>
+<td>Dogfooding feedback triaged (D-05, VV-10); laptop check (NFR-01, V-07); stakeholder view removed once the real service is accepted (D-13)</td>
+</tr>
+</tbody></table>
+<h3 id="82-m0-foundations">8.2 M0 Foundations</h3>
+<table>
+<thead>
+<tr>
+<th>WP</th>
+<th>Scope</th>
+<th>Covers</th>
+<th>Depends on</th>
+<th>Owns</th>
+<th>Flow</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>WP-01</td>
+<td>Workspaces and merge gates: pnpm and uv workspaces, TS strict and ESLint, Ruff, type checker (ADR: mypy or Pyright), TS unit-test runner, CI with lint/format/type/unit gates, hash-locked dependencies, duplicate-code detector, licence scan</td>
+<td>V-01, V-02, NFR-12</td>
+<td>—</td>
+<td>root config, lockfiles, <code>.github/workflows/</code></td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-02</td>
+<td>Docs path check and Mermaid check</td>
+<td>D-07</td>
+<td>WP-01</td>
+<td><code>tools/</code></td>
+<td>issue</td>
+<td>S</td>
+</tr>
+<tr>
+<td>WP-03</td>
+<td>Requirement-to-test matrix generator; sets the citation format (ADR) for pytest, TS unit tests and Playwright; flags uncited requirements</td>
+<td>VV-08, V-12</td>
+<td>WP-01</td>
+<td><code>tools/</code></td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-04</td>
+<td>Project site: Pages workflow, per-PR and main previews on the mock with isolated visitor state, synthetic-data banner, published SRD, ADRs, glossary, V&amp;V strategy, blog skeleton. Confirm the Pages plan first (D-02)</td>
+<td>D-02, D-03</td>
+<td>WP-01</td>
+<td>Pages workflow, site sources</td>
+<td>issue</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-05</td>
+<td>Synthetic trip generator (from Spike 0): per-sensor file sequences, offset starts, boundary gap, overlap and exact repeats, quarantinable rows, mid-latitude and far-north trips, planted features with a ground-truth file, year-scale mode for performance. Header layout configurable until the customer&#39;s headers arrive. Decides where it runs (§10 item 4)</td>
+<td>V-04, D-12, CON-03</td>
+<td>WP-01</td>
+<td><code>tools/</code></td>
+<td>issue</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-06</td>
+<td>Contract package: JSON Schemas for every contract resource, generated TS types, the transport interface (architecture §4.2), shared fixtures and <strong>shared test vectors</strong> (CQL2 cases, overview-level maths, pairing) for both implementations</td>
+<td>AR-09, contract §1–§4</td>
+<td>WP-01</td>
+<td><code>contracts/</code></td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-07</td>
+<td>Contract-test harness (ADR: language and runner): one suite with adapters for the mock in-process and the service over HTTP; real-service runs skipped and reported (V-01). Reference pattern: the barge-monitor demonstrator&#39;s server-neutral contract suite, run against a JS stand-in and a Python server</td>
+<td>V-01, AR-09</td>
+<td>WP-06</td>
+<td><code>contracts/</code></td>
+<td>spec</td>
+<td>M</td>
+</tr>
+</tbody></table>
+<h3 id="83-m1-walking-skeleton-on-the-mock">8.3 M1 Walking skeleton on the mock</h3>
+<table>
+<thead>
+<tr>
+<th>WP</th>
+<th>Scope</th>
+<th>Covers</th>
+<th>Depends on</th>
+<th>Owns</th>
+<th>Flow</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>WP-10</td>
+<td>Mock core: route registration per module (no central route list), landing, conformance, OpenAPI, collections, queryables, error shape, guard emulation, store interface over IndexedDB with per-preview namespace and reset (D-12), mock README</td>
+<td>C-14, AR-09, contract §1, §3</td>
+<td>WP-06, WP-07</td>
+<td><code>mock/</code> core</td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-11</td>
+<td>Mock import pipeline: virtual folder tree of demo trips; <code>fs-list</code>, <code>trip-preview</code>; sequencing, continuity, quarantine, pairing, hash-derived ids, overview levels for all three kinds; <code>datasets</code> collection; seeded import of demo trips on first load</td>
+<td>FR-01–06, AR-05, D-12</td>
+<td>WP-10, WP-05</td>
+<td><code>mock/</code> import</td>
+<td>spec</td>
+<td>L</td>
+</tr>
+<tr>
+<td>WP-12</td>
+<td>Mock observation queries: <code>observations</code> and the four levels, all parameters including <code>variant</code>, <code>f=json</code> and <code>f=arrow</code>, CQL2-JSON evaluator, bucket filter mode, <code>raw-filter</code>, 400 naming operators</td>
+<td>FR-32, FR-34, contract §2.2–§2.3</td>
+<td>WP-10 (WP-11 for real data; fixtures until then)</td>
+<td><code>mock/</code> query</td>
+<td>spec</td>
+<td>L</td>
+</tr>
+<tr>
+<td>WP-13</td>
+<td>Client shell core: ADRs for state management and docking library; the <strong>full context schema</strong> (dataset, window, filters, mask, selection, variant, cursor); panel, tour and shortcut registries by discovery; layout; themes; status footer; error notice; help menu; tour framework and the tour-completeness test; undo of browser-held state</td>
+<td>C-01, FR-29, FR-37–40, FR-50, FR-53</td>
+<td>WP-01, WP-06</td>
+<td><code>client/</code> shell</td>
+<td>spec</td>
+<td>L</td>
+</tr>
+<tr>
+<td>WP-14</td>
+<td>Data layer: transport chosen at start-up, one-query queue, raw-or-level rule, Arrow decoding (ADR), per-context window cache, conformance and queryables</td>
+<td>C-02, AR-05, AR-08, contract §6</td>
+<td>WP-06, WP-13 (context schema); WP-12 to integrate</td>
+<td><code>client/</code> data</td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-15</td>
+<td>Time slider, overview strip, replay controls, master clock, app-wide first-run tour</td>
+<td>FR-30, FR-41, FR-42, FR-40</td>
+<td>WP-13, WP-14</td>
+<td><code>client/</code> time</td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-16</td>
+<td>Plot panel (first panel): vendored uPlot, time series, scatter, error bars, own raster scatter and lasso, searchable parameter pop-up, resolution label, y-range kept on level switch, colour by Z, PNG with footer, tour</td>
+<td>FR-31, FR-35, FR-36, FR-55</td>
+<td>WP-13, WP-14</td>
+<td><code>client/</code> plot</td>
+<td>spec</td>
+<td>L</td>
+</tr>
+</tbody></table>
+<h3 id="84-m2-whole-ui-on-the-mock">8.4 M2 Whole UI on the mock</h3>
+<table>
+<thead>
+<tr>
+<th>WP</th>
+<th>Scope</th>
+<th>Covers</th>
+<th>Depends on</th>
+<th>Owns</th>
+<th>Flow</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>WP-20</td>
+<td>Mock job layer: async execution, status and progress, queue, cancel, pending resolution and <code>build-resolve</code>, survival across reload, disk-space failure, <code>system-status</code>, instrumentation hook (D-13)</td>
+<td>FR-08–10, contract §4</td>
+<td>WP-11</td>
+<td><code>mock/</code> jobs</td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-21</td>
+<td>Mock catalogue processes: <code>trip-import</code> with <code>on_existing</code>, <code>dataset-rebuild</code>, delete, relabel, duplicate and reattach rules, missing-source simulation, stale flags</td>
+<td>FR-03, FR-07, FR-11, FR-13, FR-14</td>
+<td>WP-20</td>
+<td><code>mock/</code> catalogue</td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-22</td>
+<td>Mock model runner in a Web Worker: JS models with the helper&#39;s descriptor and chunk interface, dependency order, failure and skip, hash mismatch, registry processes, stale marking, cold-start variants and <code>variant-delete</code>, demo models that find the planted features</td>
+<td>FR-19–25, FR-28, AR-09</td>
+<td>WP-20, WP-40</td>
+<td><code>mock/</code> models</td>
+<td>spec</td>
+<td>L</td>
+</tr>
+<tr>
+<td>WP-23</td>
+<td>Mock annotations and tags: Part 4 transactions, 403 on model annotations, <code>orphaned</code>, <code>f=csv</code>, tags collection, rename and merge</td>
+<td>FR-45–47, FR-56, contract §2.4–§2.5</td>
+<td>WP-10, WP-12</td>
+<td><code>mock/</code> annotations</td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-24</td>
+<td>Mock reference data: synthetic climatology over EDR (<code>position</code>, <code>area</code>, <code>cube</code>), ingest comparison, <code>climatology-install</code>, mapping file with <code>mapping-update</code> validation, basemap collections</td>
+<td>FR-12, FR-16–18, contract §2.7–§2.8</td>
+<td>WP-11</td>
+<td><code>mock/</code> reference</td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-25</td>
+<td>Import and catalogue UI: folder picker and pasted path, preview, confirm, duplicate choice, progress, cancel, &quot;new dataset ready&quot;, import summary, keep or discard, catalogue with states and badges, relabel, delete, rebuild now or later, cold-start dialog, variants, status panel</td>
+<td>FR-01–03, FR-08–11, FR-13, FR-14, FR-28, FR-51</td>
+<td>WP-13; WP-20, WP-21 to integrate</td>
+<td><code>client/</code> import, catalogue</td>
+<td>spec</td>
+<td>L</td>
+</tr>
+<tr>
+<td>WP-26</td>
+<td>Map panel: OpenLayers, toolbar, runtime projections including polar, own clipping, densifying and graticule, canvas fallback, track, basemap, climatology heatmap, annotations layer, area selection, tour</td>
+<td>FR-35, C-09, NFR-08</td>
+<td>WP-13, WP-14; WP-24 for heatmap; WP-23 for annotations</td>
+<td><code>client/</code> map</td>
+<td>spec</td>
+<td>L</td>
+</tr>
+<tr>
+<td>WP-27</td>
+<td>Data table panel: exact values, linked selection, tour</td>
+<td>FR-35</td>
+<td>WP-13, WP-14</td>
+<td><code>client/</code> table</td>
+<td>spec</td>
+<td>S</td>
+</tr>
+<tr>
+<td>WP-28</td>
+<td>Filter Builder and chips, Parameter slider panel with histograms, mask rendering rules that every panel follows, bucket-mode and exact-mode labels</td>
+<td>FR-32–34</td>
+<td>WP-13, WP-14, WP-12</td>
+<td><code>client/</code> filters</td>
+<td>spec</td>
+<td>L</td>
+</tr>
+<tr>
+<td>WP-29</td>
+<td>Annotations UI: create from a selection on slider, plot or map; note; tags drop-down with create, rename and merge; Gantt panel and non-temporal list; model annotations read-only; delete confirmation; CSV and GeoJSON export</td>
+<td>FR-45–47, FR-56, V-09</td>
+<td>WP-16, WP-23; WP-26 for map areas</td>
+<td><code>client/</code> annotations</td>
+<td>spec</td>
+<td>L</td>
+</tr>
+<tr>
+<td>WP-30</td>
+<td>Enrichment engine in a Web Worker (statistics, rolling, regression, correlation matrix, k-means with saved centroids), point budgets, NaN contract, contiguous runs, golden datasets with Python reference results; then panel integration</td>
+<td>FR-43, FR-44, V-03</td>
+<td>Engine: WP-01 only. Integration: WP-16, WP-28</td>
+<td><code>client/</code> enrichment</td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-31</td>
+<td>Client persistence: IndexedDB with versioned migrations, <code>persist()</code>, &quot;export all&quot; and import, session restore, saved queries, data-of-interest records</td>
+<td>FR-15, FR-49, NFR-05, C-05</td>
+<td>WP-13</td>
+<td><code>client/</code> persistence</td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-32</td>
+<td>Presets and Copy state: preset model, &quot;save as&quot;, three shipped presets (needs the analyst walkthrough, §10 item 6), Copy state</td>
+<td>FR-48, FR-54, VV-10</td>
+<td>WP-31; all panels for shipped presets</td>
+<td><code>client/</code> presets</td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-33</td>
+<td>Stakeholder &quot;how it works&quot; view with mock command line</td>
+<td>D-13</td>
+<td>WP-20, WP-22, WP-25</td>
+<td><code>client/</code> stakeholder view</td>
+<td>issue</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-34</td>
+<td>Analyst guide, single source for site and offline bundle; shortcut cheat sheet</td>
+<td>D-04, FR-39</td>
+<td>Panels as they land</td>
+<td><code>docs/</code> guide</td>
+<td>issue</td>
+<td>M</td>
+</tr>
+</tbody></table>
+<h3 id="85-helper-library-and-scientist-material-m1-to-m3">8.5 Helper library and scientist material (M1 to M3)</h3>
+<table>
+<thead>
+<tr>
+<th>WP</th>
+<th>Scope</th>
+<th>Covers</th>
+<th>Depends on</th>
+<th>Owns</th>
+<th>Flow</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>WP-40</td>
+<td>Helper interface spec: descriptor schema, chunk interface, parameter naming, units and metadata passing, NaN handling. Shared by Python models and the mock&#39;s JS models</td>
+<td>FR-19, FR-22, FR-23</td>
+<td>WP-01, WP-06</td>
+<td><code>helper/</code> spec</td>
+<td>spec</td>
+<td>S</td>
+</tr>
+<tr>
+<td>WP-41</td>
+<td>Chunked runner and test support: dependency order, cycle and duplicate-output checks, state across chunks, seeds, verification support with chunk sizes and matching rules; tests under CPython and Pyodide</td>
+<td>FR-22, FR-26, NFR-07, VV-03, VV-04, VV-06</td>
+<td>WP-40</td>
+<td><code>helper/</code></td>
+<td>spec</td>
+<td>L</td>
+</tr>
+<tr>
+<td>WP-42</td>
+<td>Example models with synthetic definition documents, training script, scientist guide; examples find the planted features</td>
+<td>D-06, V-10, VV-05</td>
+<td>WP-41, WP-05</td>
+<td><code>helper/</code> examples, <code>docs/</code></td>
+<td>issue</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-43</td>
+<td>Mock on Pyodide: the real helper and Python models run in the mock&#39;s worker</td>
+<td>AR-09</td>
+<td>WP-41, WP-22</td>
+<td><code>mock/</code> models</td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-44</td>
+<td>Helper command-line tool: <code>model-*</code>, <code>climatology-install</code>, <code>mapping-update</code>, without <code>Origin</code>; tested on contract fixtures, then the real service</td>
+<td>FR-16, FR-17, FR-20, NFR-11</td>
+<td>WP-40, WP-06</td>
+<td><code>helper/</code> CLI</td>
+<td>spec</td>
+<td>M</td>
+</tr>
+</tbody></table>
+<h3 id="86-m3-real-service">8.6 M3 Real service</h3>
+<table>
+<thead>
+<tr>
+<th>WP</th>
+<th>Scope</th>
+<th>Covers</th>
+<th>Depends on</th>
+<th>Owns</th>
+<th>Flow</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>WP-50</td>
+<td>Service core: FastAPI app, local-request guard, landing, conformance, OpenAPI, collections, queryables, error shape, query serialisation, user data folder layout, <code>user.sqlite</code> schema and migration framework, rotating logs, start-up check of missing paths</td>
+<td>AR-01, AR-06, AR-08, NFR-09, NFR-11, FR-15, FR-52, OPS-02</td>
+<td>M2, WP-07</td>
+<td><code>service/</code> core</td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-51</td>
+<td>Dataset format v1 and build worker: sequencing, continuity, quarantine, pairing, overview levels, hash ids, source checks; the helper runner in a worker process; Spikes 3 and 5 re-run on the paired multi-file layout</td>
+<td>FR-03–07, AR-03, AR-05</td>
+<td>WP-50, WP-41, WP-05</td>
+<td><code>service/</code> build</td>
+<td>spec</td>
+<td>L</td>
+</tr>
+<tr>
+<td>WP-52</td>
+<td>Job layer (Spike 4 re-hosted): queue, cancel, crash recovery, pending resolution, disk-space checks, hang limit, isolation; deliberately bad models</td>
+<td>FR-09, FR-10, FR-25, NFR-06, V-05</td>
+<td>WP-50; WP-51 to integrate</td>
+<td><code>service/</code> jobs</td>
+<td>spec</td>
+<td>L</td>
+</tr>
+<tr>
+<td>WP-53</td>
+<td>Features read path: <code>datasets</code>, <code>observations</code>, levels, <code>f=arrow</code> fast path, CQL2→SQL (Spike 1 re-hosted), <code>raw-filter</code>, bucket mode</td>
+<td>FR-32, FR-34, AR-05, contract §2.1–§2.3</td>
+<td>WP-50, WP-51 (format)</td>
+<td><code>service/</code> features</td>
+<td>spec</td>
+<td>L</td>
+</tr>
+<tr>
+<td>WP-54</td>
+<td>Annotations and tags: Part 4 transactions, exports, orphaning and reattachment</td>
+<td>FR-03, FR-14, FR-45–47, FR-56</td>
+<td>WP-50; WP-51 for ids</td>
+<td><code>service/</code> annotations</td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-55</td>
+<td>Registry and variants: <code>model-*</code> processes, code hash over imported modules, trial run in a separate process, stale marking, <code>mapping-update</code>, cold-start variants</td>
+<td>FR-11, FR-17, FR-19–21, FR-24, FR-28</td>
+<td>WP-52, WP-44</td>
+<td><code>service/</code> registry</td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-56</td>
+<td>Climatology: Spike 8, pygeoapi mount, reload after install, xarray fallback, ingest comparison</td>
+<td>FR-12, FR-16, FR-27, C-08</td>
+<td>WP-50; scientists&#39; variable list (R-01)</td>
+<td><code>service/</code> climatology</td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-57</td>
+<td>AR-02 re-validation and performance suite: Spikes 1, 2, 4 as test assertions; year-scale runs weekly</td>
+<td>AR-02, V-07, NFR-02, NFR-03, NFR-14</td>
+<td>WP-51–53</td>
+<td><code>tools/</code>, CI schedule</td>
+<td>issue</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-58</td>
+<td>Client on the real service: HTTP transport, V-06 journeys against the service</td>
+<td>V-06</td>
+<td>WP-53; others as their journeys need</td>
+<td><code>e2e/</code></td>
+<td>issue</td>
+<td>M</td>
+</tr>
+</tbody></table>
+<h3 id="87-m4-packaging-and-windows-m5-release">8.7 M4 Packaging and Windows, M5 Release</h3>
+<table>
+<thead>
+<tr>
+<th>WP</th>
+<th>Scope</th>
+<th>Covers</th>
+<th>Depends on</th>
+<th>Owns</th>
+<th>Flow</th>
+<th>Size</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>WP-60</td>
+<td>Portable app folder and launcher: embedded Python, locked dependencies, port check, browser opening, settings file, already-running detection; Spike 10 run</td>
+<td>C-13, NFR-04, NFR-10, OPS-01, OPS-03</td>
+<td>WP-50</td>
+<td><code>launcher/</code></td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-61</td>
+<td>Upgrade and rollback: backup then migrate <code>user.sqlite</code>, rollback option, &quot;reset browser data&quot;, unknown dataset format marked stale</td>
+<td>OPS-04, NFR-05, V-08</td>
+<td>WP-60, WP-50, WP-31</td>
+<td><code>launcher/</code></td>
+<td>spec</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-62</td>
+<td>Off-browser journeys on the Windows runner: command-line registration, backup and restore, upgrade and rollback; real-service contract tests on Windows</td>
+<td>V-11</td>
+<td>WP-60, WP-61, WP-44</td>
+<td><code>e2e/</code></td>
+<td>issue</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-63</td>
+<td>Release pipeline: version tags, folder named by version, release report from the matrix, bill of materials, licence scan</td>
+<td>D-14, V-12, VV-12</td>
+<td>WP-03, WP-60</td>
+<td>CI release workflow</td>
+<td>issue</td>
+<td>M</td>
+</tr>
+<tr>
+<td>WP-64</td>
+<td>Release 1.0: dogfooding and weekly triage, laptop check, Windows 10 offline check, stakeholder view removal</td>
+<td>D-05, D-13, VV-10, NFR-01</td>
+<td>M4</td>
+<td>—</td>
+<td>issue</td>
+<td>M</td>
+</tr>
+</tbody></table>
+<h2 id="9-parallel-delivery">9. Parallel delivery</h2>
+<h3 id="91-dependency-graph">9.1 Dependency graph</h3>
+<pre class="mermaid">flowchart TB
+  subgraph M0
+    W01[WP-01 gates] --&gt; W06[WP-06 contract pkg]
+    W01 --&gt; W02[WP-02] &amp; W03[WP-03] &amp; W04[WP-04] &amp; W05[WP-05 generator]
+    W06 --&gt; W07[WP-07 contract tests]
+  end
+  subgraph M1
+    W07 --&gt; W10[WP-10 mock core]
+    W10 --&gt; W11[WP-11 mock import] &amp; W12[WP-12 mock queries]
+    W05 --&gt; W11
+    W06 --&gt; W13[WP-13 shell core] --&gt; W14[WP-14 data layer]
+    W14 --&gt; W15[WP-15 time] &amp; W16[WP-16 plot]
+  end
+  subgraph Helper
+    W06 --&gt; W40[WP-40 interface] --&gt; W41[WP-41 runner] --&gt; W42[WP-42 examples]
+    W40 --&gt; W44[WP-44 CLI]
+    W41 --&gt; W43[WP-43 Pyodide]
+  end
+  subgraph M2
+    W11 --&gt; W20[WP-20 mock jobs] --&gt; W21[WP-21] &amp; W22[WP-22 mock models]
+    W40 --&gt; W22 --&gt; W43
+    W12 --&gt; W23[WP-23 mock annotations] &amp; W28[WP-28 filters]
+    W11 --&gt; W24[WP-24 mock reference]
+    W13 --&gt; W25[WP-25 import UI] &amp; W31[WP-31 persistence]
+    W14 --&gt; W26[WP-26 map] &amp; W27[WP-27 table] &amp; W28
+    W16 &amp; W23 --&gt; W29[WP-29 annotations UI]
+    W16 &amp; W28 --&gt; W30[WP-30 enrichment]
+    W31 --&gt; W32[WP-32 presets]
+    W22 &amp; W25 --&gt; W33[WP-33 stakeholder view]
+  end
+  subgraph M3
+    W50[WP-50 service core] --&gt; W51[WP-51 build] &amp; W52[WP-52 jobs] &amp; W54[WP-54] &amp; W56[WP-56 climatology]
+    W41 --&gt; W51 --&gt; W53[WP-53 features] --&gt; W57[WP-57] &amp; W58[WP-58]
+    W52 &amp; W44 --&gt; W55[WP-55 registry]
+  end
+  subgraph M4
+    W50 --&gt; W60[WP-60 launcher] --&gt; W61[WP-61 upgrade] --&gt; W62[WP-62 Windows]
+    W03 &amp; W60 --&gt; W63[WP-63 release]
+  end
+  W32 &amp; W29 &amp; W33 -. M2 gate .-&gt; W50</pre>
+<h3 id="92-critical-path">9.2 Critical path</h3>
+<p>WP-01 → WP-06 → WP-07 → WP-10 → WP-11 → WP-20 → WP-22 → WP-33 → <strong>M2 gate</strong> → WP-50 →
+WP-51 → WP-53 → WP-58 → M3 → WP-60 → WP-61 → WP-62 → release.</p>
+<p>Two other chains are close to critical and need watching: the client chain WP-13 →
+WP-14 → WP-16 → WP-29 → WP-32 (presets also wait on the analyst walkthrough), and
+WP-40 → WP-41, which feeds both the mock&#39;s model runner and the service&#39;s build worker.
+WP-01, WP-06, WP-13 and WP-40 are the four early items that unblock the most work;
+start them first.</p>
+<h3 id="93-waves">9.3 Waves</h3>
+<p>A wave starts when its dependencies merge; WPs inside a wave run in parallel.</p>
+<table>
+<thead>
+<tr>
+<th>Wave</th>
+<th>Runs in parallel</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td>WP-01</td>
+<td>Alone: every later PR needs the workspaces and gates</td>
+</tr>
+<tr>
+<td>1</td>
+<td>WP-02, WP-03, WP-04, WP-05, WP-06, WP-13 (ADRs first), WP-30 engine</td>
+<td>WP-03 before many tests exist, so nothing is retro-tagged</td>
+</tr>
+<tr>
+<td>2</td>
+<td>WP-07, WP-14, WP-40</td>
+<td>WP-14 can start on generated types and fixtures</td>
+</tr>
+<tr>
+<td>3</td>
+<td>WP-10, then WP-11 and WP-12; WP-15, WP-16, WP-31, WP-41, WP-44</td>
+<td>WP-11 and WP-12 share only the store interface fixed in WP-10</td>
+</tr>
+<tr>
+<td>4 (M2)</td>
+<td>Mock: WP-20 then WP-21, WP-22; WP-23, WP-24. Client: WP-25, WP-26, WP-27, WP-28. Helper: WP-42</td>
+<td>The widest wave; limit by §9.5, not by dependencies</td>
+</tr>
+<tr>
+<td>5</td>
+<td>WP-29, WP-30 integration, WP-32, WP-33, WP-34, WP-43</td>
+<td>Closes M2</td>
+</tr>
+<tr>
+<td>6 (M3)</td>
+<td>WP-50, then WP-51, WP-52, WP-54, WP-56, WP-60</td>
+<td>WP-51 and WP-52 agree the worker protocol in WP-51&#39;s plan</td>
+</tr>
+<tr>
+<td>7</td>
+<td>WP-53, WP-55, then WP-57, WP-58, WP-61</td>
+<td></td>
+</tr>
+<tr>
+<td>8</td>
+<td>WP-62, WP-63, then WP-64</td>
+<td></td>
+</tr>
+</tbody></table>
+<p>Under D-10, no service WP starts before the M2 gate. The helper (WP-40 to WP-44) and
+release tooling (WP-03, licence scan in WP-01) are not service work and run early.</p>
+<h3 id="94-shared-files-and-how-parallel-prs-avoid-colliding">9.4 Shared files and how parallel PRs avoid colliding</h3>
+<table>
+<thead>
+<tr>
+<th>Shared thing</th>
+<th>Touched by</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>docs/api-contract.md</code> and <code>contracts/</code> schemas</td>
+<td>Every mock and service WP</td>
+<td><strong>Contract-first PRs</strong>: a contract change is its own small PR, one open at a time, merged before the work that needs it, with the version bumped and the mock and contract tests updated (service too from M3). Settle the contract during M1 and M2, while only one implementation exists</td>
+</tr>
+<tr>
+<td>Client context schema</td>
+<td>All panels, filters, presets, Copy state</td>
+<td>Fixed in full by WP-13; later additions are small separate PRs</td>
+</tr>
+<tr>
+<td>Panel, tour, shortcut and mock route registries</td>
+<td>All panel and mock WPs</td>
+<td>Registration by discovery (each module registers itself); no central list file to edit</td>
+</tr>
+<tr>
+<td>Lockfiles</td>
+<td>Any WP adding a dependency</td>
+<td>Add dependencies in the WP&#39;s first PR; on conflict, rebase and regenerate, never hand-merge</td>
+</tr>
+<tr>
+<td>IndexedDB schema version, <code>user.sqlite</code> migrations, dataset format version</td>
+<td>WP-31, WP-50, WP-51 and later changes</td>
+<td>Numbers are taken at merge time; the later PR renumbers on rebase</td>
+</tr>
+<tr>
+<td>Demo data and ground truth</td>
+<td>WP-05, mock, journeys, example models</td>
+<td>Generator changes are their own PRs; tests read the ground-truth file and never hard-code feature times</td>
+</tr>
+<tr>
+<td>CI workflows</td>
+<td>All lanes</td>
+<td>One workflow file per lane or job type, so lanes do not edit the same file</td>
+</tr>
+<tr>
+<td><code>docs/architecture.md</code>, glossary, <code>docs/ai-contributions.md</code>, SRD</td>
+<td>Most WPs</td>
+<td>Small edits; SRD and contract edits flagged for sign-off (<code>AGENTS.md</code>)</td>
+</tr>
+</tbody></table>
+<h3 id="95-limits-on-parallelism">9.5 Limits on parallelism</h3>
+<ul>
+<li><strong>Review and sign-off.</strong> Every PR gets a fresh-agent review, but the owner signs off
+interfaces and user data (R-08, R-09). Run at most <strong>four lanes at once</strong> [proposed]:
+for example mock, client shell and panels, helper, platform. Spec-kit plans for the
+lanes can be written ahead, in parallel, and approved in a batch.</li>
+<li><strong>One implementation of the contract at a time.</strong> Contract churn is cheap before M3 and
+doubles after it; this is the main reason to front-load contract settlement.</li>
+<li><strong>External inputs</strong> gate specific WPs, not lanes: customer CSV headers (WP-05 fidelity,
+mapping, naming), the scientists&#39; climatology variables (real variables in WP-24,
+WP-56), model definition documents (WP-42), the analyst walkthrough (WP-32), a
+representative laptop (NFR gates, WP-64), QA agreement (scope of WP-63&#39;s report).
+Each proceeds on synthetic stand-ins and is revisited when the input arrives.</li>
+<li><strong>Panels share behaviour, not code paths.</strong> Masks (FR-32), linked selection and
+resolution labels cross every panel; WP-28 owns the mask rules and each panel WP
+follows them, so panel PRs do not edit each other.</li>
+</ul>
+<h3 id="96-low-intervention-mode-december-2026">9.6 Low-intervention mode (December 2026)</h3>
+<p>The owner is mostly unavailable for a period. Until they say otherwise:</p>
+<ul>
+<li><strong>One long-running PR</strong> carries the plan and the implementation, built in wave order
+(§9.3) by one agent, so lanes run in sequence within the PR and the review and
+contract rules of §9.4 and §9.5 reduce to <strong>one commit per change</strong>: a contract change
+is its own commit that bumps the contract version and updates the mock and contract
+tests together.</li>
+<li><strong>Decisions are taken, not waited for.</strong> Where the owner would decide, the agent takes
+the recommended option, records it in §10 and in an ADR where one is due, and posts a
+<strong>non-blocking PR comment</strong> naming it, so the owner can overturn it later. Choices are
+kept easy to reverse (behind one module or one setting).</li>
+<li><strong>Regular PR comments</strong> report each milestone reached, with what to look at.</li>
+<li>Work stops only for something that cannot proceed without the owner (for example
+missing access), and says so plainly.</li>
+<li>Spec-kit is replaced in this mode by the plan in this document plus the ADRs; each
+work package&#39;s acceptance is its tests.</li>
+</ul>
+<h2 id="10-gaps-found-while-planning-and-decisions-taken">10. Gaps found while planning, and decisions taken</h2>
+<p>Decisions marked <strong>(taken)</strong> were made by the agent in low-intervention mode (§9.6) and
+await the owner&#39;s review; each is reversible.</p>
+<ol>
+<li id="V-01" class="req"><a class="anchor" href="#V-01" aria-label="Link to V-01">#</a><strong>V-01 real-service contract gate.</strong> Taken literally, the first service PR makes the
+whole contract suite blocking while most of it is unimplemented. <strong>Taken:</strong> blocking
+for implemented areas, the rest skipped and reported, the skip list only shrinking
+(SRD V-01 reworded).</li>
+<li id="FR-15" class="req"><a class="anchor" href="#FR-15" aria-label="Link to FR-15">#</a><strong>FR-15 missing paths at start-up</strong> had no contract surface. <strong>Taken:</strong>
+<code>missing_paths</code> added to <code>system-status</code> (contract v0.4).</li>
+<li><strong>D-11</strong> omitted the import and catalogue UI and the status panel, which the first
+V-06 journey needs; scheduled as WP-25 in M2.</li>
+<li><strong>Synthetic generator location.</strong> V-04 suggests Python; D-13 needs a trip generated
+in the browser. <strong>Taken:</strong> one TypeScript generator in <code>synth/</code>, used by the mock in
+the browser and from Node to write CSV folders for Python tests, so there is one
+source of ground truth.</li>
+<li><strong>Two build pipelines.</strong> The mock&#39;s TypeScript import pipeline duplicates the
+service&#39;s Python one; once WP-43 brings Pyodide in, the mock could run the Python
+pipeline, cutting R-06. <strong>Taken:</strong> no change for now.</li>
+<li><strong>Presets</strong> need the analyst walkthrough (SRD §9). <strong>Taken:</strong> three presets drafted
+from the SRD, labelled provisional until the walkthrough.</li>
+<li><strong>Open choices added</strong> to <code>docs/architecture.md</code> §7 and settled in decision record
+0003 (<strong>taken</strong>): mypy strict; Vitest for TS unit and contract tests; Zustand for
+client state; dockview for docking; <code>apache-arrow</code> for Arrow decoding; contract tests
+in TypeScript with an in-process mock adapter and an HTTP adapter; requirement
+citations as <code>[FR-01]</code>-style tags in test titles; generator location as item 4.</li>
+<li><strong>Mock-first and the service.</strong> Starting the service before M2 would revisit decision
+0002 item 1. <strong>Taken:</strong> D-10 kept.</li>
+</ol>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/8a2b43a40c46d57286778f90d403155712f6ebdd/docs/delivery-plan.md"><code>docs/delivery-plan.md</code></a> at <code>8a2b43a</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
