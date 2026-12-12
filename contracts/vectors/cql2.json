@@ -1,0 +1,62 @@
+{
+  "description": "CQL2-JSON cases for observations. Rows are paired rows; 'keep' lists the row indexes kept. Both implementations must agree.",
+  "rows": [
+    { "ctd_temperature": 10.0, "nav_mode": "survey", "nav_heading": 10 },
+    { "ctd_temperature": 12.5, "nav_mode": "transit", "nav_heading": 200 },
+    { "ctd_temperature": null, "nav_mode": "survey", "nav_heading": 90 },
+    { "ctd_temperature": 15.0, "nav_mode": "loiter", "nav_heading": 359 }
+  ],
+  "cases": [
+    { "filter": { "op": ">", "args": [{ "property": "ctd_temperature" }, 11] }, "keep": [1, 3] },
+    {
+      "filter": { "op": "between", "args": [{ "property": "ctd_temperature" }, 10, 12.5] },
+      "keep": [0, 1]
+    },
+    { "filter": { "op": "=", "args": [{ "property": "nav_mode" }, "survey"] }, "keep": [0, 2] },
+    {
+      "filter": { "op": "in", "args": [{ "property": "nav_mode" }, ["transit", "loiter"]] },
+      "keep": [1, 3]
+    },
+    { "filter": { "op": "isNull", "args": [{ "property": "ctd_temperature" }] }, "keep": [2] },
+    {
+      "filter": {
+        "op": "not",
+        "args": [{ "op": "isNull", "args": [{ "property": "ctd_temperature" }] }]
+      },
+      "keep": [0, 1, 3]
+    },
+    {
+      "filter": {
+        "op": "and",
+        "args": [
+          { "op": ">=", "args": [{ "property": "ctd_temperature" }, 10] },
+          { "op": "<", "args": [{ "property": "nav_heading" }, 100] }
+        ]
+      },
+      "keep": [0]
+    },
+    {
+      "filter": {
+        "op": "or",
+        "args": [
+          { "op": "=", "args": [{ "property": "nav_mode" }, "loiter"] },
+          { "op": "<", "args": [{ "property": "ctd_temperature" }, 11] }
+        ]
+      },
+      "keep": [0, 3]
+    },
+    { "filter": { "op": "like", "args": [{ "property": "nav_mode" }, "tr%"] }, "keep": [1] },
+    {
+      "filter": {
+        "op": ">",
+        "args": [{ "op": "*", "args": [{ "property": "ctd_temperature" }, 2] }, 25]
+      },
+      "keep": [3]
+    },
+    { "filter": { "op": "<>", "args": [{ "property": "nav_mode" }, "survey"] }, "keep": [1, 3] },
+    {
+      "filter": { "op": "a_contains", "args": [{ "property": "nav_mode" }, ["x"]] },
+      "error": "a_contains"
+    }
+  ]
+}

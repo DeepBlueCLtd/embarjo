@@ -1,0 +1,195 @@
+# Merge gates (SRD V-01). One workflow per lane (delivery plan §9.4).
+name: ci-typescript
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
+      - name: Format
+        run: pnpm format:check
+      - name: Type checks
+        run: pnpm typecheck
+      - name: Unit and contract tests (mock blocking; real service skipped and reported)
+        run: pnpm vitest run --reporter=default --reporter=junit --outputFile.junit=reports/junit-vitest.xml
+      - name: Duplicate code
+        run: pnpm dupes
+      - name: Documentation paths (D-07)
+        run: pnpm docs:paths
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-typescript
+          path: reports/
+
+  # End-to-end journeys (V-06) against the client on the mock backend.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @embarjo/e2e exec playwright install --with-deps chromium
+      - name: Playwright journeys
+        run: pnpm --filter @embarjo/e2e test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-e2e
+          path: |
+            reports/
+            e2e/test-results/
+
+  # The shared contract suite against the real service over HTTP (V-01). Areas listed in
+  # contracts/service-areas.json are blocking; the rest are skipped and reported.
+  contract-service:
+    runs-on: ubuntu-latest
+    env:
+      EMBARJO_USER_DATA: /tmp/embarjo-user
+      EMBARJO_DATA_ROOTS: /tmp/embarjo-trips
+      EMBARJO_HANG_SECONDS: '20'
+      EMBARJO_SERVICE_URL: http://127.0.0.1:8743
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.11.32'
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --locked
+      - name: Synthetic trips
+        run: |
+          pnpm exec tsx synth/src/cli.ts "$EMBARJO_DATA_ROOTS" 0
+          pnpm exec tsx synth/src/cli.ts "$EMBARJO_DATA_ROOTS" 1 --hours 6
+      - name: Start the service
+        run: |
+          nohup .venv/bin/embarjo-service > /tmp/service.out 2>&1 &
+          echo $! > /tmp/service.pid
+          for i in $(seq 1 60); do curl -sf "$EMBARJO_SERVICE_URL/" > /dev/null && exit 0; sleep 1; done
+          cat "/tmp/service.out"; exit 1
+      - name: Contract tests against the real service
+        run: pnpm vitest run --project contracts contracts/tests/service.test.ts --reporter=default --reporter=junit --outputFile.junit=reports/junit-contract-service.xml
+      - name: Service logs
+        if: failure()
+        run: cat "/tmp/service.out" "$EMBARJO_USER_DATA"/logs/*.log || true
+      # A running service would hold uv's cache lock and stall setup-uv's cleanup.
+      - name: Stop the service
+        if: always()
+        run: kill "$(cat /tmp/service.pid)" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-contract-service
+          path: reports/
+
+  # The portable folder builds and starts (OPS-01, OPS-03); Windows runs in release.yml.
+  portable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.11.32'
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --locked
+      - run: pnpm --filter @embarjo/client build
+      - name: Build the portable folder
+        run: uv run python tools/release/build_portable.py --version 0.0.0-ci --out dist
+      - name: Smoke test
+        run: uv run python tools/release/build_portable.py --smoke dist/app-0.0.0-ci
+      - name: Bill of materials and licence scan
+        run: uv run python tools/release/sbom.py dist/app-0.0.0-ci --out reports
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-portable
+          path: reports/
+
+  # Windows (V-11, WP-62): Python tests with the off-browser journeys, then the contract
+  # suite against the real service.
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      EMBARJO_JOURNEYS: '1'
+      EMBARJO_SERVICE_URL: http://127.0.0.1:8743
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.11.32'
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --locked
+      - name: Python tests and off-browser journeys
+        run: uv run pytest -o addopts="-q --junitxml=reports/junit-windows-python.xml"
+      - name: Synthetic trips
+        run: |
+          pnpm exec tsx synth/src/cli.ts "$RUNNER_TEMP/trips" 0
+          pnpm exec tsx synth/src/cli.ts "$RUNNER_TEMP/trips" 1 --hours 6
+      - name: Start the service
+        run: |
+          export EMBARJO_USER_DATA="$RUNNER_TEMP/user" EMBARJO_DATA_ROOTS="$RUNNER_TEMP/trips"
+          nohup .venv/Scripts/embarjo-service.exe > "$RUNNER_TEMP/service.out" 2>&1 &
+          for i in $(seq 1 90); do curl -sf "$EMBARJO_SERVICE_URL/" > /dev/null && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/service.out"; exit 1
+      - name: Contract tests against the real service
+        run: pnpm vitest run --project contracts contracts/tests/service.test.ts --reporter=default --reporter=junit --outputFile.junit=reports/junit-windows-contract-service.xml
+      - name: Stop the service
+        if: always()
+        run: taskkill //IM embarjo-service.exe //T //F || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-windows
+          path: reports/
+
+  # The matrix reads every lane's results, so it runs last.
+  matrix:
+    if: always()
+    needs: [gates, e2e, contract-service, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: reports-*
+          merge-multiple: true
+          path: reports/
+      - name: Requirement-to-test matrix (VV-08)
+        run: node tools/req-matrix.mjs && cat reports/requirements-matrix.md >> "$GITHUB_STEP_SUMMARY"

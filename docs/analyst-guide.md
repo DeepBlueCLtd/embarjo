@@ -1,0 +1,51 @@
+# Analyst guide
+
+One source for the project site and the app's built-in help (delivery plan D-04). The
+guided tours teach the screen; this guide explains the work.
+
+## Importing a trip
+
+- Choose **Import trip…**. The picker is drawn by the app and lists folders on this PC; you can also paste a folder path copied from Explorer. It opens on the folder you used last.
+- The **trip preview** lists each sensor's files in order, their time spans, gaps and overlaps between files, exact repeats that will be dropped, rows that will be quarantined, the estimated size and the free disk space. Nothing is imported until you confirm.
+- Give the trip a **label**. File names do not identify a trip; the folder and the label do.
+- If the same files were imported before, choose **Open existing** or **Rebuild** instead of creating a duplicate.
+- The import runs in the background. The footer changes colour when the new dataset is ready; click it for the import summary, including any quarantined rows, and to open the dataset with a preset.
+
+## Contexts, windows and replay
+
+- A **context** holds a dataset, a time window, filters, a selection and a run variant. Each panel follows one context, shown by its colour badge. A **relative** context follows an absolute one with a time offset, to compare two stretches.
+- **Time is the window, not a filter.** Drag the window on the slider, drag its edges, scroll to zoom, type start and end times, or choose a saved data-of-interest record.
+- Long windows are shown as **overview levels** (10 s, 1 min, 10 min, 1 h summaries); each panel states its resolution.
+- **Replay** runs inside the window from stored results. Panels show either the whole window with a cursor, or data up to the cursor.
+
+## Filters
+
+- Build filters in the **Filter Builder** across the top. Each filter becomes a chip coloured by its context; untick a chip to switch it off.
+- Filtered data is a **mask**: lines never join across excluded data.
+- On overview levels a filter keeps whole summary buckets, so it may over-include; the panel says so. For windows up to 31 days the app filters exact rows instead.
+- The **parameter slider panel** gives quick range filters with a histogram per parameter. Sliders combine with AND; use the Filter Builder for OR and other logic.
+
+## Annotations
+
+- Select a time range on a plot or the slider, or draw an area on the map, then **Annotate**. Add a note and one or more tags.
+- Tags match as you type, ignoring case. Rename or merge tags from the annotations panel.
+- Model annotations come from the scientists' models; they show the model and version and cannot be edited. If you disagree, add your own.
+- Export annotations as CSV or GeoJSON from the annotations panel.
+
+## Datasets, rebuilds and models
+
+- The **Datasets** panel lists every trip with its state: ready, partial, stale, building, failed, or deleted with annotations retained.
+- A **stale** dataset was built with a superseded model, climatology, mapping or format. It stays viewable; you choose **Rebuild now** or later. Nothing is rebuilt silently.
+- If a model fails during a build, you choose to **keep** the partial build or **discard** it.
+- A **cold start** reruns the models from a chosen time with their state reset, stored as a run variant you can select per context.
+- Models are added by scientists from the command line, never from this app.
+
+## Saving your work
+
+- **Presets** bundle layout, panels, parameters, filters and contexts. Three are shipped (marked provisional until the analyst walkthrough); use **Save as** for your own.
+- Presets, layouts, saved queries and data-of-interest records live in this browser. Before backing up the user data folder, use **Help › Export all / import browser data**.
+- **Copy state** puts a string on the clipboard that restores the full session on any installation holding the same datasets.
+
+## Reporting a problem
+
+- Every error shows a notice with a short message; **Copy** it into the feedback table with a screenshot. The footer in every exported PNG shows version, dataset, window and time zone.

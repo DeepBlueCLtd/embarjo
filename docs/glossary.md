@@ -14,3 +14,7 @@
 - **Annotation** — a time span and/or area on a trip, with tags, made by an analyst or a model.
 - **Preset** — a saved layout, filter or task setup, held in the browser.
 - **Mock backend** — an in-browser implementation of the API contract used for previews, the site and tests.
+- **Build worker** — the separate process in which the service runs one build or registration trial run; models run only there.
+- **Hung model** — a model that makes no progress within the hang limit (FR-25); the build is restarted without it and the model is reported as failed.
+- **Portable app folder** — `app-<version>/`: the app with its own Python runtime, copied onto a laptop and started with `Embarjo.cmd`; no installer (OPS-01).
+- **Data root** — a folder named in the settings file that the import dialog may browse for trips.

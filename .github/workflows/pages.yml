@@ -1,0 +1,58 @@
+# Project site previews (D-02, D-12): the client on the mock backend with synthetic data,
+# published to the gh-pages branch at main/ for main and pr-<number>/ for each pull request.
+# PR previews are kept after merge so blog posts can embed them (D-03).
+name: pages-previews
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+jobs:
+  preview:
+    # Fork PRs get a read-only token; they are not previewed.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the client on the mock backend
+        run: pnpm --filter @embarjo/client build:mock
+      - name: Publish to gh-pages
+        env:
+          TARGET: ${{ github.event_name == 'push' && 'main' || format('pr-{0}', github.event.pull_request.number) }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin gh-pages
+          git worktree add ../site origin/gh-pages
+          cd ../site
+          git checkout -B gh-pages
+          rm -rf "$TARGET"
+          mkdir -p "$TARGET"
+          cp -r "$GITHUB_WORKSPACE/client/dist/." "$TARGET/"
+          rm -f "$TARGET"/assets/*.map
+          git add -A "$TARGET"
+          git commit -m "Preview $TARGET from ${GITHUB_SHA::7}" || exit 0
+          for i in 1 2 3 4; do git push origin gh-pages && break; sleep $((i * 5)); git pull --rebase origin gh-pages; done
+      - name: Comment the preview link once
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          url="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/pr-$PR/"
+          marker="<!-- embarjo-preview -->"
+          if ! gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" --jq '.[].body' | grep -q "$marker"; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$marker
+          Preview of this PR on the mock backend with synthetic data: $url (updated on every push)."
+          fi

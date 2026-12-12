@@ -1,0 +1,20 @@
+[project]
+name = "embarjo-helper"
+version = "0.1.0"
+description = "Model helper library and command-line tool for UUV trip models (C-12)"
+requires-python = ">=3.12"
+# Pure Python plus packages Pyodide ships (AGENTS.md): NumPy only; pandas is optional.
+dependencies = ["numpy==2.3.5"]
+
+[project.optional-dependencies]
+pandas = ["pandas==2.3.3"]
+
+[project.scripts]
+embarjo-model = "embarjo_helper.cli:main"
+
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/embarjo_helper"]

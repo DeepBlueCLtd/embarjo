@@ -1,0 +1,14 @@
+{
+  "description": "Contract §6.3: window length in seconds -> collection.",
+  "cases": [
+    [3600, "observations"],
+    [200000, "observations"],
+    [200001, "observations-10s"],
+    [2000000, "observations-10s"],
+    [2000001, "observations-1m"],
+    [12000000, "observations-1m"],
+    [12000001, "observations-10m"],
+    [31536000, "observations-10m"],
+    [120000001, "observations-1h"]
+  ]
+}

@@ -1,0 +1,201 @@
+"""Service behaviour that the shared contract suite cannot reach (V-01 covers the rest)."""
+
+from __future__ import annotations
+
+import sqlite3
+import time
+from pathlib import Path
+from typing import Any
+
+import pyarrow as pa
+import pytest
+from embarjo_service.app import create_app
+from embarjo_service.core import Core
+from embarjo_service.jobs import JobEngine
+from embarjo_service.settings import Settings
+from embarjo_service.store import SCHEMA_VERSION, Store
+from fastapi.testclient import TestClient
+
+
+def execute(c: TestClient, process: str, inputs: dict[str, Any], **headers: str) -> Any:
+    return c.post(f"/processes/{process}/execution", json={"inputs": inputs}, headers=headers)
+
+
+def wait(c: TestClient, location: str) -> dict[str, Any]:
+    for _ in range(1200):
+        job: dict[str, Any] = c.get(location).json()
+        if job["status"] in ("successful", "failed", "dismissed"):
+            return job
+        time.sleep(0.05)
+    raise AssertionError(f"{location} did not finish")
+
+
+def import_trip(c: TestClient, trips: Path) -> dict[str, Any]:
+    r = execute(c, "trip-import", {"folder": str(trips / "synthetic-a"), "label": "Synthetic A"})
+    assert r.status_code == 201, r.text
+    job = wait(c, r.headers["location"])
+    assert job["status"] == "successful", job["message"]
+    props: dict[str, Any] = c.get(f"/collections/datasets/items/{job['dataset']}").json()[
+        "properties"
+    ]
+    return props
+
+
+def test_guard(client: TestClient) -> None:
+    """[NFR-11] wrong Host is 421; a foreign Origin may read but not change state."""
+    assert client.get("/", headers={"host": "localhost:8743"}).status_code == 421
+    assert client.get("/", headers={"origin": "http://evil.example"}).status_code == 200
+    r = execute(client, "system-status", {}, origin="http://evil.example")
+    assert r.status_code == 403
+    assert r.json()["code"] == "ForbiddenOrigin"
+    assert execute(client, "model-disable", {"name": "x"}, origin=client.base_url.__str__()[:-1])
+
+
+def test_errors_use_ogc_shape(client: TestClient) -> None:
+    """[AR-01] unknown paths and methods answer with code and description."""
+    for r in (client.get("/nowhere"), client.delete("/collections")):
+        body = r.json()
+        assert r.status_code in (404, 405)
+        assert set(body) == {"code", "description"}
+
+
+def test_import_and_arrow(client: TestClient, trips: Path) -> None:
+    """[FR-05] [NFR-02] [FR-12] an import pairs sensors, adds climatology and serves Arrow."""
+    d = import_trip(client, trips)
+    assert d["status"] == "ready"
+    assert [s["sensor"] for s in d["files"]] == ["ctd", "nav"]
+    r = client.get(
+        "/collections/observations/items",
+        params={
+            "dataset": d["id"],
+            "f": "arrow",
+            "limit": 50,
+            "properties": "ctd_temperature,climatology__ctd_temperature_anomaly,nav_mode",
+        },
+    )
+    assert r.headers["content-type"] == "application/vnd.apache.arrow.stream"
+    table = pa.ipc.open_stream(r.content).read_all()
+    assert table.num_rows == 50
+    assert table.schema.field("time").type == pa.timestamp("ms", tz="UTC")
+    assert table.column("nav_mode")[0].as_py() == "survey"
+
+
+def test_hung_model_fails_alone(client: TestClient, trips: Path) -> None:
+    """[FR-25] a model making no progress is stopped; the build finishes without it."""
+    d = import_trip(client, trips)
+    core: Core = client.app.state.core  # type: ignore[attr-defined]
+    with core.lock:
+        core.registry.append(
+            core.registry_entry(
+                "models/bad_hang.py",
+                {
+                    "name": "bad_hang",
+                    "version": "1.0.0",
+                    "inputs": ["ctd_temperature"],
+                    "outputs": [{"name": "value", "unit": "°C", "kind": "continuous"}],
+                    "annotations": [],
+                    "seed": 0,
+                },
+            )
+        )
+        core.save()
+    r = execute(client, "dataset-rebuild", {"dataset": d["id"]})
+    job = wait(client, r.headers["location"])
+    assert "bad_hang (failed)" in job["message"]
+    failures = execute(client, "system-status", {}).json()["recent_model_failures"]
+    assert "hung" in failures[0]["message"]
+    after = client.get(f"/collections/datasets/items/{d['id']}").json()["properties"]
+    assert after["pending_resolution"] is True
+
+
+def test_registration_runs_trial_in_worker(client: TestClient) -> None:
+    """[FR-20] [FR-25] a hanging model fails the trial run, in a worker, with its reason."""
+    body = execute(
+        client,
+        "model-register",
+        {
+            "path": "models/bad_hang.py",
+            "descriptor": {
+                "name": "bad_hang",
+                "version": "1.0.0",
+                "inputs": ["ctd_temperature"],
+                "outputs": [{"name": "value", "unit": "°C", "kind": "continuous"}],
+                "annotations": [],
+                "seed": 0,
+            },
+        },
+    ).json()
+    assert body["ok"] is False
+    trial = next(c for c in body["checks"] if c["check"] == "trial run")
+    assert "hung" in trial["reason"]
+
+
+def test_restart_recovers_interrupted_job(settings: Settings, trips: Path) -> None:
+    """[FR-09] a job running when the service stopped is failed on restart; data unchanged."""
+    core = Core(settings)
+    core.datasets["ds-x"] = {"id": "ds-x", "status": "building", "built_with": ""}
+    core.jobs.append({"jobID": "job-1", "status": "running", "dataset": "ds-x"})
+    core.save()
+    core.store.close()
+    again = Core(settings)
+    JobEngine(again).recover()
+    assert again.jobs[0]["status"] == "failed"
+    assert "interrupted" in again.jobs[0]["message"]
+    assert again.datasets["ds-x"]["status"] == "failed"
+
+
+def test_user_sqlite_is_migrated_not_rebuilt(tmp_path: Path) -> None:
+    """[NFR-05] user.sqlite carries a schema version; a newer one is refused, not overwritten."""
+    path = tmp_path / "user.sqlite"
+    Store(path).close()
+    con = sqlite3.connect(path)
+    assert con.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
+    con.execute(f"PRAGMA user_version = {SCHEMA_VERSION + 1}")
+    con.close()
+    with pytest.raises(RuntimeError, match="newer than this release"):
+        Store(path)
+
+
+def test_no_telemetry_sdk_installed() -> None:
+    """[NFR-04] offline: FastAPI brings the OpenTelemetry API only; no SDK or exporter."""
+    import importlib.util
+
+    for module in ("opentelemetry.sdk", "opentelemetry.exporter"):
+        try:
+            found = importlib.util.find_spec(module) is not None
+        except ModuleNotFoundError:
+            found = False
+        assert not found, f"{module} is installed"
+
+
+def test_client_served_on_same_origin(tmp_path: Path, trips: Path) -> None:
+    """[AR-10] [OPS-03] the built client is served at /app/; a browser at / is sent there."""
+    client_dir = tmp_path / "client"
+    client_dir.mkdir()
+    (client_dir / "index.html").write_text('<div id="root"></div>')
+    s = Settings(user_data=tmp_path / "u", data_roots=[trips], client_dir=client_dir)
+    with TestClient(create_app(s), base_url="http://127.0.0.1:8743") as c:
+        r = c.get("/", headers={"accept": "text/html"}, follow_redirects=False)
+        assert r.status_code == 302
+        assert r.headers["location"] == "/app/"
+        assert 'id="root"' in c.get("/app/").text
+        assert "x-uuv-api-version" in c.get("/", headers={"accept": "application/json"}).json()
+
+
+def test_text_files_are_read_as_utf8() -> None:
+    """[NFR-04] Windows' default encoding is not UTF-8; every text read names its encoding.
+
+    Found on the Windows runner: the default mapping's "°C" came back as "Â°C".
+    """
+    import re
+
+    root = Path(__file__).resolve().parents[2]
+    bare = re.compile(r"\.read_text\(\)|\.write_text\([^,()]*\)")
+    offenders = [
+        f"{p.relative_to(root)}:{i}"
+        for folder in ("service/src", "helper/src", "launcher/src")
+        for p in (root / folder).rglob("*.py")
+        for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
+        if bare.search(line)
+    ]
+    assert offenders == []

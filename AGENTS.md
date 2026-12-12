@@ -54,12 +54,25 @@ browser-only mock that implements the same API contract. Read these before start
 ## Tooling
 
 - TypeScript: pnpm workspaces, Vite, strict mode, ESLint.
-- Python: uv workspace, Ruff (lint and format), strict type checking for our code and
-  `helper/` (checker to be chosen, see `docs/architecture.md` §7); warnings only for
+- Python: uv workspace, Ruff (lint and format), strict mypy for our code and
+  `helper/` (decision record 0003); warnings only for
   scientists' model scripts.
 - Third-party versions are pinned and hash-locked (NFR-12). uPlot is vendored.
 
-Exact commands are added here when the first package lands.
+Commands (from the repository root):
+
+| What | TypeScript | Python |
+|---|---|---|
+| Install | `pnpm install` | `uv sync` |
+| Lint and format | `pnpm lint`, `pnpm format:check` | `uv run ruff check .`, `uv run ruff format --check .` |
+| Type checks | `pnpm typecheck` | `uv run mypy` |
+| Unit and contract tests | `pnpm test` | `uv run pytest` |
+| End-to-end journeys | `pnpm --filter @embarjo/e2e test` | |
+| Run the client on the mock | `pnpm --filter @embarjo/client dev:mock` | |
+| Requirement matrix | `pnpm matrix` | |
+| Run the real service | | `uv run embarjo-service` (settings: `service/README.md`) |
+| Contract tests on the real service | `EMBARJO_SERVICE_URL=http://127.0.0.1:8743 pnpm vitest run --project contracts contracts/tests/service.test.ts` | |
+| Portable folder, smoke test, bill of materials | | `uv run python tools/release/build_portable.py --version X --out dist`, then `--smoke dist/app-X`, then `tools/release/sbom.py dist/app-X` |
 
 ## Tests
 

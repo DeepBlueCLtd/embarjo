@@ -1,0 +1,230 @@
+/**
+ * Trip import (FR-01 to FR-03): a folder picker drawn by the app and served by the
+ * backend, or a pasted path; a label; the trip preview; confirmation. Duplicates offer
+ * "open existing" or "rebuild". The import runs as a background job; completion shows in
+ * the footer and never takes the screen (FR-08).
+ */
+import { useEffect, useRef, useState } from 'react';
+import type { FsListResult, TripPreview } from '@embarjo/contracts';
+import { execute, fsList, tripPreview } from '../api/api';
+import { nudge, refreshCatalogue } from '../app/sync';
+import { useStore } from '../state/store';
+import { formatBytes, formatTime } from '../util/format';
+import { Dialog } from './Dialog';
+import { openDataset } from './actions';
+import { useUi } from './ui';
+
+export function ImportDialog() {
+  const open = useUi((s) => s.importOpen);
+  const [listing, setListing] = useState<FsListResult | null>(null);
+  const [path, setPath] = useState('');
+  const [label, setLabel] = useState('');
+  const [preview, setPreview] = useState<TripPreview | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  // The analyst may type a path before the first listing arrives; never overwrite it.
+  const typed = useRef(false);
+
+  const browse = async (p?: string) => {
+    setError(null);
+    try {
+      const l = await fsList(p);
+      setListing(l);
+      if (l.path) setPath(l.path);
+      if (l.entries.some((e) => e.kind === 'file' && /\.csv$/i.test(e.name)))
+        await loadPreview(l.path!);
+      else setPreview(null);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  const loadPreview = async (folder: string) => {
+    setBusy(true);
+    try {
+      const p = await tripPreview(folder);
+      setPreview(p);
+      if (!label) setLabel(folder.split('/').filter(Boolean).pop() ?? '');
+    } catch (e) {
+      setPreview(null);
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    setPreview(null);
+    setError(null);
+    setLabel('');
+    // FR-01: the picker opens on the most recently used folder.
+    typed.current = false;
+    void fsList().then((l) => {
+      if (!typed.current) void browse(l.recent[0] ?? l.roots[0]);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  if (!open) return null;
+  const close = () => useUi.setState({ importOpen: false });
+  const start = async (onExisting?: 'open' | 'rebuild') => {
+    if (!preview) return;
+    setBusy(true);
+    try {
+      const r = await execute<{ dataset: string }>('trip-import', {
+        folder: preview.folder,
+        label: label || preview.folder,
+        ...(onExisting ? { on_existing: onExisting } : {}),
+      });
+      if ('result' in r) {
+        await refreshCatalogue();
+        openDataset(r.result.dataset);
+      } else {
+        useStore
+          .getState()
+          .notify(
+            'info',
+            `Importing “${label}” in the background; the footer will say when it is ready`,
+          );
+      }
+      nudge();
+      close();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const iso = (s: string | null) => (s ? formatTime(Date.parse(s) / 1000) : '—');
+  return (
+    <Dialog title="Import a trip" onClose={close} wide testId="import-dialog">
+      <div className="picker">
+        <div className="row">
+          <input
+            className="grow"
+            value={path}
+            onChange={(e) => {
+              typed.current = true;
+              setPath(e.target.value);
+            }}
+            placeholder="Paste a folder path, e.g. copied from Explorer"
+            aria-label="Folder path"
+          />
+          <button onClick={() => void browse(path)}>Go</button>
+          {listing?.parent && <button onClick={() => void browse(listing.parent!)}>Up</button>}
+        </div>
+        <div className="row muted">
+          Roots:{' '}
+          {listing?.roots.map((r) => (
+            <button key={r} className="link" onClick={() => void browse(r)}>
+              {r}
+            </button>
+          ))}
+          {listing?.recent.length ? ' · Recent: ' : ''}
+          {listing?.recent.slice(0, 4).map((r) => (
+            <button key={r} className="link" onClick={() => void browse(r)}>
+              {r.split('/').pop()}
+            </button>
+          ))}
+        </div>
+        <ul className="fs-list" aria-label="Folder contents">
+          {listing?.entries.map((e) => (
+            <li key={e.path}>
+              {e.kind === 'folder' ? (
+                <button className="link" onClick={() => void browse(e.path)}>
+                  📁 {e.name}
+                </button>
+              ) : (
+                <span className="muted">📄 {e.name}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </div>
+      {error && <p className="bad">{error}</p>}
+      {busy && <p className="muted">Checking the trip…</p>}
+      {preview && (
+        <section className="preview" data-testid="trip-preview">
+          <h3>Trip preview</h3>
+          <table className="small">
+            <thead>
+              <tr>
+                <th>Sensor</th>
+                <th>Files (in order)</th>
+                <th>From</th>
+                <th>To</th>
+              </tr>
+            </thead>
+            <tbody>
+              {preview.sensors.map((s) => (
+                <tr key={s.sensor}>
+                  <td>{s.sensor}</td>
+                  <td>
+                    {s.files.length}: {s.files[0]} … {s.files[s.files.length - 1]}
+                  </td>
+                  <td>{iso(s.time_start)}</td>
+                  <td>{iso(s.time_end)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p>
+            File boundaries:{' '}
+            {preview.boundaries.length === 0
+              ? 'continuous'
+              : preview.boundaries
+                  .map(
+                    (b) =>
+                      `${b.kind} of ${b.seconds} ${b.kind === 'gap' ? 's' : 'rows'} between ${b.after_file} and ${b.before_file}${b.exact_repeats ? ` (${b.exact_repeats} exact repeats dropped)` : ''}`,
+                  )
+                  .join('; ')}
+          </p>
+          <p>
+            Rows quarantined so far: <b>{preview.quarantined.length}</b>
+            {preview.quarantined.slice(0, 5).map((q, i) => (
+              <span key={i} className="muted">
+                {' '}
+                · {q.file}:{q.line} {q.reason}
+              </span>
+            ))}
+          </p>
+          <p>
+            Estimated dataset size {formatBytes(preview.estimated_size_bytes)}; free disk space{' '}
+            {formatBytes(preview.free_disk_bytes)}.
+            {preview.low_disk_warning && (
+              <b className="bad"> Free space after the import would be low.</b>
+            )}
+          </p>
+          <div className="row">
+            <label>
+              Label{' '}
+              <input
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                aria-label="Trip label"
+              />
+            </label>
+            <span className="spacer" />
+            {preview.existing_dataset &&
+            preview.existing_dataset.status !== 'deleted_annotations_retained' ? (
+              <>
+                <span>This file set is already imported ({preview.existing_dataset.status}).</span>
+                <button disabled={busy} onClick={() => void start('open')}>
+                  Open existing
+                </button>
+                <button disabled={busy} onClick={() => void start('rebuild')}>
+                  Rebuild
+                </button>
+              </>
+            ) : (
+              <button className="primary" disabled={busy || !label} onClick={() => void start()}>
+                Import
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+    </Dialog>
+  );
+}
