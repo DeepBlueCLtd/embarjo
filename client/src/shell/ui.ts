@@ -8,7 +8,6 @@ export interface UiState {
   importOpen: boolean;
   helpOpen: boolean;
   presetsOpen: boolean;
-  stakeholderOpen: boolean;
   dataOpen: boolean;
   /** Context whose selection is being annotated (FR-45). */
   annotateContext: string | null;
@@ -23,7 +22,6 @@ export const useUi = create<UiState>(() => ({
   importOpen: false,
   helpOpen: false,
   presetsOpen: false,
-  stakeholderOpen: false,
   dataOpen: false,
   annotateContext: null,
   filterEdit: null,

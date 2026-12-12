@@ -231,11 +231,9 @@ export function Header() {
         <button onClick={() => useUi.setState({ dataOpen: true })}>
           Export all / import browser data
         </button>
-        {BACKEND_KIND === 'mock' && (
-          <button onClick={() => useUi.setState({ stakeholderOpen: true })}>
-            How it works (stakeholder view)
-          </button>
-        )}
+        <button onClick={() => window.open('walkthrough.html', '_blank', 'noopener')}>
+          How it works (walkthrough for stakeholders)
+        </button>
       </Menu>
       {BACKEND_KIND === 'mock' && (
         <button

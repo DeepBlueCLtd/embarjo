@@ -1,46 +1,6 @@
-/**
- * D-13 acceptance: the stakeholder view runs the analyst and scientist journeys and every
- * block lights in order from real mock events. All data is SYNTHETIC.
- */
+/** In-app dialogs and the preview's reset demo button. All data is SYNTHETIC. */
 import { expect, test } from '@playwright/test';
-import { openWithDemo, watchErrors } from './fixtures';
-
-test('[D-13] [FR-20] [FR-11] stakeholder view: blocks light in order; registration offers a rebuild', async ({
-  page,
-}) => {
-  test.setTimeout(240_000);
-  const errors = watchErrors(page);
-  await openWithDemo(page);
-  await page.getByRole('button', { name: /^Help/ }).click();
-  await page.locator('.menu-items button', { hasText: 'How it works' }).click();
-  const view = page.getByTestId('stakeholder-view');
-  await expect(view).toBeVisible();
-
-  await page.getByTestId('sv-start').click();
-  await expect(page.getByTestId('sv-explain')).toContainText('Journey complete', {
-    timeout: 180_000,
-  });
-  const order = (await view.getAttribute('data-order'))!.split(',');
-  expect(order.slice(0, 2)).toEqual(['csv', 'import']);
-  const pairs: [string, string][] = [
-    ['import', 'runner'],
-    ['runner', 'store'],
-    ['store', 'api'],
-    ['api', 'client'],
-  ];
-  for (const [before, after] of pairs)
-    expect(order.indexOf(before), order.join(',')).toBeLessThan(order.indexOf(after));
-  await expect(view.locator('.sv-client-rows')).toContainText('(filtered)');
-
-  const cmd = page.getByLabel('Scientist command');
-  await cmd.fill('embarjo-model register models/turn_rate.js');
-  await cmd.press('Enter');
-  await expect(page.getByTestId('sv-console')).toContainText('registered', { timeout: 30_000 });
-  await expect(page.getByTestId('sv-stale')).toBeVisible();
-  await page.getByRole('button', { name: 'Rebuild now' }).click();
-  await expect(page.getByTestId('sv-explain')).toContainText('Rebuild of', { timeout: 180_000 });
-  expect(errors).toEqual([]);
-});
+import { openWithDemo } from './fixtures';
 
 test('[FR-49] saving a query asks for its name in the app, not a browser prompt', async ({
   page,
