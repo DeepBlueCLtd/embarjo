@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // D-07: every repository path a document mentions must exist. Checks back-quoted paths
 // in markdown that start with a top-level entry of this repository.
+import { fileURLToPath } from 'node:url';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const top = new Set(readdirSync(root).filter((n) => !n.startsWith('.') || n === '.github'));
 const docs = [];
 const walk = (dir) => {
