@@ -17,7 +17,14 @@ async function walk(page: Page, scenario: string) {
     await next.click();
     await expect(next).toBeEnabled({ timeout: 120_000 });
     const title = await page.locator('[data-testid=wt-narration] h2').innerText();
-    if (title.startsWith('End of')) return steps;
+    if (title.startsWith('End of')) {
+      const view = page.getByTestId('walkthrough');
+      await expect(view, 'every message travelled along a connection').toHaveAttribute(
+        'data-unrouted',
+        '0',
+      );
+      return steps;
+    }
     expect(title, 'no error from the backend').not.toContain('error');
     const active = await page
       .locator('.wt-node[data-state=active]')
@@ -73,6 +80,9 @@ test('[D-13] [FR-32] walkthrough: the analyst explores, with real query results'
   await openWithDemo(page);
   await page.goto('./walkthrough.html');
   const steps = await walk(page, 'The analyst explores a trip');
+  // Only the components this process uses are shown.
+  await expect(page.locator('.wt-node:not([data-state=hidden])')).toHaveCount(4);
+  await expect(page.locator('[data-node=import]')).toHaveAttribute('data-state', 'hidden');
   expect(steps.map((s) => s.title.replace(/^\d+\s*/, ''))).toEqual([
     'The analyst opens the catalogue',
     'The whole trip at a glance',
@@ -99,6 +109,19 @@ test('[D-13] [FR-20] [FR-11] walkthrough: a registration makes trips stale and o
   expect(titles).toContain('The client asks for a rebuild');
   expect(titles.at(-1)).toBe('The build is finished');
   expect(errors).toEqual([]);
+});
+
+test('[D-13] the walkthrough fits a tablet held landscape without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 690 });
+  await page.goto('./walkthrough.html');
+  await page.getByRole('button', { name: 'A trip is imported' }).click();
+  await page.getByTestId('wt-next').click();
+  await expect(page.getByTestId('wt-source')).toBeVisible({ timeout: 60_000 });
+  const [scroll, height] = await page.evaluate(() => [
+    document.documentElement.scrollHeight,
+    window.innerHeight,
+  ]);
+  expect(scroll).toBeLessThanOrEqual(height);
 });
 
 test('[D-13] the Help menu opens the walkthrough in a new tab', async ({ page }) => {

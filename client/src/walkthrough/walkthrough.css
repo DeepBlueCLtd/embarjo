@@ -49,8 +49,9 @@ button.on {
   display: grid;
   grid-template-rows: auto 1fr auto;
   height: 100vh;
-  padding: 12px 20px;
-  gap: 10px;
+  height: 100dvh;
+  padding: 10px 16px;
+  gap: 8px;
 }
 .wt-head {
   display: flex;
@@ -61,7 +62,7 @@ button.on {
 }
 .wt-head h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: 19px;
 }
 .wt-sub {
   margin: 0;
@@ -75,7 +76,8 @@ button.on {
 .wt-stage {
   position: relative;
   min-height: 0;
-  aspect-ratio: 1200 / 680;
+  aspect-ratio: 1200 / 400;
+  align-self: center;
   max-height: 100%;
   max-width: 100%;
   margin: 0 auto;
@@ -91,12 +93,21 @@ button.on {
   stroke: var(--wt-line);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
+  fill: none;
+  stroke-linecap: round;
+  animation: wt-fade 0.5s ease-out 0.45s both;
+}
+@keyframes wt-fade {
+  from {
+    opacity: 0;
+  }
 }
 .wt-edge.on {
   stroke: var(--wt-msg);
   stroke-width: 3;
   stroke-dasharray: 8 6;
   animation: wt-dash 0.6s linear infinite;
+  opacity: 1;
 }
 @keyframes wt-dash {
   to {
@@ -106,9 +117,9 @@ button.on {
 .wt-node {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 18%;
-  min-height: 64px;
-  padding: 8px 10px;
+  width: 15.5%;
+  min-height: 56px;
+  padding: 6px 8px;
   background: var(--wt-panel);
   border: 2px solid var(--wt-line);
   border-top-width: 5px;
@@ -118,9 +129,12 @@ button.on {
   flex-direction: column;
   gap: 2px;
   transition:
+    left 0.6s ease-in-out,
+    top 0.6s ease-in-out,
+    transform 0.5s ease-in-out,
     box-shadow 0.4s,
     border-color 0.4s,
-    opacity 0.4s;
+    opacity 0.5s;
   z-index: 1;
 }
 .wt-browser {
@@ -133,11 +147,17 @@ button.on {
   border-top-color: var(--wt-files);
 }
 .wt-node strong {
-  font-size: 15px;
+  font-size: 13.5px;
+  line-height: 1.25;
 }
 .wt-detail {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--wt-muted);
+}
+.wt-hidden {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.6);
+  pointer-events: none;
 }
 .wt-idle {
   opacity: 0.75;
@@ -165,12 +185,12 @@ button.on {
   }
 }
 .wt-doing {
-  margin-top: 4px;
-  padding: 3px 6px;
+  margin-top: 3px;
+  padding: 2px 5px;
   border-radius: 6px;
   background: rgb(255 198 92 / 15%);
   color: var(--wt-glow);
-  font-size: 12.5px;
+  font-size: 11.5px;
   font-weight: 600;
 }
 .wt-msg {
@@ -179,12 +199,12 @@ button.on {
   z-index: 3;
   opacity: 0;
   pointer-events: none;
-  max-width: 26%;
-  padding: 4px 10px;
+  max-width: 24%;
+  padding: 3px 9px;
   border-radius: 999px;
   background: var(--wt-msg);
   color: #04202f;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -199,12 +219,13 @@ button.on {
   background: var(--wt-panel);
   border: 1px solid var(--wt-line);
   border-radius: 10px;
-  padding: 12px 16px;
-  min-height: 150px;
+  padding: 10px 14px;
+  min-height: 120px;
+  font-size: 14px;
 }
 .wt-narration h2 {
-  margin: 0 0 6px;
-  font-size: 18px;
+  margin: 0 0 4px;
+  font-size: 16px;
 }
 .wt-narration p {
   margin: 0 0 8px;
@@ -256,23 +277,39 @@ button.on {
   opacity: 0.8;
 }
 .wt-controls {
+  grid-column: 3;
   display: flex;
   flex-direction: column;
   gap: 8px;
   align-items: stretch;
 }
 .wt-next {
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
-  padding: 12px 36px;
+  padding: 10px 30px;
   background: var(--wt-glow);
   color: #2a1c00;
   border: none;
+}
+@media (max-width: 1100px) {
+  .wt-sub {
+    display: none;
+  }
+  .wt-foot {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto;
+    font-size: 13px;
+  }
+  .wt-log {
+    font-size: 12px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .wt-active,
   .wt-edge.on {
     animation: none;
+  }
+  .wt-node {
+    transition: none;
   }
   .wt-active {
     box-shadow: 0 0 16px 6px rgb(255 198 92 / 60%);

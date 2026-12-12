@@ -2,7 +2,8 @@
  * What one step of the walkthrough shows. A step is produced only after the real request
  * behind it has been made, so its labels and messages carry real values.
  */
-import type { NodeId } from './components';
+import type { Layout, NodeId } from './components';
+import { shown } from './components';
 
 /** A message travelling from one component to another, with what it carries. */
 export interface Msg {
@@ -143,4 +144,24 @@ export function stageStep(
         messages: [{ from: 'levels', to: 'store', label: 'New dataset version' }],
       };
   }
+}
+
+/**
+ * Fits a step to a layout: work on a hidden component is shown on the layout's fold
+ * component instead, and a message to or from a hidden component travels to or from it.
+ * A message that would start and end on the same component is dropped.
+ */
+export function fitStep(step: Step, layout: Layout): Step {
+  const to = (id: NodeId) => (shown(layout, id) ? id : layout.fold);
+  const active: Step['active'] = {};
+  for (const [id, label] of Object.entries(step.active) as [NodeId, string][]) {
+    const target = to(id);
+    const had = active[target];
+    // Prefer the label that reports progress when two land on one component.
+    if (!had || (!had.includes('%') && label.includes('%'))) active[target] = label;
+  }
+  const messages = step.messages
+    .map((m) => ({ ...m, from: to(m.from), to: to(m.to) }))
+    .filter((m) => m.from !== m.to);
+  return { ...step, active, messages };
 }

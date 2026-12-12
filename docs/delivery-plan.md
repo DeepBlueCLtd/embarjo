@@ -78,9 +78,14 @@ follow the SRD's ID rules.
     (a trip is imported; the analyst explores a trip; a scientist registers a model and
     a stale trip is rebuilt). A **Next** button (or a presentation clicker: right arrow,
     Page Down, Space) sets the pace; there is no auto-play.
-  - Each step shows **messages travelling between components**, with what they carry;
-    each component doing work **glows** and carries a **label** saying what it is doing;
-    a short narration explains the step.
+  - Each step shows **messages travelling between components** along right-angled
+    connectors with rounded corners, with what they carry; each component doing work
+    **glows** and carries a **label** saying what it is doing; a short narration
+    explains the step.
+  - Each process shows **only the components it uses**: the others fade out and the
+    rest move into a simpler two-row layout (animated). The page is shallow enough to
+    present from a tablet held landscape without scrolling (feedback, 12 December
+    2026; tablets are still not a target device).
   - Every step says where its content comes from. **Live:** made by a real request when
     Next was pressed. **Recorded:** observed from a real job and shown at the
     presenter's pace. **Explanation only:** no request behind it. On the mock, builds

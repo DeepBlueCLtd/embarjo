@@ -7,10 +7,10 @@
  * (scenarios.ts), then the step's messages travel between components, and each component
  * doing work glows with a label saying what it is doing.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Backend } from '../backend/backend';
-import type { NodeId } from './components';
-import { EDGES, HEIGHT, NODE, NODES, WIDTH } from './components';
+import type { NodeId, Route } from './components';
+import { HEIGHT, LAYOUTS, NODE, NODES, ROW_Y, WIDTH, routeLayout } from './components';
 import type { Scenario, ScenarioId } from './scenarios';
 import { SCENARIOS, startScenario } from './scenarios';
 import type { Msg, Source, Step } from './steps';
@@ -39,30 +39,68 @@ export function Walkthrough({ backend }: { backend: Backend }) {
   const pill = useRef<HTMLDivElement>(null);
   const playId = useRef(0);
 
-  const play = useCallback(async (messages: Msg[]) => {
-    const id = ++playId.current;
-    const el = pill.current;
-    for (let i = 0; i < messages.length; i++) {
-      if (playId.current !== id || !el) return;
-      setFlying(i);
-      const m = messages[i]!;
-      const a = NODE[m.from];
-      const b = NODE[m.to];
-      el.textContent = m.label;
-      const anim = el.animate(
-        [
-          { left: pct(a.x, WIDTH), top: pct(a.y, HEIGHT), opacity: 0 },
-          { opacity: 1, offset: 0.1 },
-          { opacity: 1, offset: 0.8 },
-          { left: pct(b.x, WIDTH), top: pct(b.y, HEIGHT), opacity: 0 },
-        ],
-        { duration: reduced() ? 300 : 1800, easing: 'ease-in-out', fill: 'forwards' },
-      );
-      await anim.finished.catch(() => undefined);
-      await new Promise((r) => setTimeout(r, reduced() ? 100 : 350));
-    }
-    if (playId.current === id) setFlying(-1);
-  }, []);
+  const layoutId = scenario ?? 'overview';
+  const layout = LAYOUTS[layoutId];
+  const routes = useMemo(() => routeLayout(layout), [layout]);
+  const paths = useRef(new Map<string, SVGPathElement>());
+  const [unrouted, setUnrouted] = useState(0);
+
+  /** The connection a message travels along, and whether it runs from b to a. */
+  const routeFor = useCallback(
+    (m: Msg): [Route, boolean] | null => {
+      for (const r of routes) {
+        if (r.a === m.from && r.b === m.to) return [r, false];
+        if (r.a === m.to && r.b === m.from) return [r, true];
+      }
+      return null;
+    },
+    [routes],
+  );
+
+  const play = useCallback(
+    async (messages: Msg[]) => {
+      const id = ++playId.current;
+      const el = pill.current;
+      for (let i = 0; i < messages.length; i++) {
+        if (playId.current !== id || !el) return;
+        setFlying(i);
+        const m = messages[i]!;
+        const found = routeFor(m);
+        const path = found && paths.current.get(`${found[0].a}|${found[0].b}`);
+        if (!path) setUnrouted((u) => u + 1);
+        const pos = (t: number): [number, number] => {
+          if (path) {
+            const len = path.getTotalLength();
+            const p = path.getPointAtLength((found![1] ? 1 - t : t) * len);
+            return [p.x, p.y];
+          }
+          const a = layout.at[m.from] ?? [0, 0];
+          const b = layout.at[m.to] ?? [0, 0];
+          return [a[0] + (b[0] - a[0]) * t, ROW_Y[a[1]] + (ROW_Y[b[1]] - ROW_Y[a[1]]) * t];
+        };
+        el.textContent = m.label;
+        const duration = reduced() ? 300 : 1800;
+        await new Promise<void>((resolve) => {
+          const start = performance.now();
+          const frame = (now: number) => {
+            if (playId.current !== id) return resolve();
+            const raw = Math.min(1, (now - start) / duration);
+            const t = raw < 0.5 ? 2 * raw * raw : 1 - (-2 * raw + 2) ** 2 / 2;
+            const [x, y] = pos(t);
+            el.style.left = pct(x, WIDTH);
+            el.style.top = pct(y, HEIGHT);
+            el.style.opacity = String(raw < 0.1 ? raw * 10 : raw > 0.85 ? (1 - raw) / 0.15 : 1);
+            if (raw < 1) requestAnimationFrame(frame);
+            else resolve();
+          };
+          requestAnimationFrame(frame);
+        });
+        await new Promise((r) => setTimeout(r, reduced() ? 100 : 300));
+      }
+      if (playId.current === id) setFlying(-1);
+    },
+    [routeFor, layout],
+  );
 
   const finish = useCallback(async () => {
     playId.current++;
@@ -131,13 +169,17 @@ export function Walkthrough({ backend }: { backend: Backend }) {
 
   const title = SCENARIOS.find((s) => s.id === scenario)?.title;
   const busy = phase === 'busy';
-  const edgeOn = (a: NodeId, b: NodeId) =>
-    step?.messages.some(
-      (m, i) => i === flying && ((m.from === a && m.to === b) || (m.from === b && m.to === a)),
-    );
+  const current = flying >= 0 ? step?.messages[flying] : undefined;
+  const edgeOn = (r: Route) => !!current && routeFor(current)?.[0] === r;
 
   return (
-    <div className="wt" data-testid="walkthrough" data-visited={visited.join(',')}>
+    <div
+      className="wt"
+      data-testid="walkthrough"
+      data-layout={layoutId}
+      data-visited={visited.join(',')}
+      data-unrouted={unrouted}
+    >
       <header className="wt-head">
         <div>
           <h1>How embarjo works</h1>
@@ -164,27 +206,41 @@ export function Walkthrough({ backend }: { backend: Backend }) {
 
       <div className="wt-stage" ref={stage}>
         <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
-          {EDGES.map(([a, b]) => (
-            <line
-              key={`${a}-${b}`}
-              x1={NODE[a].x}
-              y1={NODE[a].y}
-              x2={NODE[b].x}
-              y2={NODE[b].y}
-              className={edgeOn(a, b) ? 'wt-edge on' : 'wt-edge'}
+          {routes.map((r) => (
+            <path
+              key={`${layoutId}-${r.a}-${r.b}`}
+              ref={(el) => {
+                const key = `${r.a}|${r.b}`;
+                if (el) paths.current.set(key, el);
+                else paths.current.delete(key);
+              }}
+              d={r.d}
+              className={edgeOn(r) ? 'wt-edge on' : 'wt-edge'}
+              data-edge={`${r.a}-${r.b}`}
             />
           ))}
         </svg>
         {NODES.map((n) => {
-          const label = step?.active[n.id];
-          const state = label ? 'active' : visited.includes(n.id) ? 'done' : 'idle';
+          const place = layout.at[n.id];
+          const hidden = !place;
+          // A hidden component fades out where the overview puts it.
+          const [x, row] = place ?? LAYOUTS.overview.at[n.id]!;
+          const label = hidden ? undefined : step?.active[n.id];
+          const state = hidden
+            ? 'hidden'
+            : label
+              ? 'active'
+              : visited.includes(n.id)
+                ? 'done'
+                : 'idle';
           return (
             <div
               key={n.id}
               className={`wt-node wt-${n.group} wt-${state}`}
-              style={{ left: pct(n.x, WIDTH), top: pct(n.y, HEIGHT) }}
+              style={{ left: pct(x, WIDTH), top: pct(ROW_Y[row], HEIGHT) }}
               data-node={n.id}
               data-state={state}
+              aria-hidden={hidden}
             >
               <strong>{n.title}</strong>
               <span className="wt-detail">{n.detail}</span>

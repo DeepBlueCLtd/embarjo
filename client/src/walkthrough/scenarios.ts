@@ -20,7 +20,9 @@ import {
 } from '../api/api';
 import type { Backend, MockEvent } from '../backend/backend';
 import type { Stage, Step } from './steps';
-import { BUILD_STAGES, plural, stageFromMessage, stageStep } from './steps';
+import type { Layout } from './components';
+import { LAYOUTS } from './components';
+import { BUILD_STAGES, fitStep, plural, stageFromMessage, stageStep } from './steps';
 
 export type ScenarioId = 'import' | 'explore' | 'scientist';
 
@@ -45,9 +47,22 @@ export const SCENARIOS: { id: ScenarioId; title: string; summary: string }[] = [
 export type Scenario = AsyncGenerator<Step, void, void>;
 
 export function startScenario(id: ScenarioId, backend: Backend): Scenario {
-  if (id === 'import') return importScenario(backend);
-  if (id === 'explore') return exploreScenario();
-  return scientistScenario(backend);
+  const steps =
+    id === 'import'
+      ? importScenario(backend)
+      : id === 'explore'
+        ? exploreScenario()
+        : scientistScenario(backend);
+  return fitted(steps, LAYOUTS[id]);
+}
+
+/** Each step fitted to the process's layout; closing it closes the inner scenario. */
+async function* fitted(steps: Scenario, layout: Layout): Scenario {
+  try {
+    for await (const step of steps) yield fitStep(step, layout);
+  } finally {
+    await steps.return();
+  }
 }
 
 // Builds --------------------------------------------------------------------------------
