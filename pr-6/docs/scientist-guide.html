@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scientist guide: writing models · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· pr-6</span></b><a href="../../pr-6/">App preview</a><a href="../../pr-6/docs/">Documentation</a><a href="../../pr-6/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="scientist-guide-writing-models">Scientist guide: writing models</h1>
+<p>Models turn a trip&#39;s measured data into derived parameters and annotations. They run when
+a trip is imported or rebuilt, and on a cold start; never during replay or from the
+analyst&#39;s browser. This guide covers writing, testing and registering one.</p>
+<h2 id="1-a-model-is-one-python-file">1. A model is one Python file</h2>
+<pre><code>import numpy as np
+from embarjo_helper import Chunk, Context, Result
+
+DESCRIPTOR = {
+    &quot;name&quot;: &quot;surface_temp&quot;,          # lower case, digits, single underscores
+    &quot;version&quot;: &quot;1.0.0&quot;,               # you set it; bump it when behaviour changes
+    &quot;inputs&quot;: [&quot;ctd_temperature&quot;, &quot;ctd_pressure&quot;],
+    &quot;outputs&quot;: [{&quot;name&quot;: &quot;temperature&quot;, &quot;unit&quot;: &quot;°C&quot;, &quot;kind&quot;: &quot;continuous&quot;}],
+    &quot;annotations&quot;: [],                # annotation types the model may emit
+    &quot;seed&quot;: 0,                        # seeds ctx.rng
+}
+
+def process(chunk: Chunk, state: dict, ctx: Context) -&gt; Result:
+    t, p = chunk[&quot;ctd_temperature&quot;], chunk[&quot;ctd_pressure&quot;]
+    return Result(outputs={&quot;temperature&quot;: t + 3 * (1 - np.exp(-p / 1.0094 / 80))})</code></pre>
+<ul>
+<li><strong>Inputs</strong> are parameter names. Measured ones are <code>{sensor}_{column}</code> (for example
+<code>ctd_temperature</code>); another model&#39;s output is <code>{model}__{output}</code> (for example
+<code>surface_temp__temperature</code>). Models run in dependency order.</li>
+<li><strong>Chunks</strong> arrive in time order, about 10 000 rows each. <code>chunk.time</code> is seconds since
+the epoch, UTC; <code>chunk.lat</code>, <code>chunk.lon</code> and each input are NumPy arrays. Use
+<code>chunk.frame()</code> for a pandas DataFrame.</li>
+<li><strong>State</strong> is your own dict, kept between chunks. Keep anything you need from earlier
+rows there. You never see later rows, so results must not depend on where chunks
+split; <code>embarjo-model test</code> checks this.</li>
+<li><strong>Missing values</strong> are NaN (numeric) or None (categorical). Pass them through; never
+fill them.</li>
+<li><strong>Outputs</strong> have one value per input row. Kinds: <code>continuous</code>, <code>circular</code> (degrees),
+<code>categorical</code> (strings). Units must be known to the mapping.</li>
+<li><strong>Annotations</strong>: return <code>Annotation(time_start, time_end, note, type, geometry)</code> in
+<code>Result.annotations</code> for detected features, using a type listed in the descriptor.
+Define <code>finish(state, ctx)</code> to close a feature still open at the end of the trip.
+Model annotations carry the model&#39;s name and version and are regenerated on rebuild.</li>
+<li><strong>Reference data</strong>: <code>ctx.units</code> gives units from the mapping; <code>ctx.climatology</code>, when
+set, gives climatology values (fetched once per build).</li>
+</ul>
+<h2 id="2-test-it-from-the-command-line">2. Test it from the command line</h2>
+<pre><code>uv run embarjo-model test models/front_detector.py --with models/surface_temp.py</code></pre>
+<p>This runs your model on synthetic data through the same chunked runner the import uses,
+prints a summary of each output, and checks the results are the same at chunk sizes of
+997, 4 000 and 10 000 rows. Use <code>--kind nav_heading=circular</code> for circular inputs.</p>
+<h2 id="3-register-it">3. Register it</h2>
+<p>With the app running:</p>
+<pre><code>uv run embarjo-model register models/front_detector.py</code></pre>
+<p>Keep scripts in <code>models/</code> in the user data folder; a script elsewhere is accepted with a
+warning that it is not covered by backup or upgrade. Registration checks the descriptor
+(required fields, inputs that exist, known units, no cycles, no duplicate outputs) and
+runs the model on a synthetic chunk; each failed check is reported with its reason.
+Registering marks affected datasets stale; the analyst chooses when to rebuild.</p>
+<p>Other commands: <code>embarjo-model disable|enable|remove NAME</code>, <code>embarjo-model revert NAME VERSION</code>, <code>embarjo-model list</code>, <code>embarjo-model hash SCRIPT</code>.</p>
+<h2 id="4-code-hash">4. Code hash</h2>
+<p>At registration the tool records a hash of your script, every local module it imports,
+and the helper version. If you edit the script afterwards, builds that need it stop with
+&quot;model X changed since registration; re-register or revert&quot;. Re-register to accept the
+change.</p>
+<h2 id="5-when-a-model-fails">5. When a model fails</h2>
+<p>A model that raises fails alone: its outputs are dropped, models that need them are
+skipped, and the other models&#39; results are kept. The analyst decides whether to keep the
+partial build. A model that makes no progress for 120 s [proposed] is treated as hung.</p>
+<h2 id="examples">Examples</h2>
+<p><code>helper/examples/models/</code> holds the demo models: <code>surface_temp.py</code>,
+<code>front_detector.py</code>, <code>turn_rate.py</code>, and two deliberately bad ones, <code>bad_crash.py</code> and
+<code>bad_hang.py</code>.</p>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/feb82a39a2030451aa0439171a2091a3b1e646f2/docs/scientist-guide.md"><code>docs/scientist-guide.md</code></a> at <code>feb82a3</code></p></main></body></html>
