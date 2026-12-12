@@ -432,10 +432,12 @@ coverage and annotations, with an optional parameter. <strong>Replay controls si
 time slider.</strong></li>
 <li id="FR-31" class="req"><a class="anchor" href="#FR-31" aria-label="Link to FR-31">#</a><strong>FR-31 Resolution display.</strong> Panels state their resolution (raw or overview level) and
 keep the y-axis range when switching.</li>
-<li id="FR-32" class="req"><a class="anchor" href="#FR-32" aria-label="Link to FR-32">#</a><strong>FR-32 Filter Builder.</strong> Graphical CQL2 builder: fixed across the top, <strong>collapsible
-to a line of filter chips</strong>, each chip coloured by its context. Results are a
-<strong>mask</strong>; lines are never drawn across excluded data. On overview levels a filter
-selects whole buckets and may over-include, and the panel says so. <strong>[S 1, 3]</strong></li>
+<li id="FR-32" class="req"><a class="anchor" href="#FR-32" aria-label="Link to FR-32">#</a><strong>FR-32 Filter Builder.</strong> Graphical CQL2 builder. The current query is shown as a
+<strong>line of filter chips fixed across the top</strong>, each chip coloured by its context and
+drawn as its parts (parameter, operator, value, AND/OR/NOT), with small controls to
+edit (also by double-click) and remove it; building and editing happen in a popup.
+Results are a <strong>mask</strong>; lines are never drawn across excluded data. On overview levels
+a filter selects whole buckets and may over-include, and the panel says so. <strong>[S 1, 3]</strong></li>
 <li id="FR-33" class="req"><a class="anchor" href="#FR-33" aria-label="Link to FR-33">#</a><strong>FR-33 Parameter slider panel.</strong> A tall, narrow vertical panel holding <strong>any number of
 range sliders side by side</strong> (the panel widens as sliders are added). Each slider has a
 parameter drop-down, a small histogram of that parameter and a remove button. Sliders
@@ -673,4 +675,4 @@ sandboxing of scientist models (scientists are trusted); GDAL; DuckDB; segment s
 observation data; IE11 and Edge Legacy; CSV upload or drag-and-drop import; a
 diagnostics-bundle button; capturing browser errors into server logs; analysts editing
 model annotations; automatic backups.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/03f59ba0b400fdc7f3d9ec36ee6f9b6bfe7376ba/docs/srd.md"><code>docs/srd.md</code></a> at <code>03f59ba</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/fc7b85eb37683c1cd0a52bc8342918fec82b9fbb/docs/srd.md"><code>docs/srd.md</code></a> at <code>fc7b85e</code></p></main></body></html>
