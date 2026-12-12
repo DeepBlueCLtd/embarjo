@@ -21,10 +21,11 @@ import {
 } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, posix, relative, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Marked } from 'marked';
 
-const root = new URL('../..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../..', import.meta.url));
 const require = createRequire(import.meta.url);
 
 const { values: args } = parseArgs({
@@ -77,7 +78,10 @@ th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px 
 .st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
 .st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
 .st-no-test{background:#efe7fa;color:var(--none)}
-#reqs{display:table;width:100%}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
 .filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
 .filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
@@ -158,7 +162,29 @@ function renderMarkdown(md, srcPath, outPath, docMap) {
       },
     },
   });
-  return { html: marked.parse(md), hasMermaid };
+  return { html: anchorRequirements(marked.parse(md)), hasMermaid };
+}
+
+// Requirement IDs, as the matrix reads them (tools/req-matrix.mjs).
+const REQ = '(?:FR|NFR|AR|CON|OPS|V|VV|D|C)-\\d{2}';
+
+/**
+ * Gives each requirement an anchor named by its ID, so links such as srd.html#FR-05 land
+ * on it: list items that start with a bold ID, and table rows whose first cell is an ID.
+ * Only the first occurrence on a page is the definition; later mentions are not anchored.
+ */
+function anchorRequirements(html) {
+  const seen = new Set();
+  const first = (id) => !seen.has(id) && seen.add(id);
+  return html
+    .replace(new RegExp(`<li>(\\s*(?:<p>)?<strong>(${REQ})\\b)`, 'g'), (all, rest, id) =>
+      first(id)
+        ? `<li id="${id}" class="req">${rest.replace('<strong>', `<a class="anchor" href="#${id}" aria-label="Link to ${id}">#</a><strong>`)}`
+        : all,
+    )
+    .replace(new RegExp(`<tr>(\\s*<td>(${REQ})</td>)`, 'g'), (all, rest, id) =>
+      first(id) ? `<tr id="${id}" class="req">${rest}` : all,
+    );
 }
 
 function rewriteHref(href, srcPath, outPath, docMap) {
@@ -185,14 +211,16 @@ const GROUPS = [
   ['Working on embarjo', ['CONTRIBUTING.md', 'AGENTS.md', 'docs/ai-contributions.md']],
 ];
 
+// Every tracked markdown file, mapped to its page under the target.
+const files = execFileSync('git', ['ls-files', '*.md'], { cwd: root })
+  .toString()
+  .split('\n')
+  .filter((f) => f && f !== 'CLAUDE.md' && !f.startsWith('.'));
+const docMap = new Map(
+  files.map((f) => [f, 'docs/' + f.replace(/^docs\//, '').replace(/\.md$/, '.html')]),
+);
+
 function buildDocs() {
-  const files = execFileSync('git', ['ls-files', '*.md'], { cwd: root })
-    .toString()
-    .split('\n')
-    .filter((f) => f && f !== 'CLAUDE.md' && !f.startsWith('.'));
-  const docMap = new Map(
-    files.map((f) => [f, 'docs/' + f.replace(/^docs\//, '').replace(/\.md$/, '.html')]),
-  );
   const titles = new Map();
   for (const f of files) {
     const md = readFileSync(join(root, f), 'utf8');
@@ -252,7 +280,6 @@ function buildReport() {
   const dir = resolve(args.reports);
   const reportMd = join(dir, 'release-report.md');
   const matrixJson = join(dir, 'requirements-matrix.json');
-  const docMap = new Map([['docs/ai-contributions.md', 'docs/ai-contributions.html']]);
   const rel = (p) => `../${p}`;
   let body = '';
   if (existsSync(reportMd)) {
@@ -296,7 +323,11 @@ function evidenceTable(matrix) {
         .map((s) => `<button aria-pressed="false" data-f="${s}">${s} ${counts.get(s)}</button>`),
     )
     .join('');
-  const docLink = (doc) => `../${'docs/' + doc.replace(/^docs\//, '').replace(/\.md$/, '.html')}`;
+  const docLink = (doc) => `../${docMap.get(doc) ?? doc}`;
+  const statement = (r) =>
+    r.statement
+      ? `<div class="stmt">${renderMarkdown(r.statement, r.doc, 'report/index.html', docMap).html}</div>`
+      : '';
   const body = rows
     .map((r) => {
       const runs = r.evidence ?? [];
@@ -327,7 +358,9 @@ function evidenceTable(matrix) {
       const ev = byTest.size
         ? `<details><summary>${r.tests.length} test${r.tests.length === 1 ? '' : 's'}${res ? `; runs: ${res}` : ''}</summary><ul>${items}</ul></details>`
         : '<span class="muted">No test cites this requirement.</span>';
-      return `<tr data-s="${r.status}" data-q="${esc((r.id + ' ' + r.title).toLowerCase())}"><td><b>${r.id}</b></td><td>${esc(r.title)}<br><a class="muted" href="${docLink(r.doc)}">${esc(r.doc)}</a></td><td><span class="${cls(r.status)}">${r.status}</span></td><td>${ev}</td></tr>`;
+      const q = esc(`${r.id} ${r.title} ${r.statement ?? ''}`.toLowerCase());
+      const src = `${docLink(r.doc)}#${r.id}`;
+      return `<tr id="${r.id}" class="req" data-s="${r.status}" data-q="${q}"><td><a href="${src}" title="Open ${r.id} in ${esc(r.doc)}"><b>${r.id}</b></a></td><td><b>${esc(r.title)}</b>${statement(r)}<a class="muted" href="${src}">${esc(r.doc)} § ${r.id}</a></td><td><span class="${cls(r.status)}">${r.status}</span></td><td>${ev}</td></tr>`;
     })
     .join('\n');
   const unknown = matrix.unknown?.length
@@ -408,7 +441,7 @@ ${prs.length ? `<h2>Pull request previews</h2><p class="muted">Kept after merge 
 }
 const rank = (d) => (d === 'main' ? -1e9 : d === 'local' ? -1e9 + 1 : -Number(d.slice(3)));
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   rmSync(join(out, 'docs'), { recursive: true, force: true });
   rmSync(join(out, 'report'), { recursive: true, force: true });
   const n = buildDocs();
