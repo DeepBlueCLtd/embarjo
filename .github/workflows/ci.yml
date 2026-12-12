@@ -49,13 +49,19 @@ jobs:
       - run: pnpm --filter @embarjo/e2e exec playwright install --with-deps chromium
       - name: Playwright journeys
         run: pnpm --filter @embarjo/e2e test
+      # Separate artefacts: two paths in one would nest the JUnit file under reports/reports/
+      # once merged, and the matrix would miss the journeys.
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: reports-e2e
-          path: |
-            reports/
-            e2e/test-results/
+          path: reports/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-test-results
+          path: e2e/test-results/
+          if-no-files-found: ignore
 
   # The shared contract suite against the real service over HTTP (V-01). Areas listed in
   # contracts/service-areas.json are blocking; the rest are skipped and reported.
@@ -193,3 +199,12 @@ jobs:
           path: reports/
       - name: Requirement-to-test matrix (VV-08)
         run: node tools/req-matrix.mjs && cat reports/requirements-matrix.md >> "$GITHUB_STEP_SUMMARY"
+
+  # The project site (D-02, VV-13) with the release report from every lane's results.
+  pages:
+    if: always()
+    needs: [gates, e2e, contract-service, portable, windows]
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/pages.yml

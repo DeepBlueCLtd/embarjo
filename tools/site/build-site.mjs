@@ -1,0 +1,452 @@
+#!/usr/bin/env node
+// D-02, VV-12, VV-13: the project site. For one target (main, pr-<n> or local) it renders
+// the repository's markdown as web pages and the release report with its evidence, then
+// rewrites the site's landing page. The app preview itself is copied in by the workflow.
+//
+//   node tools/site/build-site.mjs --site site --target local [--reports reports]
+//
+// Writes <site>/<target>/docs/, <site>/<target>/report/, <site>/<target>/meta.json,
+// <site>/vendor/ and <site>/index.html. GitHub context comes from the usual Actions
+// environment variables (GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_RUN_ID), SITE_SHA and PR_TITLE.
+import { execFileSync } from 'node:child_process';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join, posix, relative, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+import { Marked } from 'marked';
+
+const root = fileURLToPath(new URL('../..', import.meta.url));
+const require = createRequire(import.meta.url);
+
+const { values: args } = parseArgs({
+  options: {
+    site: { type: 'string', default: 'site' },
+    target: { type: 'string', default: 'local' },
+    reports: { type: 'string', default: 'reports' },
+  },
+});
+const env = process.env;
+const repo = env.GITHUB_REPOSITORY ?? 'DeepBlueCLtd/embarjo';
+const sha =
+  env.SITE_SHA ??
+  env.GITHUB_SHA ??
+  execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root }).toString().trim();
+const server = env.GITHUB_SERVER_URL ?? 'https://github.com';
+const runUrl = env.GITHUB_RUN_ID ? `${server}/${repo}/actions/runs/${env.GITHUB_RUN_ID}` : null;
+const site = resolve(args.site);
+const target = args.target;
+const out = join(site, target);
+
+const esc = (s) =>
+  String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+// ---------- page shell ----------
+
+const CSS = `
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+`;
+
+/** One page. `up` is the path from the page to the site root, ending in a slash or empty. */
+function page({ title, body, up, nav = true, scripts = '' }) {
+  const t = up + target + '/';
+  const links = nav
+    ? `<a href="${t}">App preview</a><a href="${t}docs/">Documentation</a><a href="${t}report/">Release report</a>`
+    : '';
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)} · embarjo</title><style>${CSS}</style></head>
+<body><header><nav><b><a href="${up || './'}">embarjo</a>${nav ? ` <span class="muted">· ${esc(target)}</span>` : ''}</b>${links}</nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main>${body}</main>${scripts}</body></html>
+`;
+}
+
+const write = (file, text) => {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, text);
+};
+
+// ---------- markdown ----------
+
+const slugger = () => {
+  const seen = new Map();
+  return (text) => {
+    const base = text
+      .toLowerCase()
+      .replace(/<[^>]+>/g, '')
+      .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+      .trim()
+      .replace(/\s/g, '-');
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    return n ? `${base}-${n}` : base;
+  };
+};
+
+const MERMAID = (() => {
+  const pkg = require('mermaid/package.json');
+  return {
+    file: `mermaid-${pkg.version}.min.js`,
+    src: require.resolve('mermaid/dist/mermaid.min.js'),
+  };
+})();
+
+/**
+ * Renders markdown from `srcPath` (a repository path) to HTML for `outPath` (relative to
+ * the target). Links to rendered documents become links between pages; other repository
+ * paths link to GitHub at this commit.
+ */
+function renderMarkdown(md, srcPath, outPath, docMap) {
+  const slug = slugger();
+  let hasMermaid = false;
+  const marked = new Marked({
+    gfm: true,
+    renderer: {
+      heading({ tokens, depth }) {
+        const html = this.parser.parseInline(tokens);
+        return `<h${depth} id="${slug(html)}">${html}</h${depth}>\n`;
+      },
+      code({ text, lang }) {
+        if (lang === 'mermaid') {
+          hasMermaid = true;
+          return `<pre class="mermaid">${esc(text)}</pre>\n`;
+        }
+        return `<pre><code>${esc(text)}</code></pre>\n`;
+      },
+      link({ href, title, tokens }) {
+        const text = this.parser.parseInline(tokens);
+        const t = title ? ` title="${esc(title)}"` : '';
+        return `<a href="${esc(rewriteHref(href, srcPath, outPath, docMap))}"${t}>${text}</a>`;
+      },
+    },
+  });
+  return { html: anchorRequirements(marked.parse(md)), hasMermaid };
+}
+
+// Requirement IDs, as the matrix reads them (tools/req-matrix.mjs).
+const REQ = '(?:FR|NFR|AR|CON|OPS|V|VV|D|C)-\\d{2}';
+
+/**
+ * Gives each requirement an anchor named by its ID, so links such as srd.html#FR-05 land
+ * on it: list items that start with a bold ID, and table rows whose first cell is an ID.
+ * Only the first occurrence on a page is the definition; later mentions are not anchored.
+ */
+function anchorRequirements(html) {
+  const seen = new Set();
+  const first = (id) => !seen.has(id) && seen.add(id);
+  return html
+    .replace(new RegExp(`<li>(\\s*(?:<p>)?<strong>(${REQ})\\b)`, 'g'), (all, rest, id) =>
+      first(id)
+        ? `<li id="${id}" class="req">${rest.replace('<strong>', `<a class="anchor" href="#${id}" aria-label="Link to ${id}">#</a><strong>`)}`
+        : all,
+    )
+    .replace(new RegExp(`<tr>(\\s*<td>(${REQ})</td>)`, 'g'), (all, rest, id) =>
+      first(id) ? `<tr id="${id}" class="req">${rest}` : all,
+    );
+}
+
+function rewriteHref(href, srcPath, outPath, docMap) {
+  if (/^([a-z]+:|#|\/\/)/i.test(href)) return href;
+  const [path, hash = ''] = href.split('#');
+  const repoPath = posix.normalize(posix.join(posix.dirname(srcPath), path));
+  const anchor = hash ? `#${hash}` : '';
+  const doc = docMap.get(repoPath);
+  if (doc) return posix.relative(posix.dirname(outPath), doc) + anchor;
+  const full = join(root, repoPath);
+  const kind = existsSync(full) && statSync(full).isDirectory() ? 'tree' : 'blob';
+  return `${server}/${repo}/${kind}/${sha}/${repoPath}${anchor}`;
+}
+
+// Groups for the documentation index, in order; anything else goes under "Other".
+const GROUPS = [
+  ['Start here', ['README.md', 'docs/glossary.md', 'docs/history.md']],
+  [
+    'Requirements and verification',
+    ['docs/srd.md', 'docs/vv-strategy.md', 'docs/delivery-plan.md'],
+  ],
+  ['Design', ['docs/architecture.md', 'docs/api-contract.md', /^docs\/decisions\//]],
+  ['Guides', ['docs/analyst-guide.md', 'docs/scientist-guide.md']],
+  ['Working on embarjo', ['CONTRIBUTING.md', 'AGENTS.md', 'docs/ai-contributions.md']],
+];
+
+// Every tracked markdown file, mapped to its page under the target.
+const files = execFileSync('git', ['ls-files', '*.md'], { cwd: root })
+  .toString()
+  .split('\n')
+  .filter((f) => f && f !== 'CLAUDE.md' && !f.startsWith('.'));
+const docMap = new Map(
+  files.map((f) => [f, 'docs/' + f.replace(/^docs\//, '').replace(/\.md$/, '.html')]),
+);
+
+function buildDocs() {
+  const titles = new Map();
+  for (const f of files) {
+    const md = readFileSync(join(root, f), 'utf8');
+    const outPath = docMap.get(f);
+    const title = /^#\s+(.+)$/m.exec(md)?.[1].replace(/`/g, '') ?? f;
+    titles.set(f, title);
+    const { html, hasMermaid } = renderMarkdown(md, f, outPath, docMap);
+    const up = '../'.repeat(outPath.split('/').length);
+    const source = `<p class="muted">Source: <a href="${server}/${repo}/blob/${sha}/${f}"><code>${esc(f)}</code></a> at <code>${sha.slice(0, 7)}</code></p>`;
+    const scripts = hasMermaid
+      ? `<script src="${up}vendor/${MERMAID.file}"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script>`
+      : '';
+    write(join(out, outPath), page({ title, body: html + source, up, scripts }));
+  }
+  const used = new Set();
+  const sections = [...GROUPS, ['Other', [/./]]].map(([name, rules]) => {
+    const picked = [];
+    for (const rule of rules)
+      for (const f of files)
+        if (!used.has(f) && (typeof rule === 'string' ? f === rule : rule.test(f))) {
+          used.add(f);
+          picked.push(f);
+        }
+    if (!picked.length) return '';
+    const items = picked
+      .map(
+        (f) =>
+          `<li><a href="${docMap.get(f).slice(5)}">${esc(titles.get(f))}</a> <span class="muted"><code>${esc(f)}</code></span></li>`,
+      )
+      .join('');
+    return `<h2>${esc(name)}</h2><ul>${items}</ul>`;
+  });
+  const body = `<h1>Documentation</h1><p class="muted">Rendered from commit <a href="${server}/${repo}/tree/${sha}"><code>${sha.slice(0, 7)}</code></a>.</p>${sections.join('')}`;
+  write(join(out, 'docs/index.html'), page({ title: 'Documentation', body, up: '../../' }));
+  const vendor = join(site, 'vendor', MERMAID.file);
+  if (!existsSync(vendor)) {
+    mkdirSync(dirname(vendor), { recursive: true });
+    copyFileSync(MERMAID.src, vendor);
+  }
+  return files.length;
+}
+
+// ---------- release report ----------
+
+/** Requirement status for the report: flags skipped and missing evidence (VV-12). */
+function reqStatus(row) {
+  const r = row.results;
+  if (!row.tests.length) return 'no test';
+  if (!r) return 'not run';
+  if (r.failed) return 'failing';
+  if (!r.passed) return 'skipped';
+  return r.skipped ? 'partly skipped' : 'passed';
+}
+const cls = (s) => 'st st-' + s.replace(/ /g, '-');
+
+function buildReport() {
+  const dir = resolve(args.reports);
+  const reportMd = join(dir, 'release-report.md');
+  const matrixJson = join(dir, 'requirements-matrix.json');
+  const rel = (p) => `../${p}`;
+  let body = '';
+  if (existsSync(reportMd)) {
+    // The coverage section is replaced by the evidence table below.
+    const md = readFileSync(reportMd, 'utf8').replace(
+      /\n## Requirement coverage\n[\s\S]*?(?=\n## |$)/,
+      '\n',
+    );
+    body += renderMarkdown(md, 'reports/release-report.md', 'report/index.html', docMap).html;
+  } else body += '<h1>Release report</h1><p>No release report was produced for this build.</p>';
+  const ctx = [
+    `Commit <a href="${server}/${repo}/tree/${sha}"><code>${sha.slice(0, 7)}</code></a>`,
+    runUrl ? `<a href="${runUrl}">CI run with all logs and artefacts</a>` : null,
+    `<a href="${rel('docs/ai-contributions.html')}">AI contributions and human verification</a>`,
+  ];
+  for (const f of ['sbom.cdx.json', 'licences.md']) {
+    if (existsSync(join(dir, f))) {
+      mkdirSync(join(out, 'report'), { recursive: true });
+      copyFileSync(join(dir, f), join(out, 'report', f));
+      ctx.push(`<a href="${f}">${f === 'licences.md' ? 'Licence scan' : 'Bill of materials'}</a>`);
+    }
+  }
+  body += `<p class="links">${ctx.filter(Boolean).join(' · ')}</p>`;
+  if (existsSync(matrixJson)) body += evidenceTable(JSON.parse(readFileSync(matrixJson, 'utf8')));
+  else body += '<p>No requirement matrix was produced for this build.</p>';
+  write(
+    join(out, 'report/index.html'),
+    page({ title: 'Release report', body, up: '../../', scripts: `<script>${FILTER_JS}</script>` }),
+  );
+}
+
+function evidenceTable(matrix) {
+  const rows = matrix.rows.map((r) => ({ ...r, status: reqStatus(r) }));
+  const counts = new Map();
+  for (const r of rows) counts.set(r.status, (counts.get(r.status) ?? 0) + 1);
+  const order = ['failing', 'partly skipped', 'skipped', 'not run', 'no test', 'passed'];
+  const buttons = [`<button aria-pressed="true" data-f="">All ${rows.length}</button>`]
+    .concat(
+      order
+        .filter((s) => counts.get(s))
+        .map((s) => `<button aria-pressed="false" data-f="${s}">${s} ${counts.get(s)}</button>`),
+    )
+    .join('');
+  const docLink = (doc) => `../${docMap.get(doc) ?? doc}`;
+  const statement = (r) =>
+    r.statement
+      ? `<div class="stmt">${renderMarkdown(r.statement, r.doc, 'report/index.html', docMap).html}</div>`
+      : '';
+  const body = rows
+    .map((r) => {
+      const runs = r.evidence ?? [];
+      const byTest = new Map();
+      for (const e of runs) {
+        const k = `${e.file} › ${e.test}`;
+        byTest.set(k, [...(byTest.get(k) ?? []), e]);
+      }
+      for (const t of r.tests) if (!byTest.has(t)) byTest.set(t, []);
+      const items = [...byTest]
+        .map(([k, es]) => {
+          const file = k.split(' › ')[0];
+          const name = k.slice(file.length + 3);
+          const st = es.length
+            ? es
+                .map(
+                  (e) =>
+                    `<span class="${cls(e.status)}" title="${esc(e.suite)}">${esc(e.suite.replace(/^junit-/, ''))}: ${e.status}</span>`,
+                )
+                .join(' ')
+            : `<span class="${cls('not run')}">not run</span>`;
+          return `<li>${st} ${esc(name)} <a href="${server}/${repo}/blob/${sha}/${esc(file)}"><code>${esc(file)}</code></a></li>`;
+        })
+        .join('');
+      const res = r.results
+        ? `${r.results.passed} passed, ${r.results.failed} failed, ${r.results.skipped} skipped`
+        : '';
+      const ev = byTest.size
+        ? `<details><summary>${r.tests.length} test${r.tests.length === 1 ? '' : 's'}${res ? `; runs: ${res}` : ''}</summary><ul>${items}</ul></details>`
+        : '<span class="muted">No test cites this requirement.</span>';
+      const q = esc(`${r.id} ${r.title} ${r.statement ?? ''}`.toLowerCase());
+      const src = `${docLink(r.doc)}#${r.id}`;
+      return `<tr id="${r.id}" class="req" data-s="${r.status}" data-q="${q}"><td><a href="${src}" title="Open ${r.id} in ${esc(r.doc)}"><b>${r.id}</b></a></td><td><b>${esc(r.title)}</b>${statement(r)}<a class="muted" href="${src}">${esc(r.doc)} § ${r.id}</a></td><td><span class="${cls(r.status)}">${r.status}</span></td><td>${ev}</td></tr>`;
+    })
+    .join('\n');
+  const unknown = matrix.unknown?.length
+    ? `<p>Tests cite unknown IDs: ${matrix.unknown.map(esc).join(', ')}.</p>`
+    : '';
+  return `<h2 id="evidence">Requirements and their test evidence</h2>
+<p>Every requirement in the SRD, V&amp;V strategy and delivery plan, with the tests that cite it and each run of those tests in this build. A requirement is <b>failing</b> if any run failed, <b>partly skipped</b> or <b>skipped</b> if runs were skipped, <b>not run</b> if its tests produced no results here, and <b>no test</b> if nothing cites it. Matrix generated ${esc(matrix.generated)}.</p>
+<div class="filters">${buttons} <input type="search" placeholder="Filter by ID or title" aria-label="Filter requirements"></div>
+${unknown}<table id="reqs"><thead><tr><th>ID</th><th>Requirement</th><th>Status</th><th>Evidence</th></tr></thead><tbody>
+${body}
+</tbody></table>`;
+}
+
+const FILTER_JS = `(()=>{const bs=[...document.querySelectorAll('.filters button')],q=document.querySelector('.filters input'),rows=[...document.querySelectorAll('#reqs tbody tr')];let f='';
+const apply=()=>{const t=q.value.toLowerCase();for(const r of rows)r.hidden=!((!f||r.dataset.s===f)&&(!t||r.dataset.q.includes(t)))};
+for(const b of bs)b.onclick=()=>{f=b.dataset.f;for(const x of bs)x.setAttribute('aria-pressed',x===b);apply()};q.oninput=apply})();`;
+
+// ---------- target metadata and landing page ----------
+
+function writeMeta() {
+  const pr = /^pr-(\d+)$/.exec(target)?.[1];
+  const meta = {
+    target,
+    pr: pr ? Number(pr) : null,
+    title: env.PR_TITLE ?? (target === 'main' ? 'Latest main' : target),
+    sha,
+    run: runUrl,
+    updated: new Date().toISOString(),
+  };
+  write(join(out, 'meta.json'), JSON.stringify(meta, null, 2) + '\n');
+}
+
+function buildLanding() {
+  const readme = readFileSync(join(root, 'README.md'), 'utf8');
+  const intro = /^#.*\n+([\s\S]*?)\n\n/.exec(readme)?.[1] ?? '';
+  const targets = readdirSync(site)
+    .filter((d) => d === 'main' || d === 'local' || /^pr-\d+$/.test(d))
+    .map((d) => {
+      const metaFile = join(site, d, 'meta.json');
+      const meta = existsSync(metaFile)
+        ? JSON.parse(readFileSync(metaFile, 'utf8'))
+        : { target: d };
+      const has = (p) => existsSync(join(site, d, p));
+      return {
+        d,
+        meta,
+        app: has('index.html'),
+        docs: has('docs/index.html'),
+        report: has('report/index.html'),
+      };
+    })
+    .sort((a, b) => rank(a.d) - rank(b.d));
+  const card = ({ d, meta, app, docs, report }) => {
+    const links = [
+      app && `<a href="${d}/">App preview</a>`,
+      docs && `<a href="${d}/docs/">Documentation</a>`,
+      report && `<a href="${d}/report/">Release report</a>`,
+    ].filter(Boolean);
+    const pr = /^pr-(\d+)$/.exec(d)?.[1];
+    const heading = d === 'main' ? 'main' : pr ? `PR ${pr}` : d;
+    const detail = [
+      meta.title && meta.title !== heading ? esc(meta.title) : null,
+      pr ? `<a href="${server}/${repo}/pull/${pr}">pull request</a>` : null,
+      meta.sha ? `<code>${meta.sha.slice(0, 7)}</code>` : null,
+      meta.updated ? `updated ${meta.updated.slice(0, 16).replace('T', ' ')} UTC` : null,
+    ].filter(Boolean);
+    return `<div class="card"><h3>${heading}</h3><p class="muted">${detail.join(' · ')}</p><p class="links">${links.join('')}</p></div>`;
+  };
+  const main = targets.filter((t) => !/^pr-/.test(t.d));
+  const prs = targets.filter((t) => /^pr-/.test(t.d));
+  const body = `<h1>embarjo</h1><p>${esc(intro.replace(/\n/g, ' '))}</p>
+<p>Each preview below has the app running on an in-browser mock backend with synthetic data, the project documentation rendered from that commit, and the release report that matches every requirement to its test evidence from that build's CI run.</p>
+<h2>Latest</h2><div class="cards">${main.map(card).join('')}</div>
+${prs.length ? `<h2>Pull request previews</h2><p class="muted">Kept after merge so blog posts can embed them (delivery plan D-03).</p><div class="cards">${prs.map(card).join('')}</div>` : ''}
+<p class="muted">Source: <a href="${server}/${repo}">${esc(repo)}</a>.</p>`;
+  write(join(site, 'index.html'), page({ title: 'Project site', body, up: '', nav: false }));
+  write(join(site, '.nojekyll'), '');
+}
+const rank = (d) => (d === 'main' ? -1e9 : d === 'local' ? -1e9 + 1 : -Number(d.slice(3)));
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  rmSync(join(out, 'docs'), { recursive: true, force: true });
+  rmSync(join(out, 'report'), { recursive: true, force: true });
+  const n = buildDocs();
+  buildReport();
+  writeMeta();
+  buildLanding();
+  console.log(`site: ${relative(process.cwd(), out)} (${n} documents, report, landing page)`);
+}
