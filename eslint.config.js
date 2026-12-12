@@ -21,6 +21,20 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.strict,
   {
+    // A file URL's pathname is not a usable path on Windows ('/D:/...'); the first
+    // release build failed on it. Use fileURLToPath from node:url.
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "MemberExpression[property.name='pathname'][object.type='NewExpression']:has(MetaProperty)",
+          message: 'Use fileURLToPath(new URL(..., import.meta.url)); .pathname breaks on Windows.',
+        },
+      ],
+    },
+  },
+  {
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: {
       '@typescript-eslint/no-unused-vars': [

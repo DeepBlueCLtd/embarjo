@@ -4,10 +4,11 @@
 // line of the docstring (decision record 0003). Results come from JUnit XML files in
 // reports/ when present. Writes reports/requirements-matrix.{json,md}; never fails the
 // build, but lists requirements with no test or a failing test.
+import { fileURLToPath } from 'node:url';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const ID = /\b(FR|NFR|AR|CON|OPS|V|VV|D|C)-\d{2}\b/g;
 
 // Requirements: bold IDs at the start of list items in the SRD, V&V strategy and delivery plan.
