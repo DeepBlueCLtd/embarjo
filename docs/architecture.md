@@ -254,6 +254,7 @@ recorded as an ADR in `docs/decisions/`.
 | An endpoint, parameter or status code | `docs/api-contract.md`, then both `service/` and `mock/`, then `contracts/` |
 | A panel | `client/` panels, its tour, and its Playwright journey |
 | The stakeholder walkthrough (D-13) | `client/walkthrough.html`, `client/src/walkthrough/` |
+| The query lab, a standalone blog demonstrator of query-builder designs (D-03) | `client/querylab.html`, `client/src/querylab/`, post in `docs/blog/query-builders.md` |
 | Import, pairing, quarantine, overview levels | `service/` build worker |
 | The scientist's model interface | `helper/` (a breaking change is a major version, `CONTRIBUTING.md`) |
 | Packaging, upgrade, rollback | `launcher/`, `tools/release/` |

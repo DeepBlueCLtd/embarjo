@@ -22,11 +22,13 @@ export default defineConfig(({ mode }) => ({
     target: 'es2022',
     sourcemap: true,
     chunkSizeWarningLimit: 4000,
-    // Two pages over one backend: the analyst app and the stakeholder walkthrough (D-13).
+    // Two pages over one backend, the analyst app and the stakeholder walkthrough (D-13),
+    // plus the query lab, a standalone blog demonstrator with no backend (D-03).
     rollupOptions: {
       input: {
         app: fileURLToPath(new URL('./index.html', import.meta.url)),
         walkthrough: fileURLToPath(new URL('./walkthrough.html', import.meta.url)),
+        querylab: fileURLToPath(new URL('./querylab.html', import.meta.url)),
       },
     },
   },
