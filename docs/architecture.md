@@ -78,7 +78,7 @@ The three ideas that shape everything else:
 | `helper/` | Model helper library and command-line tool: descriptor, chunk interface, chunked runner, test support, registration commands | Python (uv), pure Python + Pyodide-available packages | C-12 |
 | `launcher/` | Launcher: settings file, port check, service start, browser opening, `user.sqlite` backup before upgrade and rollback | Python (uv) | C-13 |
 | `contracts/` | Contract-level material shared by both implementations: the contract test suite, shared JSON Schemas and fixtures | see §6 | — |
-| `synth/` | Synthetic trip generator with planted features and ground truth; runs in the browser (mock, stakeholder view) and from Node (CSV folders for Python tests) | TypeScript | — |
+| `synth/` | Synthetic trip generator with planted features and ground truth; runs in the browser (mock, stakeholder walkthrough) and from Node (CSV folders for Python tests) | TypeScript | — |
 | `e2e/` | Playwright journeys (V-06) and the off-browser journeys that drive launcher, CLI and file system (V-11) | TypeScript | — |
 | `tools/` | Requirement-to-test matrix generator (VV-08), docs path check (D-07); `tools/release/` builds the portable folder, bill of materials, licence scan and release report (WP-63) | Python / TS | — |
 | `docs/` | SRD, contract, plans, ADRs, this document, subsystem documents | Markdown + Mermaid | — |
@@ -174,7 +174,12 @@ Each panel ships with its own tour (FR-40); a test fails if a panel has none.
 The data layer sends every request through one **transport** interface. Two
 implementations exist: HTTP `fetch` to the real service, and the mock's in-browser
 handler. Which one is used is fixed at start-up (real app: HTTP; site and PR previews:
-mock). Nothing else in the client knows which is in use.
+mock). Nothing else in the client knows which is in use. The HTTP transport reads each
+request body into bytes before sending it (`contracts/src/transport.ts`): Chromium will
+not send a streamed body over HTTP/1.1, which is what the service speaks.
+
+The client build has two pages over this seam: the analyst app (`client/index.html`) and
+the stakeholder walkthrough (`client/walkthrough.html`, D-13).
 
 ### 4.3 Client state
 
@@ -195,7 +200,7 @@ A full second implementation of the contract (AR-09, decision 0002 item 4):
 - **Models:** run in a Web Worker. First as JavaScript with the same descriptor and
   chunk interface as the Python models; later Pyodide runs the real `helper` library and
   Python models, loaded only when needed.
-- **Instrumentation:** a mock-only hook lets the stakeholder "how it works" view (D-13)
+- **Instrumentation:** a mock-only hook lets the stakeholder walkthrough (D-13)
   pause jobs between stages. It is documented in the mock's README and is **not** part
   of the contract.
 
@@ -248,6 +253,7 @@ recorded as an ADR in `docs/decisions/`.
 | What the system must do | `docs/srd.md` |
 | An endpoint, parameter or status code | `docs/api-contract.md`, then both `service/` and `mock/`, then `contracts/` |
 | A panel | `client/` panels, its tour, and its Playwright journey |
+| The stakeholder walkthrough (D-13) | `client/walkthrough.html`, `client/src/walkthrough/` |
 | Import, pairing, quarantine, overview levels | `service/` build worker |
 | The scientist's model interface | `helper/` (a breaking change is a major version, `CONTRIBUTING.md`) |
 | Packaging, upgrade, rollback | `launcher/`, `tools/release/` |

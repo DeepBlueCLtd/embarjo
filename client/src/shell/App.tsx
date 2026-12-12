@@ -19,7 +19,6 @@ import { HelpDialog } from './HelpDialog';
 import { PresetsDialog } from './PresetsDialog';
 import { DataDialog } from './DataDialog';
 import { AnnotateDialog } from './AnnotateDialog';
-import { StakeholderView } from '../stakeholder/StakeholderView';
 import { AskDialog } from './Ask';
 
 export function App() {
@@ -70,7 +69,6 @@ export function App() {
       <PresetsDialog />
       <DataDialog />
       <AnnotateDialog />
-      <StakeholderView />
       <AskDialog />
       <Notices />
       <TourOverlay />
