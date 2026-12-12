@@ -21,6 +21,8 @@ jobs:
     env:
       TARGET: ${{ github.event_name == 'push' && 'main' || format('pr-{0}', github.event.pull_request.number) }}
       PR_TITLE: ${{ github.event.pull_request.title }}
+      # Link sources at the PR's head commit, not the temporary merge commit.
+      SITE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -42,7 +44,7 @@ jobs:
         # A failing build still publishes; the report shows what failed.
         run: |
           node tools/req-matrix.mjs
-          uv run python tools/release/report.py --version "preview $TARGET" --reports reports || true
+          GITHUB_SHA="$SITE_SHA" uv run python tools/release/report.py --version "preview $TARGET" --reports reports || true
       - name: Build the client on the mock backend
         run: pnpm --filter @embarjo/client build:mock
       - name: Publish to gh-pages

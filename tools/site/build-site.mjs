@@ -7,7 +7,7 @@
 //
 // Writes <site>/<target>/docs/, <site>/<target>/report/, <site>/<target>/meta.json,
 // <site>/vendor/ and <site>/index.html. GitHub context comes from the usual Actions
-// environment variables (GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_RUN_ID) and PR_TITLE.
+// environment variables (GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_RUN_ID), SITE_SHA and PR_TITLE.
 import { execFileSync } from 'node:child_process';
 import {
   copyFileSync,
@@ -37,7 +37,9 @@ const { values: args } = parseArgs({
 const env = process.env;
 const repo = env.GITHUB_REPOSITORY ?? 'DeepBlueCLtd/embarjo';
 const sha =
-  env.GITHUB_SHA ?? execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root }).toString().trim();
+  env.SITE_SHA ??
+  env.GITHUB_SHA ??
+  execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root }).toString().trim();
 const server = env.GITHUB_SERVER_URL ?? 'https://github.com';
 const runUrl = env.GITHUB_RUN_ID ? `${server}/${repo}/actions/runs/${env.GITHUB_RUN_ID}` : null;
 const site = resolve(args.site);

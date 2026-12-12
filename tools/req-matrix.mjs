@@ -26,7 +26,7 @@ for (const doc of ['docs/srd.md', 'docs/vv-strategy.md', 'docs/delivery-plan.md'
         .replace(/\*\*|`/g, '')
         .split(/[:.;]/)[0]
         .trim();
-    reqs.set(m[1], { id: m[1], title: title.replace(/\.$/, ''), doc, tests: [] });
+    reqs.set(m[1], { id: m[1], title: title.replace(/[.:]$/, ''), doc, tests: [] });
   }
   for (const m of text.matchAll(/^\|\s*(C-\d{2})\s*\|\s*([^|]+)\|/gm))
     reqs.set(m[1], { id: m[1], title: m[2].trim(), doc, tests: [] });
