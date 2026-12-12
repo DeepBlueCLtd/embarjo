@@ -22,7 +22,10 @@ th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px 
 .st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
 .st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
 .st-no-test{background:#efe7fa;color:var(--none)}
-#reqs{display:table;width:100%}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
 .filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
 .filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
@@ -62,4 +65,4 @@ the folder carries <code>embarjo-settings.example.toml</code>). On the first sta
 the launcher copies <code>user.sqlite</code> into <code>&lt;user data&gt;/backups/</code> before the service migrates
 it (<code>upgrade.py</code>).</p>
 <p>The folder itself is built by <code>tools/release/build_portable.py</code>.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/dc763d02512ecf1c016a2cf631d4b48243e8974d/launcher/README.md"><code>launcher/README.md</code></a> at <code>dc763d0</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/ee012db0acb2d577f48d337cbda2ec1fe15c14ff/launcher/README.md"><code>launcher/README.md</code></a> at <code>ee012db</code></p></main></body></html>

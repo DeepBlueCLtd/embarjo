@@ -22,7 +22,10 @@ th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px 
 .st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
 .st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
 .st-no-test{background:#efe7fa;color:var(--none)}
-#reqs{display:table;width:100%}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
 .filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
 .filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
@@ -33,5 +36,5 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 <main><h1>embarjo</h1><p>UUV Display Retrofit: an offline desktop analysis environment in which scientists load recorded UUV sensor data, replay it, explore it, compare it with climatology, and add their own Python analysis models.</p>
 <p>Each preview below has the app running on an in-browser mock backend with synthetic data, the project documentation rendered from that commit, and the release report that matches every requirement to its test evidence from that build's CI run.</p>
 <h2>Latest</h2><div class="cards"><div class="card"><h3>main</h3><p class="muted"></p><p class="links"><a href="main/">App preview</a></p></div></div>
-<h2>Pull request previews</h2><p class="muted">Kept after merge so blog posts can embed them (delivery plan D-03).</p><div class="cards"><div class="card"><h3>PR 6</h3><p class="muted">Project site: landing page, rendered docs and release report with evidence · <a href="https://github.com/DeepBlueCLtd/embarjo/pull/6">pull request</a> · <code>dc763d0</code> · updated 2026-12-12 08:55 UTC</p><p class="links"><a href="pr-6/">App preview</a><a href="pr-6/docs/">Documentation</a><a href="pr-6/report/">Release report</a></p></div><div class="card"><h3>PR 4</h3><p class="muted"><a href="https://github.com/DeepBlueCLtd/embarjo/pull/4">pull request</a></p><p class="links"><a href="pr-4/">App preview</a></p></div></div>
+<h2>Pull request previews</h2><p class="muted">Kept after merge so blog posts can embed them (delivery plan D-03).</p><div class="cards"><div class="card"><h3>PR 7</h3><p class="muted"><a href="https://github.com/DeepBlueCLtd/embarjo/pull/7">pull request</a></p><p class="links"><a href="pr-7/">App preview</a></p></div><div class="card"><h3>PR 6</h3><p class="muted">Project site: landing page, rendered docs and release report with evidence · <a href="https://github.com/DeepBlueCLtd/embarjo/pull/6">pull request</a> · <code>ee012db</code> · updated 2026-12-12 09:06 UTC</p><p class="links"><a href="pr-6/">App preview</a><a href="pr-6/docs/">Documentation</a><a href="pr-6/report/">Release report</a></p></div><div class="card"><h3>PR 4</h3><p class="muted"><a href="https://github.com/DeepBlueCLtd/embarjo/pull/4">pull request</a></p><p class="links"><a href="pr-4/">App preview</a></p></div></div>
 <p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo">DeepBlueCLtd/embarjo</a>.</p></main></body></html>

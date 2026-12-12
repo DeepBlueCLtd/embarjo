@@ -22,7 +22,10 @@ th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px 
 .st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
 .st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
 .st-no-test{background:#efe7fa;color:var(--none)}
-#reqs{display:table;width:100%}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
 .filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
 .filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
@@ -38,11 +41,11 @@ follow the SRD&#39;s ID rules.</p>
 <hr>
 <h2 id="1-repository-and-communication">1. Repository and communication</h2>
 <ul>
-<li><strong>D-01 Repository.</strong> A GitHub repository, <strong>private at first</strong>, made public once the
+<li id="D-01" class="req"><a class="anchor" href="#D-01" aria-label="Link to D-01">#</a><strong>D-01 Repository.</strong> A GitHub repository, <strong>private at first</strong>, made public once the
 project has settled. Customer, programme and personal names and real data are kept out
 of all commits from the first commit, because the whole history becomes public. The
 content check in D-02 applies to every document before its first commit.</li>
-<li><strong>D-02 Project site (GitHub Pages)</strong> for the customer&#39;s analysts and scientists and for
+<li id="D-02" class="req"><a class="anchor" href="#D-02" aria-label="Link to D-02">#</a><strong>D-02 Project site (GitHub Pages)</strong> for the customer&#39;s analysts and scientists and for
 the team and stakeholders: the project&#39;s aims, <strong>PR previews</strong>, a preview of <strong>main</strong>,
 a <strong>glossary</strong>, the <strong>SRD and decision records</strong>, the <strong>verification and validation
 strategy with the latest release report</strong> (<code>docs/vv-strategy.md</code>), and a <strong>blog</strong> with
@@ -51,17 +54,17 @@ labelled as such on every screen. Pages on a private repository needs a paid pla
 the site itself may still be public; confirm before publishing. Documents are published
 only after a <strong>content check</strong> (no customer, programme or personal names, no real data)
 and owner approval.</li>
-<li><strong>D-03 Blog posts</strong> are drafted in the feature&#39;s PR and embed a live, retained PR
+<li id="D-03" class="req"><a class="anchor" href="#D-03" aria-label="Link to D-03">#</a><strong>D-03 Blog posts</strong> are drafted in the feature&#39;s PR and embed a live, retained PR
 instance, so each post keeps showing what it describes.</li>
 </ul>
 <h2 id="2-documentation">2. Documentation</h2>
 <ul>
-<li><strong>D-04 Analyst guide:</strong> one source, published on the site and bundled in the app
+<li id="D-04" class="req"><a class="anchor" href="#D-04" aria-label="Link to D-04">#</a><strong>D-04 Analyst guide:</strong> one source, published on the site and bundled in the app
 (offline). The guided walkthroughs (SRD FR-40) complement it.</li>
-<li><strong>D-05 Feedback during dogfooding:</strong> analysts record issues as screenshots and
+<li id="D-05" class="req"><a class="anchor" href="#D-05" aria-label="Link to D-05">#</a><strong>D-05 Feedback during dogfooding:</strong> analysts record issues as screenshots and
 observations in a Word <strong>feedback table</strong>, with the status footer visible and the
 &quot;Copy state&quot; string pasted; triaged weekly.</li>
-<li><strong>D-06 Scientist guide:</strong> a written guide on the site plus <strong>example model source files
+<li id="D-06" class="req"><a class="anchor" href="#D-06" aria-label="Link to D-06">#</a><strong>D-06 Scientist guide:</strong> a written guide on the site plus <strong>example model source files
 shipped with the app</strong>; the examples run in CI. A <strong>training script</strong> walks scientists
 step by step through writing, testing and registering a model. It is a plain Python
 file with <code># %%</code> cell markers: it runs from the command line and, in VS Code with the
@@ -69,33 +72,33 @@ Python and Jupyter extensions, cell by cell in the Interactive Window. <code>ipy
 included in the embedded Python for this purpose only; no Jupyter server or notebook UI
 is shipped. It is for learning only: real models are Python source files written in a
 text editor.</li>
-<li><strong>D-07 Maintainer documentation:</strong> markdown in the repository beside the code:
+<li id="D-07" class="req"><a class="anchor" href="#D-07" aria-label="Link to D-07">#</a><strong>D-07 Maintainer documentation:</strong> markdown in the repository beside the code:
 <code>docs/architecture.md</code>, <code>docs/glossary.md</code>, subsystem architecture documents,
 documents for significant components, and navigation help pointing developers to the
 right files. Source code itself is not documented there. A CI check verifies that every
 file path the docs mention exists. Diagrams are Mermaid in markdown.</li>
-<li><strong>D-08 Terminology:</strong> the glossary uses <strong>trip</strong> for one outing&#39;s recorded data and
+<li id="D-08" class="req"><a class="anchor" href="#D-08" aria-label="Link to D-08">#</a><strong>D-08 Terminology:</strong> the glossary uses <strong>trip</strong> for one outing&#39;s recorded data and
 uses no other term for it.</li>
-<li><strong>D-09 AI contributions record:</strong> <code>docs/ai-contributions.md</code> (see <code>CONTRIBUTING.md</code>).</li>
+<li id="D-09" class="req"><a class="anchor" href="#D-09" aria-label="Link to D-09">#</a><strong>D-09 AI contributions record:</strong> <code>docs/ai-contributions.md</code> (see <code>CONTRIBUTING.md</code>).</li>
 </ul>
 <h2 id="3-build-approach-and-order">3. Build approach and order</h2>
 <ul>
-<li><strong>D-10 Mock-first.</strong> The <strong>whole UI is built first against the mock backend, to
+<li id="D-10" class="req"><a class="anchor" href="#D-10" aria-label="Link to D-10">#</a><strong>D-10 Mock-first.</strong> The <strong>whole UI is built first against the mock backend, to
 production standard</strong> with the full test regime, giving a fully interactive site that
 shows every user interaction, data flow and capability. The real service follows, held
 to the same contract (decision record 0002, item 1, accepted risk).</li>
-<li><strong>D-11 Build order:</strong> shell, contexts and time slider; plot; map; data table and
+<li id="D-11" class="req"><a class="anchor" href="#D-11" aria-label="Link to D-11">#</a><strong>D-11 Build order:</strong> shell, contexts and time slider; plot; map; data table and
 annotations Gantt; parameter slider panel and Filter Builder; enrichments and presets.
 Each panel ships with its tour. This is the <strong>priority order</strong>; work packages run in
 parallel where §9 allows, and the import and catalogue screens (WP-25) are built
 alongside the panels because the first V-06 journey needs them.</li>
-<li><strong>D-12 Demo data for the mock:</strong> several small trips (hours to a few days), including a
+<li id="D-12" class="req"><a class="anchor" href="#D-12" aria-label="Link to D-12">#</a><strong>D-12 Demo data for the mock:</strong> several small trips (hours to a few days), including a
 mid-latitude and a far-north one; <strong>planted features with ground truth</strong>, plus awkward
 cases (a sensor starting late, a gap between files, an overlap at a file boundary,
 quarantinable rows). Demo annotations and a cold-start variant are produced through the
 mock&#39;s own import and model paths, not written directly. Visitor state is kept in the
 browser, <strong>separately per PR preview</strong>, with a visible <strong>reset demo</strong> button.</li>
-<li><strong>D-13 Stakeholder &quot;how it works&quot; view:</strong> a temporary view of the real software,
+<li id="D-13" class="req"><a class="anchor" href="#D-13" aria-label="Link to D-13">#</a><strong>D-13 Stakeholder &quot;how it works&quot; view:</strong> a temporary view of the real software,
 running on the mock backend.<ul>
 <li>A <strong>simplified client</strong> across the top; the backend drawn below as simple blocks:
 CSV files, import and verification, SQLite store, model registry, model runner,
@@ -121,7 +124,7 @@ every block lights in order from real mock events.</li>
 </ul>
 <h2 id="4-packaging-and-release">4. Packaging and release</h2>
 <ul>
-<li><strong>D-14 Releases</strong> are tags on main with semantic versions (see <code>CONTRIBUTING.md</code>); the
+<li id="D-14" class="req"><a class="anchor" href="#D-14" aria-label="Link to D-14">#</a><strong>D-14 Releases</strong> are tags on main with semantic versions (see <code>CONTRIBUTING.md</code>); the
 version names the portable folder (SRD OPS-01). Each release publishes the release
 report, bill of materials and licence scan (SRD V-12).</li>
 </ul>
@@ -1020,11 +1023,11 @@ work package&#39;s acceptance is its tests.</li>
 <p>Decisions marked <strong>(taken)</strong> were made by the agent in low-intervention mode (§9.6) and
 await the owner&#39;s review; each is reversible.</p>
 <ol>
-<li><strong>V-01 real-service contract gate.</strong> Taken literally, the first service PR makes the
+<li id="V-01" class="req"><a class="anchor" href="#V-01" aria-label="Link to V-01">#</a><strong>V-01 real-service contract gate.</strong> Taken literally, the first service PR makes the
 whole contract suite blocking while most of it is unimplemented. <strong>Taken:</strong> blocking
 for implemented areas, the rest skipped and reported, the skip list only shrinking
 (SRD V-01 reworded).</li>
-<li><strong>FR-15 missing paths at start-up</strong> had no contract surface. <strong>Taken:</strong>
+<li id="FR-15" class="req"><a class="anchor" href="#FR-15" aria-label="Link to FR-15">#</a><strong>FR-15 missing paths at start-up</strong> had no contract surface. <strong>Taken:</strong>
 <code>missing_paths</code> added to <code>system-status</code> (contract v0.4).</li>
 <li><strong>D-11</strong> omitted the import and catalogue UI and the status panel, which the first
 V-06 journey needs; scheduled as WP-25 in M2.</li>
@@ -1045,4 +1048,4 @@ citations as <code>[FR-01]</code>-style tags in test titles; generator location 
 <li><strong>Mock-first and the service.</strong> Starting the service before M2 would revisit decision
 0002 item 1. <strong>Taken:</strong> D-10 kept.</li>
 </ol>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/dc763d02512ecf1c016a2cf631d4b48243e8974d/docs/delivery-plan.md"><code>docs/delivery-plan.md</code></a> at <code>dc763d0</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/ee012db0acb2d577f48d337cbda2ec1fe15c14ff/docs/delivery-plan.md"><code>docs/delivery-plan.md</code></a> at <code>ee012db</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

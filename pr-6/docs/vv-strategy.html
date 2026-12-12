@@ -22,7 +22,10 @@ th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px 
 .st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
 .st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
 .st-no-test{background:#efe7fa;color:var(--none)}
-#reqs{display:table;width:100%}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
 .filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
 .filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
@@ -40,49 +43,49 @@ thing was built: models are scientifically right, and the app helps analysts fin
 features.</p>
 <h2 id="models">Models</h2>
 <ul>
-<li><strong>VV-01 Validation belongs to the scientists.</strong> Whether a model is scientifically right
+<li id="VV-01" class="req"><a class="anchor" href="#VV-01" aria-label="Link to VV-01">#</a><strong>VV-01 Validation belongs to the scientists.</strong> Whether a model is scientifically right
 is the scientists&#39; responsibility, not the supplier&#39;s.</li>
-<li><strong>VV-02 Model definition document.</strong> For each model the scientists provide a
+<li id="VV-02" class="req"><a class="anchor" href="#VV-02" aria-label="Link to VV-02">#</a><strong>VV-02 Model definition document.</strong> For each model the scientists provide a
 definition document (in whatever form it comes) with <strong>reference inputs and outputs</strong>
 and the <strong>tolerances</strong> for comparing them. Tolerances live there, not in the model
 descriptor.</li>
-<li><strong>VV-03 Implementation verification</strong> applies to models the supplier implements: the
+<li id="VV-03" class="req"><a class="anchor" href="#VV-03" aria-label="Link to VV-03">#</a><strong>VV-03 Implementation verification</strong> applies to models the supplier implements: the
 example models and any model listed in the contract&#39;s model schedule. Each is verified
 against its reference inputs and outputs <strong>through the real chunked runner</strong>, with chunk
 sizes of [1, 997 and 10 000 rows, proposed], to catch state bugs at chunk boundaries.</li>
-<li><strong>VV-04 Matching rules.</strong> Numeric outputs match within the per-output tolerance.
+<li id="VV-04" class="req"><a class="anchor" href="#VV-04" aria-label="Link to VV-04">#</a><strong>VV-04 Matching rules.</strong> Numeric outputs match within the per-output tolerance.
 Annotations match when their <strong>count and type agree</strong>, their start and end times fall
 within the <strong>time tolerance</strong>, and the intersection of their areas divided by the
 reference area is at least the <strong>spatial tolerance</strong>. Annotations without a time extent
 are matched on area only; without geometry, on time only.</li>
-<li><strong>VV-05 Provenance.</strong> Each model verification test cites the definition document and
+<li id="VV-05" class="req"><a class="anchor" href="#VV-05" aria-label="Link to VV-05">#</a><strong>VV-05 Provenance.</strong> Each model verification test cites the definition document and
 its version, so a revised document shows which tests to update.</li>
-<li><strong>VV-06 Scientists&#39; own models</strong> follow the same pattern using the helper library&#39;s
+<li id="VV-06" class="req"><a class="anchor" href="#VV-06" aria-label="Link to VV-06">#</a><strong>VV-06 Scientists&#39; own models</strong> follow the same pattern using the helper library&#39;s
 test support; running those checks is their responsibility.</li>
 </ul>
 <h2 id="software">Software</h2>
 <ul>
-<li><strong>VV-07 Verification</strong> is the automated regime in SRD §8: unit, contract, Playwright
+<li id="VV-07" class="req"><a class="anchor" href="#VV-07" aria-label="Link to VV-07">#</a><strong>VV-07 Verification</strong> is the automated regime in SRD §8: unit, contract, Playwright
 end-to-end, off-browser journeys, performance trends, upgrade and export tests, with
 planted features in the demo data.</li>
-<li><strong>VV-08 Traceability.</strong> Each test is tagged with the requirement IDs it covers. CI
+<li id="VV-08" class="req"><a class="anchor" href="#VV-08" aria-label="Link to VV-08">#</a><strong>VV-08 Traceability.</strong> Each test is tagged with the requirement IDs it covers. CI
 <strong>generates</strong> the requirement-to-test matrix on every build and flags any requirement
 with no test. The matrix is never maintained by hand.</li>
-<li><strong>VV-09 Bug fixes are test-first:</strong> write a test that shows the bug, fix it, and see
+<li id="VV-09" class="req"><a class="anchor" href="#VV-09" aria-label="Link to VV-09">#</a><strong>VV-09 Bug fixes are test-first:</strong> write a test that shows the bug, fix it, and see
 the test pass. Routine development tests do not need to be seen failing first.</li>
-<li><strong>VV-10 Validation with analysts:</strong> dogfooding by analysts once the build is stable,
+<li id="VV-10" class="req"><a class="anchor" href="#VV-10" aria-label="Link to VV-10">#</a><strong>VV-10 Validation with analysts:</strong> dogfooding by analysts once the build is stable,
 feedback via the feedback table, and the three task presets as acceptance tests. A
 preset task passes when [each analyst completes it on the demo data and finds every
 planted feature, proposed].</li>
-<li><strong>VV-11 Quality assurance by automation.</strong> The level of formal testing is agreed with
+<li id="VV-11" class="req"><a class="anchor" href="#VV-11" aria-label="Link to VV-11">#</a><strong>VV-11 Quality assurance by automation.</strong> The level of formal testing is agreed with
 the business&#39;s QA professionals. The aim is to show through automated evidence that the
 testing is sufficient, keeping manual acceptance testing to what QA still requires.</li>
-<li><strong>VV-12 Release report.</strong> Each release produces a report tied to the build hash that
+<li id="VV-12" class="req"><a class="anchor" href="#VV-12" aria-label="Link to VV-12">#</a><strong>VV-12 Release report.</strong> Each release produces a report tied to the build hash that
 lists every current requirement with links to the evidence that its tests passed in
 that build, and flags any requirement with no test or a failing or skipped test. The
 software bill of materials and licence scan are linked from it, as is
 <code>docs/ai-contributions.md</code>.</li>
-<li><strong>VV-13 Publication.</strong> This strategy and the latest release report are published on the
+<li id="VV-13" class="req"><a class="anchor" href="#VV-13" aria-label="Link to VV-13">#</a><strong>VV-13 Publication.</strong> This strategy and the latest release report are published on the
 project site, subject to the content check (delivery plan D-02).</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/dc763d02512ecf1c016a2cf631d4b48243e8974d/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>dc763d0</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/ee012db0acb2d577f48d337cbda2ec1fe15c14ff/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>ee012db</code></p></main></body></html>
