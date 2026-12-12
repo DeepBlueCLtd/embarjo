@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
   version: string;
@@ -17,6 +18,17 @@ export default defineConfig(({ mode }) => ({
     __APP_VERSION__: JSON.stringify(sha ? `${pkg.version}+${sha}` : pkg.version),
   },
   worker: { format: 'es' },
-  build: { target: 'es2022', sourcemap: true, chunkSizeWarningLimit: 4000 },
+  build: {
+    target: 'es2022',
+    sourcemap: true,
+    chunkSizeWarningLimit: 4000,
+    // Two pages over one backend: the analyst app and the stakeholder walkthrough (D-13).
+    rollupOptions: {
+      input: {
+        app: fileURLToPath(new URL('./index.html', import.meta.url)),
+        walkthrough: fileURLToPath(new URL('./walkthrough.html', import.meta.url)),
+      },
+    },
+  },
   server: { port: 5173 },
 }));

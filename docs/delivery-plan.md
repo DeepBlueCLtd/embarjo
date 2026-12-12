@@ -66,27 +66,38 @@ follow the SRD's ID rules.
   quarantinable rows). Demo annotations and a cold-start variant are produced through the
   mock's own import and model paths, not written directly. Visitor state is kept in the
   browser, **separately per PR preview**, with a visible **reset demo** button.
-- **D-13 Stakeholder "how it works" view:** a temporary view of the real software,
-  running on the mock backend.
-  - A **simplified client** across the top; the backend drawn below as simple blocks:
-    CSV files, import and verification, SQLite store, model registry, model runner,
-    service API.
-  - A **big start button** (red when off, green when running) starts the analyst's
-    journey: CSV import, verification, storing, models running, the client connecting,
-    retrieving data at different overview levels, and filtered queries. The "CSV import"
-    stage reads a synthetic trip generated in the browser.
-  - A separate **scientist block**, shown as a **mock command line**, where a typed
-    registration command calls the mock's real registration endpoint and prints the
-    result; the registry updates, datasets go stale, the client shows "rebuild now or
-    later", and choosing "now" runs the rebuild.
-  - The blocks are driven by the mock's **real events** (jobs, model runs, queries), not
-    a scripted animation.
-  - It **pauses at each stage** with a short **on-screen explanation**, and has a
-    slow-motion speed. Pausing uses a mock-only instrumentation hook (documented in the
-    mock's README, not part of the API contract).
-  - It is removed when [the real service is accepted, proposed]. Acceptance: a
-    Playwright test runs the analyst and scientist journeys in the view and checks that
-    every block lights in order from real mock events.
+- **D-13 Stakeholder walkthrough** (owner's direction, 12 December 2026; replaces the
+  first in-app dialog): a **separate page** of the client build, `walkthrough.html`,
+  over the **same API contract**, so it runs on the mock (project site, PR previews)
+  and on the real service (`/app/walkthrough.html`). The app's Help menu opens it.
+  - It draws the **sub-systems** of the app: analyst client, scientist command line,
+    service API, climatology, catalogue and model registry, job queue and build worker,
+    dataset store, trip CSV folder, import and verification, model runner, overview
+    levels.
+  - The presenter walks stakeholders through one **information process** at a time
+    (a trip is imported; the analyst explores a trip; a scientist registers a model and
+    a stale trip is rebuilt). A **Next** button (or a presentation clicker: right arrow,
+    Page Down, Space) sets the pace; there is no auto-play.
+  - Each step shows **messages travelling between components** along right-angled
+    connectors with rounded corners, with what they carry; each component doing work
+    **glows** and carries a **label** saying what it is doing; a short narration
+    explains the step.
+  - Each process shows **only the components it uses**: the others fade out and the
+    rest move into a simpler two-row layout (animated). The page is shallow enough to
+    present from a tablet held landscape without scrolling (feedback, 12 December
+    2026; tablets are still not a target device).
+  - Every step says where its content comes from. **Live:** made by a real request when
+    Next was pressed. **Recorded:** observed from a real job and shown at the
+    presenter's pace. **Explanation only:** no request behind it. On the mock, builds
+    pause at each stage with a mock-only instrumentation hook (the mock's README, not
+    the contract), so every build stage is live. The real service has no such hook: its
+    build stages are recorded from the job's progress messages, and stages that finished
+    between two polls are shown as explanation only. On the real service the import
+    scenario rebuilds a trip already imported, and registration is explained, not run
+    (registry changes come only from the helper command line).
+  - It is removed when [the real service is accepted, proposed]. Acceptance: Playwright
+    tests step through every scenario on the mock and check the step order, that each
+    step has working components with labels, and that the build stages are live.
 
 ## 4. Packaging and release
 

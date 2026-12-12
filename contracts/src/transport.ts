@@ -11,11 +11,21 @@ export const ORIGIN = 'http://127.0.0.1:8743';
 /** Contract version this package describes; reported as `x-uuv-api-version`. */
 export const API_VERSION = '0.4';
 
-/** A Transport over HTTP to a base URL (default: the fixed origin). */
+/**
+ * A Transport over HTTP to a base URL (default: the fixed origin). The body is read into
+ * bytes first: passing the Request on would send it as a stream, and Chromium refuses a
+ * streamed upload over HTTP/1.1, which the service speaks ("Failed to fetch").
+ */
 export function httpTransport(base: string = ORIGIN): Transport {
   return async (request) => {
     const url = new URL(request.url);
     const target = new URL(url.pathname + url.search, base);
-    return fetch(new Request(target, request));
+    const bodyless = request.method === 'GET' || request.method === 'HEAD';
+    return fetch(target.href, {
+      method: request.method,
+      headers: request.headers,
+      body: bodyless ? undefined : await request.arrayBuffer(),
+      signal: request.signal,
+    });
   };
 }

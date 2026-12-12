@@ -30,12 +30,12 @@ these modules.
 - **Reset demo (D-12).** `MockBackend.reset()` clears the visitor's state and seeds the
   demo trips again. The client's "Reset demo" button calls it, then clears its own
   browser data.
-- **Instrumentation (D-13), for the stakeholder view only:**
+- **Instrumentation (D-13), for the stakeholder walkthrough only** (`client/src/walkthrough/`):
   - `onEvent(listener)` receives `job`, `progress` and `stage` events from real jobs.
   - `setStageHook(hook)` is awaited each time a build enters a stage (`read`, `pair`,
     `models`, `climatology`, `levels`, `store`). In the worker, the `hold` message
     installs a hook that posts a `held` event and waits for a `release` message. That is
-    how the view pauses at each stage.
+    how the walkthrough pauses at each stage.
   - `addTrip(spec)` generates a synthetic trip in the browser and adds its folder.
   - `removeSourceFile(folder, name)` and `setFreeDisk(bytes)` support FR-07 and FR-09
     tests.
