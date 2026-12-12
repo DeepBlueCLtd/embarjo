@@ -9,7 +9,9 @@ How work is done in this repository. Requirements are in `docs/srd.md`; delivery
   set — go through spec-kit: specify, plan, tasks, implement.
 - **Small changes** — an issue with acceptance tests, then a PR.
 - **Agents:** Claude Code, following `AGENTS.md`. Each plan lists the existing modules it found and will reuse.
-- **Visibility:** progress is reported as PR comments with preview links.
+- **Visibility:** progress is reported as PR comments with preview links. After CI, each
+  PR gets its own app preview, rendered documentation and release report on the project
+  site (`.github/workflows/pages.yml`).
 
 ## Review
 

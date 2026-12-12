@@ -6,9 +6,9 @@
 // build, but lists requirements with no test or a failing test.
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { ID, matchResults, parseJUnit } from './req-matrix-lib.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
-const ID = /\b(FR|NFR|AR|CON|OPS|V|VV|D|C)-\d{2}\b/g;
 
 // Requirements: bold IDs at the start of list items in the SRD, V&V strategy and delivery plan.
 const reqs = new Map();
@@ -17,7 +17,16 @@ for (const doc of ['docs/srd.md', 'docs/vv-strategy.md', 'docs/delivery-plan.md'
   for (const m of text.matchAll(
     /^\s*[-|]\s*\*\*((?:FR|NFR|AR|CON|OPS|V|VV|D)-\d{2})\b([^*]*)\*\*/gm,
   )) {
-    reqs.set(m[1], { id: m[1], title: m[2].trim().replace(/\.$/, ''), doc, tests: [] });
+    // When the bold part is only the ID (e.g. **CON-01** Target: ...), the title is the
+    // start of the rest of the line.
+    const rest = text.slice(m.index + m[0].length).split('\n')[0];
+    const title =
+      m[2].trim() ||
+      rest
+        .replace(/\*\*|`/g, '')
+        .split(/[:.;]/)[0]
+        .trim();
+    reqs.set(m[1], { id: m[1], title: title.replace(/\.$/, ''), doc, tests: [] });
   }
   for (const m of text.matchAll(/^\|\s*(C-\d{2})\s*\|\s*([^|]+)\|/gm))
     reqs.set(m[1], { id: m[1], title: m[2].trim(), doc, tests: [] });
@@ -31,7 +40,7 @@ const walk = (dir) => {
     const rel = join(dir, name);
     if (statSync(join(root, rel)).isDirectory()) walk(rel);
     else if (
-      /\.(test|spec)\.tsx?$/.test(name) ||
+      /\.(test|spec)\.(tsx?|mjs)$/.test(name) ||
       /^test_.*\.py$/.test(name) ||
       /(^|\/)tests\/[^/]+\.ts$/.test(rel)
     )
@@ -57,36 +66,23 @@ for (const f of files) {
   }
 }
 
-// Results from JUnit XML (vitest, pytest, Playwright).
-const results = new Map();
+// Results from JUnit XML (vitest, pytest, Playwright), matched to the tests above so each
+// requirement links to the runs that are its evidence (VV-12).
 const reportDir = join(root, 'reports');
+const cases = [];
 if (existsSync(reportDir)) {
-  for (const name of readdirSync(reportDir).filter((n) => n.endsWith('.xml'))) {
-    const xml = readFileSync(join(reportDir, name), 'utf8');
-    for (const m of xml.matchAll(/<testcase\b([^>]*?)(\/>|>([\s\S]*?)<\/testcase>)/g)) {
-      const nameAttr = /name="([^"]*)"/.exec(m[1])?.[1] ?? '';
-      const body = m[3] ?? '';
-      const status = /<(failure|error)\b/.test(body)
-        ? 'failed'
-        : /<skipped\b/.test(body)
-          ? 'skipped'
-          : 'passed';
-      const key = nameAttr
-        .replace(/&quot;/g, '"')
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>');
-      for (const id of key.match(ID) ?? []) {
-        const prev = results.get(id) ?? { passed: 0, failed: 0, skipped: 0 };
-        prev[status]++;
-        results.set(id, prev);
-      }
-    }
-  }
+  for (const name of readdirSync(reportDir).filter((n) => n.endsWith('.xml')))
+    cases.push(
+      ...parseJUnit(readFileSync(join(reportDir, name), 'utf8'), name.replace(/\.xml$/, '')),
+    );
 }
-
+const { results, evidence } = matchResults(tests, cases);
 for (const t of tests) for (const id of t.ids) reqs.get(id)?.tests.push(`${t.file} › ${t.name}`);
-const rows = [...reqs.values()].map((r) => ({ ...r, results: results.get(r.id) ?? null }));
+const rows = [...reqs.values()].map((r) => ({
+  ...r,
+  results: results.get(r.id) ?? null,
+  evidence: evidence.get(r.id) ?? [],
+}));
 const untested = rows.filter((r) => r.tests.length === 0);
 const failing = rows.filter((r) => r.results && r.results.failed > 0);
 const unknown = [...new Set(tests.flatMap((t) => t.ids).filter((id) => !reqs.has(id)))];

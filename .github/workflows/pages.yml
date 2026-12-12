@@ -1,22 +1,26 @@
-# Project site previews (D-02, D-12): the client on the mock backend with synthetic data,
-# published to the gh-pages branch at main/ for main and pr-<number>/ for each pull request.
+# Project site (D-02, VV-12, VV-13), called by ci.yml once every lane has reported. For
+# main and for each pull request it publishes to the gh-pages branch, under main/ or
+# pr-<number>/: the client on the mock backend with synthetic data (D-12), the
+# documentation rendered from that commit, and the release report with each requirement's
+# test evidence from this CI run. The site root is a landing page listing every target.
 # PR previews are kept after merge so blog posts can embed them (D-03).
-name: pages-previews
+name: pages
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_call:
 permissions:
   contents: write
   pull-requests: write
-concurrency:
-  group: gh-pages
-  cancel-in-progress: false
 jobs:
-  preview:
+  site:
     # Fork PRs get a read-only token; they are not previewed.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+    env:
+      TARGET: ${{ github.event_name == 'push' && 'main' || format('pr-{0}', github.event.pull_request.number) }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -24,12 +28,24 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.11.32'
       - run: pnpm install --frozen-lockfile
+      - run: uv sync --locked
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: reports-*
+          merge-multiple: true
+          path: reports/
+      - name: Requirement matrix and release report from every lane's results (VV-08, VV-12)
+        # A failing build still publishes; the report shows what failed.
+        run: |
+          node tools/req-matrix.mjs
+          uv run python tools/release/report.py --version "preview $TARGET" --reports reports || true
       - name: Build the client on the mock backend
         run: pnpm --filter @embarjo/client build:mock
       - name: Publish to gh-pages
-        env:
-          TARGET: ${{ github.event_name == 'push' && 'main' || format('pr-{0}', github.event.pull_request.number) }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -37,22 +53,35 @@ jobs:
           git worktree add ../site origin/gh-pages
           cd ../site
           git checkout -B gh-pages
-          rm -rf "$TARGET"
-          mkdir -p "$TARGET"
-          cp -r "$GITHUB_WORKSPACE/client/dist/." "$TARGET/"
-          rm -f "$TARGET"/assets/*.map
-          git add -A "$TARGET"
-          git commit -m "Preview $TARGET from ${GITHUB_SHA::7}" || exit 0
-          for i in 1 2 3 4; do git push origin gh-pages && break; sleep $((i * 5)); git pull --rebase origin gh-pages; done
-      - name: Comment the preview link once
+          publish() {
+            # Start from the published branch each time, so another target's publish is kept.
+            git fetch -q origin gh-pages && git reset -q --hard origin/gh-pages && git clean -fdq
+            # Copies of repository files once committed at the site root; docs are now
+            # rendered per target.
+            git rm -rq --ignore-unmatch AGENTS.md CLAUDE.md CONTRIBUTING.md README.md docs
+            rm -rf "$TARGET" && mkdir -p "$TARGET"
+            cp -r "$GITHUB_WORKSPACE/client/dist/." "$TARGET/"
+            rm -f "$TARGET"/assets/*.map
+            (cd "$GITHUB_WORKSPACE" && node tools/site/build-site.mjs --site ../site --target "$TARGET" --reports reports)
+            git add -A .
+            git commit -qm "Site $TARGET from ${GITHUB_SHA::7}" || return 0
+            git push origin gh-pages
+          }
+          for i in 1 2 3 4; do publish && exit 0; sleep $((i * 5)); done
+          exit 1
+      - name: Comment the site links once
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
         run: |
-          url="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/pr-$PR/"
-          marker="<!-- embarjo-preview -->"
+          base="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
+          marker="<!-- embarjo-site -->"
           if ! gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" --jq '.[].body' | grep -q "$marker"; then
             gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$marker
-          Preview of this PR on the mock backend with synthetic data: $url (updated on every push)."
+          Previews of this PR, updated after every CI run:
+          - App on the mock backend with synthetic data: $base/pr-$PR/
+          - Documentation: $base/pr-$PR/docs/
+          - Release report with requirement evidence: $base/pr-$PR/report/
+          - All previews: $base/"
           fi

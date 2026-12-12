@@ -80,7 +80,7 @@ The three ideas that shape everything else:
 | `contracts/` | Contract-level material shared by both implementations: the contract test suite, shared JSON Schemas and fixtures | see §6 | — |
 | `synth/` | Synthetic trip generator with planted features and ground truth; runs in the browser (mock, stakeholder view) and from Node (CSV folders for Python tests) | TypeScript | — |
 | `e2e/` | Playwright journeys (V-06) and the off-browser journeys that drive launcher, CLI and file system (V-11) | TypeScript | — |
-| `tools/` | Requirement-to-test matrix generator (VV-08), docs path check (D-07); `tools/release/` builds the portable folder, bill of materials, licence scan and release report (WP-63) | Python / TS | — |
+| `tools/` | Requirement-to-test matrix generator (VV-08), docs path check (D-07); `tools/release/` builds the portable folder, bill of materials, licence scan and release report (WP-63); `tools/site/` builds the project site: rendered docs, the release report with each requirement's evidence, and the landing page (D-02, VV-13) | Python / TS | — |
 | `docs/` | SRD, contract, plans, ADRs, this document, subsystem documents | Markdown + Mermaid | — |
 
 **Workspaces.** TypeScript packages (`client`, `mock`, `synth`, and any TS parts of `contracts`,
@@ -251,6 +251,7 @@ recorded as an ADR in `docs/decisions/`.
 | Import, pairing, quarantine, overview levels | `service/` build worker |
 | The scientist's model interface | `helper/` (a breaking change is a major version, `CONTRIBUTING.md`) |
 | Packaging, upgrade, rollback | `launcher/`, `tools/release/` |
+| The project site (GitHub Pages) | `tools/site/build-site.mjs`, `.github/workflows/pages.yml` (called from `.github/workflows/ci.yml`) |
 | Why something was decided | `docs/decisions/`, then `docs/history.md` |
 | A term | `docs/glossary.md` |
 

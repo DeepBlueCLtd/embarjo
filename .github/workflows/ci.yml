@@ -193,3 +193,12 @@ jobs:
           path: reports/
       - name: Requirement-to-test matrix (VV-08)
         run: node tools/req-matrix.mjs && cat reports/requirements-matrix.md >> "$GITHUB_STEP_SUMMARY"
+
+  # The project site (D-02, VV-13) with the release report from every lane's results.
+  pages:
+    if: always()
+    needs: [gates, e2e, contract-service, portable, windows]
+    permissions:
+      contents: write
+      pull-requests: write
+    uses: ./.github/workflows/pages.yml
