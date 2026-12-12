@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Architecture · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· main</span></b><a href="../../main/">App preview</a><a href="../../main/docs/">Documentation</a><a href="../../main/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="architecture">Architecture</h1>
+<p><strong>Status:</strong> First version, 10 December 2026. Companion to <code>docs/srd.md</code> v1.0 (which
+holds the requirements, including SRD §3 <em>Architecture</em> and §4 <em>Components</em>) and
+<code>docs/api-contract.md</code> v0.4 (which holds the interface). This document says <strong>how the
+code is arranged</strong> to meet them, and where to find things. Where it and the SRD differ,
+the SRD wins and this document is corrected.</p>
+<p>Every package in the layout below now exists (PR 4). Each package&#39;s README describes its
+modules; the D-07 path check applies to every path named here.</p>
+<hr>
+<h2 id="1-the-system-in-one-picture">1. The system in one picture</h2>
+<p>Three parts on one PC, one origin (<code>http://127.0.0.1:8743</code>). The browser client talks
+to the service only through the API contract. A browser-only mock implements the same
+contract for previews and tests.</p>
+<pre class="mermaid">flowchart LR
+  subgraph Browser
+    Client[&quot;client/&lt;br/&gt;React + TS&lt;br/&gt;panels · contexts · replay&quot;]
+    Enrich[&quot;Enrichment&lt;br/&gt;Web Worker&quot;]
+    IDB[(&quot;IndexedDB&lt;br/&gt;presets, layouts,&lt;br/&gt;saved queries, prefs&quot;)]
+    Mock[&quot;mock/&lt;br/&gt;whole API contract&lt;br/&gt;+ model Web Worker&quot;]
+  end
+  subgraph Service[&quot;service/ (FastAPI, one process)&quot;]
+    API[&quot;Features + CQL2&lt;br/&gt;Part 4 transactions&lt;br/&gt;Processes-style jobs&quot;]
+    EDR[&quot;pygeoapi (mounted)&lt;br/&gt;/collections/climatology/**&quot;]
+    Worker[&quot;Worker process&lt;br/&gt;imports · rebuilds · model runs&quot;]
+  end
+  subgraph Files[&quot;User data folder&quot;]
+    UserDB[(&quot;user.sqlite&lt;br/&gt;catalogue · annotations&lt;br/&gt;tags · model registry&quot;)]
+    DS[(&quot;datasets/*.sqlite&lt;br/&gt;disposable&quot;)]
+    Models[&quot;models/*.py&quot;]
+    Ref[&quot;mapping · climatology&quot;]
+  end
+  CSV[&quot;Trip CSV folders&lt;br/&gt;(retained in place)&quot;]
+  CLI[&quot;helper/ CLI&lt;br/&gt;(scientist)&quot;]
+
+  Client -- &quot;API contract (HTTP)&quot; --&gt; API
+  Client -. &quot;previews &amp; tests&quot; .-&gt; Mock
+  Client --- Enrich
+  Client --- IDB
+  API --- EDR
+  API --&gt; Worker
+  Worker --&gt; DS
+  Worker --&gt; CSV
+  Worker --&gt; Models
+  API --- UserDB
+  API --- DS
+  EDR --- Ref
+  CLI -- &quot;API contract (HTTP, no Origin)&quot; --&gt; API</pre>
+<p>The three ideas that shape everything else:</p>
+<ol>
+<li><strong>One contract, two implementations.</strong> <code>docs/api-contract.md</code> is the seam. The real
+service and the mock both implement all of it; one contract-test suite runs against
+both (AR-09, V-01). The client cannot tell them apart.</li>
+<li><strong>Derived data is disposable.</strong> A dataset file is rebuilt from retained CSVs, active
+models and reference data; it is never migrated (AR-03). Only <code>user.sqlite</code> and
+browser storage hold data that must survive (AR-06, OPS-04).</li>
+<li><strong>Models run only at build time.</strong> Import, rebuild and cold start run all active
+models in one worker, in chunks. Replay and view-time enrichment never run models
+(AR-04, FR-41).</li>
+</ol>
+<hr>
+<h2 id="2-repository-layout">2. Repository layout</h2>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What</th>
+<th>Language / tooling</th>
+<th>SRD components</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>client/</code></td>
+<td>The analyst app: shell, data layer, panels, enrichment worker, client persistence, tours</td>
+<td>TypeScript, React, Vite</td>
+<td>C-01 to C-05</td>
+</tr>
+<tr>
+<td><code>mock/</code></td>
+<td>Browser implementation of the whole API contract over synthetic demo trips; in-browser store; model Web Worker (JS models, later Pyodide)</td>
+<td>TypeScript</td>
+<td>C-14</td>
+</tr>
+<tr>
+<td><code>service/</code></td>
+<td>FastAPI app: Features + CQL2, transactions, <code>f=arrow</code>, overview levels, catalogue, tags, registry, job layer, local-request guard; mounts pygeoapi for climatology; the build worker</td>
+<td>Python (uv)</td>
+<td>C-06 to C-11</td>
+</tr>
+<tr>
+<td><code>helper/</code></td>
+<td>Model helper library and command-line tool: descriptor, chunk interface, chunked runner, test support, registration commands</td>
+<td>Python (uv), pure Python + Pyodide-available packages</td>
+<td>C-12</td>
+</tr>
+<tr>
+<td><code>launcher/</code></td>
+<td>Launcher: settings file, port check, service start, browser opening, <code>user.sqlite</code> backup before upgrade and rollback</td>
+<td>Python (uv)</td>
+<td>C-13</td>
+</tr>
+<tr>
+<td><code>contracts/</code></td>
+<td>Contract-level material shared by both implementations: the contract test suite, shared JSON Schemas and fixtures</td>
+<td>see §6</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>synth/</code></td>
+<td>Synthetic trip generator with planted features and ground truth; runs in the browser (mock, stakeholder view) and from Node (CSV folders for Python tests)</td>
+<td>TypeScript</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>e2e/</code></td>
+<td>Playwright journeys (V-06) and the off-browser journeys that drive launcher, CLI and file system (V-11)</td>
+<td>TypeScript</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>tools/</code></td>
+<td>Requirement-to-test matrix generator (VV-08), docs path check (D-07); <code>tools/release/</code> builds the portable folder, bill of materials, licence scan and release report (WP-63); <code>tools/site/</code> builds the project site: rendered docs, the release report with each requirement&#39;s evidence, and the landing page (D-02, VV-13)</td>
+<td>Python / TS</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>docs/</code></td>
+<td>SRD, contract, plans, ADRs, this document, subsystem documents</td>
+<td>Markdown + Mermaid</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<p><strong>Workspaces.</strong> TypeScript packages (<code>client</code>, <code>mock</code>, <code>synth</code>, and any TS parts of <code>contracts</code>,
+<code>e2e</code>, <code>tools</code>) are one <strong>pnpm workspace</strong>. Python packages (<code>service</code>, <code>helper</code>,
+<code>launcher</code>) are one <strong>uv workspace</strong>.</p>
+<p><strong>Dependency rules</strong> (enforced by lint where possible):</p>
+<ul>
+<li><code>client</code> depends on the contract, never on <code>mock</code> internals. It reaches the mock only
+through the same transport interface it uses for the real service (§4.2).</li>
+<li><code>mock</code> does not import from <code>client</code>.</li>
+<li><code>service</code> depends on <code>helper</code> (the build worker uses the same chunked runner as the
+scientist&#39;s command line, FR-26). <code>helper</code> never depends on <code>service</code>.</li>
+<li><code>helper</code> stays pure Python plus Pyodide-available packages, and its tests run under
+both CPython and Pyodide (AR-09).</li>
+<li>Nothing outside <code>service/</code> imports pygeoapi.</li>
+</ul>
+<hr>
+<h2 id="3-service-service">3. Service (<code>service/</code>)</h2>
+<h3 id="31-request-side">3.1 Request side</h3>
+<p>One FastAPI process bound to <code>127.0.0.1:8743</code> (NFR-09).</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Responsibility</th>
+<th>Contract §</th>
+<th>SRD</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Local-request guard</td>
+<td>Reject wrong <code>Host</code> (421) and foreign <code>Origin</code> on state changes (403)</td>
+<td>§1</td>
+<td>NFR-11</td>
+</tr>
+<tr>
+<td>Features</td>
+<td><code>datasets</code>, <code>observations</code>, overview levels, <code>annotations</code>, <code>tags</code>, <code>models</code>, basemap</td>
+<td>§2</td>
+<td>C-06</td>
+</tr>
+<tr>
+<td>CQL2 evaluation</td>
+<td>Our own evaluator, vectorised with numpy over the rows or buckets in the time window (<code>cql2.py</code>, a port of the mock&#39;s); CQL2-JSON by POST; 400 naming unsupported operators</td>
+<td>§2.2, §5</td>
+<td>FR-32, FR-34</td>
+</tr>
+<tr>
+<td>Columnar output</td>
+<td><code>f=arrow</code> (Arrow IPC), the client&#39;s default</td>
+<td>§2.2</td>
+<td>AR-05, NFR-02</td>
+</tr>
+<tr>
+<td>Query serialisation</td>
+<td>One data query at a time</td>
+<td>§6</td>
+<td>AR-08</td>
+</tr>
+<tr>
+<td>Transactions</td>
+<td>Part 4 create/replace/delete on manual annotations only</td>
+<td>§2.4</td>
+<td>FR-45–47</td>
+</tr>
+<tr>
+<td>Processes + job layer</td>
+<td>Sync and async processes; one build at a time, queue, cancel, crash recovery, pending keep/discard</td>
+<td>§4</td>
+<td>C-10, FR-09, FR-10</td>
+</tr>
+<tr>
+<td>Climatology EDR</td>
+<td>Target: pygeoapi&#39;s ASGI app mounted at <code>/collections/climatology/**</code> with the stock xarray provider. <strong>Now:</strong> our own code serves the synthetic field behind the same paths until the scientists&#39; NetCDF arrives (R-01)</td>
+<td>§2.8</td>
+<td>AR-01, C-08</td>
+</tr>
+</tbody></table>
+<h3 id="32-build-side">3.2 Build side</h3>
+<p>Builds (import, rebuild, cold start) and registration trial runs happen in a <strong>separate
+worker process</strong> (<code>build_worker.py</code>), so a bad model cannot take the service down (FR-25,
+NFR-06). The job thread (<code>jobs.py</code>) starts the worker and reads its JSON lines: progress,
+and a heartbeat around every model call. When a model makes no progress for the hang
+limit, the job thread kills the worker and restarts the build with that model marked
+failed (hung); FR-10 keep/discard then applies.</p>
+<pre class="mermaid">flowchart LR
+  A[&quot;Group &amp; order&lt;br/&gt;file sequences&quot;] --&gt; B[&quot;Check continuity&lt;br/&gt;quarantine rows&quot;]
+  B --&gt; C[&quot;Pair sensors&lt;br/&gt;±0.5 s&quot;]
+  C --&gt; D[&quot;Run active models&lt;br/&gt;chunks of ~10 000 rows&lt;br/&gt;dependency order&quot;]
+  D --&gt; E[&quot;Climatology&lt;br/&gt;comparison&quot;]
+  E --&gt; F[&quot;Overview levels&lt;br/&gt;10 s · 1 min · 10 min · 1 h&quot;]
+  F --&gt; G[&quot;New dataset version&lt;br/&gt;replace, or await keep/discard&quot;]</pre>
+<p>(FR-04 to FR-06, FR-12, FR-22, AR-05, FR-10.) Each build writes a <strong>new</strong> dataset file;
+the previous version stays until the new one is accepted.</p>
+<h3 id="33-stored-data">3.3 Stored data</h3>
+<table>
+<thead>
+<tr>
+<th>Store</th>
+<th>Holds</th>
+<th>Lifetime</th>
+<th>Changed by</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>datasets/{id}.sqlite</code>, <code>{id}~{variant}.sqlite</code>, <code>{id}.pending.sqlite</code></td>
+<td>Paired rows with derived columns, overview levels, format version; one file per version, variant and build awaiting keep/discard</td>
+<td>Disposable; rebuilt, never migrated; an unknown format shows stale</td>
+<td>Builds only</td>
+</tr>
+<tr>
+<td><code>user.sqlite</code></td>
+<td>Catalogue, manual and model annotations, tags, model registry, jobs, recent folders</td>
+<td>Kept; migrated by schema version (<code>store.py</code>); the launcher backs it up first</td>
+<td>Service; launcher backup</td>
+</tr>
+<tr>
+<td><code>models/</code></td>
+<td>Scientists&#39; Python source files</td>
+<td>Kept; scientists own them</td>
+<td>Scientists</td>
+</tr>
+<tr>
+<td>mapping, climatology</td>
+<td>Installed reference data</td>
+<td>Kept; replacement marks datasets stale</td>
+<td>Helper CLI via processes</td>
+</tr>
+<tr>
+<td><code>logs/</code></td>
+<td>Rotating server logs</td>
+<td>Rotated</td>
+<td>Service</td>
+</tr>
+</tbody></table>
+<p>Dataset ids come from the sorted set of source-file hashes (FR-03); annotations are keyed
+by those hashes and by time/space bounds, never by row (FR-45), so they survive deletion
+and rebuild.</p>
+<hr>
+<h2 id="4-client-client">4. Client (<code>client/</code>)</h2>
+<h3 id="41-parts">4.1 Parts</h3>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Responsibility</th>
+<th>SRD</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Shell</td>
+<td>Dockable panels, contexts, presets, status footer and panel, themes, shortcuts, help and tours</td>
+<td>C-01, FR-29, FR-39, FR-40, FR-50, FR-51</td>
+</tr>
+<tr>
+<td>Data layer</td>
+<td>The only code that talks to the API. One query at a time; per context, chooses raw rows or an overview level (≤ 200 000 rows); holds each context&#39;s window</td>
+<td>C-02, AR-05, FR-31</td>
+</tr>
+<tr>
+<td>Panels</td>
+<td>Plot (uPlot, vendored, plus own raster scatter and lasso), Map (OpenLayers, own clipping and graticule, canvas fallback), Annotations Gantt, Data table, Parameter slider panel, Filter Builder</td>
+<td>C-03, FR-32–35</td>
+</tr>
+<tr>
+<td>Enrichment engine</td>
+<td>Web Worker: simple-statistics, ml-matrix, ml-kmeans, own rolling statistics; point budgets; NaN contract</td>
+<td>C-04, FR-43, FR-44</td>
+</tr>
+<tr>
+<td>Client persistence</td>
+<td>IndexedDB with versioned migrations, <code>persist()</code>, export/import of all browser-held data</td>
+<td>C-05, FR-15, FR-49</td>
+</tr>
+</tbody></table>
+<p>Each panel ships with its own tour (FR-40); a test fails if a panel has none.</p>
+<h3 id="42-the-transport-seam">4.2 The transport seam</h3>
+<p>The data layer sends every request through one <strong>transport</strong> interface. Two
+implementations exist: HTTP <code>fetch</code> to the real service, and the mock&#39;s in-browser
+handler. Which one is used is fixed at start-up (real app: HTTP; site and PR previews:
+mock). Nothing else in the client knows which is in use.</p>
+<h3 id="43-client-state">4.3 Client state</h3>
+<p>Contexts (dataset, window, filters, selection, variant), layout, replay clock and undo
+history must be <strong>serialisable</strong>, because undo (FR-38), presets (FR-48) and Copy state
+(FR-54) all depend on it. The state-management library is an open choice (§7).</p>
+<hr>
+<h2 id="5-mock-mock">5. Mock (<code>mock/</code>)</h2>
+<p>A full second implementation of the contract (AR-09, decision 0002 item 4):</p>
+<ul>
+<li><strong>Store:</strong> an in-browser store of synthetic demo trips (D-12), with planted features
+and awkward cases. Visitor state is kept per PR preview, with a reset button.</li>
+<li><strong>Jobs:</strong> import, rebuild and cold start behave as the real ones: background job,
+progress, queue, cancel, keep/discard.</li>
+<li><strong>Models:</strong> run in a Web Worker. First as JavaScript with the same descriptor and
+chunk interface as the Python models; later Pyodide runs the real <code>helper</code> library and
+Python models, loaded only when needed.</li>
+<li><strong>Instrumentation:</strong> a mock-only hook lets the stakeholder &quot;how it works&quot; view (D-13)
+pause jobs between stages. It is documented in the mock&#39;s README and is <strong>not</strong> part
+of the contract.</li>
+</ul>
+<p>Demo annotations and variants are produced through the mock&#39;s own import and model paths,
+never written directly.</p>
+<hr>
+<h2 id="6-testing-architecture">6. Testing architecture</h2>
+<p>Requirements on testing are SRD §8; the strategy is <code>docs/vv-strategy.md</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Where</th>
+<th>Runs against</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Unit</td>
+<td>Beside the code in each package</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Contract tests</td>
+<td><code>contracts/</code></td>
+<td>The mock and the real service (both blocking; the real service on Linux in CI, Windows with the off-browser journeys)</td>
+</tr>
+<tr>
+<td>Playwright journeys</td>
+<td><code>e2e/</code></td>
+<td>The client on the mock; later on the real service</td>
+</tr>
+<tr>
+<td>Off-browser journeys</td>
+<td><code>launcher/tests/</code> (<code>EMBARJO_JOURNEYS=1</code>)</td>
+<td>Launcher, the helper CLI and the file system against a real service, on Linux and a Windows runner (V-11)</td>
+</tr>
+<tr>
+<td>Model verification</td>
+<td><code>helper/</code> and example models</td>
+<td>The real chunked runner at several chunk sizes (VV-03)</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td><code>tools/</code> + CI schedule</td>
+<td>Year-sized synthetic trips, read as a trend (V-07, NFR-14)</td>
+</tr>
+</tbody></table>
+<p>Every test cites the requirement IDs it covers (VV-08). The citation format is set by the
+first PR that builds the requirement-to-test matrix generator.</p>
+<hr>
+<h2 id="7-decided-and-open-choices">7. Decided and open choices</h2>
+<p><strong>Decided</strong> (see ADRs and the SRD): React + TypeScript; FastAPI; pygeoapi for climatology
+EDR only (ADR 0001); uPlot (vendored); OpenLayers; SQLite; Apache Arrow IPC for bulk
+data; simple-statistics, ml-matrix, ml-kmeans; Playwright; Ruff; TypeScript strict mode
+and ESLint; <strong>Vite</strong> for the client build; <strong>pnpm workspaces</strong> for TypeScript; <strong>uv</strong> for
+Python environments and the workspace.</p>
+<p><strong>Settled provisionally</strong> in decision record 0003 (awaiting the owner&#39;s review): mypy
+strict; Vitest for TypeScript unit and contract tests; contract tests in TypeScript with
+an in-process mock adapter and an HTTP adapter; <code>[FR-01]</code>-style requirement tags in test
+titles; Zustand for client state; dockview for docking; <code>apache-arrow</code> for Arrow
+decoding; one TypeScript synthetic generator in <code>synth/</code>.</p>
+<p><strong>Open:</strong> none at present. New open choices are settled in the plan that needs them and
+recorded as an ADR in <code>docs/decisions/</code>.</p>
+<hr>
+<h2 id="8-where-to-look">8. Where to look</h2>
+<table>
+<thead>
+<tr>
+<th>To change…</th>
+<th>Start in</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>What the system must do</td>
+<td><code>docs/srd.md</code></td>
+</tr>
+<tr>
+<td>An endpoint, parameter or status code</td>
+<td><code>docs/api-contract.md</code>, then both <code>service/</code> and <code>mock/</code>, then <code>contracts/</code></td>
+</tr>
+<tr>
+<td>A panel</td>
+<td><code>client/</code> panels, its tour, and its Playwright journey</td>
+</tr>
+<tr>
+<td>Import, pairing, quarantine, overview levels</td>
+<td><code>service/</code> build worker</td>
+</tr>
+<tr>
+<td>The scientist&#39;s model interface</td>
+<td><code>helper/</code> (a breaking change is a major version, <code>CONTRIBUTING.md</code>)</td>
+</tr>
+<tr>
+<td>Packaging, upgrade, rollback</td>
+<td><code>launcher/</code>, <code>tools/release/</code></td>
+</tr>
+<tr>
+<td>The project site (GitHub Pages)</td>
+<td><code>tools/site/build-site.mjs</code>, <code>.github/workflows/pages.yml</code> (called from <code>.github/workflows/ci.yml</code>)</td>
+</tr>
+<tr>
+<td>Why something was decided</td>
+<td><code>docs/decisions/</code>, then <code>docs/history.md</code></td>
+</tr>
+<tr>
+<td>A term</td>
+<td><code>docs/glossary.md</code></td>
+</tr>
+</tbody></table>
+<p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
+beside this one as subsystems are built, and linked from this table.</p>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/03f59ba0b400fdc7f3d9ec36ee6f9b6bfe7376ba/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>03f59ba</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

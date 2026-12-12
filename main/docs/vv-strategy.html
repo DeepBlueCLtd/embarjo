@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Verification and validation strategy · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· main</span></b><a href="../../main/">App preview</a><a href="../../main/docs/">Documentation</a><a href="../../main/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="verification-and-validation-strategy">Verification and validation strategy</h1>
+<p><strong>Status:</strong> Draft, 10 December 2026. Companion to <code>docs/srd.md</code> v1.0 (whose §8 holds the
+requirements on testing, V-01 to V-12). Published on the project site with the latest
+release report.</p>
+<p><strong>Terms.</strong> <em>Verification:</em> the software and each model implementation do what their
+specification says (the SRD; a model&#39;s definition document). <em>Validation:</em> the right
+thing was built: models are scientifically right, and the app helps analysts find
+features.</p>
+<h2 id="models">Models</h2>
+<ul>
+<li id="VV-01" class="req"><a class="anchor" href="#VV-01" aria-label="Link to VV-01">#</a><strong>VV-01 Validation belongs to the scientists.</strong> Whether a model is scientifically right
+is the scientists&#39; responsibility, not the supplier&#39;s.</li>
+<li id="VV-02" class="req"><a class="anchor" href="#VV-02" aria-label="Link to VV-02">#</a><strong>VV-02 Model definition document.</strong> For each model the scientists provide a
+definition document (in whatever form it comes) with <strong>reference inputs and outputs</strong>
+and the <strong>tolerances</strong> for comparing them. Tolerances live there, not in the model
+descriptor.</li>
+<li id="VV-03" class="req"><a class="anchor" href="#VV-03" aria-label="Link to VV-03">#</a><strong>VV-03 Implementation verification</strong> applies to models the supplier implements: the
+example models and any model listed in the contract&#39;s model schedule. Each is verified
+against its reference inputs and outputs <strong>through the real chunked runner</strong>, with chunk
+sizes of [1, 997 and 10 000 rows, proposed], to catch state bugs at chunk boundaries.</li>
+<li id="VV-04" class="req"><a class="anchor" href="#VV-04" aria-label="Link to VV-04">#</a><strong>VV-04 Matching rules.</strong> Numeric outputs match within the per-output tolerance.
+Annotations match when their <strong>count and type agree</strong>, their start and end times fall
+within the <strong>time tolerance</strong>, and the intersection of their areas divided by the
+reference area is at least the <strong>spatial tolerance</strong>. Annotations without a time extent
+are matched on area only; without geometry, on time only.</li>
+<li id="VV-05" class="req"><a class="anchor" href="#VV-05" aria-label="Link to VV-05">#</a><strong>VV-05 Provenance.</strong> Each model verification test cites the definition document and
+its version, so a revised document shows which tests to update.</li>
+<li id="VV-06" class="req"><a class="anchor" href="#VV-06" aria-label="Link to VV-06">#</a><strong>VV-06 Scientists&#39; own models</strong> follow the same pattern using the helper library&#39;s
+test support; running those checks is their responsibility.</li>
+</ul>
+<h2 id="software">Software</h2>
+<ul>
+<li id="VV-07" class="req"><a class="anchor" href="#VV-07" aria-label="Link to VV-07">#</a><strong>VV-07 Verification</strong> is the automated regime in SRD §8: unit, contract, Playwright
+end-to-end, off-browser journeys, performance trends, upgrade and export tests, with
+planted features in the demo data.</li>
+<li id="VV-08" class="req"><a class="anchor" href="#VV-08" aria-label="Link to VV-08">#</a><strong>VV-08 Traceability.</strong> Each test is tagged with the requirement IDs it covers. CI
+<strong>generates</strong> the requirement-to-test matrix on every build and flags any requirement
+with no test. The matrix is never maintained by hand.</li>
+<li id="VV-09" class="req"><a class="anchor" href="#VV-09" aria-label="Link to VV-09">#</a><strong>VV-09 Bug fixes are test-first:</strong> write a test that shows the bug, fix it, and see
+the test pass. Routine development tests do not need to be seen failing first.</li>
+<li id="VV-10" class="req"><a class="anchor" href="#VV-10" aria-label="Link to VV-10">#</a><strong>VV-10 Validation with analysts:</strong> dogfooding by analysts once the build is stable,
+feedback via the feedback table, and the three task presets as acceptance tests. A
+preset task passes when [each analyst completes it on the demo data and finds every
+planted feature, proposed].</li>
+<li id="VV-11" class="req"><a class="anchor" href="#VV-11" aria-label="Link to VV-11">#</a><strong>VV-11 Quality assurance by automation.</strong> The level of formal testing is agreed with
+the business&#39;s QA professionals. The aim is to show through automated evidence that the
+testing is sufficient, keeping manual acceptance testing to what QA still requires.</li>
+<li id="VV-12" class="req"><a class="anchor" href="#VV-12" aria-label="Link to VV-12">#</a><strong>VV-12 Release report.</strong> Each release produces a report tied to the build hash that
+lists every current requirement with links to the evidence that its tests passed in
+that build, and flags any requirement with no test or a failing or skipped test. The
+software bill of materials and licence scan are linked from it, as is
+<code>docs/ai-contributions.md</code>.</li>
+<li id="VV-13" class="req"><a class="anchor" href="#VV-13" aria-label="Link to VV-13">#</a><strong>VV-13 Publication.</strong> This strategy and the latest release report are published on the
+project site, subject to the content check (delivery plan D-02).</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/03f59ba0b400fdc7f3d9ec36ee6f9b6bfe7376ba/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>03f59ba</code></p></main></body></html>
