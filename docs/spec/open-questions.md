@@ -5,6 +5,15 @@ these cases are marked `open` and record today's behaviour. An implementation sh
 match today's behaviour unless the owner decides otherwise, and say which it chose.
 Where the service and the mock disagree today, the question says so.
 
+## Decided
+
+The owner's answers. Each becomes a rule, and its fixtures change, when the
+implementation follows; until then the fixtures still record today's behaviour.
+
+| ID | Decision (date) |
+|---|---|
+| **OQ-01** | Three-valued: a comparison with a missing value is unknown, `not(unknown)` is unknown, and unknown rows (and buckets) do not match (2026-12-17). |
+
 ## Filter Builder
 
 | ID | Question | Today | Alternative |
