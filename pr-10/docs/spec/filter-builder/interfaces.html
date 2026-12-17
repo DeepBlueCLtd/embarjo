@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Interfaces · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· pr-10</span></b><a href="../../../../pr-10/">App preview</a><a href="../../../../pr-10/docs/">Documentation</a><a href="../../../../pr-10/docs/#blog">Blog</a><a href="../../../../pr-10/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="interfaces">Interfaces</h1>
+<p>Each operation is named as the fixtures name it. Names are this specification&#39;s, not
+requirements on an implementation&#39;s code: any structure is fine if the behaviour matches.</p>
+<pre class="mermaid">flowchart LR
+  subgraph Client
+    OF[operatorsFor] --&gt; CC[checkCondition] --&gt; BE[buildExpression]
+    BE --&gt; DQ[describeQuery]
+    RE[readExpression]
+    CB[combineChips]
+  end
+  subgraph Service
+    VF[validateFilter] --&gt; ER[evaluateRows]
+    VF --&gt; EB[evaluateBuckets]
+  end
+  BE --&gt;|chip expression| CB --&gt;|HTTP body| VF
+  CB -.-&gt;|chip expression| RE</pre>
+<h2 id="client-side">Client side</h2>
+<h3 id="operatorsfornumeric-boolean-advanced-boolean--gt-listltstringgt"><code>operatorsFor(numeric: boolean, advanced: boolean) -&gt; List&lt;string&gt;</code></h3>
+<p>Operators to offer for a parameter (FB-03, FB-04). <code>advanced</code> is whether the service
+declares advanced comparison operators. Fixtures: <a href="fixtures/operators-for.json">operators-for.json</a>.</p>
+<h3 id="operatorlabelop-string--gt-string"><code>operatorLabel(op: string) -&gt; string</code></h3>
+<p>Display label (FB-05). Fixtures: <a href="fixtures/operator-label.json">operator-label.json</a>.</p>
+<h3 id="checkconditioncondition-condition-numeric-boolean--gt-string"><code>checkCondition(condition: Condition, numeric: boolean) -&gt; string?</code></h3>
+<ul>
+<li>Returns <code>null</code> when the condition can be applied, otherwise the first problem (FB-09).</li>
+<li>Never fails. Fixtures: <a href="fixtures/check-condition.json">check-condition.json</a>.</li>
+</ul>
+<h3 id="buildexpressionquery-query-isnumeric-parameter--gt-boolean--gt-expression"><code>buildExpression(query: Query, isNumeric: (parameter) -&gt; boolean) -&gt; Expression</code></h3>
+<ul>
+<li>Pre: <code>checkCondition</code> is <code>null</code> for every condition; at least one condition.</li>
+<li>Post: the result matches <code>expression.schema.json</code>; <code>readExpression</code> of it gives the
+query back as FB-16 states.</li>
+<li>Behaviour: FB-11 to FB-13. Fixtures: <a href="fixtures/build-expression.json">build-expression.json</a>,
+where <code>isNumeric</code> is given as the list <code>numericParameters</code>.</li>
+</ul>
+<h3 id="describequeryquery-query-title-parameter--gt-string--gt-string"><code>describeQuery(query: Query, title: (parameter) -&gt; string) -&gt; string</code></h3>
+<p>Label for a chip (FB-14). Fixtures: <a href="fixtures/describe-query.json">describe-query.json</a>,
+where <code>title</code> is given as the map <code>titles</code> (a parameter not in it is its own title).</p>
+<h3 id="readexpressionexpr-expression--gt-query"><code>readExpression(expr: Expression) -&gt; Query?</code></h3>
+<ul>
+<li>Returns <code>null</code> for anything the builder could not have made (FB-15); never fails.</li>
+<li>Fixtures: <a href="fixtures/read-expression.json">read-expression.json</a>.</li>
+</ul>
+<h3 id="combinechipschips-listltfilterchipgt-contextid-string--gt-expression"><code>combineChips(chips: List&lt;FilterChip&gt;, contextId: string) -&gt; Expression?</code></h3>
+<p>The filter sent for a context (FB-20). Fixtures: <a href="fixtures/combine-chips.json">combine-chips.json</a>.</p>
+<h2 id="service-side">Service side</h2>
+<h3 id="validatefilterfilter-any-queryables-listltstringgt-allowtemporal-boolean--gt-expression"><code>validateFilter(filter: any, queryables: List&lt;string&gt;, allowTemporal: boolean) -&gt; Expression</code></h3>
+<ul>
+<li>Errors: <code>InvalidFilter</code>, <code>UnsupportedOperator</code>, <code>UnknownProperty</code>, each HTTP 400 (FB-30).</li>
+<li>Fixtures: <a href="fixtures/validate-filter.json">validate-filter.json</a>, <code>expect</code> is <code>result: &quot;ok&quot;</code>
+or <code>error: &lt;code&gt;</code>. <code>allowTemporal</code> is false unless given.</li>
+</ul>
+<h3 id="evaluaterowscolumns-rows-filter--gt-listltintegergt"><code>evaluateRows(columns, rows, filter) -&gt; List&lt;integer&gt;</code></h3>
+<ul>
+<li><code>columns</code> maps each parameter to <code>&quot;number&quot;</code> or <code>&quot;text&quot;</code>; <code>rows</code> is a list of records
+(a missing key or <code>null</code> is null). Returns the zero-based indices of kept rows, in order
+(FB-31 to FB-37).</li>
+<li>Pre: <code>filter</code> passed <code>validateFilter</code> with the parameters as queryables.</li>
+<li>Fixtures: <a href="fixtures/evaluate-rows.json">evaluate-rows.json</a>, <code>expect</code> is <code>matches</code>.</li>
+</ul>
+<h3 id="evaluatebucketscolumns-buckets-filter--gt-listltintegergt"><code>evaluateBuckets(columns, buckets, filter) -&gt; List&lt;integer&gt;</code></h3>
+<ul>
+<li>Each bucket maps a parameter to <code>{min, max}</code> (numbers), <code>{values: [...]}</code> (text), or
+<code>null</code>. Returns the indices of kept buckets (FB-38).</li>
+<li>Fixtures: <a href="fixtures/evaluate-buckets.json">evaluate-buckets.json</a>, <code>expect</code> is <code>kept</code>.</li>
+</ul>
+<h2 id="http">HTTP</h2>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Body</th>
+<th>Response</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET /collections/{c}/items?dataset=…&amp;datetime=…</code></td>
+<td>none</td>
+<td>Rows or buckets, no filter</td>
+</tr>
+<tr>
+<td><code>POST /collections/{c}/items?…&amp;filter-lang=cql2-json[&amp;raw-filter=true]</code></td>
+<td>Expression</td>
+<td>Matching rows or buckets. On overview levels the header <code>x-uuv-filter-mode</code> is <code>bucket</code> or <code>exact</code> (FB-39). Header <code>x-uuv-number-matched</code> gives the count.</td>
+</tr>
+<tr>
+<td><code>GET /conformance</code></td>
+<td></td>
+<td><code>conformsTo</code> list; advanced comparison is <code>http://www.opengis.net/spec/cql2/1.0/conf/advanced-comparison-operators</code></td>
+</tr>
+<tr>
+<td><code>GET /collections/{c}/queryables</code></td>
+<td></td>
+<td>JSON Schema <code>properties</code>, one per parameter (<code>queryable.schema.json</code>)</td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3937c991a2bea71f0987965f8f704b982d533120/docs/spec/filter-builder/interfaces.md"><code>docs/spec/filter-builder/interfaces.md</code></a> at <code>3937c99</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

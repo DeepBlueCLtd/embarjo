@@ -1,0 +1,592 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "buildExpression",
+  "description": "buildExpression(query, isNumeric): the CQL2-JSON expression for a query. isNumeric(p) is true when p is in given.numericParameters. expect.result is the expression.",
+  "cases": [
+    {
+      "id": "BE-01",
+      "rules": [
+        "FB-11",
+        "FB-13"
+      ],
+      "status": "required",
+      "title": "One numeric condition",
+      "given": {
+        "query": {
+          "conditions": [
+            {
+              "parameter": "depth",
+              "op": ">",
+              "value": "20",
+              "value2": ""
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        },
+        "numericParameters": [
+          "depth",
+          "temp"
+        ]
+      },
+      "expect": {
+        "result": {
+          "op": ">",
+          "args": [
+            {
+              "property": "depth"
+            },
+            20
+          ]
+        }
+      }
+    },
+    {
+      "id": "BE-02",
+      "rules": [
+        "FB-11",
+        "FB-13"
+      ],
+      "status": "required",
+      "title": "Single condition ignores the combinator",
+      "given": {
+        "query": {
+          "conditions": [
+            {
+              "parameter": "depth",
+              "op": "<=",
+              "value": "3.5",
+              "value2": ""
+            }
+          ],
+          "combinator": "or",
+          "negate": false
+        },
+        "numericParameters": [
+          "depth",
+          "temp"
+        ]
+      },
+      "expect": {
+        "result": {
+          "op": "<=",
+          "args": [
+            {
+              "property": "depth"
+            },
+            3.5
+          ]
+        }
+      }
+    },
+    {
+      "id": "BE-03",
+      "rules": [
+        "FB-11",
+        "FB-12"
+      ],
+      "status": "required",
+      "title": "Text equality keeps case",
+      "given": {
+        "query": {
+          "conditions": [
+            {
+              "parameter": "label",
+              "op": "=",
+              "value": "Calm",
+              "value2": ""
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        },
+        "numericParameters": [
+          "depth",
+          "temp"
+        ]
+      },
+      "expect": {
+        "result": {
+          "op": "=",
+          "args": [
+            {
+              "property": "label"
+            },
+            "Calm"
+          ]
+        }
+      }
+    },
+    {
+      "id": "BE-04",
+      "rules": [
+        "FB-11"
+      ],
+      "status": "incidental",
+      "title": "Text value is sent untrimmed",
+      "given": {
+        "query": {
+          "conditions": [
+            {
+              "parameter": "label",
+              "op": "<>",
+              "value": " calm ",
+              "value2": ""
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        },
+        "numericParameters": [
+          "depth",
+          "temp"
+        ]
+      },
+      "expect": {
+        "result": {
+          "op": "<>",
+          "args": [
+            {
+              "property": "label"
+            },
+            " calm "
+          ]
+        }
+      }
+    },
+    {
+      "id": "BE-05",
+      "rules": [
+        "FB-11"
+      ],
+      "status": "required",
+      "title": "Numeric value is trimmed and converted",
+      "given": {
+        "query": {
+          "conditions": [
+            {
+              "parameter": "depth",
+              "op": "=",
+              "value": " 1e3 ",
+              "value2": ""
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        },
+        "numericParameters": [
+          "depth",
+          "temp"
+        ]
+      },
+      "expect": {
+        "result": {
+          "op": "=",
+          "args": [
+            {
+              "property": "depth"
+            },
+            1000
+          ]
+        }
+      }
+    },
+    {
+      "id": "BE-06",
+      "rules": [
+        "FB-11"
+      ],
+      "status": "required",
+      "title": "between",
+      "given": {
+        "query": {
+          "conditions": [
+            {
+              "parameter": "depth",
+              "op": "between",
+              "value": "10",
+              "value2": "40"
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        },
+        "numericParameters": [
+          "depth",
+          "temp"
+        ]
+      },
+      "expect": {
+        "result": {
+          "op": "between",
+          "args": [
+            {
+              "property": "depth"
+            },
+            10,
+            40
+          ]
+        }
+      }
+    },
+    {
+      "id": "BE-07",
+      "rules": [
+        "FB-11"
+      ],
+      "status": "required",
+      "title": "Text in list, items trimmed",
+      "given": {
+        "query": {
+          "conditions": [
+            {
+              "parameter": "label",
+              "op": "in",
+              "value": "calm,  rough ",
+              "value2": ""
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        },
+        "numericParameters": [
+          "depth",
+          "temp"
+        ]
+      },
+      "expect": {
+        "result": {
+          "op": "in",
+          "args": [
+            {
+              "property": "label"
+            },
+            [
+              "calm",
+              "rough"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "BE-08",
+      "rules": [
+        "FB-11"
+      ],
+      "status": "required",
+      "title": "Numeric in list",
+      "given": {
+        "query": {
+          "conditions": [
+            {
+              "parameter": "depth",
+              "op": "in",
+              "value": "10, 55",
+              "value2": ""
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        },
+        "numericParameters": [
+          "depth",
+          "temp"
+        ]
+      },
+      "expect": {
+        "result": {
+          "op": "in",
+          "args": [
+            {
+              "property": "depth"
+            },
+            [
+              10,
+              55
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "id": "BE-09",
+      "rules": [
+        "FB-11"
+      ],
+      "status": "required",
+      "title": "isNull ignores values",
+      "given": {
+        "query": {
+          "conditions": [
+            {
+              "parameter": "temp",
+              "op": "isNull",
+              "value": "ignored",
+              "value2": ""
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        },
+        "numericParameters": [
+          "depth",
+          "temp"
+        ]
+      },
+      "expect": {
+        "result": {
+          "op": "isNull",
+          "args": [
+            {
+              "property": "temp"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "BE-10",
+      "rules": [
+        "FB-11"
+      ],
+      "status": "required",
+      "title": "like keeps the pattern",
+      "given": {
+        "query": {
+          "conditions": [
+            {
+              "parameter": "label",
+              "op": "like",
+              "value": "calm%",
+              "value2": ""
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        },
+        "numericParameters": [
+          "depth",
+          "temp"
+        ]
+      },
+      "expect": {
+        "result": {
+          "op": "like",
+          "args": [
+            {
+              "property": "label"
+            },
+            "calm%"
+          ]
+        }
+      }
+    },
+    {
+      "id": "BE-11",
+      "rules": [
+        "FB-11"
+      ],
+      "status": "required",
+      "title": "Two conditions with AND",
+      "given": {
+        "query": {
+          "conditions": [
+            {
+              "parameter": "depth",
+              "op": ">",
+              "value": "20",
+              "value2": ""
+            },
+            {
+              "parameter": "label",
+              "op": "=",
+              "value": "calm",
+              "value2": ""
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        },
+        "numericParameters": [
+          "depth",
+          "temp"
+        ]
+      },
+      "expect": {
+        "result": {
+          "op": "and",
+          "args": [
+            {
+              "op": ">",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                20
+              ]
+            },
+            {
+              "op": "=",
+              "args": [
+                {
+                  "property": "label"
+                },
+                "calm"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "BE-12",
+      "rules": [
+        "FB-11"
+      ],
+      "status": "required",
+      "title": "Negated OR (worked example)",
+      "given": {
+        "query": {
+          "conditions": [
+            {
+              "parameter": "depth",
+              "op": "between",
+              "value": "10",
+              "value2": "40"
+            },
+            {
+              "parameter": "label",
+              "op": "in",
+              "value": "calm, rough",
+              "value2": ""
+            }
+          ],
+          "combinator": "or",
+          "negate": true
+        },
+        "numericParameters": [
+          "depth",
+          "temp"
+        ]
+      },
+      "expect": {
+        "result": {
+          "op": "not",
+          "args": [
+            {
+              "op": "or",
+              "args": [
+                {
+                  "op": "between",
+                  "args": [
+                    {
+                      "property": "depth"
+                    },
+                    10,
+                    40
+                  ]
+                },
+                {
+                  "op": "in",
+                  "args": [
+                    {
+                      "property": "label"
+                    },
+                    [
+                      "calm",
+                      "rough"
+                    ]
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "BE-13",
+      "rules": [
+        "FB-11"
+      ],
+      "status": "required",
+      "title": "Negated single condition",
+      "given": {
+        "query": {
+          "conditions": [
+            {
+              "parameter": "temp",
+              "op": "isNull",
+              "value": "",
+              "value2": ""
+            }
+          ],
+          "combinator": "and",
+          "negate": true
+        },
+        "numericParameters": [
+          "depth",
+          "temp"
+        ]
+      },
+      "expect": {
+        "result": {
+          "op": "not",
+          "args": [
+            {
+              "op": "isNull",
+              "args": [
+                {
+                  "property": "temp"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "BE-14",
+      "rules": [
+        "FB-11"
+      ],
+      "status": "open",
+      "title": "Empty item in a numeric in list",
+      "given": {
+        "query": {
+          "conditions": [
+            {
+              "parameter": "depth",
+              "op": "in",
+              "value": "1,,2",
+              "value2": ""
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        },
+        "numericParameters": [
+          "depth",
+          "temp"
+        ]
+      },
+      "expect": {
+        "result": {
+          "op": "in",
+          "args": [
+            {
+              "property": "depth"
+            },
+            [
+              1,
+              0,
+              2
+            ]
+          ]
+        }
+      },
+      "note": "OQ-02."
+    }
+  ]
+}

@@ -188,9 +188,22 @@ against the mock (and the real service once it exists), tour completeness.</li>
 <li>A new or changed panel needs its tour updated; a test fails otherwise (FR-40).</li>
 </ul>
 <h2 id="documentation-duties-in-every-pr">Documentation duties in every PR</h2>
+<p>Documentation is part of the change, not a follow-up: the PR that changes behaviour
+carries the documentation for it. CI (<code>tools/check-spec.mjs</code>) fails a PR that changes
+product code without any documentation, or a specified slice&#39;s sources without that
+slice, unless a commit message says why with a <code>Docs-unaffected: &lt;reason&gt;</code> or
+<code>Spec-unaffected: &lt;reason&gt;</code> line.</p>
 <ul>
 <li>Update system documentation the change affects, and correct any it made outdated
 (including <code>docs/architecture.md</code> and the glossary).</li>
+<li><strong>System specification (<code>docs/spec/</code>, D-15).</strong> If the change alters behaviour a slice
+specifies, update that slice&#39;s rules and fixtures in the same PR; the conformance tests
+fail otherwise. <code>tools/spec/slices.json</code> maps each slice to its sources. The
+specification is clean-room: describe behaviour only, never quote or name our code,
+files or functions, and keep every link inside <code>docs/spec/</code>. Mark each rule
+<strong>[Required]</strong>, <strong>[Incidental]</strong> or <strong>[Open]</strong>; record undecided behaviour as an open
+question, not as a rule.</li>
+<li>Prefer a Mermaid diagram where it replaces paragraphs of prose.</li>
 <li>Every file path a doc mentions must exist (CI check, D-07). Diagrams are Mermaid.</li>
 <li>Update <code>docs/ai-contributions.md</code> when a human verified the work.</li>
 </ul>
@@ -215,4 +228,4 @@ synthetic and labelled as such. The repository will become public with its full 
 <code>CONTRIBUTING.md</code>. Write the PR description so that reviewer can check each item.</li>
 <li>Report progress as PR comments with preview links.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/fe389502e1cff28158607356d990f2f19048d047/AGENTS.md"><code>AGENTS.md</code></a> at <code>fe38950</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3937c991a2bea71f0987965f8f704b982d533120/AGENTS.md"><code>AGENTS.md</code></a> at <code>3937c99</code></p></main></body></html>

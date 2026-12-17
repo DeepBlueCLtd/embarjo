@@ -129,14 +129,16 @@ with a picture of the water.</li>
 <p>Each one is traceable to prior art, and each has a cost.</p>
 <h3 id="1-chips">1. Chips</h3>
 <p><em>After Kibana&#39;s filter pills, GitHub and Linear filter chips, and embarjo today.</em> One chip
-per condition on a single line; tap to edit in a small card. In the lab, a nested group is
-a chip of its own that opens to show its chips, one level at a time.</p>
+per condition on a single line; tap to edit in a small card. In the lab, a group is one
+chip drawn as a bracketed mini-row, such as <code>( Sensor = Sonar AND Depth &gt; 150 )</code>; tap it
+to open the group and edit its chips, one level at a time. A group inside a group stays
+folded as <code>(…2)</code>.</p>
 <ul>
 <li><strong>Good:</strong> the most compact view of a query; easy to scan, toggle and remove; fits a
 toolbar; good on touch.</li>
-<li><strong>Bad:</strong> only one combinator per row, so mixed logic needs groups, and groups inside
-chips hide their contents (the summary is cut off). Opening a group to edit it loses
-sight of the rest of the query. Rows wrap when busy.</li>
+<li><strong>Bad:</strong> only one combinator per row, so mixed logic needs groups. A group inside a
+group chip is folded away, so deep queries are only partly visible. Opening a group to
+edit it loses sight of the rest of the query. Rows wrap when busy.</li>
 <li><strong>Verdict:</strong> the best <em>summary</em> of a query. A poor editor for anything nested.</li>
 </ul>
 <h3 id="2-rule-groups">2. Rule groups</h3>
@@ -318,4 +320,4 @@ typed query&#39;s.</li>
 <li><a href="https://docs.ogc.org/is/21-065r2/21-065r2.html">OGC CQL2 standard</a></li>
 <li><a href="https://geoserver.org/tutorials/2024/11/11/geospatial-techno.html">GeoServer: CQL and ECQL filtering</a></li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/fe389502e1cff28158607356d990f2f19048d047/docs/blog/query-builders.md"><code>docs/blog/query-builders.md</code></a> at <code>fe38950</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3937c991a2bea71f0987965f8f704b982d533120/docs/blog/query-builders.md"><code>docs/blog/query-builders.md</code></a> at <code>3937c99</code></p></main></body></html>
