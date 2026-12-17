@@ -65,6 +65,10 @@ implementation follows; until then the fixtures still record today&#39;s behavio
 <td><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code> are not allowed on text: a filter using them on a text property is refused with <code>InvalidFilter</code>. Text filters use equality and <code>in</code> only (2026-12-17).</td>
 </tr>
 <tr>
+<td><strong>OQ-05</strong></td>
+<td>Exact filtering (every row checked) for windows up to 31 days. Longer windows filter the per-bucket summaries using each bucket&#39;s min/max envelope, so short excursions are never missed but whole buckets may over-include; panels must say so clearly (2026-12-17).</td>
+</tr>
+<tr>
 <td><strong>OQ-09</strong></td>
 <td>An empty latitude or longitude quarantines the row, in the service and the mock (2026-12-17).</td>
 </tr>
@@ -352,4 +356,4 @@ implementation follows; until then the fixtures still record today&#39;s behavio
 <td>Accept both in the service too (recommended), or refuse both.</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/f45eb90990d7b2eafc24fed3ead5e19c0c6edeeb/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>f45eb90</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/25f9b6d0f7ed74e0f1f07a56b9f5b7c3f7b6cb4f/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>25f9b6d</code></p></main></body></html>
