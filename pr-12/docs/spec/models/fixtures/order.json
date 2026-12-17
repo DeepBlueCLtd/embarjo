@@ -126,8 +126,8 @@
       "rules": [
         "MOD-06"
       ],
-      "status": "open",
-      "title": "A model that reads its own output",
+      "status": "required",
+      "title": "A model that reads its own output is refused",
       "given": {
         "models": [
           {
@@ -142,11 +142,9 @@
         ]
       },
       "expect": {
-        "result": [
-          "a"
-        ]
+        "error": "cycle"
       },
-      "note": "Records the mock, which ignores the self-dependency; the service refuses it as a cycle. See OQ-18."
+      "note": "OQ-18 decided: refused as a dependency cycle, everywhere."
     },
     {
       "id": "MO-05",
@@ -213,19 +211,19 @@
       "rules": [
         "MOD-06"
       ],
-      "status": "open",
-      "title": "Tie order between names that differ only by a digit and an underscore",
+      "status": "required",
+      "title": "Names that differ by a digit and an underscore sort by code point",
       "given": {
         "models": [
           {
-            "name": "a0",
+            "name": "a_b",
             "inputs": [],
             "outputs": [
               "o"
             ]
           },
           {
-            "name": "a_",
+            "name": "a0",
             "inputs": [],
             "outputs": [
               "o"
@@ -235,11 +233,11 @@
       },
       "expect": {
         "result": [
-          "a_",
-          "a0"
+          "a0",
+          "a_b"
         ]
       },
-      "note": "Records the mock, which sorts by locale (underscore first); the service sorts by code point (digit first). See OQ-17."
+      "note": "OQ-17 decided: code point order, so the digit (U+0030) comes before the underscore (U+005F)."
     }
   ]
 }

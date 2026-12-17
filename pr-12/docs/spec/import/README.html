@@ -42,10 +42,10 @@ runs it is in <a href="../jobs/README.html">jobs</a>, and what is stored in <a h
 <p>Traces to CON-03, AR-10, FR-01 to FR-06, FR-12.</p>
 <pre class="mermaid">flowchart TD
   F[Trip folder] --&gt; G[Find and group files per sensor, order by number]
-  G --&gt; P[Parse each sensor's sequence: rows, quarantine, exact repeats, boundaries]
-  P --&gt; T{Quarantined rows over the limit?}
-  T -- yes --&gt; X[Import fails, listing them]
-  T -- no --&gt; R[Pair the two sensors within ±0.5 s]
+  G --&gt; T{More than two sensors, or a name clash?}
+  T -- yes --&gt; X[Refused, naming the cause]
+  T -- no --&gt; P[Parse each sensor's sequence: rows, quarantine, exact repeats, boundaries]
+  P --&gt; R[Pair the two sensors within ±0.5 s]
   R --&gt; M[Run models, then climatology comparison]
   M --&gt; L[Build overview levels]
   L --&gt; S[(Dataset version)]</pre>
@@ -84,8 +84,9 @@ quarantines it with its file name, line number and a reason (wording <strong>[In
 timestamp&quot;. Accepted: <code>YYYY-MM-DDTHH:MM:SS</code> with optional fraction, then <code>Z</code>.</li>
 <li>Time is not later than the sensor&#39;s previous accepted time (across files) → either
 an <strong>exact repeat</strong> (IMP-07) or &quot;time … does not increase&quot;.</li>
-<li>Latitude or longitude is not a finite number, or |latitude| &gt; 90, or |longitude| &gt;
-180 → &quot;latitude or longitude is not a valid WGS84 position&quot;.</li>
+<li>Latitude or longitude is empty (after trimming) or not a finite number, or
+|latitude| &gt; 90, or |longitude| &gt; 180 → &quot;latitude or longitude is not a valid WGS84
+position&quot;. An empty position is never read as 0.</li>
 <li>A numeric parameter&#39;s field (trimmed) is not empty and not a finite number → &quot;<header>
 value &quot;…&quot; is not a number&quot;, naming the first such column.</li>
 </ol>
@@ -99,17 +100,26 @@ character identical to one of the last 64 accepted lines of the previous file is
 quarantined. The window of 64 lines is <strong>[Incidental]</strong>.</p>
 </li>
 <li><p><strong>IMP-08 [Required]</strong> File boundaries: at the first accepted row of every file after the
-first, <code>gap = t − previous_t − 1</code> seconds. If <code>gap ≠ 0</code> or rows were dropped as repeats,
+first, <code>gap = t − previous_t − interval</code> seconds, where <code>interval</code> is the recorder
+interval, 1 s. If <code>gap ≠ 0</code> or rows were dropped as repeats,
 a boundary issue is recorded: sensor, previous file, this file, <code>kind</code> (<code>gap</code> if
 <code>gap &gt; 0</code>, else <code>overlap</code>), <code>seconds</code> (<code>gap</code> for a gap, else the number of repeats) and
-<code>exact_repeats</code>. This assumes a 1 Hz recorder <strong>[Open]</strong> (OQ-08).</p>
+<code>exact_repeats</code>. Recorders log at 1 Hz; the interval is one named value so faster
+recorders can be allowed later, but supporting them is not required.</p>
 </li>
 <li><p><strong>IMP-09 [Required]</strong> Per file the record keeps its name, hash and accepted row count.
 A file that lacks a column other files have gives missing values for it.</p>
 </li>
-<li><p><strong>IMP-10 [Required]</strong> The import fails, listing every quarantined row, if the number of
-quarantined rows exceeds <code>min(0.001 × total, 1000)</code>, where total counts accepted,
-quarantined and dropped rows. The threshold values are proposed (OQ-10).</p>
+<li><p><strong>IMP-10 [Required]</strong> Quarantined rows never fail an import, however many there are:
+they are set aside, listed in the preview and kept in the dataset record. Before any
+row is read, a folder is refused (400 at preview and import, a failed job at build)
+when:</p>
+<ol>
+<li>it holds files from more than two sensors → <code>TooManySensors</code>, naming every sensor and
+the extra ones (those after the first two in IMP-02&#39;s order), which must be removed;</li>
+<li>two parameter columns of one sensor&#39;s file get the same name under API-12 →
+<code>ParameterNameClash</code>, naming the file, both headers and the name.</li>
+</ol>
 </li>
 </ul>
 <h2 id="pairing-the-sensors">Pairing the sensors</h2>
@@ -126,8 +136,8 @@ advance B.</li>
 <li>Repeat until both are exhausted.</li>
 </ol>
 <p>A paired row&#39;s time and position are A&#39;s when A has a row, else B&#39;s. Parameters of the
-sensor without a row are missing. More than two sensors: only the first two are
-paired <strong>[Open]</strong> (OQ-07).</p>
+sensor without a row are missing. A folder with more than two sensors never gets here
+(IMP-10).</p>
 </li>
 <li><p><strong>IMP-12 [Required]</strong> Offset: over the rows where both sensors are present,
 <code>offset = tB − tA</code>. The start offset is the mean of the first <code>k</code> and the end offset
@@ -146,8 +156,9 @@ and quarantined; an estimated dataset size; free disk space; a low-disk warning;
 if the dataset id already exists, that dataset&#39;s id, label and status. Nothing is
 written. The analyst confirms, gives a label, and chooses what to do with an existing
 dataset (<code>open</code> or <code>rebuild</code>).</li>
-<li><strong>IMP-15 [Incidental]</strong> The size estimate is <code>round(rows × (numeric parameters + 8) × 8 × 1.4)</code> bytes, and the warning shows when <code>free − estimate &lt; estimate + 2 GB</code>
-(OQ-11).</li>
+<li><strong>IMP-15 [Required]</strong> The low-disk warning shows when the space left after the import,
+<code>free − estimate</code>, would be under 2 GB. <strong>[Incidental]</strong> The size estimate is
+<code>round(rows × (numeric parameters + 8) × 8 × 1.4)</code> bytes.</li>
 <li><strong>IMP-16 [Required]</strong> Folders are listed by the service (<code>fs-list</code>): with no path, the
 configured data folders and recently used folders; with a path, its sub-folders and
 files. A path outside the configured data folders is refused (<code>OutsideDataRoots</code>).
@@ -165,8 +176,8 @@ climatology variable and a numeric measured column, two derived parameters are a
 and <code>climatology__&lt;parameter&gt;_anomaly</code> (measured − climatology), both continuous, in the
 parameter&#39;s unit, titled &quot;<display name>: climatology&quot; and &quot;<display name>: anomaly&quot;,
 with model <code>climatology</code> and the climatology version. How the value is looked up is in
-<a href="../reference-data/README.html">reference data</a>. The mapping&#39;s unit conversion is not
-applied today (OQ-12).</li>
+<a href="../reference-data/README.html">reference data</a>. No unit conversion is applied: the
+climatology is in the parameter&#39;s unit.</li>
 </ul>
 <h2 id="fixtures">Fixtures</h2>
 <table>
@@ -193,8 +204,8 @@ applied today (OQ-12).</li>
 <td><code>pairSensors(a, b)</code>: each a list of times in seconds; <code>result</code> gives <code>pairs</code> as <code>[i, j]</code> (<code>null</code> for none), <code>offsetStart</code>, <code>offsetEnd</code>, <code>warning</code> (true or false)</td>
 </tr>
 <tr>
-<td><a href="fixtures/quarantine-limit.json">quarantine-limit.json</a></td>
-<td><code>quarantineLimit(total)</code></td>
+<td><a href="fixtures/trip-shape.json">trip-shape.json</a></td>
+<td><code>tripShape(files)</code>: <code>files</code> is a list of <code>{name, text}</code>; <code>result</code> is <code>null</code> or the refusal code (IMP-10)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/33fb51833872abbb153faa9dcce35cd139798fd0/docs/spec/import/README.md"><code>docs/spec/import/README.md</code></a> at <code>33fb518</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e266aa126c283700b717e18374657cecf1083177/docs/spec/import/README.md"><code>docs/spec/import/README.md</code></a> at <code>e266aa1</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

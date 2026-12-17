@@ -34,13 +34,12 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 <body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-12</span></b><a href="../../../pr-12/">App preview</a><a href="../../../pr-12/docs/">Documentation</a><a href="../../../pr-12/report/">Release report</a></nav></header>
 <div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
 <main><h1 id="open-questions">Open questions</h1>
-<p>Behaviour that is not decided, for every slice, for the owner to settle. Fixtures for
-these cases are marked <code>open</code> and record today&#39;s behaviour. An implementation should
-match today&#39;s behaviour unless the owner decides otherwise, and say which it chose.
-Where the service and the mock disagree today, the question says so.</p>
+<p>Behaviour that was not decided when the specification was first drafted, for the owner to
+settle. <strong>All of them are now decided</strong> (17 December 2026) and the rules, fixtures, the
+service and the mock follow the decisions; no fixture is marked <code>open</code>. New questions are
+added below the decisions as they arise, with today&#39;s behaviour recorded in fixtures
+marked <code>open</code> until they are settled.</p>
 <h2 id="decided">Decided</h2>
-<p>The owner&#39;s answers. Each becomes a rule, and its fixtures change, when the
-implementation follows; until then the fixtures still record today&#39;s behaviour.</p>
 <table>
 <thead>
 <tr>
@@ -129,7 +128,9 @@ implementation follows; until then the fixtures still record today&#39;s behavio
 <td>Unit conversion is dropped: the <code>unit_conversion</code> column leaves the mapping, the requirements, the spec and the code. No unit differences are expected between sensors and climatology (2026-12-17).</td>
 </tr>
 </tbody></table>
-<h2 id="filter-builder">Filter Builder</h2>
+<h2 id="as-asked">As asked</h2>
+<p>The questions as they were put, with the behaviour at the time, for the record.</p>
+<h3 id="filter-builder">Filter Builder</h3>
 <table>
 <thead>
 <tr>
@@ -170,7 +171,7 @@ implementation follows; until then the fixtures still record today&#39;s behavio
 <td>Owner to confirm.</td>
 </tr>
 </tbody></table>
-<h2 id="http-api-basics">HTTP API basics</h2>
+<h3 id="http-api-basics">HTTP API basics</h3>
 <table>
 <thead>
 <tr>
@@ -187,7 +188,7 @@ implementation follows; until then the fixtures still record today&#39;s behavio
 <td>Transliterate to ASCII first (<code>temperature</code>), or refuse such columns at import.</td>
 </tr>
 </tbody></table>
-<h2 id="import">Import</h2>
+<h3 id="import">Import</h3>
 <table>
 <thead>
 <tr>
@@ -234,7 +235,7 @@ implementation follows; until then the fixtures still record today&#39;s behavio
 <td>Apply it to the climatology value before computing the anomaly.</td>
 </tr>
 </tbody></table>
-<h2 id="overview-levels">Overview levels</h2>
+<h3 id="overview-levels">Overview levels</h3>
 <table>
 <thead>
 <tr>
@@ -251,7 +252,7 @@ implementation follows; until then the fixtures still record today&#39;s behavio
 <td>Count the rows in the window (from the catalogue&#39;s row counts) and compare that with 200 000.</td>
 </tr>
 </tbody></table>
-<h2 id="observation-queries">Observation queries</h2>
+<h3 id="observation-queries">Observation queries</h3>
 <table>
 <thead>
 <tr>
@@ -268,7 +269,7 @@ implementation follows; until then the fixtures still record today&#39;s behavio
 <td>Refuse it with <code>InvalidParameter</code>, or read it as UTC in both (recommended, as times are UTC everywhere).</td>
 </tr>
 </tbody></table>
-<h2 id="models">Models</h2>
+<h3 id="models">Models</h3>
 <table>
 <thead>
 <tr>
@@ -303,7 +304,7 @@ implementation follows; until then the fixtures still record today&#39;s behavio
 <td>Refuse it in both (recommended); a model keeps earlier values in its state.</td>
 </tr>
 </tbody></table>
-<h2 id="catalogue">Catalogue</h2>
+<h3 id="catalogue">Catalogue</h3>
 <table>
 <thead>
 <tr>
@@ -320,7 +321,7 @@ implementation follows; until then the fixtures still record today&#39;s behavio
 <td>Check the source files whenever the catalogue is read, or on a timer.</td>
 </tr>
 </tbody></table>
-<h2 id="annotations-and-tags">Annotations and tags</h2>
+<h3 id="annotations-and-tags">Annotations and tags</h3>
 <table>
 <thead>
 <tr>
@@ -337,7 +338,7 @@ implementation follows; until then the fixtures still record today&#39;s behavio
 <td>Use the existing spelling of <code>to</code> if there is one, or rewrite every spelling to <code>to</code>.</td>
 </tr>
 </tbody></table>
-<h2 id="reference-data">Reference data</h2>
+<h3 id="reference-data">Reference data</h3>
 <table>
 <thead>
 <tr>
@@ -360,4 +361,4 @@ implementation follows; until then the fixtures still record today&#39;s behavio
 <td>Accept both in the service too (recommended), or refuse both.</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/33fb51833872abbb153faa9dcce35cd139798fd0/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>33fb518</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e266aa126c283700b717e18374657cecf1083177/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>e266aa1</code></p></main></body></html>

@@ -111,9 +111,10 @@ Filter Builder slice, FB-38.</p>
 <h2 id="choosing-a-resolution">Choosing a resolution</h2>
 <ul>
 <li><strong>LVL-08 [Required]</strong> For a window of <code>w</code> seconds the client uses raw rows if
-<code>w ≤ 200 000</code> (about 55 hours at 1 Hz); otherwise the finest level with
-<code>w / s ≤ 200 000</code>; otherwise the 1 h level. The rule assumes one row per second
-<strong>[Open]</strong> (OQ-13).</li>
+<code>w / interval ≤ 200 000</code>, where <code>interval</code> is the recorder interval, 1 s (so about 55
+hours); otherwise the finest level with <code>w / s ≤ 200 000</code>; otherwise the 1 h level.
+Recorders log at 1 Hz; the interval is one named value so faster data can be allowed
+later, but supporting it is not required.</li>
 <li><strong>LVL-09 [Required]</strong> Every panel states its resolution (raw or the level) and keeps its
 y-axis range when the resolution changes.</li>
 <li><strong>LVL-10 [Required]</strong> Exact filtering on a level (<code>raw-filter=true</code>) filters raw rows
@@ -149,4 +150,4 @@ of at most 31 days. Longer windows filter the buckets (FB-38) and say so (FB-22)
 <td><code>buildLevel(seconds, rows, kinds)</code>: <code>rows</code> holds <code>time</code>, <code>lat</code>, <code>lon</code> and named parameter columns (<code>null</code> for missing); <code>result</code> is the list of buckets, each with <code>start</code>, <code>n</code>, <code>lat</code>, <code>lon</code> and per parameter its statistics</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/33fb51833872abbb153faa9dcce35cd139798fd0/docs/spec/levels/README.md"><code>docs/spec/levels/README.md</code></a> at <code>33fb518</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e266aa126c283700b717e18374657cecf1083177/docs/spec/levels/README.md"><code>docs/spec/levels/README.md</code></a> at <code>e266aa1</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

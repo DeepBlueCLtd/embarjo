@@ -408,7 +408,7 @@
       "rules": [
         "IMP-06"
       ],
-      "status": "open",
+      "status": "required",
       "title": "An empty latitude",
       "given": {
         "sensor": "ctd",
@@ -425,26 +425,25 @@
       },
       "expect": {
         "result": {
-          "times": [
-            "2026-03-02T06:00:00Z"
+          "times": [],
+          "quarantined": [
+            [
+              "ctd_1.csv",
+              2
+            ]
           ],
-          "quarantined": [],
           "dropped": [],
           "boundaries": [],
           "rows": {
-            "ctd_1.csv": 1
+            "ctd_1.csv": 0
           },
           "columns": {
-            "ctd_temperature": [
-              10.5
-            ],
-            "ctd_mode": [
-              "survey"
-            ]
+            "ctd_temperature": [],
+            "ctd_mode": []
           }
         }
       },
-      "note": "OQ-09: the mock reads an empty latitude as 0; the service quarantines it. Recorded here as the mock does."
+      "note": "OQ-09 decided: an empty latitude quarantines the row, in the service and the mock."
     }
   ]
 }

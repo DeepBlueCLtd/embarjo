@@ -78,8 +78,8 @@ identical outputs (NFR-07).</li>
 <ul>
 <li><strong>MOD-06 [Required]</strong> Order: a model runs after every model whose outputs it takes as
 input. Models are visited in order of name, each after its dependencies
-(depth-first); which collation orders the names is <strong>[Open]</strong> (OQ-17). A dependency
-cycle is an error; whether a model may read its own output is <strong>[Open]</strong> (OQ-18). Two models producing one output are refused at registration
+(depth-first); names compare by Unicode code point (so <code>a0</code> before <code>a_b</code>), never by locale. A
+dependency cycle is an error, and a model that reads its own output is a cycle. Two models producing one output are refused at registration
 (MOD-11), so the runner never sees them.</li>
 <li><strong>MOD-07 [Required]</strong> The rows are cut into consecutive chunks of 10 000 rows (the last
 shorter; an empty trip is one empty chunk). For each chunk in turn, each model in order
@@ -90,12 +90,13 @@ is given that chunk:<ol>
 <li>If an input is neither a column of the trip nor an earlier model&#39;s output, the model
 fails.</li>
 <li><code>process</code> is called. It fails if it raises, if an output is missing or has the wrong
-length, or if it emits an annotation of an undeclared type <strong>[Open]</strong> (OQ-16).</li>
+length, or if it emits an annotation of a type its descriptor does not declare.</li>
 <li>Its outputs are written into the rows of the chunk; its annotations are kept.</li>
 </ol>
 </li>
 <li><strong>MOD-08 [Required]</strong> After the last chunk, <code>finish</code> runs for each model that has not
-failed or been skipped; raising fails it.</li>
+failed or been skipped; raising, or emitting an annotation of an undeclared type, fails
+it.</li>
 <li><strong>MOD-09 [Required]</strong> Outcome per model, in run order: <code>ok</code>, <code>failed</code> (with the error
 message) or <code>skipped</code>. The outputs and annotations of a model that did not end <code>ok</code> are
 discarded entirely, including chunks it had completed. Other models are unaffected.</li>
@@ -150,9 +151,12 @@ re-register or revert&quot;.</p>
 </li>
 <li><p><strong>MOD-17 [Required]</strong> Staleness: a dataset records the fingerprint it was built with:
 the sorted list <code>name@version#code_hash</code> of active models, the mapping version, the
-climatology version and the dataset format version. A built dataset whose fingerprint
-differs from the current one is stale. Today any registry change makes every built
-dataset stale <strong>[Open]</strong> (OQ-15).</p>
+climatology version and the dataset format version. A built dataset is stale when its
+mapping, climatology or format version differs from the current one; when a model it
+was built with is no longer active with the same version and code hash (changed,
+disabled or removed); or when a model it was not built with is now active and every
+one of that model&#39;s inputs is a parameter of the dataset. Any other registry change
+leaves it alone.</p>
 </li>
 </ul>
 <h2 id="run-variants-cold-start">Run variants (cold start)</h2>
@@ -194,4 +198,4 @@ a browser Python (Pyodide).</li>
 <p>Fixture behaviours, which a runner implements natively: <code>scale</code> (<code>output = input × factor</code>), <code>cumsum</code> (running sum of <code>input</code> across chunks, kept in state), <code>fail</code> (raises
 in chunk number <code>atChunk</code>, counting from 1, otherwise outputs zeros), <code>annotate</code> (outputs
 zeros and emits one annotation of type <code>type</code> per chunk).</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/33fb51833872abbb153faa9dcce35cd139798fd0/docs/spec/models/README.md"><code>docs/spec/models/README.md</code></a> at <code>33fb518</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e266aa126c283700b717e18374657cecf1083177/docs/spec/models/README.md"><code>docs/spec/models/README.md</code></a> at <code>e266aa1</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

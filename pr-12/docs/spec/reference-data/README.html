@@ -44,23 +44,19 @@ datasets stale is in <a href="../catalogue/README.html">catalogue</a> (CAT-11).<
 <h2 id="parameter-mapping">Parameter mapping</h2>
 <ul>
 <li><strong>REF-01 [Required]</strong> The mapping is a UTF-8 CSV file with the header
-<code>parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition</code> and
-one row per measured parameter. <code>kind</code> is one of <code>continuous</code>, <code>circular</code>,
-<code>categorical</code>, <code>text</code>. <code>climatology_variable</code> names a climatology variable to compare
-against (or is empty). <code>unit_conversion</code> (or empty) converts the climatology&#39;s unit to
-the parameter&#39;s. Quoted fields may contain commas; <code>\r\n</code> reads as <code>\n</code>.</li>
+<code>parameter,display_name,unit,kind,climatology_variable,definition</code> and one row per
+measured parameter. <code>kind</code> is one of <code>continuous</code>, <code>circular</code>, <code>categorical</code>, <code>text</code>.
+<code>climatology_variable</code> names a climatology variable to compare against (or is empty);
+the climatology is in the parameter&#39;s unit, so there is no unit conversion. Quoted
+fields may contain commas; <code>\r\n</code> reads as <code>\n</code>.</li>
 <li><strong>REF-02 [Required]</strong> Validation reports <code>{line, reason}</code> per bad row (the header is
 line 1; blank lines are skipped but counted). A wrong header is the only error and
 stops validation. A row is refused, with one reason, when: it has the wrong number of
 fields; its <code>parameter</code> breaks the naming rule (unchanged by <code>normaliseName</code>, API-12);
 the parameter is listed again (the first row wins); <code>kind</code> is unknown; a <code>continuous</code>
-parameter has no unit (whether a <code>circular</code> one needs a unit is <strong>[Open]</strong>, OQ-21);
-the conversion does not match REF-03. Which reason is given when a row has several
+or <code>circular</code> parameter has no unit. Which reason is given when a row has several
 problems is <strong>[Incidental]</strong>.</li>
-<li><strong>REF-03 [Required]</strong> A unit conversion has the form <code>a*x+b</code>: a signed decimal number,
-<code>*</code>, the letter <code>x</code>, then optionally <code>+</code> or <code>-</code> and a decimal number, spaces allowed
-between the parts. Whether exponents (<code>1e3</code>) and a leading point (<code>.5</code>) are allowed is
-<strong>[Open]</strong> (OQ-22). The conversion is validated but not yet applied (OQ-12).</li>
+<li><strong>REF-03</strong> Withdrawn (unit conversion was dropped).</li>
 <li><strong>REF-04 [Required]</strong> The mapping version is <code>&quot;map-&quot;</code> followed by the first 12
 hexadecimal digits of the SHA-256 of the file&#39;s text (UTF-8).</li>
 <li><strong>REF-05 [Required]</strong> <code>mapping-update</code> (command line only, JOB-03) with <code>mapping</code> (the
@@ -137,7 +133,6 @@ makes every built dataset stale (CAT-11); nothing is rebuilt by itself.</li>
 <td>Vehicle operating mode</td>
 </tr>
 </tbody></table>
-<p>No row has a unit conversion.</p>
 <h2 id="climatology">Climatology</h2>
 <ul>
 <li><p><strong>REF-06 [Incidental]</strong> Until the scientists&#39; climatology file is installed, a
@@ -218,4 +213,4 @@ graticule is drawn by the client.</li>
 <td><code>httpScenario</code> (<a href="../conventions.html#http-scenarios">conventions</a>)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/33fb51833872abbb153faa9dcce35cd139798fd0/docs/spec/reference-data/README.md"><code>docs/spec/reference-data/README.md</code></a> at <code>33fb518</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e266aa126c283700b717e18374657cecf1083177/docs/spec/reference-data/README.md"><code>docs/spec/reference-data/README.md</code></a> at <code>e266aa1</code></p></main></body></html>

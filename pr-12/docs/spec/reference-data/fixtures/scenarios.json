@@ -23,7 +23,7 @@
               "path": "/processes/mapping-update/execution",
               "body": {
                 "inputs": {
-                  "mapping": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\nBad,B,m,continuous,,,\n"
+                  "mapping": "parameter,display_name,unit,kind,climatology_variable,definition\nBad,B,m,continuous,,\n"
                 }
               }
             }
@@ -97,7 +97,7 @@
               "path": "/processes/mapping-update/execution",
               "body": {
                 "inputs": {
-                  "mapping": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\nctd_temperature,Temperature (CTD),°C,continuous,temperature,,Sea temperature\n"
+                  "mapping": "parameter,display_name,unit,kind,climatology_variable,definition\nctd_temperature,Temperature (CTD),°C,continuous,temperature,Sea temperature\n"
                 }
               }
             }
@@ -122,7 +122,7 @@
             "status": 200,
             "contains": {
               "ok": true,
-              "version": "map-12e5ab96d0bc"
+              "version": "map-965d3d9557ec"
             }
           },
           {
@@ -157,7 +157,7 @@
               "path": "/processes/mapping-update/execution",
               "body": {
                 "inputs": {
-                  "mapping": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\nctd_temperature,Temperature (CTD),°C,continuous,temperature,,Sea temperature\n"
+                  "mapping": "parameter,display_name,unit,kind,climatology_variable,definition\nctd_temperature,Temperature (CTD),°C,continuous,temperature,Sea temperature\n"
                 }
               }
             }

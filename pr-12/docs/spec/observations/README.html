@@ -122,8 +122,8 @@ unknown or deleted dataset → <strong>404</strong> <code>NotFound</code>; a <co
 yet → <strong>409</strong> <code>NotBuilt</code>; <code>raw-filter</code> over a window longer than 31 days → 400
 <code>WindowTooLong</code>.</p>
 </li>
-<li><p><strong>OBS-03 [Required]</strong> <code>datetime</code> instants are ISO 8601. An instant without a zone is UTC
-<strong>[Open]</strong> (OQ-14). An instant <code>t</code> means the interval <code>[t, t]</code>.</p>
+<li><p><strong>OBS-03 [Required]</strong> <code>datetime</code> instants are ISO 8601. An instant without a zone is UTC,
+never the local zone. An instant <code>t</code> means the interval <code>[t, t]</code>.</p>
 </li>
 </ul>
 <h2 id="selecting">Selecting</h2>
@@ -182,4 +182,4 @@ numbers become not-a-number in the client.</li>
 <td><code>httpExchange</code> (as in the API slice) for parameter checks that need no data</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/33fb51833872abbb153faa9dcce35cd139798fd0/docs/spec/observations/README.md"><code>docs/spec/observations/README.md</code></a> at <code>33fb518</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e266aa126c283700b717e18374657cecf1083177/docs/spec/observations/README.md"><code>docs/spec/observations/README.md</code></a> at <code>e266aa1</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

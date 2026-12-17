@@ -1,7 +1,7 @@
 {
   "$schema": "../../fixture.schema.json",
   "operation": "parseMapping",
-  "description": "Mapping file validation (REF-02, REF-03): `parameters` are the accepted parameter names in file order; `errorLines` the line numbers reported, in order.",
+  "description": "Mapping file validation (REF-02): `parameters` are the accepted parameter names in file order; `errorLines` the line numbers reported, in order.",
   "cases": [
     {
       "id": "PM-01",
@@ -12,7 +12,7 @@
       "status": "required",
       "title": "A valid mapping",
       "given": {
-        "text": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\nctd_temperature,Temperature,°C,continuous,temperature,,Sea temperature\nnav_heading,Heading,°,circular,,,Heading\nnav_mode,Mode,,categorical,,,Mode\nnote_text,Note,,text,,,Free text\n"
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\nctd_temperature,Temperature,°C,continuous,temperature,Sea temperature\nnav_heading,Heading,°,circular,,Heading\nnav_mode,Mode,,categorical,,Mode\nnote_text,Note,,text,,Free text\n"
       },
       "expect": {
         "result": {
@@ -34,7 +34,7 @@
       "status": "required",
       "title": "A wrong header stops at line 1",
       "given": {
-        "text": "parameter,name,unit,kind,climatology_variable,unit_conversion,definition\na,b,c,continuous,,,\n"
+        "text": "parameter,name,unit,kind,climatology_variable,definition\na,b,c,continuous,,\n"
       },
       "expect": {
         "result": {
@@ -53,7 +53,7 @@
       "status": "required",
       "title": "Blank lines are skipped and do not shift line numbers",
       "given": {
-        "text": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\n\na,A,m,continuous,,,\n\nb,B,m,sideways,,,\n"
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\n\na,A,m,continuous,,\n\nb,B,m,sideways,,\n"
       },
       "expect": {
         "result": {
@@ -74,7 +74,7 @@
       "status": "required",
       "title": "Wrong number of fields",
       "given": {
-        "text": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\na,A,m,continuous,,\n"
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\na,A,m,continuous,\n"
       },
       "expect": {
         "result": {
@@ -93,7 +93,7 @@
       "status": "required",
       "title": "A name that breaks the naming rule",
       "given": {
-        "text": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\nTemp,A,m,continuous,,,\na__b,A,m,continuous,,,\n"
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\nTemp,A,m,continuous,,\na__b,A,m,continuous,,\n"
       },
       "expect": {
         "result": {
@@ -113,7 +113,7 @@
       "status": "required",
       "title": "A parameter listed twice keeps the first",
       "given": {
-        "text": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\na,A,m,continuous,,,\na,A2,m,continuous,,,\n"
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\na,A,m,continuous,,\na,A2,m,continuous,,\n"
       },
       "expect": {
         "result": {
@@ -134,7 +134,7 @@
       "status": "required",
       "title": "Continuous needs a unit",
       "given": {
-        "text": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\na,A,,continuous,,,\n"
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\na,A,,continuous,,\n"
       },
       "expect": {
         "result": {
@@ -150,83 +150,20 @@
       "rules": [
         "REF-02"
       ],
-      "status": "open",
-      "title": "Circular without a unit",
-      "given": {
-        "text": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\nh,H,,circular,,,\n"
-      },
-      "expect": {
-        "result": {
-          "parameters": [
-            "h"
-          ],
-          "errorLines": []
-        }
-      },
-      "note": "Records the mock, which accepts it; the service requires a unit. See OQ-21."
-    },
-    {
-      "id": "PM-09",
-      "rules": [
-        "REF-03"
-      ],
       "status": "required",
-      "title": "Unit conversions of the form a*x+b",
+      "title": "Circular needs a unit",
       "given": {
-        "text": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\na,A,m,continuous,,2*x,\nb,B,m,continuous,,1.5 * x - 3,\nc,C,m,continuous,,-1*x+0.5,\n"
-      },
-      "expect": {
-        "result": {
-          "parameters": [
-            "a",
-            "b",
-            "c"
-          ],
-          "errorLines": []
-        }
-      }
-    },
-    {
-      "id": "PM-10",
-      "rules": [
-        "REF-03"
-      ],
-      "status": "required",
-      "title": "Conversions of another form",
-      "given": {
-        "text": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\na,A,m,continuous,,x+1,\nb,B,m,continuous,,2*y,\nc,C,m,continuous,,x*2,\n"
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\nh,H,,circular,,\n"
       },
       "expect": {
         "result": {
           "parameters": [],
           "errorLines": [
-            2,
-            3,
-            4
+            2
           ]
         }
-      }
-    },
-    {
-      "id": "PM-11",
-      "rules": [
-        "REF-03"
-      ],
-      "status": "open",
-      "title": "A conversion with an exponent or a leading point",
-      "given": {
-        "text": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\na,A,m,continuous,,1e3*x,\nb,B,m,continuous,,.5*x,\n"
       },
-      "expect": {
-        "result": {
-          "parameters": [
-            "a",
-            "b"
-          ],
-          "errorLines": []
-        }
-      },
-      "note": "Records the mock, which accepts both; the service refuses both. See OQ-22."
+      "note": "OQ-21 decided."
     },
     {
       "id": "PM-12",
@@ -236,7 +173,7 @@
       "status": "required",
       "title": "Quoted fields may hold commas",
       "given": {
-        "text": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\na,\"Temp, CTD\",m,continuous,,,\"In-situ, measured\"\n"
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\na,\"Temp, CTD\",m,continuous,,\"In-situ, measured\"\n"
       },
       "expect": {
         "result": {
@@ -255,7 +192,7 @@
       "status": "required",
       "title": "CRLF line ends",
       "given": {
-        "text": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\r\na,A,m,continuous,,,\r\n"
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\r\na,A,m,continuous,,\r\n"
       },
       "expect": {
         "result": {
@@ -265,6 +202,26 @@
           "errorLines": []
         }
       }
+    },
+    {
+      "id": "PM-14",
+      "rules": [
+        "REF-01"
+      ],
+      "status": "required",
+      "title": "The former seven-column header is refused",
+      "given": {
+        "text": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\na,A,m,continuous,,,\n"
+      },
+      "expect": {
+        "result": {
+          "parameters": [],
+          "errorLines": [
+            1
+          ]
+        }
+      },
+      "note": "OQ-12 decided: unit conversion was dropped."
     }
   ]
 }

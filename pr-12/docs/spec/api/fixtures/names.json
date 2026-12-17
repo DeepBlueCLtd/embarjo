@@ -113,16 +113,16 @@
       "rules": [
         "API-12"
       ],
-      "status": "incidental",
-      "title": "Non-ASCII letters become separators",
+      "status": "required",
+      "title": "Accented letters become plain letters",
       "given": {
         "kind": "normalise",
         "raw": "Température"
       },
       "expect": {
-        "result": "temp_rature"
+        "result": "temperature"
       },
-      "note": "OQ-06."
+      "note": "OQ-06 decided."
     },
     {
       "id": "NM-09",
@@ -154,6 +154,37 @@
       },
       "expect": {
         "result": "turn_rate__rate_deg_s"
+      }
+    },
+    {
+      "id": "NM-11",
+      "rules": [
+        "API-12"
+      ],
+      "status": "required",
+      "title": "Letters that do not decompose",
+      "given": {
+        "kind": "normalise",
+        "raw": "Straße Øresund Ærø"
+      },
+      "expect": {
+        "result": "strasse_oresund_aero"
+      },
+      "note": "OQ-06 decided."
+    },
+    {
+      "id": "NM-12",
+      "rules": [
+        "API-12"
+      ],
+      "status": "required",
+      "title": "Non-Latin script has no plain letters",
+      "given": {
+        "kind": "normalise",
+        "raw": "Temp 温度"
+      },
+      "expect": {
+        "result": "temp"
       }
     }
   ]

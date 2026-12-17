@@ -189,13 +189,15 @@ unknown dataset is 404.</li>
 </ul>
 </li>
 <li><strong>API-12 [Required]</strong> Parameter names follow one rule (<code>normaliseName</code>): lower-case the
-text, replace every run of characters other than <code>a</code>–<code>z</code> and <code>0</code>–<code>9</code> by one <code>_</code>, then
-remove leading and trailing <code>_</code>. A measured parameter is
+text; transliterate letters to plain ASCII (Unicode compatibility decomposition, NFKD,
+then drop every combining mark, then <code>ß</code>→<code>ss</code>, <code>æ</code>→<code>ae</code>, <code>œ</code>→<code>oe</code>, <code>ø</code>→<code>o</code>, <code>đ</code> and
+<code>ð</code>→<code>d</code>, <code>þ</code>→<code>th</code>, <code>ł</code>→<code>l</code>, dotless <code>ı</code>→<code>i</code>); replace every run of characters other
+than <code>a</code>–<code>z</code> and <code>0</code>–<code>9</code> by one <code>_</code>; then remove leading and trailing <code>_</code>. A measured parameter is
 <code>normaliseName(sensor) + &quot;_&quot; + normaliseName(column)</code>; a derived one is
 <code>normaliseName(model) + &quot;__&quot; + normaliseName(output)</code>. Names come from this rule only;
 display names, units and kinds come from the parameter mapping, never from the name.
-Non-ASCII letters are not letters for this rule (<code>Température</code> → <code>temp_rature</code>)
-<strong>[Incidental]</strong> (OQ-06).</li>
+So <code>Température</code> → <code>temperature</code> and <code>Straße</code> → <code>strasse</code>. Two columns of one file that
+get the same name are refused at import (IMP-10).</li>
 <li><strong>API-13 [Required]</strong> The service handles one data query at a time (AR-08); the client
 sends one at a time.</li>
 </ul>
@@ -223,4 +225,4 @@ header <code>x-mock-origin</code> as the origin <strong>[Incidental]</strong>.</
 <td><code>httpExchange(method, path, headers, body?)</code> on a service with no datasets. <code>expect.response</code> holds <code>status</code>, and optionally <code>code</code> (the error code) and <code>contains</code> (a JSON value the body must contain: every key of an object, every item of a list, recursively)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/33fb51833872abbb153faa9dcce35cd139798fd0/docs/spec/api/README.md"><code>docs/spec/api/README.md</code></a> at <code>33fb518</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e266aa126c283700b717e18374657cecf1083177/docs/spec/api/README.md"><code>docs/spec/api/README.md</code></a> at <code>e266aa1</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
