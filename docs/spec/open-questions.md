@@ -25,6 +25,7 @@ implementation follows; until then the fixtures still record today's behaviour.
 | **OQ-20** | Renaming or merging into a tag that already exists in another case uses the existing spelling (2026-12-17). |
 | **OQ-08**, **OQ-13** | Recorders log at 1 Hz, and gap checks and the resolution rule may assume it. The rate is one named value, not scattered constants, so faster data can be allowed later; supporting it is not required (2026-12-17). |
 | **OQ-10** | No quarantine limit: unreadable rows are always set aside and listed, and the import succeeds however many there are (2026-12-17). |
+| **OQ-11** | Low-disk warning in the import preview shows when free space left after the import (free space minus the estimate) would be under 2 GB, as the requirement reads (2026-12-17). |
 | **OQ-12**, **OQ-22** | Unit conversion is dropped: the `unit_conversion` column leaves the mapping, the requirements, the spec and the code. No unit differences are expected between sensors and climatology (2026-12-17). |
 
 ## Filter Builder
