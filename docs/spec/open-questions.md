@@ -20,6 +20,7 @@ implementation follows; until then the fixtures still record today's behaviour.
 | **OQ-18** | A model may not read its own output: refused as a dependency cycle, everywhere (2026-12-17). |
 | **OQ-21** | A circular parameter needs a unit in the mapping, everywhere (2026-12-17). |
 | **OQ-07** | A trip folder with files from more than two sensors is refused at preview and import, naming the extra sensors (2026-12-17). |
+| **OQ-15** | A registry change marks stale only the datasets it affects: those built with a changed, disabled or removed model, and those holding every input of a newly active model (2026-12-17). |
 | **OQ-12**, **OQ-22** | Unit conversion is dropped: the `unit_conversion` column leaves the mapping, the requirements, the spec and the code. No unit differences are expected between sensors and climatology (2026-12-17). |
 
 ## Filter Builder
