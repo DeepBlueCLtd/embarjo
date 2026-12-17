@@ -194,11 +194,74 @@ function rewriteHref(href, srcPath, outPath, docMap) {
   const [path, hash = ''] = href.split('#');
   const repoPath = posix.normalize(posix.join(posix.dirname(srcPath), path));
   const anchor = hash ? `#${hash}` : '';
-  const doc = docMap.get(repoPath);
+  const doc = docMap.get(repoPath) ?? specPage(repoPath);
   if (doc) return posix.relative(posix.dirname(outPath), doc) + anchor;
   const full = join(root, repoPath);
   const kind = existsSync(full) && statSync(full).isDirectory() ? 'tree' : 'blob';
   return `${server}/${repo}/${kind}/${sha}/${repoPath}${anchor}`;
+}
+
+// ---------- system specification (D-15) ----------
+
+// The specification is published whole, so a reimplementer can work from the site alone:
+// its pages, its schemas and fixtures as files, a listing for each folder without a
+// README, and the folder as one download.
+const SPEC = 'docs/spec';
+const specFiles = execFileSync('git', ['ls-files', SPEC], { cwd: root })
+  .toString()
+  .split('\n')
+  .filter(Boolean);
+const specDirs = new Set(
+  specFiles.flatMap((f) => {
+    const parts = f.split('/').slice(0, -1);
+    return parts.map((_p, i) => parts.slice(0, i + 1).join('/')).filter((d) => d.startsWith(SPEC));
+  }),
+);
+
+/** The site page for a specification file or folder that is not markdown, or undefined. */
+function specPage(repoPath) {
+  const p = repoPath.replace(/\/$/, '');
+  if (!p.startsWith(SPEC)) return undefined;
+  if (specDirs.has(p))
+    return docMap.get(`${p}/README.md`) ?? `docs/${p.replace(/^docs\//, '')}/index.html`;
+  return specFiles.includes(p) ? `docs/${p.replace(/^docs\//, '')}` : undefined;
+}
+
+function buildSpecAssets() {
+  for (const f of specFiles.filter((x) => !x.endsWith('.md')))
+    write(join(out, specPage(f)), readFileSync(join(root, f)));
+  for (const d of specDirs) {
+    if (docMap.has(`${d}/README.md`)) continue;
+    const page_ = specPage(d);
+    const items = specFiles
+      .filter((f) => posix.dirname(f) === d)
+      .map((f) => {
+        const target = docMap.get(f) ?? specPage(f);
+        return `<li><a href="${posix.relative(posix.dirname(page_), target)}">${esc(posix.basename(f))}</a></li>`;
+      })
+      .join('');
+    const up = '../'.repeat(page_.split('/').length);
+    write(
+      join(out, page_),
+      page({ title: d, body: `<h1><code>${esc(d)}/</code></h1><ul>${items}</ul>`, up }),
+    );
+  }
+  try {
+    execFileSync(
+      'git',
+      [
+        'archive',
+        '--format=zip',
+        '--prefix=embarjo-spec/',
+        '-o',
+        join(out, 'docs/spec/embarjo-spec.zip'),
+        `HEAD:${SPEC}`,
+      ],
+      { cwd: root },
+    );
+  } catch {
+    // Not committed yet (a local build): no download.
+  }
 }
 
 // Groups for the documentation index, in order; anything else goes under "Other".
@@ -211,6 +274,10 @@ const GROUPS = [
     ['docs/srd.md', 'docs/vv-strategy.md', 'docs/delivery-plan.md'],
   ],
   ['Design', ['docs/architecture.md', 'docs/api-contract.md', /^docs\/decisions\//]],
+  [
+    'System specification',
+    ['docs/spec/README.md', 'docs/spec/conventions.md', 'docs/spec/glossary.md', /^docs\/spec\//],
+  ],
   ['Guides', ['docs/analyst-guide.md', 'docs/scientist-guide.md']],
   ['Working on embarjo', ['CONTRIBUTING.md', 'AGENTS.md', 'docs/ai-contributions.md']],
 ];
@@ -257,7 +324,11 @@ function buildDocs() {
       .join('');
     return `<h2 id="${name.toLowerCase().replace(/\W+/g, '-')}">${esc(name)}</h2><ul>${items}</ul>`;
   });
-  const body = `<h1>Documentation</h1><p class="muted">Rendered from commit <a href="${server}/${repo}/tree/${sha}"><code>${sha.slice(0, 7)}</code></a>.</p>${sections.join('')}`;
+  buildSpecAssets();
+  const zip = existsSync(join(out, 'docs/spec/embarjo-spec.zip'))
+    ? `<p>The system specification as one folder, for handing over: <a href="spec/embarjo-spec.zip">embarjo-spec.zip</a>.</p>`
+    : '';
+  const body = `<h1>Documentation</h1><p class="muted">Rendered from commit <a href="${server}/${repo}/tree/${sha}"><code>${sha.slice(0, 7)}</code></a>.</p>${sections.join('')}${zip}`;
   write(join(out, 'docs/index.html'), page({ title: 'Documentation', body, up: '../../' }));
   const vendor = join(site, 'vendor', MERMAID.file);
   if (!existsSync(vendor)) {

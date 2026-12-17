@@ -85,8 +85,22 @@ Commands (from the repository root):
 
 ## Documentation duties in every PR
 
+Documentation is part of the change, not a follow-up: the PR that changes behaviour
+carries the documentation for it. CI (`tools/check-spec.mjs`) fails a PR that changes
+product code without any documentation, or a specified slice's sources without that
+slice, unless a commit message says why with a `Docs-unaffected: <reason>` or
+`Spec-unaffected: <reason>` line.
+
 - Update system documentation the change affects, and correct any it made outdated
   (including `docs/architecture.md` and the glossary).
+- **System specification (`docs/spec/`, D-15).** If the change alters behaviour a slice
+  specifies, update that slice's rules and fixtures in the same PR; the conformance tests
+  fail otherwise. `tools/spec/slices.json` maps each slice to its sources. The
+  specification is clean-room: describe behaviour only, never quote or name our code,
+  files or functions, and keep every link inside `docs/spec/`. Mark each rule
+  **[Required]**, **[Incidental]** or **[Open]**; record undecided behaviour as an open
+  question, not as a rule.
+- Prefer a Mermaid diagram where it replaces paragraphs of prose.
 - Every file path a doc mentions must exist (CI check, D-07). Diagrams are Mermaid.
 - Update `docs/ai-contributions.md` when a human verified the work.
 

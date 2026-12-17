@@ -14,6 +14,7 @@
     "test": "vitest run",
     "dupes": "jscpd",
     "docs:paths": "node tools/check-doc-paths.mjs",
+    "docs:spec": "node tools/check-spec.mjs",
     "matrix": "node tools/req-matrix.mjs"
   },
   "devDependencies": {
