@@ -16,6 +16,7 @@ implementation follows; until then the fixtures still record today's behaviour.
 | **OQ-04** | `and` and `or` with fewer than two arguments are refused with `InvalidFilter`, as CQL2 requires (2026-12-17). |
 | **OQ-02** | An `in` list with an empty item (`"1,,2"`) is refused with a clear error asking to remove the empty item (2026-12-17). |
 | **OQ-03** | `<`, `<=`, `>`, `>=` are not allowed on text: a filter using them on a text property is refused with `InvalidFilter`. Text filters use equality and `in` only (2026-12-17). |
+| **OQ-05** | Exact filtering (every row checked) for windows up to 31 days. Longer windows filter the per-bucket summaries using each bucket's min/max envelope, so short excursions are never missed but whole buckets may over-include; panels must say so clearly (2026-12-17). |
 | **OQ-09** | An empty latitude or longitude quarantines the row, in the service and the mock (2026-12-17). |
 | **OQ-14** | A `datetime` without a zone is read as UTC, in the service and the mock (2026-12-17). |
 | **OQ-16** | A model that emits an annotation of an undeclared type fails, in the service and the mock (2026-12-17). |
