@@ -250,6 +250,7 @@ recorded as an ADR in `docs/decisions/`.
 
 | To change… | Start in |
 |---|---|
+| A two-page introduction for a new developer | `docs/overview.md` |
 | What the system must do | `docs/srd.md` |
 | Behaviour, as a reimplementer would need it (D-15) | `docs/spec/README.md`; slice sources are listed in `tools/spec/slices.json` |
 | An endpoint, parameter or status code | `docs/api-contract.md`, then both `service/` and `mock/`, then `contracts/` |
