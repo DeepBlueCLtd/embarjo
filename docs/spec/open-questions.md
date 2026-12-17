@@ -43,3 +43,12 @@ Where the service and the mock disagree today, the question says so.
 | ID | Question | Today | Alternative |
 |---|---|---|---|
 | **OQ-14** | How is a `datetime` without a zone read? | The service reads it as UTC; the mock reads it in the browser's local zone. | Refuse it with `InvalidParameter`, or read it as UTC in both (recommended, as times are UTC everywhere). |
+
+## Models
+
+| ID | Question | Today | Alternative |
+|---|---|---|---|
+| **OQ-15** | Which datasets go stale when the registry changes? | Every built dataset, whatever changed. | Only datasets whose build used a model that changed, or that has an input a newly active model reads. |
+| **OQ-16** | Is an annotation of an undeclared type an error? | The service fails the model; the mock keeps the annotation. | Fail the model in both (recommended, as the descriptor is the contract). |
+| **OQ-17** | Which collation orders independent models? | The service compares code points (`a0` before `a_`); the mock uses the locale (`a_` before `a0`). | Code points in both (recommended: the same everywhere). |
+| **OQ-18** | May a model read its own output? | The service refuses it as a dependency cycle; the mock ignores the self-dependency and hands the model its own output column for the chunk, which has not been written yet. | Refuse it in both (recommended); a model keeps earlier values in its state. |

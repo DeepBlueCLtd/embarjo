@@ -11,8 +11,7 @@ runSlice(
   'observations',
   '[FR-31] [AR-05]',
   {
-    parseDatetime: ({ value }) =>
-      resultOrError(() => parseDatetime(value).map(open)),
+    parseDatetime: ({ value }) => resultOrError(() => parseDatetime(value).map(open)),
     httpExchange,
   },
   { whole: ['parseDatetime', 'httpExchange'] },

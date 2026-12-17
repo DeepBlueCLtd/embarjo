@@ -41,7 +41,8 @@ runSlice('levels', '[FR-31] [FR-34]', {
       for (const [name, c] of Object.entries(lv.columns)) {
         if (c.kind === 'continuous')
           b[name] = { min: num(c.min[g]), max: num(c.max[g]), mean: num(c.mean[g]) };
-        else if (c.kind === 'circular') b[name] = { cmean: num(c.cmean[g]), cspread: num(c.cspread[g]) };
+        else if (c.kind === 'circular')
+          b[name] = { cmean: num(c.cmean[g]), cspread: num(c.cspread[g]) };
         else b[name] = { mode: c.mode[g], counts: c.counts[g] };
       }
       return b;

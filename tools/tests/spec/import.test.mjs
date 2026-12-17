@@ -42,7 +42,9 @@ runSlice('import', '[FR-03] [FR-04] [FR-05] [FR-06]', {
       boundaries: b,
       rows: Object.fromEntries(s.files.map((f) => [f.name, f.rows])),
       columns: {
-        ...Object.fromEntries(Object.entries(s.numeric).map(([k, v]) => [k, [...v].map(nullIfNaN)])),
+        ...Object.fromEntries(
+          Object.entries(s.numeric).map(([k, v]) => [k, [...v].map(nullIfNaN)]),
+        ),
         ...s.text,
       },
     };
