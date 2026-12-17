@@ -48,7 +48,12 @@ def test_validate_filter(case: dict[str, Any]) -> None:
     """[FR-32] validation order and error codes (FB-30)."""
     g = case["given"]
     try:
-        validate(g["filter"], temporal=g.get("allowTemporal", False), known=set(g["queryables"]))
+        validate(
+            g["filter"],
+            temporal=g.get("allowTemporal", False),
+            known=set(g["queryables"]),
+            text=set(g.get("textQueryables", [])),
+        )
         got: dict[str, str] = {"result": "ok"}
     except ApiError as e:
         got = {"error": e.code}

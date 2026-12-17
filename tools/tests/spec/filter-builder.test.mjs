@@ -40,9 +40,13 @@ const operations = {
   describeQuery: ({ query, titles }) => queryLabel(query, (p) => titles[p] ?? p),
   readExpression: ({ expr }) => exprToQuery(expr),
   combineChips: ({ chips, contextId }) => contextFilter({ filters: chips }, contextId),
-  validateFilter: ({ filter, queryables, allowTemporal = false }) => {
+  validateFilter: ({ filter, queryables, allowTemporal = false, textQueryables = [] }) => {
     try {
-      validateFilter(filter, { temporal: allowTemporal, known: new Set(queryables) });
+      validateFilter(filter, {
+        temporal: allowTemporal,
+        known: new Set(queryables),
+        text: new Set(textQueryables),
+      });
       return { result: 'ok' };
     } catch (e) {
       return { error: e.code };

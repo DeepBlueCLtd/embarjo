@@ -65,7 +65,7 @@ flowchart LR
   y-axis range when the resolution changes.
 - **LVL-10 [Required]** Exact filtering on a level (`raw-filter=true`) filters raw rows
   first and then summarises the kept rows with LVL-02 to LVL-06; it is offered for windows
-  of at most 31 days (OQ-05).
+  of at most 31 days. Longer windows filter the buckets (FB-38) and say so (FB-22).
 
 ## Fixtures
 

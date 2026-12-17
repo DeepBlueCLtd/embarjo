@@ -16,17 +16,26 @@ export type Envelope =
   | { type: 'null' };
 
 export type Lookup = (property: string) => Envelope | undefined;
+/**
+ * Three-valued (OQ-01): `could` = some value makes it true, `must` = every value makes it
+ * true, `couldFalse` = some value makes it false. A missing value is unknown: all three
+ * false, so `not(unknown)` stays unknown and unknown rows do not match.
+ */
 export interface Truth {
   could: boolean;
   must: boolean;
+  couldFalse: boolean;
 }
 
-const T: Truth = { could: true, must: true };
-const F: Truth = { could: false, must: false };
+const T: Truth = { could: true, must: true, couldFalse: false };
+const F: Truth = { could: false, must: false, couldFalse: true };
+const U: Truth = { could: false, must: false, couldFalse: false };
+const known = (could: boolean, must: boolean): Truth => ({ could, must, couldFalse: !must });
+const ORDERING = new Set(['<', '<=', '>', '>=', 'between']);
 
 export function validateFilter(
   filter: unknown,
-  opts: { temporal: boolean; known: Set<string> },
+  opts: { temporal: boolean; known: Set<string>; text?: Set<string> },
 ): Cql2Expression {
   if (!isExpression(filter))
     throw new HttpError(400, 'InvalidFilter', 'filter must be a CQL2-JSON expression');
@@ -38,10 +47,25 @@ export function validateFilter(
     else if (isProperty(x)) {
       if (!opts.known.has(x.property))
         throw new HttpError(400, 'UnknownProperty', `property "${x.property}" is not queryable`);
-    } else if (isExpression(x)) x.args.forEach(check);
+    } else if (isExpression(x)) {
+      if ((x.op === 'and' || x.op === 'or') && x.args.length < 2)
+        throw new HttpError(400, 'InvalidFilter', `"${x.op}" needs at least two arguments`);
+      if (ORDERING.has(x.op) && x.args.some((a) => isText(a, opts.text)))
+        throw new HttpError(
+          400,
+          'InvalidFilter',
+          `"${x.op}" compares numbers and times only, not text`,
+        );
+      x.args.forEach(check);
+    }
   };
   check(filter);
   return filter;
+}
+
+function isText(x: unknown, text: Set<string> | undefined): boolean {
+  if (typeof x === 'string') return true;
+  return isProperty(x) && (text?.has(x.property) ?? false);
 }
 
 function operand(x: Cql2Operand, lookup: Lookup): Envelope | Envelope[] {
@@ -102,45 +126,41 @@ function likeRegex(pattern: string): RegExp {
 }
 
 function compare(op: string, a: Envelope, b: Envelope): Truth {
-  if (a.type === 'null' || b.type === 'null') return F;
+  if (a.type === 'null' || b.type === 'null') return U;
+  if ((a.type !== 'set' && Number.isNaN(a.lo)) || (b.type !== 'set' && Number.isNaN(b.lo)))
+    return U;
   if ((a.type === 'num' || a.type === 'time') && (b.type === 'num' || b.type === 'time')) {
     switch (op) {
       case '=':
-        return {
-          could: a.lo <= b.hi && b.lo <= a.hi,
-          must: a.lo === a.hi && b.lo === b.hi && a.lo === b.lo,
-        };
+        return known(
+          a.lo <= b.hi && b.lo <= a.hi,
+          a.lo === a.hi && b.lo === b.hi && a.lo === b.lo,
+        );
       case '<>':
-        return {
-          could: !(a.lo === a.hi && b.lo === b.hi && a.lo === b.lo),
-          must: a.hi < b.lo || b.hi < a.lo,
-        };
+        return known(
+          !(a.lo === a.hi && b.lo === b.hi && a.lo === b.lo),
+          a.hi < b.lo || b.hi < a.lo,
+        );
       case '<':
-        return { could: a.lo < b.hi, must: a.hi < b.lo };
+        return known(a.lo < b.hi, a.hi < b.lo);
       case '<=':
-        return { could: a.lo <= b.hi, must: a.hi <= b.lo };
+        return known(a.lo <= b.hi, a.hi <= b.lo);
       case '>':
-        return { could: a.hi > b.lo, must: a.lo > b.hi };
+        return known(a.hi > b.lo, a.lo > b.hi);
       case '>=':
-        return { could: a.hi >= b.lo, must: a.lo >= b.hi };
+        return known(a.hi >= b.lo, a.lo >= b.hi);
     }
   }
   if (a.type === 'set' && b.type === 'set') {
     const [lit] = [...b.values];
-    if (lit === undefined) return F;
+    if (lit === undefined || a.values.size === 0) return U;
     const has = a.values.has(lit);
     const only = a.values.size === 1 && has;
     switch (op) {
       case '=':
-        return { could: has, must: only };
+        return known(has, only);
       case '<>':
-        return { could: !only, must: !has };
-      default: {
-        const cmp = [...a.values].map((v) =>
-          op === '<' ? v < lit : op === '<=' ? v <= lit : op === '>' ? v > lit : v >= lit,
-        );
-        return { could: cmp.some(Boolean), must: cmp.length > 0 && cmp.every(Boolean) };
-      }
+        return known(!only, !has);
     }
   }
   return F;
@@ -151,15 +171,23 @@ export function evaluate(e: Cql2Expression, lookup: Lookup): Truth {
   switch (e.op) {
     case 'and': {
       const r = args.map((x) => evaluate(x as Cql2Expression, lookup));
-      return { could: r.every((t) => t.could), must: r.every((t) => t.must) };
+      return {
+        could: r.every((t) => t.could),
+        must: r.every((t) => t.must),
+        couldFalse: r.some((t) => t.couldFalse),
+      };
     }
     case 'or': {
       const r = args.map((x) => evaluate(x as Cql2Expression, lookup));
-      return { could: r.some((t) => t.could), must: r.some((t) => t.must) };
+      return {
+        could: r.some((t) => t.could),
+        must: r.some((t) => t.must),
+        couldFalse: r.every((t) => t.couldFalse),
+      };
     }
     case 'not': {
       const r = evaluate(args[0] as Cql2Expression, lookup);
-      return { could: !r.must, must: !r.could };
+      return { could: r.couldFalse, must: !r.could && r.couldFalse, couldFalse: r.could };
     }
     case 'isNull': {
       const v = operand(args[0]!, lookup) as Envelope;
@@ -167,10 +195,11 @@ export function evaluate(e: Cql2Expression, lookup: Lookup): Truth {
     }
     case 'like': {
       const v = operand(args[0]!, lookup) as Envelope;
+      if (v.type === 'null' || (v.type === 'set' && v.values.size === 0)) return U;
       if (v.type !== 'set' || typeof args[1] !== 'string') return F;
       const re = likeRegex(args[1]);
       const m = [...v.values].map((s) => re.test(s));
-      return { could: m.some(Boolean), must: m.length > 0 && m.every(Boolean) };
+      return known(m.some(Boolean), m.every(Boolean));
     }
     case 'between': {
       const v = operand(args[0]!, lookup) as Envelope;
@@ -178,21 +207,30 @@ export function evaluate(e: Cql2Expression, lookup: Lookup): Truth {
       const hi = operand(args[2]!, lookup) as Envelope;
       const a = compare('>=', v, lo);
       const b = compare('<=', v, hi);
-      return { could: a.could && b.could, must: a.must && b.must };
+      return {
+        could: a.could && b.could,
+        must: a.must && b.must,
+        couldFalse: a.couldFalse || b.couldFalse,
+      };
     }
     case 'in': {
       const v = operand(args[0]!, lookup) as Envelope;
       const list = operand(args[1]!, lookup) as Envelope[];
-      const r = list.map((l) => compare('=', v, l));
+      if (v.type === 'null' || (v.type === 'set' && v.values.size === 0)) return U;
       if (v.type === 'set') {
         const lits = new Set(list.flatMap((l) => (l.type === 'set' ? [...l.values] : [])));
         const vals = [...v.values];
-        return {
-          could: vals.some((x) => lits.has(x)),
-          must: vals.length > 0 && vals.every((x) => lits.has(x)),
-        };
+        return known(
+          vals.some((x) => lits.has(x)),
+          vals.every((x) => lits.has(x)),
+        );
       }
-      return { could: r.some((t) => t.could), must: r.some((t) => t.must) };
+      const r = list.map((l) => compare('=', v, l));
+      return {
+        could: r.some((t) => t.could),
+        must: r.some((t) => t.must),
+        couldFalse: r.every((t) => t.couldFalse),
+      };
     }
     case 's_intersects': {
       const p = lookup('geometry');
@@ -216,8 +254,9 @@ export function evaluate(e: Cql2Expression, lookup: Lookup): Truth {
     case 't_contains': {
       const a = operand(args[0]!, lookup) as Envelope;
       const b = operand(args[1]!, lookup) as Envelope;
-      if (a.type !== 'time' || b.type !== 'time' || Number.isNaN(a.lo) || Number.isNaN(b.lo))
-        return F;
+      if (a.type === 'null' || b.type === 'null' || Number.isNaN(a.lo) || Number.isNaN(b.lo))
+        return U;
+      if (a.type !== 'time' || b.type !== 'time') return F;
       const r =
         e.op === 't_intersects'
           ? a.lo <= b.hi && b.lo <= a.hi

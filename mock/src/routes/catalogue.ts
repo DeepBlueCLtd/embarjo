@@ -234,7 +234,11 @@ export function registerCatalogue(router: Router, core: MockCore, jobs: JobEngin
         'model',
         'geometry',
       ]);
-      const filter = validateFilter(await readJson(req), { temporal: true, known });
+      const filter = validateFilter(await readJson(req), {
+        temporal: true,
+        known,
+        text: new Set(['note', 'tags', 'source', 'model']),
+      });
       rows = rows.filter((a) => evaluate(filter, annotationLookup(core, a)).could);
     }
     rows.sort(

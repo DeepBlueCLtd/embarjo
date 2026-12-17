@@ -36,8 +36,8 @@ flowchart LR
   (categorical) (LVL-04 to LVL-06). Panels read whichever is present.
 - **PAN-03 [Required]** Every data panel states its resolution: "Raw rows" or "<n>
   s|min|h overview (mean, min–max)" (hours when the bucket is at least 3600 s, minutes
-  when at least 60 s), and says when a filter selects whole buckets and may
-  over-include (FR-32).
+  when at least 60 s), and shows a separate warning when a filter ran on
+  summaries and may include extra rows (FB-22, FR-32).
 - **PAN-04 [Required]** Filter results are a mask: excluded rows are not drawn, and no
   line joins across excluded data or a gap.
 - **PAN-05 [Required]** Gaps: the *typical step* of a time column is the median of the

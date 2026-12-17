@@ -97,6 +97,9 @@ async def parse_query(core: Core, collection: str, req: Request) -> Query:
         if record is None or record["status"] == "deleted_annotations_retained":
             raise ApiError(404, "NotFound", f"dataset {dataset} not found")
         known = {"time", "geometry", *record["parameters"]}
+        text = {
+            k for k, v in record["parameters"].items() if v["kind"] in ("categorical", "text")
+        }
     props = [x for x in p["properties"].split(",") if x] if p.get("properties") else None
     for prop in props or []:
         if prop not in known:
@@ -110,7 +113,7 @@ async def parse_query(core: Core, collection: str, req: Request) -> Query:
         offset,
         f,
         raw_filter,
-        None if raw is None else validate(raw, temporal=False, known=known),
+        None if raw is None else validate(raw, temporal=False, known=known, text=text),
     )
 
 

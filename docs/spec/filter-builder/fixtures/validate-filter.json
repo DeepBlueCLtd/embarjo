@@ -1,7 +1,7 @@
 {
   "$schema": "../../fixture.schema.json",
   "operation": "validateFilter",
-  "description": "validateFilter(filter, queryables, allowTemporal): expect.result is \"ok\" when valid, or expect.error is the error code (HTTP 400). allowTemporal is false unless given.",
+  "description": "validateFilter(filter, queryables, allowTemporal, textQueryables): expect.result is \"ok\" when valid, or expect.error is the error code (HTTP 400). allowTemporal is false and textQueryables empty unless given.",
   "cases": [
     {
       "id": "VF-01",
@@ -333,6 +333,165 @@
       "expect": {
         "error": "UnknownProperty"
       }
+    },
+    {
+      "id": "VF-11",
+      "rules": [
+        "FB-30"
+      ],
+      "status": "required",
+      "title": "Ordering comparison on a text property is refused",
+      "given": {
+        "filter": {
+          "op": "<",
+          "args": [
+            {
+              "property": "label"
+            },
+            "d"
+          ]
+        },
+        "queryables": [
+          "depth",
+          "temp",
+          "label",
+          "time",
+          "geometry"
+        ],
+        "textQueryables": [
+          "label"
+        ]
+      },
+      "expect": {
+        "error": "InvalidFilter"
+      },
+      "note": "OQ-03 decided."
+    },
+    {
+      "id": "VF-12",
+      "rules": [
+        "FB-30"
+      ],
+      "status": "required",
+      "title": "between with a text literal is refused",
+      "given": {
+        "filter": {
+          "op": "between",
+          "args": [
+            {
+              "property": "depth"
+            },
+            "a",
+            "z"
+          ]
+        },
+        "queryables": [
+          "depth",
+          "temp",
+          "label",
+          "time",
+          "geometry"
+        ],
+        "textQueryables": [
+          "label"
+        ]
+      },
+      "expect": {
+        "error": "InvalidFilter"
+      },
+      "note": "OQ-03 decided."
+    },
+    {
+      "id": "VF-13",
+      "rules": [
+        "FB-30"
+      ],
+      "status": "required",
+      "title": "Ordering comparison on a number is allowed",
+      "given": {
+        "filter": {
+          "op": ">=",
+          "args": [
+            {
+              "property": "depth"
+            },
+            20
+          ]
+        },
+        "queryables": [
+          "depth",
+          "temp",
+          "label",
+          "time",
+          "geometry"
+        ],
+        "textQueryables": [
+          "label"
+        ]
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "id": "VF-14",
+      "rules": [
+        "FB-30"
+      ],
+      "status": "required",
+      "title": "and with one argument is refused",
+      "given": {
+        "filter": {
+          "op": "and",
+          "args": [
+            {
+              "op": ">",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                1
+              ]
+            }
+          ]
+        },
+        "queryables": [
+          "depth",
+          "temp",
+          "label",
+          "time",
+          "geometry"
+        ]
+      },
+      "expect": {
+        "error": "InvalidFilter"
+      },
+      "note": "OQ-04 decided."
+    },
+    {
+      "id": "VF-15",
+      "rules": [
+        "FB-30"
+      ],
+      "status": "required",
+      "title": "or with no arguments is refused",
+      "given": {
+        "filter": {
+          "op": "or",
+          "args": []
+        },
+        "queryables": [
+          "depth",
+          "temp",
+          "label",
+          "time",
+          "geometry"
+        ]
+      },
+      "expect": {
+        "error": "InvalidFilter"
+      },
+      "note": "OQ-04 decided."
     }
   ]
 }

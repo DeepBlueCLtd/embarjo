@@ -24,7 +24,8 @@ guided tours teach the screen; this guide explains the work.
 - Choose **+ Filter** (or press F) to build a filter in the **Filter Builder** popup: pick the context, add conditions, choose whether all or any must match, and tick NOT to exclude the matches.
 - On a chip, the pencil (or a double-click) reopens it in the Filter Builder, × removes it, and the tick box switches it off. Slider chips are adjusted in the Sliders panel.
 - Filtered data is a **mask**: lines never join across excluded data.
-- On overview levels a filter keeps whole summary buckets, so it may over-include; the panel says so. For windows up to 31 days the app filters exact rows instead.
+- A condition never matches rows where its parameter is missing, even under NOT. To include them, add an **is empty** condition and choose *any*. Text parameters offer equals and lists, not less than or greater than.
+- On overview levels a filter keeps whole summary buckets, so it may include extra rows; the panel shows a warning. Short spikes are never missed, because each bucket keeps its minimum and maximum. For windows up to 31 days the app filters exact rows instead.
 - The **parameter slider panel** gives quick range filters with a histogram per parameter. Sliders combine with AND; use the Filter Builder for OR and other logic.
 
 ## Annotations

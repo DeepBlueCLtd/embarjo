@@ -71,7 +71,7 @@ flowchart TB
   each context it asks for the union of the parameters its panels need, for the
   context's effective window, choosing raw rows or an overview level by LVL-08, with the
   context's filter (the AND of its enabled chips) and exact filtering when the context
-  asks for it and the window is at most the exact-filter limit (OQ-05). Queries go one at
+  asks for it and the window is at most the exact-filter limit (31 days). Queries go one at
   a time, in context order; a result that went out of date while loading is discarded
   and the query repeated. A failed query shows an error notice.
 

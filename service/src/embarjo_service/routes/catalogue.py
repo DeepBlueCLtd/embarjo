@@ -205,7 +205,12 @@ def register(r: Routes, core: Core, jobs: JobEngine) -> None:
         q = req.query_params
         flt = None
         if req.method == "POST":
-            flt = validate(await read_json(req), temporal=True, known=ANNOTATION_QUERYABLES)
+            flt = validate(
+                await read_json(req),
+                temporal=True,
+                known=ANNOTATION_QUERYABLES,
+                text={"note", "tags", "source", "model"},
+            )
         with core.lock:
             rows = list(core.annotations.values())
             ds = q.get("dataset")

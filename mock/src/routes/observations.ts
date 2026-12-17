@@ -109,7 +109,18 @@ async function parseQuery(
     offset,
     format: f,
     rawFilter,
-    filter: filter === null ? null : validateFilter(filter, { temporal: false, known }),
+    filter:
+      filter === null
+        ? null
+        : validateFilter(filter, {
+            temporal: false,
+            known,
+            text: new Set(
+              Object.entries(record.parameters)
+                .filter(([, v]) => v.kind === 'categorical' || v.kind === 'text')
+                .map(([k]) => k),
+            ),
+          }),
   };
 }
 

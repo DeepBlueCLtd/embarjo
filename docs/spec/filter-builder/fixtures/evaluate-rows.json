@@ -1124,8 +1124,8 @@
         "FB-37",
         "FB-32"
       ],
-      "status": "open",
-      "title": "not of a comparison keeps null rows",
+      "status": "required",
+      "title": "not of a comparison drops null rows",
       "given": {
         "columns": {
           "depth": "number",
@@ -1176,70 +1176,10 @@
       },
       "expect": {
         "matches": [
-          0,
-          3
+          0
         ]
       },
-      "note": "OQ-01: under three-valued logic the result would be [0]."
-    },
-    {
-      "id": "ER-21",
-      "rules": [
-        "FB-32"
-      ],
-      "status": "incidental",
-      "title": "Text ordering is ordinal",
-      "given": {
-        "columns": {
-          "depth": "number",
-          "temp": "number",
-          "label": "text"
-        },
-        "rows": [
-          {
-            "depth": 10,
-            "temp": 4.5,
-            "label": "calm"
-          },
-          {
-            "depth": 25,
-            "temp": null,
-            "label": "rough"
-          },
-          {
-            "depth": 40,
-            "temp": 6.0,
-            "label": null
-          },
-          {
-            "depth": null,
-            "temp": 7.25,
-            "label": "Calm"
-          },
-          {
-            "depth": 55,
-            "temp": 3.0,
-            "label": "calm_2"
-          }
-        ],
-        "filter": {
-          "op": "<",
-          "args": [
-            {
-              "property": "label"
-            },
-            "d"
-          ]
-        }
-      },
-      "expect": {
-        "matches": [
-          0,
-          3,
-          4
-        ]
-      },
-      "note": "OQ-03; not offered by the builder."
+      "note": "OQ-01 decided: three-valued logic."
     },
     {
       "id": "ER-22",
