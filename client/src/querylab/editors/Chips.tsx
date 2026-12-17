@@ -126,25 +126,57 @@ export function Chips({ root, onChange }: EditorProps) {
   );
 }
 
+function RuleText({ node: n }: { node: Node }) {
+  // A group inside a group chip stays folded; it opens one level at a time.
+  if (n.kind === 'group')
+    return (
+      <span className="ql-fold" title={label(n)}>
+        {n.not ? 'NOT ' : ''}(…{n.children.length})
+      </span>
+    );
+  return (
+    <>
+      <b>{field(n.parameter)?.title}</b> <span className="ql-op">{opLabel(n.op)}</span>
+      {n.op === 'between' ? ` ${n.value}…${n.value2}` : n.op === 'isNull' ? '' : ` ${n.value}`}
+    </>
+  );
+}
+
 function Chip(props: { node: Node; active: boolean; onOpen: () => void; onRemove: () => void }) {
   const { node: n } = props;
+  // A group reads as its own bracketed mini-row: ( a AND b ), with NOT in front if negated.
+  const body =
+    n.kind === 'rule' ? (
+      <RuleText node={n} />
+    ) : (
+      <>
+        {n.not && <span className="ql-minjoin not">NOT</span>}
+        <span className="ql-brk">(</span>
+        {n.children.length === 0 && <span className="ql-muted">empty</span>}
+        {n.children.map((c, i) => (
+          <Fragment key={c.id}>
+            {i > 0 && (
+              <span className={`ql-minjoin ${n.combinator}`}>{n.combinator.toUpperCase()}</span>
+            )}
+            <RuleText node={c} />
+          </Fragment>
+        ))}
+        <span className="ql-brk">)</span>
+        <span className="ql-edit" aria-hidden="true">
+          ✎
+        </span>
+      </>
+    );
   return (
     <span className={`ql-chip ${n.kind} ${props.active ? 'active' : ''}`}>
-      <button type="button" className="ql-chipbody" onClick={props.onOpen} title={label(n)}>
-        {n.kind === 'rule' ? (
-          <>
-            <b>{field(n.parameter)?.title}</b> <span className="ql-op">{opLabel(n.op)}</span>{' '}
-            {n.op === 'between' ? `${n.value}…${n.value2}` : n.op === 'isNull' ? '' : n.value}
-          </>
-        ) : (
-          <>
-            <span className="ql-grp">
-              {n.not ? 'NOT ' : ''}
-              {n.children.length} {n.combinator.toUpperCase()}
-            </span>{' '}
-            <span className="ql-sum">{label({ ...n, not: false })}</span>
-          </>
-        )}
+      <button
+        type="button"
+        className="ql-chipbody"
+        onClick={props.onOpen}
+        title={n.kind === 'group' ? `Edit group: ${label(n)}` : label(n)}
+        aria-label={n.kind === 'group' ? `Edit group ${label(n)}` : undefined}
+      >
+        {body}
       </button>
       <button type="button" className="ql-x" aria-label="Remove" onClick={props.onRemove}>
         ×

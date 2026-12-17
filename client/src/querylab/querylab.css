@@ -405,16 +405,53 @@ input {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 340px;
+  max-width: 420px;
 }
 .ql-chip .ql-op {
   color: var(--accent);
   font-weight: 600;
 }
-.ql-grp {
-  font-size: 11px;
-  font-weight: 700;
+.ql-chip.group .ql-chipbody {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ql-brk {
+  font-size: 18px;
+  font-weight: 300;
   color: var(--accent);
+  line-height: 1;
+}
+.ql-minjoin {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+.ql-minjoin.and {
+  background: var(--and-soft);
+  color: var(--and);
+}
+.ql-minjoin.or {
+  background: var(--or-soft);
+  color: var(--or);
+}
+.ql-minjoin.not {
+  background: var(--not);
+  color: #fff;
+}
+.ql-fold {
+  color: var(--muted);
+  background: var(--accent-soft);
+  border-radius: 6px;
+  padding: 0 5px;
+  font-size: 12px;
+}
+.ql-edit {
+  color: var(--accent);
+  font-size: 12px;
+  margin-left: 2px;
 }
 .ql-sum {
   color: var(--muted);

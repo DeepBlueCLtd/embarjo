@@ -79,14 +79,16 @@ Each one is traceable to prior art, and each has a cost.
 ### 1. Chips
 
 *After Kibana's filter pills, GitHub and Linear filter chips, and embarjo today.* One chip
-per condition on a single line; tap to edit in a small card. In the lab, a nested group is
-a chip of its own that opens to show its chips, one level at a time.
+per condition on a single line; tap to edit in a small card. In the lab, a group is one
+chip drawn as a bracketed mini-row, such as `( Sensor = Sonar AND Depth > 150 )`; tap it
+to open the group and edit its chips, one level at a time. A group inside a group stays
+folded as `(…2)`.
 
 - **Good:** the most compact view of a query; easy to scan, toggle and remove; fits a
   toolbar; good on touch.
-- **Bad:** only one combinator per row, so mixed logic needs groups, and groups inside
-  chips hide their contents (the summary is cut off). Opening a group to edit it loses
-  sight of the rest of the query. Rows wrap when busy.
+- **Bad:** only one combinator per row, so mixed logic needs groups. A group inside a
+  group chip is folded away, so deep queries are only partly visible. Opening a group to
+  edit it loses sight of the rest of the query. Rows wrap when busy.
 - **Verdict:** the best *summary* of a query. A poor editor for anything nested.
 
 ### 2. Rule groups
