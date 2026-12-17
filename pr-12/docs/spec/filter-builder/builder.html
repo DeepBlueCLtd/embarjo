@@ -89,8 +89,9 @@ condition cannot be removed. Values stay as typed text until the expression is b
 <li>No parameter → &quot;Choose a parameter&quot;.</li>
 <li>Operator <code>isNull</code> → no problem (values are ignored).</li>
 <li><code>trim(value)</code> is empty → &quot;Enter a value&quot;.</li>
-<li>Operator <code>in</code>: if numeric and any item of <code>split(value, &quot;,&quot;)</code>, trimmed, is not
-<code>isNumberText</code> → &quot;Values must be numbers&quot;; otherwise no problem (see OQ-02).</li>
+<li>Operator <code>in</code>: if any item of <code>split(value, &quot;,&quot;)</code>, trimmed, is empty → &quot;Remove the
+empty item&quot;; if numeric and any item is not <code>isNumberText</code> → &quot;Values must be
+numbers&quot;; otherwise no problem.</li>
 <li>Operator <code>between</code>: <code>trim(value2)</code> empty → &quot;Enter an upper value&quot;; either value not
 <code>isNumberText</code> → &quot;Values must be numbers&quot;; lower above upper → &quot;The lower value is
 above the upper&quot;. Equal bounds are allowed.</li>
@@ -200,9 +201,11 @@ expression. Several → <code>{op: &quot;and&quot;, args: [their expressions]}</
 <code>POST /collections/{collection}/items</code> with the expression as the JSON body and query
 parameter <code>filter-lang=cql2-json</code>; without a filter, as <code>GET</code>. On an overview level, the
 query also asks for exact filtering (<code>raw-filter=true</code>) when the context&#39;s <em>exact
-filtering</em> setting is on and the window is at most 31 days (a proposed value: <a href="../open-questions.html">OQ-05</a>).</li>
+filtering</em> setting is on and the window is at most 31 days.</li>
 <li><strong>FB-22 [Required]</strong> When a context&#39;s data comes from an overview level with a filter
-and without exact filtering, its panels say that the filter selects whole buckets and
-may over-include.</li>
+and without exact filtering, its panels show a warning, set apart from the status line:
+the filter ran on summaries, whole time buckets are kept so some rows shown may not
+match, and narrowing to 31 days or less with exact filtering on checks every row. Short
+excursions are never missed, because each bucket keeps its minimum and maximum (FB-38).</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/652cbc3b73c56028e27a8ff5946e8cba55d35896/docs/spec/filter-builder/builder.md"><code>docs/spec/filter-builder/builder.md</code></a> at <code>652cbc3</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/33fb51833872abbb153faa9dcce35cd139798fd0/docs/spec/filter-builder/builder.md"><code>docs/spec/filter-builder/builder.md</code></a> at <code>33fb518</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

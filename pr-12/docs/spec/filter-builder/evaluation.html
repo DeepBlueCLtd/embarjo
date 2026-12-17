@@ -46,16 +46,24 @@ filter and decides which rows or buckets it keeps.</p>
   X -- no --&gt; B[Evaluate per bucket envelope: keep if could match, mode bucket]</pre>
 <h2 id="validation">Validation</h2>
 <ul>
-<li><p><strong>FB-30 [Required]</strong> <code>validateFilter(filter, queryables, allowTemporal)</code> checks, in
-this order, and stops at the first failure:</p>
+<li><p><strong>FB-30 [Required]</strong> <code>validateFilter(filter, queryables, allowTemporal, textQueryables)</code>
+checks, in this order, and stops at the first failure:</p>
 <ol>
 <li>The filter is not an object with <code>op</code> (a string) and <code>args</code> (a list) → <code>InvalidFilter</code>.</li>
 <li>Walking the expression depth-first, left to right, the first operator that is not
 supported → <code>UnsupportedOperator</code>, naming it. Supported: <code>and or not = &lt;&gt; &lt; &lt;= &gt; &gt;= isNull like between in + - * / s_intersects</code>, plus the temporal operators <code>t_intersects t_before t_after t_during t_overlaps t_contains</code> only where <code>allowTemporal</code> (never
 for trip data).</li>
-<li>Walking again, the first property reference whose name is not a queryable →
-<code>UnknownProperty</code>, naming it.</li>
+<li>Walking again, depth-first, left to right, the first of these, at each expression
+before its arguments:<ul>
+<li><code>and</code> or <code>or</code> with fewer than two arguments → <code>InvalidFilter</code>.</li>
+<li><code>&lt; &lt;= &gt; &gt;=</code> or <code>between</code> with an argument that is a text literal or a property in
+<code>textQueryables</code> → <code>InvalidFilter</code>. Ordering applies to numbers and times only.</li>
+<li>a property reference whose name is not a queryable → <code>UnknownProperty</code>, naming it.</li>
+</ul>
+</li>
 </ol>
+<p>For trip data the text queryables are the categorical and text parameters; for
+annotations they are <code>note</code>, <code>tags</code>, <code>source</code> and <code>model</code>.</p>
 <p>Each failure is HTTP 400 with that <code>code</code>. Unsupported operators are checked across the
 whole expression before any property.</p>
 </li>
@@ -68,37 +76,41 @@ a number is a number, a string is a string. <strong>[Incidental]</strong> A bool
 as the string <code>&quot;true&quot;</code> or <code>&quot;false&quot;</code>.</li>
 </ul>
 <h2 id="row-semantics-exact">Row semantics (exact)</h2>
-<p>On raw rows every predicate is plainly true or false; a row is kept when the filter is
-true. <code>v</code> is the parameter&#39;s value, <code>x</code> a literal.</p>
+<p>On raw rows every predicate is true, false or <strong>unknown</strong> (SQL three-valued logic); a row
+is kept only when the filter is true. <code>v</code> is the parameter&#39;s value, <code>x</code> a literal.</p>
 <ul>
 <li><strong>FB-32 [Required]</strong> Comparison <code>= &lt;&gt; &lt; &lt;= &gt; &gt;=</code>:<ul>
-<li>If <code>v</code> or <code>x</code> is null → false (see OQ-01).</li>
+<li>If <code>v</code> or <code>x</code> is null → unknown.</li>
 <li>Both numbers → numeric comparison.</li>
-<li>Both strings → <code>=</code> and <code>&lt;&gt;</code> by exact equality; <code>&lt; &lt;= &gt; &gt;=</code> by ordinal (character code)
-order <strong>[Incidental]</strong> (OQ-03).</li>
+<li>Both strings → <code>=</code> and <code>&lt;&gt;</code> by exact equality (ordering on text is refused, FB-30).</li>
 <li>A number with a string → false <strong>[Incidental]</strong>.</li>
 </ul>
 </li>
 <li><strong>FB-33 [Required]</strong> <code>like(v, pattern)</code>: true when <code>v</code> is a string and the <em>whole</em> of <code>v</code>
 matches <code>pattern</code>, where <code>%</code> matches any run of characters (including none and line
 breaks), <code>_</code> matches exactly one character, and every other character matches itself,
-case-sensitively. There is no escape character. False when <code>v</code> is not a string or the
-pattern is not a string literal.</li>
+case-sensitively. There is no escape character. Unknown when <code>v</code> is null; false when <code>v</code>
+is a number or the pattern is not a string literal.</li>
 <li><strong>FB-34 [Required]</strong> <code>between(v, lo, hi)</code> is <code>v &gt;= lo</code> and <code>v &lt;= hi</code> (both ends
 included), with FB-32&#39;s rules.</li>
 <li><strong>FB-35 [Required]</strong> <code>in(v, list)</code>: if <code>v</code> is a string, true when <code>list</code> contains an
 equal string; if <code>v</code> is a number, true when <code>list</code> contains an equal number; if <code>v</code> is
-null, false.</li>
-<li><strong>FB-36 [Required]</strong> <code>isNull(v)</code> is true exactly when <code>v</code> is null (FB-31).</li>
-<li><strong>FB-37 [Required]</strong> <code>and</code> is true when every argument is true; <code>or</code> when any is; <code>not</code>
-inverts. Logic is two-valued (OQ-01): <code>not(depth &gt; 20)</code> keeps rows with no depth.</li>
+null, unknown.</li>
+<li><strong>FB-36 [Required]</strong> <code>isNull(v)</code> is true exactly when <code>v</code> is null (FB-31); never unknown.</li>
+<li><strong>FB-37 [Required]</strong> Three-valued logic. <code>and</code> is false if any argument is false,
+otherwise unknown if any is unknown, otherwise true. <code>or</code> is true if any argument is
+true, otherwise unknown if any is unknown, otherwise false. <code>not</code> swaps true and false
+and keeps unknown. So <code>not(depth &gt; 20)</code> drops rows with no depth; to keep them a user
+adds <code>or isNull(depth)</code>.</li>
 </ul>
 <h2 id="bucket-semantics-overview-levels-over-inclusive">Bucket semantics (overview levels, over-inclusive)</h2>
 <ul>
 <li><p><strong>FB-38 [Required]</strong> Each predicate is evaluated on an envelope (<a href="data.html#envelopes-service-side">data.md</a>)
-to a pair <em>(could, must)</em>: whether it holds for <strong>some</strong> value in the envelope and
-whether it holds for <strong>all</strong>. A bucket is kept when <code>could</code> is true. On a row the two
-are equal, so row semantics are the special case. Numeric envelope <code>[a, b]</code> against a
+to a triple <em>(could, must, couldFalse)</em>: whether it is true for <strong>some</strong> value in the
+envelope, true for <strong>all</strong>, and false for <strong>some</strong>. A bucket is kept when <code>could</code> is
+true. Unknown is (false, false, false). On a row, true is (true, true, false) and false
+is (false, false, true), so row semantics are the special case. For a known result,
+<code>couldFalse</code> is not <code>must</code>. Numeric envelope <code>[a, b]</code> against a
 literal <code>x</code>:</p>
 <table>
 <thead>
@@ -140,34 +152,37 @@ literal <code>x</code>:</p>
 </tr>
 </tbody></table>
 <p>Set envelope <code>S</code> against a string <code>x</code>: <code>=</code> could if <code>x ∈ S</code>, must if <code>S = {x}</code>; <code>&lt;&gt;</code>
-could if <code>S ≠ {x}</code>, must if <code>x ∉ S</code>; ordering operators and <code>like</code> could if some member
-satisfies, must if every member does; <code>in(list)</code> could if <code>S</code> meets the list&#39;s strings,
-must if <code>S</code> is inside them. On a numeric envelope, <code>in</code> is the <code>or</code> of <code>=</code> with each
-item. <code>between</code> combines <code>&gt;=</code> and <code>&lt;=</code> with <em>and</em> below. <code>isNull</code>
-holds (both) exactly when the envelope is null; every other predicate on a null envelope
-is (false, false). Logic:</p>
+could if <code>S ≠ {x}</code>, must if <code>x ∉ S</code>; <code>like</code> could if some member matches, must if every
+member does; <code>in(list)</code> could if <code>S</code> meets the list&#39;s strings, must if <code>S</code> is inside
+them. On a numeric envelope, <code>in</code> is the <code>or</code> of <code>=</code> with each item. <code>between</code> combines
+<code>&gt;=</code> and <code>&lt;=</code> with <em>and</em> below. <code>isNull</code> is true exactly when the envelope is null; every
+other predicate on a null (or empty) envelope is unknown. Logic:</p>
 <table>
 <thead>
 <tr>
 <th></th>
 <th>could</th>
 <th>must</th>
+<th>couldFalse</th>
 </tr>
 </thead>
 <tbody><tr>
 <td><code>and</code></td>
 <td>all could</td>
 <td>all must</td>
+<td>any couldFalse</td>
 </tr>
 <tr>
 <td><code>or</code></td>
 <td>any could</td>
 <td>any must</td>
+<td>all couldFalse</td>
 </tr>
 <tr>
 <td><code>not p</code></td>
-<td>not <code>p.must</code></td>
-<td>not <code>p.could</code></td>
+<td><code>p.couldFalse</code></td>
+<td>not <code>p.could</code> and <code>p.couldFalse</code></td>
+<td><code>p.could</code></td>
 </tr>
 </tbody></table>
 <p><strong>Worked example.</strong> Bucket depth <code>[10, 30]</code>, label <code>{calm, rough}</code>; filter
@@ -175,7 +190,7 @@ is (false, false). Logic:</p>
 </li>
 <li><p><strong>FB-39 [Required]</strong> Responses from overview levels report the filter mode used:
 <code>bucket</code> (FB-38) or <code>exact</code> (raw rows filtered first, then summarised). Exact filtering
-of a window longer than the limit (OQ-05) is refused with 400.</p>
+of a window longer than 31 days is refused with 400.</p>
 </li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/652cbc3b73c56028e27a8ff5946e8cba55d35896/docs/spec/filter-builder/evaluation.md"><code>docs/spec/filter-builder/evaluation.md</code></a> at <code>652cbc3</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/33fb51833872abbb153faa9dcce35cd139798fd0/docs/spec/filter-builder/evaluation.md"><code>docs/spec/filter-builder/evaluation.md</code></a> at <code>33fb518</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

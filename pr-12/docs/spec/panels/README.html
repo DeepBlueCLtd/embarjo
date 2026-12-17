@@ -65,8 +65,8 @@ name; an overview level carries <code>&lt;name&gt;_mean</code>, <code>_min</code
 (categorical) (LVL-04 to LVL-06). Panels read whichever is present.</li>
 <li><strong>PAN-03 [Required]</strong> Every data panel states its resolution: &quot;Raw rows&quot; or &quot;<n>
 s|min|h overview (mean, min–max)&quot; (hours when the bucket is at least 3600 s, minutes
-when at least 60 s), and says when a filter selects whole buckets and may
-over-include (FR-32).</li>
+when at least 60 s), and shows a separate warning when a filter ran on
+summaries and may include extra rows (FB-22, FR-32).</li>
 <li><strong>PAN-04 [Required]</strong> Filter results are a mask: excluded rows are not drawn, and no
 line joins across excluded data or a gap.</li>
 <li><strong>PAN-05 [Required]</strong> Gaps: the <em>typical step</em> of a time column is the median of the
@@ -184,4 +184,4 @@ variants, and open a variant in a context.</li>
 <td><code>formatDuration(seconds)</code>, <code>formatNumber(x)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/652cbc3b73c56028e27a8ff5946e8cba55d35896/docs/spec/panels/README.md"><code>docs/spec/panels/README.md</code></a> at <code>652cbc3</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/33fb51833872abbb153faa9dcce35cd139798fd0/docs/spec/panels/README.md"><code>docs/spec/panels/README.md</code></a> at <code>33fb518</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

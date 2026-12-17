@@ -57,7 +57,8 @@ guided tours teach the screen; this guide explains the work.</p>
 <li>Choose <strong>+ Filter</strong> (or press F) to build a filter in the <strong>Filter Builder</strong> popup: pick the context, add conditions, choose whether all or any must match, and tick NOT to exclude the matches.</li>
 <li>On a chip, the pencil (or a double-click) reopens it in the Filter Builder, × removes it, and the tick box switches it off. Slider chips are adjusted in the Sliders panel.</li>
 <li>Filtered data is a <strong>mask</strong>: lines never join across excluded data.</li>
-<li>On overview levels a filter keeps whole summary buckets, so it may over-include; the panel says so. For windows up to 31 days the app filters exact rows instead.</li>
+<li>A condition never matches rows where its parameter is missing, even under NOT. To include them, add an <strong>is empty</strong> condition and choose <em>any</em>. Text parameters offer equals and lists, not less than or greater than.</li>
+<li>On overview levels a filter keeps whole summary buckets, so it may include extra rows; the panel shows a warning. Short spikes are never missed, because each bucket keeps its minimum and maximum. For windows up to 31 days the app filters exact rows instead.</li>
 <li>The <strong>parameter slider panel</strong> gives quick range filters with a histogram per parameter. Sliders combine with AND; use the Filter Builder for OR and other logic.</li>
 </ul>
 <h2 id="annotations">Annotations</h2>
@@ -86,4 +87,4 @@ guided tours teach the screen; this guide explains the work.</p>
 <ul>
 <li>Every error shows a notice with a short message; <strong>Copy</strong> it into the feedback table with a screenshot. The footer in every exported PNG shows version, dataset, window and time zone.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/652cbc3b73c56028e27a8ff5946e8cba55d35896/docs/analyst-guide.md"><code>docs/analyst-guide.md</code></a> at <code>652cbc3</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/33fb51833872abbb153faa9dcce35cd139798fd0/docs/analyst-guide.md"><code>docs/analyst-guide.md</code></a> at <code>33fb518</code></p></main></body></html>
