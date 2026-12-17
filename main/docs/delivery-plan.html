@@ -80,6 +80,13 @@ file path the docs mention exists. Diagrams are Mermaid in markdown.</li>
 <li id="D-08" class="req"><a class="anchor" href="#D-08" aria-label="Link to D-08">#</a><strong>D-08 Terminology:</strong> the glossary uses <strong>trip</strong> for one outing&#39;s recorded data and
 uses no other term for it.</li>
 <li id="D-09" class="req"><a class="anchor" href="#D-09" aria-label="Link to D-09">#</a><strong>D-09 AI contributions record:</strong> <code>docs/ai-contributions.md</code> (see <code>CONTRIBUTING.md</code>).</li>
+<li id="D-15" class="req"><a class="anchor" href="#D-15" aria-label="Link to D-15">#</a><strong>D-15 System specification</strong> (owner&#39;s direction, 17 December 2026): a clean-room,
+behaviour-only specification in <code>docs/spec/</code>, from which the system could be
+reimplemented without its source code: JSON Schemas for data, typed operations with
+pre- and postconditions, numbered pseudocode with worked examples, Mermaid diagrams,
+and language-neutral conformance fixtures that CI runs against the client, the mock and
+the service. Written one slice at a time; the Filter Builder is the pilot (decision
+record 0004). A pull request that changes a specified behaviour updates its slice.</li>
 </ul>
 <h2 id="3-build-approach-and-order">3. Build approach and order</h2>
 <ul>
@@ -1059,4 +1066,4 @@ citations as <code>[FR-01]</code>-style tags in test titles; generator location 
 <li><strong>Mock-first and the service.</strong> Starting the service before M2 would revisit decision
 0002 item 1. <strong>Taken:</strong> D-10 kept.</li>
 </ol>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c2a410424a60789d1ce7638493c1686339ba5fcc/docs/delivery-plan.md"><code>docs/delivery-plan.md</code></a> at <code>c2a4104</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/edf49f1d4928f40f01ae11971585793ae13982d4/docs/delivery-plan.md"><code>docs/delivery-plan.md</code></a> at <code>edf49f1</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
