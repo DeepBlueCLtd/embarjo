@@ -1,0 +1,215 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "httpScenario",
+  "description": "Reference data updates over the HTTP API (httpScenario, conventions.md).",
+  "cases": [
+    {
+      "id": "RS-01",
+      "rules": [
+        "REF-05"
+      ],
+      "status": "required",
+      "title": "A rejected mapping update reports lines and changes nothing",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        },
+        "trips": {},
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/mapping-update/execution",
+              "body": {
+                "inputs": {
+                  "mapping": "parameter,display_name,unit,kind,climatology_variable,definition\nBad,B,m,continuous,,\n"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "ok": false,
+              "errors": [
+                {
+                  "line": 2
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "RS-02",
+      "rules": [
+        "REF-05",
+        "CAT-11"
+      ],
+      "status": "required",
+      "title": "An accepted mapping update makes built datasets stale",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        },
+        "trips": {
+          "t1": [
+            {
+              "name": "NAV_0001.csv",
+              "text": "Time,Latitude,Longitude,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,269,1.5,20.0,transit\n"
+            },
+            {
+              "name": "CTD_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1\n"
+            }
+          ]
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/mapping-update/execution",
+              "body": {
+                "inputs": {
+                  "mapping": "parameter,display_name,unit,kind,climatology_variable,definition\nctd_temperature,Temperature (CTD),°C,continuous,temperature,Sea temperature\n"
+                }
+              }
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200,
+            "contains": {
+              "ok": true,
+              "version": "map-965d3d9557ec"
+            }
+          },
+          {
+            "status": 200,
+            "contains": {
+              "properties": {
+                "stale": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "RS-03",
+      "rules": [
+        "REF-05"
+      ],
+      "status": "required",
+      "title": "Mapping updates come from the command line only",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "trips": {},
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/mapping-update/execution",
+              "body": {
+                "inputs": {
+                  "mapping": "parameter,display_name,unit,kind,climatology_variable,definition\nctd_temperature,Temperature (CTD),°C,continuous,temperature,Sea temperature\n"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 403,
+            "code": "CommandLineOnly"
+          }
+        ]
+      }
+    },
+    {
+      "id": "RS-04",
+      "rules": [
+        "REF-11"
+      ],
+      "status": "required",
+      "title": "Installing a climatology file is refused until the real variable list is known",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        },
+        "trips": {},
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/climatology-install/execution",
+              "body": {
+                "inputs": {
+                  "path": "clim.txt"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "ok": false
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

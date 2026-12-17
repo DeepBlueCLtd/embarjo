@@ -1,0 +1,144 @@
+# Workspace
+
+The analyst's workspace in the browser: *contexts* (what data a group of panels shows),
+the time window, replay, the dockable layout, undo, presets, saved queries,
+data-of-interest records, copy state, browser persistence, shortcuts, tours and the
+status footer. Everything here is held in the browser; the server is only read. Panels
+are in [panels](../panels/README.md); filters in the
+[filter builder](../filter-builder/README.md).
+
+Traces to FR-15, FR-29, FR-30, FR-38 to FR-42, FR-48 to FR-51, FR-53, FR-54, AR-06, AR-08.
+
+```mermaid
+flowchart TB
+  subgraph View[View: undoable, saved, copyable]
+    C[Contexts: dataset, variant, window, parent + offset, selection, exact filter]
+    F[Filter chips]
+    S[Sliders]
+    L[Layout + panel settings]
+    R[Replay: position, speed, mode]
+    D[Data of interest]
+  end
+  subgraph Session[Session: from the server, not undone]
+    K[Catalogue] --- Q[Queryables] --- ST[System status] --- J[Jobs] --- A[Attention items]
+  end
+  View --> P[Presets]
+  View --> CS[Copy state]
+  View --> IDB[(Browser storage)]
+```
+
+## Contexts and the time window
+
+- **WSP-01 [Required]** The view holds one or more contexts, each with `id`, `name`,
+  `colour`, `dataset`, `variant` (a cold-start variant or null), `window` (`[start,
+  end]` epoch seconds, or null), `parent` and `offset`, `selection` (PAN-06) and
+  `exactFilter` (use exact filtering where offered, default on, FB rules). A new context
+  is named "Context A", "Context B", … by its position and coloured in turn from
+  `#4e9af1 #f1a34e #5cc46b #d65db1 #e0d04f #5fd4d4` **[Incidental]**. A fresh workspace
+  has one context and no filters.
+- **WSP-02 [Required]** A context is *absolute* (its own window) or *relative*: its
+  parent must be absolute, and its window is the parent's shifted by `offset` seconds.
+  A relative context has no window while its parent has none.
+- **WSP-03 [Required]** Opening a dataset in a context sets its dataset, clears its
+  variant and selection, sets the window to the whole trip and resets the replay
+  position to 0.
+- **WSP-04 [Required]** The time bar sets the window of the first context: dragging the
+  range or its ends, dragging a new range on the overview strip (at least 60 s), typing
+  start or end times (UTC unless a zone is given), zooming (wheel ×1.25 or ×0.8 about the
+  pointer; buttons halve or double) and picking a data-of-interest record. The window
+  is kept inside the trip's span and at least 60 s long. The overview strip shows data
+  coverage and annotations, optionally one parameter. A drag is one undo step.
+
+## Replay
+
+- **WSP-05 [Required]** One master clock: `position` is elapsed seconds since each
+  context's window start, the same for every context (FR-41). Playing advances it by
+  elapsed real time × `speed` (1, 10, 60, 300 or 1 800 times real time; default 60) and
+  stops at the length of the shortest context window. Stepping moves it by `speed`
+  seconds (not below 0); "rewind" sets it to 0. Display mode is "whole window + cursor"
+  (default) or "up to cursor" (PAN-07). Replay reads stored results only; it never runs
+  models. Replay changes are not undoable.
+- **WSP-06 [Required]** Next and previous annotation: moves the position to the start of
+  the nearest annotation of the first context's dataset that starts inside the window
+  and more than 0.5 s after (or before) the cursor. Nothing happens when there is none.
+
+## Layout and data
+
+- **WSP-07 [Required]** Panels dock in a layout the analyst rearranges (tabs, splits);
+  the layout is part of the view. Its serialised form belongs to the docking component
+  and is opaque to everything else **[Incidental]**.
+- **WSP-08 [Required]** The data layer is the only part that queries observations. For
+  each context it asks for the union of the parameters its panels need, for the
+  context's effective window, choosing raw rows or an overview level by LVL-08, with the
+  context's filter (the AND of its enabled chips) and exact filtering when the context
+  asks for it and the window is at most the exact-filter limit (31 days). Queries go one at
+  a time, in context order; a result that went out of date while loading is discarded
+  and the query repeated. A failed query shows an error notice.
+
+## Undo and notices
+
+- **WSP-09 [Required]** Undo and redo cover the view (filters, sliders, layout, panel
+  settings, contexts, windows), at most 100 steps. A new undoable change clears redo.
+  Some view changes are not undoable: replay, selection, intermediate drag positions.
+  Server changes (annotations, datasets) are never undone; deleting asks first.
+- **WSP-10 [Required]** Every client error shows a visible notice with a short message
+  the analyst can copy, and is also written to the browser console; at most five
+  notices show at once. Nothing takes over the screen.
+
+## Copy state, presets and persistence
+
+- **WSP-11 [Required]** Copy state puts on the clipboard `embarjo-state:1:` followed by
+  the base64 of the view's UTF-8 JSON. Restoring trims white space, refuses text without
+  the prefix ("not a copied state string") or a view without a contexts list ("damaged"),
+  replaces the view and layout, and names any datasets this installation lacks. Dataset
+  ids derive from file hashes (CAT-04), so a state string works on another installation
+  holding the same trips.
+- **WSP-12 [Required]** Presets bundle layout, panel settings, parameters, filters and
+  contexts. Shipped presets are read-only recipes (panels with their context, settings
+  and placement right of, below or within the previous one; the number of contexts; for
+  two, whether the second is relative to the first by one hour). Applying one keeps
+  existing contexts up to that number, clears filters and sliders, builds the panels and
+  opens the chosen dataset (or the first context's, or the first ready one). Analysts
+  "save as" their own presets, which hold a full copy of the view. The shipped presets
+  are **[Incidental]** (provisional until analysts review them): trip overview (datasets,
+  temperature time series, map), front survey, climatology comparison, compare two
+  windows.
+- **WSP-13 [Required]** A saved query is a named copy of one context's filter chips;
+  loading it into a context replaces that context's chips. A data-of-interest record is
+  `{id, label, dataset, window}`.
+- **WSP-14 [Required]** Browser persistence: presets, saved queries and data-of-interest
+  records are kept in the browser's database; the view and preferences (theme, time
+  zone) survive a reload. "Export all" writes `{kind: "embarjo-browser-data", version,
+  exported, presets, savedQueries, dataOfInterest, prefs, tours}` to a file; importing
+  refuses another `kind` or a newer `version`, then adds or replaces items by id. A
+  reset request in the app's address (from the launcher's rollback, [operations](../operations/README.md)) deletes
+  the browser database before anything opens it.
+
+## Shortcuts, tours and the footer
+
+- **WSP-15 [Required]** Keyboard shortcuts, ignored while typing in a field: Space
+  play/pause; ← → step the cursor; N / Shift+N next or previous annotation; Ctrl+Z undo;
+  Ctrl+Y or Ctrl+Shift+Z redo; F add a filter; I import a trip; S status panel; ? guide
+  and shortcuts; T app tour. Cmd counts as Ctrl. The in-app help lists them.
+- **WSP-16 [Required]** Tours: a tour is a list of steps, each pointing at a named
+  element with a title and body; they do not depend on live data. The app tour starts
+  by itself the first time and leads to importing a trip when the catalogue is empty; it
+  can be restarted from help. Each panel has its own tour. Finished tours are remembered
+  in the browser. A test fails if a panel has no tour or a step points at nothing.
+- **WSP-17 [Required]** The status footer always shows the app version, the first
+  context's dataset label, window, context name, preset name and time zone. It changes
+  colour while there are attention items: a dataset newly ready after a first build, a
+  failed import, a build awaiting keep or discard (shown until resolved). It opens the
+  status panel (server up, running job and progress, queued jobs, recent model failures,
+  disk space, missing paths). The catalogue and status are refreshed every 4 s, every
+  0.7 s while a job runs or is queued, and soon after starting a job.
+
+## Fixtures
+
+| File | Operation |
+|---|---|
+| [effective-window.json](fixtures/effective-window.json) | `effectiveWindow(contexts, context)` |
+| [context-defaults.json](fixtures/context-defaults.json) | `contextDefaults(index)` |
+| [undo.json](fixtures/undo.json) | `undoRedo(steps)` |
+| [state-string.json](fixtures/state-string.json), [state-string-read.json](fixtures/state-string-read.json) | `encodeState(view)`, `decodeState(text)` (errors `NotAStateString`, `DamagedStateString`) |
+| [next-annotation.json](fixtures/next-annotation.json) | `nextAnnotation(windowStart, position, starts, direction)` |

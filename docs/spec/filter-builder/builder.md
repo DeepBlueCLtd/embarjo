@@ -38,8 +38,9 @@ types in [data.md](data.md).
   1. No parameter → "Choose a parameter".
   2. Operator `isNull` → no problem (values are ignored).
   3. `trim(value)` is empty → "Enter a value".
-  4. Operator `in`: if numeric and any item of `split(value, ",")`, trimmed, is not
-     `isNumberText` → "Values must be numbers"; otherwise no problem (see OQ-02).
+  4. Operator `in`: if any item of `split(value, ",")`, trimmed, is empty → "Remove the
+     empty item"; if numeric and any item is not `isNumberText` → "Values must be
+     numbers"; otherwise no problem.
   5. Operator `between`: `trim(value2)` empty → "Enter an upper value"; either value not
      `isNumberText` → "Values must be numbers"; lower above upper → "The lower value is
      above the upper". Equal bounds are allowed.
@@ -147,7 +148,9 @@ stateDiagram-v2
   `POST /collections/{collection}/items` with the expression as the JSON body and query
   parameter `filter-lang=cql2-json`; without a filter, as `GET`. On an overview level, the
   query also asks for exact filtering (`raw-filter=true`) when the context's *exact
-  filtering* setting is on and the window is at most 31 days (a proposed value: OQ-05).
+  filtering* setting is on and the window is at most 31 days.
 - **FB-22 [Required]** When a context's data comes from an overview level with a filter
-  and without exact filtering, its panels say that the filter selects whole buckets and
-  may over-include.
+  and without exact filtering, its panels show a warning, set apart from the status line:
+  the filter ran on summaries, whole time buckets are kept so some rows shown may not
+  match, and narrowing to 31 days or less with exact filtering on checks every row. Short
+  excursions are never missed, because each bucket keeps its minimum and maximum (FB-38).

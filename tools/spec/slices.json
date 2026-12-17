@@ -9,5 +9,99 @@
     "contracts/src/cql2.ts",
     "mock/src/cql2eval.ts",
     "service/src/embarjo_service/cql2.py"
+  ],
+  "api": [
+    "service/src/embarjo_service/app.py",
+    "service/src/embarjo_service/web.py",
+    "service/src/embarjo_service/errors.py",
+    "service/src/embarjo_service/routes/common.py",
+    "mock/src/http.ts",
+    "mock/src/routes/common.ts",
+    "contracts/src/rules.ts",
+    "helper/src/embarjo_helper/naming.py"
+  ],
+  "jobs": [
+    "service/src/embarjo_service/jobs.py",
+    "service/src/embarjo_service/build_worker.py",
+    "service/src/embarjo_service/routes/processes.py",
+    "mock/src/jobs.ts",
+    "mock/src/worker.ts",
+    "mock/src/routes/processes.ts"
+  ],
+  "import": [
+    "service/src/embarjo_service/ingest.py",
+    "service/src/embarjo_service/datafile.py",
+    "service/src/embarjo_service/core.py",
+    "mock/src/ingest.ts",
+    "mock/src/build.ts",
+    "mock/src/core.ts",
+    "mock/src/vfs.ts"
+  ],
+  "catalogue": [
+    "service/src/embarjo_service/routes/catalogue.py",
+    "service/src/embarjo_service/core.py",
+    "service/src/embarjo_service/jobs.py",
+    "service/src/embarjo_service/routes/processes.py",
+    "mock/src/routes/catalogue.ts",
+    "mock/src/core.ts",
+    "mock/src/jobs.ts",
+    "mock/src/routes/processes.ts"
+  ],
+  "levels": [
+    "service/src/embarjo_service/levels.py",
+    "contracts/src/rules.ts",
+    "mock/src/dataset.ts"
+  ],
+  "observations": [
+    "service/src/embarjo_service/routes/observations.py",
+    "service/src/embarjo_service/arrow.py",
+    "service/src/embarjo_service/timeutil.py",
+    "mock/src/routes/observations.ts",
+    "mock/src/arrow.ts"
+  ],
+  "models": [
+    "helper/src/embarjo_helper/",
+    "mock/src/models.ts",
+    "mock/src/demo-models.ts",
+    "service/src/embarjo_service/build_worker.py"
+  ],
+  "annotations": [
+    "service/src/embarjo_service/routes/catalogue.py",
+    "mock/src/routes/catalogue.ts",
+    "client/src/panels/annotations/index.tsx"
+  ],
+  "reference-data": [
+    "service/src/embarjo_service/mapping.py",
+    "service/src/embarjo_service/climatology.py",
+    "service/src/embarjo_service/routes/reference.py",
+    "contracts/src/mapping.ts",
+    "contracts/reference/",
+    "mock/src/climatology.ts",
+    "mock/src/routes/reference.ts"
+  ],
+  "workspace": [
+    "client/src/state/store.ts",
+    "client/src/persist/",
+    "client/src/shell/presets.ts",
+    "client/src/shell/shortcuts.ts",
+    "client/src/shell/TimeBar.tsx",
+    "client/src/shell/StatusFooter.tsx",
+    "client/src/shell/annotationNav.ts",
+    "client/src/shell/actions.ts",
+    "client/src/app/sync.ts",
+    "client/src/tours/",
+    "client/src/data/dataLayer.ts"
+  ],
+  "panels": ["client/src/panels/", "client/src/util/format.ts"],
+  "enrichments": [
+    "client/src/panels/common/enrich.ts",
+    "client/src/panels/common/enrich.worker.ts",
+    "client/src/panels/statistics/index.tsx"
+  ],
+  "operations": [
+    "launcher/src/",
+    "service/src/embarjo_service/__main__.py",
+    "service/src/embarjo_service/settings.py",
+    "tools/release/"
   ]
 }

@@ -2,12 +2,10 @@
 language-neutral fixtures (docs/spec/filter-builder/fixtures/). Every case must match
 today's behaviour, including those marked incidental or open, so the specification cannot
 drift from the service. The client and mock run the same fixtures in
-tools/tests/spec-conformance.test.mjs."""
+tools/tests/spec/filter-builder.test.mjs."""
 
 from __future__ import annotations
 
-import json
-from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -15,15 +13,11 @@ import pytest
 from embarjo_service.cql2 import Env, Evaluator, NullEnv, NumEnv, SetEnv, validate
 from embarjo_service.errors import ApiError
 
-FIXTURES = Path(__file__).resolve().parents[2] / "docs/spec/filter-builder/fixtures"
+from .spec_fixtures import cases as slice_cases
 
 
 def cases(operation: str) -> list[Any]:
-    for path in sorted(FIXTURES.glob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
-        if data["operation"] == operation:
-            return [pytest.param(c, id=c["id"]) for c in data["cases"]]
-    raise AssertionError(f"no fixtures for {operation}")
+    return slice_cases("filter-builder", operation)
 
 
 def _column(kind: str, values: list[Any]) -> Env:
@@ -54,7 +48,12 @@ def test_validate_filter(case: dict[str, Any]) -> None:
     """[FR-32] validation order and error codes (FB-30)."""
     g = case["given"]
     try:
-        validate(g["filter"], temporal=g.get("allowTemporal", False), known=set(g["queryables"]))
+        validate(
+            g["filter"],
+            temporal=g.get("allowTemporal", False),
+            known=set(g["queryables"]),
+            text=set(g.get("textQueryables", [])),
+        )
         got: dict[str, str] = {"result": "ok"}
     except ApiError as e:
         got = {"error": e.code}

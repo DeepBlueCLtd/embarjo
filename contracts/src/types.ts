@@ -1,5 +1,5 @@
 /**
- * Types for the resources in docs/api-contract.md (v0.4). Both implementations (the
+ * Types for the resources in docs/api-contract.md (v0.5). Both implementations (the
  * Python service and the TypeScript mock) produce these shapes; the client consumes them.
  * Section numbers refer to the contract.
  */

@@ -11,7 +11,8 @@ import type { TripFile } from './ingest';
 export const ROOT = '/data';
 
 interface Folder {
-  spec: TripSpec;
+  /** Absent for a folder added with explicit files. */
+  spec?: TripSpec;
   files?: TripFile[];
   removed: Set<string>;
   changed: Set<string>;
@@ -30,6 +31,13 @@ export class VirtualFs {
   addTrip(spec: TripSpec): string {
     const path = `${ROOT}/${spec.folder}`;
     this.folders.set(path, { spec, removed: new Set(), changed: new Set() });
+    return path;
+  }
+
+  /** A trip folder with the given files, e.g. a specification fixture's trip. */
+  addFiles(folder: string, files: TripFile[]): string {
+    const path = `${ROOT}/${folder}`;
+    this.folders.set(path, { files, removed: new Set(), changed: new Set() });
     return path;
   }
 
@@ -54,7 +62,7 @@ export class VirtualFs {
   files(path: string): TripFile[] {
     const f = this.folders.get(this.normalise(path));
     if (!f) return [];
-    f.files ??= generateTrip(f.spec).files.map((x) => ({ name: x.name, text: x.text }));
+    f.files ??= generateTrip(f.spec!).files.map((x) => ({ name: x.name, text: x.text }));
     return f.files
       .filter((x) => !f.removed.has(x.name))
       .map((x) => (f.changed.has(x.name) ? { name: x.name, text: x.text + '\n' } : x));

@@ -6,7 +6,7 @@ guided tours teach the screen; this guide explains the work.
 ## Importing a trip
 
 - Choose **Import trip…**. The picker is drawn by the app and lists folders on this PC; you can also paste a folder path copied from Explorer. It opens on the folder you used last.
-- The **trip preview** lists each sensor's files in order, their time spans, gaps and overlaps between files, exact repeats that will be dropped, rows that will be quarantined, the estimated size and the free disk space. Nothing is imported until you confirm.
+- The **trip preview** lists each sensor's files in order, their time spans, gaps and overlaps between files, exact repeats that will be dropped, rows that will be quarantined, the estimated size and the free disk space, with a warning if less than 2 GB would be left. Quarantined rows never stop an import. A folder with files from more than two sensors, or with two columns that would get the same parameter name, is refused with a message saying what to fix. Accented letters in column names become plain letters (`Température` → `temperature`). Nothing is imported until you confirm.
 - Give the trip a **label**. File names do not identify a trip; the folder and the label do.
 - If the same files were imported before, choose **Open existing** or **Rebuild** instead of creating a duplicate.
 - The import runs in the background. The footer changes colour when the new dataset is ready; click it for the import summary, including any quarantined rows, and to open the dataset with a preset.
@@ -24,7 +24,8 @@ guided tours teach the screen; this guide explains the work.
 - Choose **+ Filter** (or press F) to build a filter in the **Filter Builder** popup: pick the context, add conditions, choose whether all or any must match, and tick NOT to exclude the matches.
 - On a chip, the pencil (or a double-click) reopens it in the Filter Builder, × removes it, and the tick box switches it off. Slider chips are adjusted in the Sliders panel.
 - Filtered data is a **mask**: lines never join across excluded data.
-- On overview levels a filter keeps whole summary buckets, so it may over-include; the panel says so. For windows up to 31 days the app filters exact rows instead.
+- A condition never matches rows where its parameter is missing, even under NOT. To include them, add an **is empty** condition and choose *any*. Text parameters offer equals and lists, not less than or greater than.
+- On overview levels a filter keeps whole summary buckets, so it may include extra rows; the panel shows a warning. Short spikes are never missed, because each bucket keeps its minimum and maximum. For windows up to 31 days the app filters exact rows instead.
 - The **parameter slider panel** gives quick range filters with a histogram per parameter. Sliders combine with AND; use the Filter Builder for OR and other logic.
 
 ## Annotations

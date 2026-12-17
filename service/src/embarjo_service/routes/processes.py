@@ -14,7 +14,7 @@ from starlette.responses import Response
 from ..build_worker import estimate_size
 from ..core import Core, dataset_id
 from ..errors import ApiError
-from ..ingest import file_hash, pair_sensors, parse_trip, trip_files
+from ..ingest import file_hash, pair_sensors, parse_trip, trip_files, trip_shape_problem
 from ..jobs import JobEngine, job_doc
 from ..mapping import mapping_version, parse_mapping
 from ..timeutil import from_iso, now_iso
@@ -50,6 +50,22 @@ def _description(pid: str) -> Doc:
         "jobControlOptions": ["async-execute"] if pid in ASYNC_PROCESSES else ["sync-execute"],
         "links": [{"href": f"/processes/{pid}", "rel": "self"}],
     }
+
+
+def existing_spelling(annotations: list[Doc], to: str, src: set[str]) -> str:
+    """The spelling a rename or merge writes (OQ-20): if another tag already has ``to``'s
+    letters in another case, its spelling (the most used, ties in code point order);
+    otherwise ``to`` as given."""
+    if to.lower() in src:
+        return to
+    uses: dict[str, int] = {}
+    for a in annotations:
+        for t in a["tags"]:
+            if t.lower() == to.lower():
+                uses[t] = uses.get(t, 0) + 1
+    if not uses:
+        return to
+    return min(uses, key=lambda t: (-uses[t], t))
 
 
 class Processes:
@@ -109,8 +125,15 @@ class Processes:
             "recent": self.core.recent,
         }
 
+    @staticmethod
+    def check_shape(folder: Path) -> None:
+        problem = trip_shape_problem(trip_files(folder))
+        if problem:
+            raise ApiError(400, problem[0], problem[1])
+
     def preview(self, folder: Path) -> Doc:
         core = self.core
+        self.check_shape(folder)
         parsed = parse_trip(folder, core.mapping())
         paired = pair_sensors(parsed.sensors)
         hashes = [f["hash"] for s in parsed.sensors for f in s.files]
@@ -135,7 +158,8 @@ class Processes:
             "quarantined": parsed.quarantined,
             "estimated_size_bytes": estimated,
             "free_disk_bytes": free,
-            "low_disk_warning": free - estimated < estimated + core.settings.min_free_disk,
+            # Warn when the import would leave less than the minimum free (FR-09, OQ-11).
+            "low_disk_warning": free - estimated < core.settings.min_free_disk,
             "existing_dataset": (
                 {"id": existing["id"], "status": existing["status"]} if existing else None
             ),
@@ -148,6 +172,7 @@ class Processes:
         if pid == "trip-import":
             folder = self.trip_folder(_string(inputs, "folder"))
             label = _string(inputs, "label")
+            self.check_shape(folder)
             did = dataset_id([file_hash(p) for p in trip_files(folder)])
             with core.lock:
                 core.remember_folder(str(folder))
@@ -305,6 +330,7 @@ class Processes:
             if not isinstance(src, list) or not src:
                 raise ApiError(400, "InvalidInput", "from must list tags")
             lower = {str(f).lower() for f in src}
+            to = existing_spelling(list(core.annotations.values()), to, lower)
             for a in core.annotations.values():
                 if not any(t.lower() in lower for t in a["tags"]):
                     continue

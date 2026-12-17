@@ -81,17 +81,28 @@ export function orderModels(models: JsModel[]): JsModel[] {
     state.set(m, 'visiting');
     for (const input of m.descriptor.inputs) {
       const dep = byOutput.get(input);
-      if (dep && dep !== m) visit(dep, [...path, m.descriptor.name]);
+      // Reading its own output is a cycle too (OQ-18).
+      if (dep) visit(dep, [...path, m.descriptor.name]);
     }
     state.set(m, 'done');
     order.push(m);
   };
-  for (const m of [...models].sort((a, b) => a.descriptor.name.localeCompare(b.descriptor.name)))
-    visit(m, []);
+  // Independent models run in code point order of name (OQ-17), not locale order.
+  const byName = (a: JsModel, b: JsModel) =>
+    a.descriptor.name < b.descriptor.name ? -1 : a.descriptor.name > b.descriptor.name ? 1 : 0;
+  for (const m of [...models].sort(byName)) visit(m, []);
   return order;
 }
 
 export class ModelHungError extends Error {}
+
+/** A model that emits an annotation of a type its descriptor does not declare fails (OQ-16). */
+function checkTypes(m: JsModel, list: EmittedAnnotation[]): EmittedAnnotation[] {
+  for (const a of list)
+    if (!m.descriptor.annotations.includes(a.type))
+      throw new Error(`annotation type '${a.type}' is not in the descriptor`);
+  return list;
+}
 
 /**
  * Run all models over the rows, chunk by chunk (FR-22, FR-23). A model that throws or
@@ -181,7 +192,7 @@ export async function runModels(
             for (let k = 0; k < out.length; k++)
               derivedText[name]![start + k] = (out as (string | null)[])[k] ?? null;
         }
-        for (const a of result.annotations ?? []) {
+        for (const a of checkTypes(m, result.annotations ?? [])) {
           annotations.push({ ...a, model: m.descriptor.name, model_version: m.descriptor.version });
         }
       } catch (e) {
@@ -193,7 +204,7 @@ export async function runModels(
   for (const m of ordered) {
     if (failed.has(m) || skipped.has(m) || !m.finish) continue;
     try {
-      for (const a of m.finish(states.get(m)!, { seed: m.descriptor.seed, units })) {
+      for (const a of checkTypes(m, m.finish(states.get(m)!, { seed: m.descriptor.seed, units }))) {
         annotations.push({ ...a, model: m.descriptor.name, model_version: m.descriptor.version });
       }
     } catch (e) {

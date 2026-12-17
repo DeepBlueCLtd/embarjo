@@ -1,0 +1,85 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "launcherSettings",
+  "description": "Reading the settings file (OPR-02). `result` gives the settings in force; paths use `/`.",
+  "cases": [
+    {
+      "id": "LS-01",
+      "rules": [
+        "OPR-02"
+      ],
+      "status": "required",
+      "title": "Every key given",
+      "given": {
+        "text": "user_data = '/u'\ndata_roots = ['/t1', '/t2']\nbrowser = 'firefox'\nhang_seconds = 30\n"
+      },
+      "expect": {
+        "result": {
+          "user_data": "/u",
+          "data_roots": [
+            "/t1",
+            "/t2"
+          ],
+          "browser": "firefox",
+          "hang_seconds": 30
+        }
+      }
+    },
+    {
+      "id": "LS-02",
+      "rules": [
+        "OPR-02"
+      ],
+      "status": "required",
+      "title": "Defaults: trips under the user data folder, Edge, 120 s",
+      "given": {
+        "text": "user_data = '/u'\n"
+      },
+      "expect": {
+        "result": {
+          "user_data": "/u",
+          "data_roots": [
+            "/u/trips"
+          ],
+          "browser": "edge",
+          "hang_seconds": 120
+        }
+      }
+    },
+    {
+      "id": "LS-03",
+      "rules": [
+        "OPR-02"
+      ],
+      "status": "required",
+      "title": "An unknown key is refused",
+      "given": {
+        "text": "user_data = '/u'\nport = 9000\n"
+      },
+      "expect": {
+        "error": "UnknownSetting"
+      }
+    },
+    {
+      "id": "LS-04",
+      "rules": [
+        "OPR-02"
+      ],
+      "status": "required",
+      "title": "An empty list of data folders means the default",
+      "given": {
+        "text": "user_data = '/u'\ndata_roots = []\n"
+      },
+      "expect": {
+        "result": {
+          "user_data": "/u",
+          "data_roots": [
+            "/u/trips"
+          ],
+          "browser": "edge",
+          "hang_seconds": 120
+        }
+      }
+    }
+  ]
+}

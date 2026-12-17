@@ -10,7 +10,7 @@ import type {
   QuarantinedRow,
   SensorSpan,
 } from '@embarjo/contracts';
-import { measuredName, splitCsvLine, toIso } from '@embarjo/contracts';
+import { measuredName, RECORDER_INTERVAL_SECONDS, splitCsvLine, toIso } from '@embarjo/contracts';
 
 export interface TripFile {
   name: string;
@@ -33,6 +33,42 @@ export interface ParsedTrip {
   dropped: DroppedRepeat[];
   boundaries: BoundaryIssue[];
   totalRows: number;
+}
+
+/** At most two sensors are paired (FR-05, OQ-07). */
+export const MAX_SENSORS = 2;
+
+/**
+ * Refusals checked before any row is read (preview, import and build alike): more than
+ * two sensors (OQ-07), or two columns of one sensor that normalise to one name (OQ-06).
+ */
+export function tripShapeProblem(files: TripFile[]): { code: string; message: string } | null {
+  const groups = groupFiles(files);
+  const sensors = [...groups.keys()];
+  if (sensors.length > MAX_SENSORS) {
+    const extra = sensors.slice(MAX_SENSORS);
+    return {
+      code: 'TooManySensors',
+      message: `files from ${sensors.length} sensors (${sensors.join(', ')}); at most ${MAX_SENSORS} are supported. Remove the files of ${extra.join(', ')}`,
+    };
+  }
+  for (const [sensor, list] of groups) {
+    for (const file of list) {
+      const header = splitCsvLine(file.text.split(/\r?\n/, 1)[0] ?? '').map((h) => h.trim());
+      const seen = new Map<string, string>();
+      for (const h of header.slice(3)) {
+        const name = measuredName(sensor, h);
+        const other = seen.get(name);
+        if (other !== undefined)
+          return {
+            code: 'ParameterNameClash',
+            message: `${file.name}: columns "${other}" and "${h}" both become ${name}; rename one`,
+          };
+        seen.set(name, h);
+      }
+    }
+  }
+  return null;
 }
 
 /** Sensor and sequence number from a recorder file name, e.g. CTD_0003.csv. */
@@ -126,8 +162,9 @@ export async function parseSensor(
         reject(`time ${cells[0]} does not increase`);
         continue;
       }
-      const la = Number(cells[1]);
-      const lo = Number(cells[2]);
+      // An empty position is not 0 (OQ-09): it quarantines the row.
+      const la = cells[1]!.trim() === '' ? NaN : Number(cells[1]);
+      const lo = cells[2]!.trim() === '' ? NaN : Number(cells[2]);
       if (!Number.isFinite(la) || !Number.isFinite(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) {
         reject('latitude or longitude is not a valid WGS84 position');
         continue;
@@ -150,7 +187,7 @@ export async function parseSensor(
       }
       firstTimeInFile ??= t;
       if (rows === 0 && time.length > 0) {
-        const gap = t - lastTime - 1;
+        const gap = t - lastTime - RECORDER_INTERVAL_SECONDS;
         if (gap !== 0 || repeats > 0) {
           boundaries.push({
             sensor,

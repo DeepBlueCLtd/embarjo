@@ -1,0 +1,156 @@
+# Models
+
+Scientists extend the system with *models*: functions that read the paired trip data in
+time-ordered chunks and produce derived parameters and model annotations. Models run only
+inside a build (import, rebuild, cold start), never during replay or view-time
+enrichment. This slice covers the model interface, registration, the registry, the
+chunked runner and run variants.
+
+Traces to FR-19 to FR-28, FR-47, AR-04, NFR-06, NFR-07.
+
+```mermaid
+flowchart LR
+  subgraph Scientist
+    S[Script + descriptor] -->|command-line tool| REG
+  end
+  REG[model-register: checks + trial run] --> R[(Registry)]
+  R -->|active models at build start| RUN[Chunked runner in the build worker]
+  T[(Paired rows)] --> RUN
+  RUN --> D[Derived parameters]
+  RUN --> A[Model annotations]
+```
+
+## The model interface
+
+- **MOD-01 [Required]** A model is a script that defines a **descriptor**, a `process`
+  function and optionally a `finish` function. The descriptor
+  ([descriptor.schema.json](schemas/descriptor.schema.json)) holds `name`, `version`
+  (set by the scientist), `inputs` (parameter names), `outputs` (each `name`, `unit`,
+  `kind` of `continuous`, `circular` or `categorical`, default `continuous`), `annotations`
+  (the annotation types it may emit) and `seed` (an integer).
+- **MOD-02 [Required]** `process(chunk, state, context) → result`. The chunk holds `time`
+  (seconds since 1970, UTC, ascending), `lat`, `lon` and one column per requested input
+  (numbers with not-a-number for missing; categorical as text or null), for consecutive
+  rows only (never later rows). `state` is a mutable map kept for the model across chunks
+  of one run. `context` holds the `seed`, a random generator seeded with it, the unit of
+  every parameter, and a climatology lookup `climatology(variable, lat, lon, time)`. The
+  result holds one value per chunk row for every declared output, and a list of
+  annotations, each with `time_start`, `time_end`, `note`, `type` (one of the declared
+  types) and an optional GeoJSON geometry.
+- **MOD-03 [Required]** `finish(state, context) → annotations` runs once after the last
+  chunk, for annotations that span chunks.
+- **MOD-04 [Required]** A derived parameter is named `derivedName(model, output)` (API-12)
+  and titled "<output> (<model> <version>)", grouped as derived, with the output's unit
+  and kind.
+- **MOD-05 [Required]** Models are deterministic: identical inputs, seed and code give
+  identical outputs (NFR-07).
+
+## The runner
+
+- **MOD-06 [Required]** Order: a model runs after every model whose outputs it takes as
+  input. Models are visited in order of name, each after its dependencies
+  (depth-first); names compare by Unicode code point (so `a0` before `a_b`), never by locale. A
+  dependency cycle is an error, and a model that reads its own output is a cycle. Two models producing one output are refused at registration
+  (MOD-11), so the runner never sees them.
+- **MOD-07 [Required]** The rows are cut into consecutive chunks of 10 000 rows (the last
+  shorter; an empty trip is one empty chunk). For each chunk in turn, each model in order
+  is given that chunk:
+  1. A model that has failed or been skipped is passed over.
+  2. If any input is produced by a model that has failed or been skipped, the model is
+     *skipped* ("skipped: depends on <model>").
+  3. If an input is neither a column of the trip nor an earlier model's output, the model
+     fails.
+  4. `process` is called. It fails if it raises, if an output is missing or has the wrong
+     length, or if it emits an annotation of a type its descriptor does not declare.
+  5. Its outputs are written into the rows of the chunk; its annotations are kept.
+- **MOD-08 [Required]** After the last chunk, `finish` runs for each model that has not
+  failed or been skipped; raising, or emitting an annotation of an undeclared type, fails
+  it.
+- **MOD-09 [Required]** Outcome per model, in run order: `ok`, `failed` (with the error
+  message) or `skipped`. The outputs and annotations of a model that did not end `ok` are
+  discarded entirely, including chunks it had completed. Other models are unaffected.
+- **MOD-10 [Required]** After each chunk of each model, the runner reports progress; the
+  hosting worker treats a model that reports nothing for 120 s (proposed) as hung
+  (JOB-11). Chunk size 10 000 is **[Incidental]**.
+
+## Registration and the registry
+
+- **MOD-11 [Required]** `model-register` (command line only) takes `path` (relative to
+  the user data folder, or absolute) and `descriptor`. Checks, in order, each reported as
+  `{check, ok, reason}`; registration stops at the first group that fails:
+
+  1. `script exists`; `required fields` (all six descriptor fields present).
+  2. `descriptor fields`: name is lower-case letters, digits and single underscores
+     (unchanged by `normaliseName` and without `__`); version a non-empty string; inputs a
+     list of strings; at least one output; each output has a name that the naming rule
+     leaves unchanged, a known kind and a string unit; no output listed twice;
+     annotations a list; seed an integer (not a boolean).
+  3. `inputs exist` (measured parameters in the mapping, or outputs of other active
+     models); `units known` (units in the mapping, or one of `""`, `1`, `°C`, `°C/min`,
+     `°`, `°/s`, `m`, `m/s`, `dbar`, `mS/cm`, `kg/m3`, `s`, `count`); `no duplicate
+     outputs` against other active models; `no dependency cycles` with them.
+  4. `trial run`: the runner runs it with the other active models on a synthetic chunk of
+     10 000 rows (proposed) in a separate worker under the hang limit; it must end `ok`.
+
+  A path outside `models/` adds the warning that the script is not covered by backup or
+  upgrade. The result is `{ok, checks, warnings, entry?, stale?}`.
+- **MOD-12 [Required]** A registry entry ([registry-entry.schema.json](schemas/registry-entry.schema.json))
+  holds the descriptor, `path`, `code_hash`, `hash_matches`, `state` (`active`, `disabled`
+  or `superseded`) and `registered`. Registering a new version of a name supersedes the
+  previous ones; registering the same name and version again replaces that entry.
+- **MOD-13 [Required]** `code_hash` is `"sha256:"` + the SHA-256 of: the line
+  `embarjo-helper <helper version>\n`, then for the script and every local module it
+  imports (recursively, found next to the script; standard and third-party modules are
+  not), in order of their path relative to the script's folder, the line `--- <relative
+  path>\n` followed by the file's bytes. `hash_matches` is recomputed on every read: false
+  if the script or a local module changed or vanished.
+- **MOD-14 [Required]** `model-disable` / `model-enable` set the current (not superseded)
+  version's state; `model-remove` deletes every version; `model-revert` with `version`
+  makes that version `active` and every other version `superseded`. Unknown model or
+  version → 404 `NotFound`; enabling or disabling with no current version → 409
+  `NoCurrentVersion`. Each answers `{name, registry, stale}`.
+- **MOD-15 [Required]** The `models` collection lists every entry (read-only), with
+  `hash_matches` as of the request.
+- **MOD-16 [Required]** A build runs the **active** models only. If any active model's
+  `hash_matches` is false the build fails: "model X changed since registration;
+  re-register or revert".
+- **MOD-17 [Required]** Staleness: a dataset records the fingerprint it was built with:
+  the sorted list `name@version#code_hash` of active models, the mapping version, the
+  climatology version and the dataset format version. A built dataset is stale when its
+  mapping, climatology or format version differs from the current one; when a model it
+  was built with is no longer active with the same version and code hash (changed,
+  disabled or removed); or when a model it was not built with is now active and every
+  one of that model's inputs is a parameter of the dataset. Any other registry change
+  leaves it alone.
+
+## Run variants (cold start)
+
+- **MOD-18 [Required]** `cold-start-run` with `dataset`, `start_time`, `window` `[start,
+  end]` and `label` runs every active model from a reset state over the dataset's rows in
+  `[start_time, window end]`, from the measured columns only, and stores the result as a
+  *variant* `{id, label, start_time, window, created}` of the dataset with its own
+  derived parameters, levels and model annotations; the climatology comparison is copied
+  from the full run. Models that did not end `ok` are named in the job message. A
+  variant is deleted by `variant-delete`, and all variants are removed when their dataset
+  is rebuilt or deleted.
+
+## Command-line tool
+
+- **MOD-19 [Required]** The helper's command-line tool runs a model locally through the
+  same runner (`test`, with a trip or synthetic data), prints a script's code hash
+  (`hash`), registers (`register`), lists the registry (`list`) and calls
+  disable/enable/remove/revert, climatology install and mapping update on the running
+  service, without an `Origin` header. It is pure Python plus packages also available in
+  a browser Python (Pyodide).
+
+## Fixtures
+
+| File | Operation |
+|---|---|
+| [order.json](fixtures/order.json) | `orderModels(models)`: each `{name, inputs, outputs}`; `result` is the names in run order, or `error: "cycle"` |
+| [run.json](fixtures/run.json) | `runModels(rows, chunkRows, models)`: each model has a descriptor and a `behaviour` (below); `result` holds `outputs` by derived name, `outcomes` as `[name, outcome]` and `annotations` as the count kept per model |
+
+Fixture behaviours, which a runner implements natively: `scale` (`output = input ×
+factor`), `cumsum` (running sum of `input` across chunks, kept in state), `fail` (raises
+in chunk number `atChunk`, counting from 1, otherwise outputs zeros), `annotate` (outputs
+zeros and emits one annotation of type `type` per chunk).

@@ -1,4 +1,4 @@
-# UUV Display Retrofit — API contract (draft v0.4)
+# UUV Display Retrofit — API contract (draft v0.5)
 
 **Status:** Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
@@ -7,7 +7,7 @@ served by a mounted pygeoapi); all other paths are our own implementation.** The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to `docs/srd.md` v1.0.
 **Base URL:** `http://127.0.0.1:8743/` (fixed origin). All responses JSON unless stated.
-**API version:** reported in the landing page as `x-uuv-api-version: 0.4`.
+**API version:** reported in the landing page as `x-uuv-api-version: 0.5`.
 
 Items marked **[vendor]** are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked **[verify]** are details to confirm in the
@@ -70,19 +70,24 @@ One feature per paired row (FR-05). Geometry: Point (WGS84 lon/lat).
 - Properties: `dataset`, `time` (UTC), then one property per parameter.
 - **Property naming rule:**
   - Measured: `{sensor}_{column}`, where `{sensor}` is the sensor's short name and
-    `{column}` is the CSV column name converted to lower case, with any run of
-    non-alphanumeric characters replaced by a single underscore. Example:
-    `ctd_temperature`.
+    `{column}` is the CSV column name converted to lower case, with letters
+    transliterated to plain ASCII (accents removed, `ß`→`ss` and similar), then any run
+    of non-alphanumeric characters replaced by a single underscore. Example:
+    `Température` → `ctd_temperature`.
   - Derived: `{model}__{output}` (double underscore), same normalisation.
   - Display names, units and kinds come from the **mapping file** and are published
     through queryables, never inferred from the name.
-  - A collision after normalisation is an import error naming both columns.
+  - A collision after normalisation is an import error naming both columns
+    (`ParameterNameClash`, 400 at preview and import).
 - Query parameters: `datetime` (interval, required in practice), `dataset` (required),
   `variant` (optional run variant id; default the full run), `properties` (column
   selection), `limit` (≤ 200 000), `offset`, `sortby=time`.
 - **Filtering:** `POST /collections/observations/items` with a CQL2-JSON body
   (`filter-lang=cql2-json`) **[verify content type]**; GET with CQL2-text `filter=` is
-  accepted for debugging only.
+  accepted for debugging only. Logic is SQL three-valued: a comparison with a missing
+  value is unknown, `not` keeps unknown unknown, and only true rows match. `and` and `or`
+  need at least two arguments, and `<`, `<=`, `>`, `>=` and `between` apply to numbers and
+  times only, never text; otherwise 400 `InvalidFilter`.
 - **Formats:** `f=json` (GeoJSON, slow above ~50k rows); **`f=arrow` [vendor]**
   (Apache Arrow IPC, columnar, the client's default).
 - The server serialises queries: the client sends one at a time.
@@ -102,7 +107,7 @@ bucket. Levels cover measured and derived parameters (built after models run).
   kept if any value in it **could** satisfy the predicate, so results **over-include**.
   Responses carry `"x-uuv-filter-mode": "bucket"`.
 - **`raw-filter=true` [vendor]:** filter raw rows first, then aggregate. Exact, only for
-  windows ≤ [31 days, proposed] (else 400). Responses carry
+  windows ≤ 31 days (else 400). Responses carry
   `"x-uuv-filter-mode": "exact"`.
 
 ### 2.4 `annotations` — manual and model annotations (Features Part 4 transactions)
@@ -180,7 +185,7 @@ never by the analyst client (FR-20).
 | Process | Caller | Mode | Inputs | Result |
 |---|---|---|---|---|
 | `fs-list` | client | sync | `path` (or none: configured roots and recent folders) | Folders and files at path |
-| `trip-preview` | client | sync | `folder` | Files per sensor, ordering, time span, boundary gaps/overlaps, exact repeats to be dropped, quarantined rows so far, estimated size, free disk space, existing dataset id (and its status) if the file set is already imported |
+| `trip-preview` | client | sync | `folder` | Files per sensor, ordering, time span, boundary gaps/overlaps, exact repeats to be dropped, quarantined rows so far, estimated size, free disk space, `low_disk_warning` (free space after the import would be under 2 GB), existing dataset id (and its status) if the file set is already imported. 400 `TooManySensors` (more than two sensors, naming the extras) or `ParameterNameClash`; `trip-import` refuses the same folders |
 | `trip-import` | client | async | `folder`, `label`, `on_existing` (`open` · `rebuild`) | Dataset id |
 | `dataset-rebuild` | client | async | `dataset` | Dataset id |
 | `build-resolve` | client | sync | `dataset`, `choice` (`keep` · `discard`) | New status |
@@ -250,6 +255,14 @@ Not declared: case/accent-insensitive comparison, array functions, functions.
 ## 7. Changes
 
 - **v0.4** (10 December 2026): `system-status` gains `missing_paths` (FR-15).
+- **v0.5** (17 December 2026), the owner's answers to the specification's open
+  questions: three-valued filter logic; `and`/`or` arity and no ordering on text
+  (`InvalidFilter`); 31-day exact-filter limit confirmed; naming rule transliterates
+  accented letters; `trip-preview` and `trip-import` refuse more than two sensors
+  (`TooManySensors`) and name clashes (`ParameterNameClash`); `low_disk_warning` when
+  under 2 GB would be left; quarantined rows never fail an import; the mapping file loses
+  its `unit_conversion` column; registry changes mark only affected datasets stale; a tag
+  rename or merge into another case of an existing tag keeps the existing spelling.
 
 ## 8. Open points
 

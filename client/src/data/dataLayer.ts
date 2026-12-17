@@ -7,6 +7,9 @@
 import { useEffect, useMemo } from 'react';
 import { create } from 'zustand';
 import { chooseCollection, RAW_FILTER_MAX_SECONDS } from '@embarjo/contracts';
+
+/** Shown on a panel whose filter ran on overview buckets (FR-32, OQ-05). */
+export const SUMMARY_FILTER_WARNING = `Filtered on summaries: whole time buckets are kept, so some rows shown may not match. Narrow to ${RAW_FILTER_MAX_SECONDS / 86400} days or less, with exact filtering on, to check every row.`;
 import type { ObservationResult } from '../api/api';
 import { queryObservations } from '../api/api';
 import { contextFilter, effectiveWindow, useStore } from '../state/store';
