@@ -21,8 +21,9 @@ checklist:
 
 1. Existing features were found and reused; no duplicated functionality (a duplicate-code
    detector runs in CI; `docs/architecture.md` and the navigation docs map what exists).
-2. System documentation is updated.
-3. Documentation the change made outdated is corrected.
+2. System documentation is updated, in the same PR (CI checks this; see `AGENTS.md`).
+3. Documentation the change made outdated is corrected, including the system
+   specification (`docs/spec/`) and its fixtures for any specified behaviour.
 4. Tours are updated for any panel the change affects.
 5. Tests are tagged with the requirement IDs they cover.
 6. `docs/ai-contributions.md` is updated when human verification took place.

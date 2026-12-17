@@ -251,6 +251,7 @@ recorded as an ADR in `docs/decisions/`.
 | To change… | Start in |
 |---|---|
 | What the system must do | `docs/srd.md` |
+| Behaviour, as a reimplementer would need it (D-15) | `docs/spec/README.md`; slice sources are listed in `tools/spec/slices.json` |
 | An endpoint, parameter or status code | `docs/api-contract.md`, then both `service/` and `mock/`, then `contracts/` |
 | A panel | `client/` panels, its tour, and its Playwright journey |
 | The stakeholder walkthrough (D-13) | `client/walkthrough.html`, `client/src/walkthrough/` |

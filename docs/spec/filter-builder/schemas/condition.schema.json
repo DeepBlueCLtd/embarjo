@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "condition.schema.json",
+  "title": "Condition",
+  "description": "One test in the Filter Builder, holding values as the text the analyst typed (FB-08).",
+  "type": "object",
+  "required": ["parameter", "op", "value", "value2"],
+  "additionalProperties": false,
+  "properties": {
+    "parameter": {
+      "type": "string",
+      "description": "Queryable name; empty only while the trip's queryables are still loading."
+    },
+    "op": {
+      "enum": [">", ">=", "<", "<=", "=", "<>", "between", "in", "like", "isNull"]
+    },
+    "value": {
+      "type": "string",
+      "description": "The value; for 'between' the lower bound; for 'in' a comma-separated list; unused by 'isNull'."
+    },
+    "value2": {
+      "type": "string",
+      "description": "Upper bound for 'between'; empty otherwise."
+    }
+  }
+}
