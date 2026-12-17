@@ -39,7 +39,7 @@ sequenceDiagram
 | [builder.md](builder.md) | The builder and chips: rules FB-01 to FB-22, with pseudocode |
 | [evaluation.md](evaluation.md) | How the service validates and evaluates a filter: FB-30 to FB-39 |
 | [interfaces.md](interfaces.md) | Every operation's signature, pre- and postconditions and errors |
-| [open-questions.md](open-questions.md) | Undecided behaviour (OQ-01 onwards) |
+| [open-questions.md](../open-questions.md) | Undecided behaviour, for every slice (this slice: OQ-01 to OQ-05) |
 | [fixtures/](fixtures/) | Conformance cases for every operation |
 
 ## Out of scope for this slice

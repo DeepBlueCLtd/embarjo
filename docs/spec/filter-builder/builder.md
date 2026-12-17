@@ -147,7 +147,7 @@ stateDiagram-v2
   `POST /collections/{collection}/items` with the expression as the JSON body and query
   parameter `filter-lang=cql2-json`; without a filter, as `GET`. On an overview level, the
   query also asks for exact filtering (`raw-filter=true`) when the context's *exact
-  filtering* setting is on and the window is at most 31 days (a proposed value: OQ-05).
+  filtering* setting is on and the window is at most 31 days (a proposed value: [OQ-05](../open-questions.md)).
 - **FB-22 [Required]** When a context's data comes from an overview level with a filter
   and without exact filtering, its panels say that the filter selects whole buckets and
   may over-include.

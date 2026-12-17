@@ -76,7 +76,8 @@ for (const file of files.filter((f) => f.endsWith('.json'))) {
 }
 let caseCount = 0;
 for (const slice of slices()) {
-  const text = (ruleText.get(slice) ?? '') + (ruleText.get('system.md') ?? '');
+  // A fixture may cite a rule or open question defined anywhere in the specification.
+  const text = [...ruleText.values()].join('\n');
   for (const f of loadFixtures(slice).values()) {
     problems.push(...fixtureProblems(f));
     for (const c of f.cases ?? []) {

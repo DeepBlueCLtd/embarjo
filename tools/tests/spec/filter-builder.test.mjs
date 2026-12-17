@@ -1,9 +1,6 @@
 // Runs the Filter Builder conformance fixtures of the system specification
-// (docs/spec/filter-builder/fixtures/) against the current client and mock, so the
-// specification cannot drift from the implementation. Every case must match today's
-// behaviour, including those marked incidental or open. The service runs the
-// evaluation fixtures in service/tests/test_spec_conformance.py.
-import { describe, expect, test } from 'vitest';
+// (docs/spec/filter-builder/fixtures/) against the current client and mock. The service
+// runs the evaluation fixtures in service/tests/test_spec_filter_builder.py.
 import {
   ADVANCED,
   NUMERIC_OPS,
@@ -13,12 +10,10 @@ import {
   opLabel,
   queryExpr,
   queryLabel,
-} from '../../client/src/shell/filterQuery.ts';
-import { contextFilter } from '../../client/src/state/store.ts';
-import { evaluate, validateFilter } from '../../mock/src/cql2eval.ts';
-import { fixtureProblems, loadFixtures } from '../spec/fixtures.mjs';
-
-const fixtures = loadFixtures('filter-builder');
+} from '../../../client/src/shell/filterQuery.ts';
+import { contextFilter } from '../../../client/src/state/store.ts';
+import { evaluate, validateFilter } from '../../../mock/src/cql2eval.ts';
+import { runSlice } from '../../spec/run.mjs';
 
 const rowEnvelope = (kind, v) => {
   if (v === null || v === undefined || (kind === 'number' && Number.isNaN(v)))
@@ -69,24 +64,6 @@ const operations = {
     ),
   }),
 };
-// Operations whose implementation returns the whole `expect` object, not `result`.
-const WHOLE = new Set(['validateFilter', 'evaluateRows', 'evaluateBuckets']);
-
-describe('system specification conformance: Filter Builder [FR-32] [FR-33] [FR-34]', () => {
-  test('every fixture file is well formed and every operation has a runner [FR-32]', () => {
-    for (const f of fixtures.values()) expect(fixtureProblems(f)).toEqual([]);
-    expect([...fixtures.keys()].sort()).toEqual(Object.keys(operations).sort());
-  });
-
-  for (const [operation, file] of fixtures) {
-    describe(operation, () => {
-      for (const c of file.cases) {
-        test(`${c.id} ${c.title} (${c.status}) [FR-32]`, () => {
-          const run = operations[operation];
-          const got = WHOLE.has(operation) ? run(c.given) : { result: run(c.given) };
-          expect(got).toEqual(c.expect);
-        });
-      }
-    });
-  }
+runSlice('filter-builder', '[FR-32] [FR-33] [FR-34]', operations, {
+  whole: ['validateFilter', 'evaluateRows', 'evaluateBuckets'],
 });

@@ -9,7 +9,7 @@ marker:
 |---|---|---|
 | **[Required]** | Behaviour users or other components rely on | Must match |
 | **[Incidental]** | How the current implementation happens to behave (wording, order, an accident of a language's number parser) | May differ; matching it is harmless |
-| **[Open]** | Undecided. Today's behaviour is recorded, with the question | Follow the slice's open-questions file; flag the choice made |
+| **[Open]** | Undecided. Today's behaviour is recorded, with the question | Follow [open-questions.md](open-questions.md); flag the choice made |
 
 Rule IDs are permanent. A withdrawn rule keeps its ID, marked "withdrawn".
 
@@ -64,6 +64,7 @@ A fixture file is JSON matching [fixture.schema.json](fixture.schema.json):
 - `expect` holds exactly one of: `result` (the return value), `error` (an error code), or
   an operation-specific key that the fixture's `description` names.
 - Compare JSON values structurally: key order does not matter, list order does, and
-  numbers compare by value (`5` equals `5.0`).
+  numbers compare by value (`5` equals `5.0`) after rounding both to 9 decimal places, so
+  last-bit differences in floating-point arithmetic do not matter.
 - `status` is `required`, `incidental` or `open`, as in the markers above. A runner reports
   every case, and fails only on `required` cases (a project may choose to fail on all).

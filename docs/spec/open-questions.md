@@ -1,0 +1,39 @@
+# Open questions
+
+Behaviour that is not decided, for every slice, for the owner to settle. Fixtures for
+these cases are marked `open` and record today's behaviour. An implementation should
+match today's behaviour unless the owner decides otherwise, and say which it chose.
+Where the service and the mock disagree today, the question says so.
+
+## Filter Builder
+
+| ID | Question | Today | Alternative |
+|---|---|---|---|
+| **OQ-01** | Should a comparison with *null* be *unknown* (SQL three-valued logic) rather than false? | False, so `not(depth > 20)` keeps rows with no depth, and on buckets `not` keeps empty buckets. | Three-valued: `not(unknown)` is unknown, and unknown rows are dropped. Users then need `or isNull` to keep them. |
+| **OQ-02** | Should an `in` list with an empty item (`"1,,2"`) be refused? | Accepted. For a numeric parameter the empty item becomes `0`; for text it becomes `""`. | Refuse with "Values must be numbers" or "Remove the empty item". |
+| **OQ-03** | Which order do `<`, `>` use for text? | Ordinal by character code; uppercase before lowercase. Characters outside the Basic Multilingual Plane may order differently between the service and the mock. The builder does not offer these operators for text. | Unicode code point order everywhere. |
+| **OQ-04** | Should `and` or `or` with fewer than two arguments be refused? | The builder never sends them; the service and the mock disagree (one fails, one treats an empty `and` as true). | Refuse with `InvalidFilter`, as CQL2 requires two or more. |
+| **OQ-05** | What is the longest window for exact filtering? | 31 days, a proposed value. | Owner to confirm. |
+
+## HTTP API basics
+
+| ID | Question | Today | Alternative |
+|---|---|---|---|
+| **OQ-06** | Should parameter names keep non-ASCII letters? | Only `a`–`z` and `0`–`9` survive, so `Température` becomes `temp_rature`. | Transliterate to ASCII first (`temperature`), or refuse such columns at import. |
+
+## Import
+
+| ID | Question | Today | Alternative |
+|---|---|---|---|
+| **OQ-07** | What happens with more than two sensors? | Only the first two sensors (alphabetically) are paired; the others are read but not stored, and nothing is reported. | Refuse the import, or pair every sensor against the primary one. |
+| **OQ-08** | How are file-boundary gaps measured for recorders that are not 1 Hz? | `gap = t − previous − 1` s, assuming one row per second. | Use the sensor's median interval. |
+| **OQ-09** | How is an empty latitude or longitude read? | The service quarantines the row; the mock reads it as 0 and accepts it. | Quarantine in both (recommended). |
+| **OQ-10** | Confirm the quarantine limit. | `min(0.1 % of rows, 1 000)`, proposed; any quarantined row fails a trip of under 1 000 rows. | Owner to confirm. |
+| **OQ-11** | When does the low-disk warning show? | When free space minus the estimate is below the estimate plus 2 GB. | When free space minus the estimate is below 2 GB, as the requirement reads. |
+| **OQ-12** | Should the mapping's unit conversion be applied? | It is validated but never applied; the climatology value is compared as is. | Apply it to the climatology value before computing the anomaly. |
+
+## Overview levels
+
+| ID | Question | Today | Alternative |
+|---|---|---|---|
+| **OQ-13** | Should the resolution rule use the trip's real row rate? | It assumes 1 Hz: raw rows whenever the window is at most 200 000 s, whatever the rate. | Count the rows in the window (from the catalogue's row counts) and compare that with 200 000. |
