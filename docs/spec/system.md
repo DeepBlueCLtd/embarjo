@@ -16,7 +16,11 @@ flowchart LR
     api[OGC-style HTTP API]
     eval[Filter evaluation]:::spec
     store[(Prepared trip data and overview levels)]
+    jobs[Job queue and build worker]
+    models[Model runner]
   end
+  cli[Command-line tool] -- registry, mapping, climatology --> api
+  jobs --> models --> store
   fb -- filter chips --> dl
   panels -- needs --> dl
   dl -- one query at a time --> api
@@ -24,7 +28,8 @@ flowchart LR
   classDef spec fill:#dff3e4,stroke:#2e7d4f
 ```
 
-Green parts are specified so far. The HTTP API follows OGC API – Features (with Part 3
+Every part is specified; the green ones were the pilot. The [index](README.md) lists the
+slices. The HTTP API follows OGC API – Features (with Part 3
 filtering in CQL2-JSON) for data, and OGC API – Processes for long-running jobs. A
 browser-only mock implements the same API so the client can run without the service; it
 must behave identically.

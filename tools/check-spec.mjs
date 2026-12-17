@@ -9,7 +9,7 @@
 // names no repository path outside it), holds no code other than JSON and Mermaid,
 // fixture files are well formed, and every rule or open question a fixture cites exists.
 // Changes: a change to a slice's sources (tools/spec/slices.json) also changes that
-// slice, and a change to product code also changes some documentation, unless a commit
+// slice (or one of them, for a source several slices describe), and a change to product code also changes some documentation, unless a commit
 // message in the range carries a `Spec-unaffected: <reason>` or `Docs-unaffected:
 // <reason>` line.
 import { execFileSync } from 'node:child_process';
@@ -99,19 +99,26 @@ if (base) {
   const messages = git('log', '--format=%B', `${base}..HEAD`);
   const waived = (key) => new RegExp(`^${key}:\\s*\\S`, 'mi').test(messages);
   const map = JSON.parse(readFileSync(join(root, 'tools/spec/slices.json'), 'utf8'));
-  for (const [slice, sources] of Object.entries(map)) {
-    if (slice.startsWith('$')) continue;
-    const touched = changed.filter((f) => sources.includes(f));
-    if (
-      touched.length &&
-      !changed.some((f) => f.startsWith(`docs/spec/${slice}/`)) &&
-      !waived('Spec-unaffected')
-    )
-      problems.push(
-        `${touched.join(', ')} changed but docs/spec/${slice}/ did not. Update the specification ` +
-          `and its fixtures, or add a "Spec-unaffected: <reason>" line to a commit message.`,
-      );
-  }
+  // A source may belong to several slices; changing it needs any one of them to change.
+  // A source ending in "/" covers every file below it.
+  const covers = (source, f) => (source.endsWith('/') ? f.startsWith(source) : f === source);
+  const slicesOf = (f) =>
+    Object.entries(map)
+      .filter(([slice, sources]) => !slice.startsWith('$') && sources.some((s) => covers(s, f)))
+      .map(([slice]) => slice);
+  if (!waived('Spec-unaffected'))
+    for (const f of changed) {
+      const owners = slicesOf(f);
+      if (
+        owners.length &&
+        !owners.some((s) => changed.some((c) => c.startsWith(`docs/spec/${s}/`)))
+      )
+        problems.push(
+          `${f} changed but none of ${owners.map((s) => `docs/spec/${s}/`).join(', ')} did. ` +
+            `Update the specification and its fixtures, or add a "Spec-unaffected: <reason>" ` +
+            `line to a commit message.`,
+        );
+    }
   const code = changed.filter(
     (f) =>
       /^(client|mock|service|helper|launcher|contracts|synth)\//.test(f) &&
