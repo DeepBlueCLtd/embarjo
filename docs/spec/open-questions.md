@@ -64,3 +64,10 @@ Where the service and the mock disagree today, the question says so.
 | ID | Question | Today | Alternative |
 |---|---|---|---|
 | **OQ-20** | Should renaming or merging to a new spelling of an existing tag unify the spellings? | `to` is used as typed, so `front` and `FRONT` can both exist and are counted apart, though matching ignores case. | Use the existing spelling of `to` if there is one, or rewrite every spelling to `to`. |
+
+## Reference data
+
+| ID | Question | Today | Alternative |
+|---|---|---|---|
+| **OQ-21** | Does a circular parameter need a unit? | The service requires one; the mock and client accept an empty unit. | Require it in both (recommended: headings are always degrees). |
+| **OQ-22** | May a unit conversion use an exponent (`1e3*x`) or a leading point (`.5*x`)? | The mock and client accept both; the service refuses both. | Accept both in the service too (recommended), or refuse both. |
