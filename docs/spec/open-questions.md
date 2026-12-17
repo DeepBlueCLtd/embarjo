@@ -15,6 +15,7 @@ implementation follows; until then the fixtures still record today's behaviour.
 | **OQ-01** | Three-valued: a comparison with a missing value is unknown, `not(unknown)` is unknown, and unknown rows (and buckets) do not match (2026-12-17). |
 | **OQ-09** | An empty latitude or longitude quarantines the row, in the service and the mock (2026-12-17). |
 | **OQ-14** | A `datetime` without a zone is read as UTC, in the service and the mock (2026-12-17). |
+| **OQ-16** | A model that emits an annotation of an undeclared type fails, in the service and the mock (2026-12-17). |
 
 ## Filter Builder
 
