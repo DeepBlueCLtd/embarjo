@@ -60,7 +60,7 @@ marker:</p>
 <tr>
 <td><strong>[Open]</strong></td>
 <td>Undecided. Today&#39;s behaviour is recorded, with the question</td>
-<td>Follow the slice&#39;s open-questions file; flag the choice made</td>
+<td>Follow <a href="open-questions.html">open-questions.md</a>; flag the choice made</td>
 </tr>
 </tbody></table>
 <p>Rule IDs are permanent. A withdrawn rule keeps its ID, marked &quot;withdrawn&quot;.</p>
@@ -106,8 +106,32 @@ wins.</p>
 <li><code>expect</code> holds exactly one of: <code>result</code> (the return value), <code>error</code> (an error code), or
 an operation-specific key that the fixture&#39;s <code>description</code> names.</li>
 <li>Compare JSON values structurally: key order does not matter, list order does, and
-numbers compare by value (<code>5</code> equals <code>5.0</code>).</li>
+numbers compare by value (<code>5</code> equals <code>5.0</code>) after rounding both to 9 decimal places, so
+last-bit differences in floating-point arithmetic do not matter.</li>
 <li><code>status</code> is <code>required</code>, <code>incidental</code> or <code>open</code>, as in the markers above. A runner reports
 every case, and fails only on <code>required</code> cases (a project may choose to fail on all).</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3937c991a2bea71f0987965f8f704b982d533120/docs/spec/conventions.md"><code>docs/spec/conventions.md</code></a> at <code>3937c99</code></p></main></body></html>
+<h2 id="http-scenarios">HTTP scenarios</h2>
+<p>Behaviour that needs state (a dataset, an annotation) is fixed by <code>httpScenario</code>
+fixtures: a sequence of requests against a fresh service with no datasets, no
+annotations and the default reference data.</p>
+<ul>
+<li><code>given.trips</code> maps a folder name to its files (<code>{name, text}</code>); the runner creates
+each folder under the service&#39;s configured data folder before the first step.</li>
+<li><code>given.headers</code> are sent with every request.</li>
+<li>Each item of <code>given.steps</code> is one of:<ul>
+<li><code>{request: {method, path, headers?, body?}, wait?, save?}</code>. With <code>wait: true</code> the
+request must start a job (201 with <code>Location</code>); the runner waits until the job ends
+and the step&#39;s response is the final job document.</li>
+<li><code>{removeFile: {folder, name}}</code>: the runner deletes a source file; its expected
+response is <code>{}</code>.</li>
+</ul>
+</li>
+<li><code>save</code> maps a name to a dotted path in the response body (<code>features.0.id</code>); later
+steps and expectations use the value as <code>{name}</code>. <code>{trips}</code> is the data folder. A
+string that is exactly <code>{name}</code> becomes the saved value itself (a list stays a list).</li>
+<li><code>expect.responses</code> holds one item per step: <code>status</code>, and optionally <code>code</code> (the
+error code), <code>contains</code> (as for <code>httpExchange</code>) and <code>text</code> (strings the body must
+include, for non-JSON bodies such as CSV).</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3a3d12daf325dd3c757c9971c8899c3a1fdd84fb/docs/spec/conventions.md"><code>docs/spec/conventions.md</code></a> at <code>3a3d12d</code></p></main></body></html>

@@ -88,7 +88,9 @@ closes a file at a maximum size, opens the next, repeats the header and carries 
 files are sequentially numbered. A <strong>trip</strong> is the set of file sequences for both
 sensors from one outing. <strong>File names do not identify the trip</strong>: a trip is identified
 by the folder the analyst picks at import and the label they give it. Each row holds
-time, WGS84 lat/lon and all of that sensor&#39;s measurements at 1 Hz. <strong>Recorder
+time, WGS84 lat/lon and all of that sensor&#39;s measurements at 1 Hz (fixed for this
+system; faster recorders may come later and the design should not rule them out, but
+need not support them). <strong>Recorder
 timestamps are UTC.</strong> The sensors&#39; clocks <strong>do not drift</strong> but may <strong>start at different
 times</strong>. A year is ~31.5M rows per sensor. The data is computer-generated and expected
 to be clean; rows that cannot be read are quarantined (FR-06). Real headers and the file
@@ -274,7 +276,9 @@ drag-and-drop.</li>
 order, time span per sensor, gaps or overlaps at file boundaries (including exact
 repeats that will be dropped), rows that will be quarantined so far, estimated dataset
 size and free disk space, with a <strong>warning if free space after the import would be below
-[estimated size + 2 GB, proposed]</strong>. The analyst confirms before the import starts.</li>
+2 GB</strong>. The analyst confirms before the import starts. A folder holding files from more
+than two sensors, or with two columns that get the same parameter name, is refused at
+preview and import with a message naming the cause.</li>
 <li id="FR-03" class="req"><a class="anchor" href="#FR-03" aria-label="Link to FR-03">#</a><strong>FR-03 Trip identity and duplicates.</strong> A dataset&#39;s id is derived from the sorted set
 of its source file hashes. Importing a file set already in the catalogue offers &quot;open
 existing&quot; or &quot;rebuild&quot; instead of creating a duplicate, whatever the folder or label. If
@@ -290,18 +294,19 @@ model annotations), then builds overview levels (AR-05). One build at a time, as
 background job with progress. <strong>[S 4]</strong></li>
 <li id="FR-05" class="req"><a class="anchor" href="#FR-05" aria-label="Link to FR-05">#</a><strong>FR-05 Sensor pairing.</strong> Each row is matched to the other sensor&#39;s nearest reading
 within ±0.5 s; where only one sensor has data, the other&#39;s values are empty and models
-needing both skip those stretches. The offset is measured at the start and end of the
-overlap, with a warning if it changes by more than [0.2 s, proposed]. <strong>[S 5]</strong></li>
+needing both skip those stretches. At most two sensors are paired (FR-02). The offset is
+measured at the start and end of the overlap, with a warning if it changes by more than
+[0.2 s, proposed]. <strong>[S 5]</strong></li>
 <li id="FR-06" class="req"><a class="anchor" href="#FR-06" aria-label="Link to FR-06">#</a><strong>FR-06 Row quarantine.</strong> A row that cannot be parsed, or that breaks time order, is
 <strong>quarantined</strong>: skipped, recorded with file name and line number, and listed in the
 trip preview and the import summary. Within a sensor&#39;s sequence, time must strictly
 increase. At a file boundary, rows that exactly repeat the previous file&#39;s last rows are
-dropped and reported, not quarantined. The import <strong>fails</strong> only if quarantined rows
-exceed <strong>[0.1 % of rows or 1 000 rows, whichever is smaller, proposed]</strong>. Nothing is
+dropped and reported, not quarantined. An empty latitude or longitude quarantines the
+row. Quarantined rows never fail the import, however many there are. Nothing is
 silently patched.</li>
 <li id="FR-07" class="req"><a class="anchor" href="#FR-07" aria-label="Link to FR-07">#</a><strong>FR-07 Source retention.</strong> The source CSV files must remain at their imported location
-for the dataset&#39;s lifetime, because rebuilds read them. On start and before each
-rebuild, the service checks that a dataset&#39;s source files are present and unchanged
+for the dataset&#39;s lifetime, because rebuilds read them. When a rebuild is asked for, and
+after each build, the service checks that a dataset&#39;s source files are present and unchanged
 (by hash); if not, the dataset stays viewable but rebuilds are refused with a message
 naming the missing or changed files.</li>
 <li id="FR-08" class="req"><a class="anchor" href="#FR-08" aria-label="Link to FR-08">#</a><strong>FR-08 Completion never takes the screen.</strong> When an import finishes, the status footer
@@ -355,7 +360,9 @@ variables, units, grid) and rejected with reasons if wrong. Installing it reload
 EDR collection without restarting the service, and marks datasets built on the old one
 stale. <strong>[S 8]</strong></li>
 <li id="FR-17" class="req"><a class="anchor" href="#FR-17" aria-label="Link to FR-17">#</a><strong>FR-17 Parameter mapping.</strong> The mapping (measured parameter ↔ climatology variable,
-unit conversion, definition, display name, units, kind) ships as a default; scientists
+definition, display name, units, kind) ships as a default; no unit conversion is
+needed, since sensors and climatology share units. Continuous and circular parameters
+need a unit; scientists
 edit a copy in the user data folder that upgrades never overwrite, and install it with
 the command-line tool. An edited mapping is <strong>validated</strong> and rejected with line and
 reason if invalid, leaving the previous mapping in force. A valid edit marks datasets
@@ -677,4 +684,4 @@ sandboxing of scientist models (scientists are trusted); GDAL; DuckDB; segment s
 observation data; IE11 and Edge Legacy; CSV upload or drag-and-drop import; a
 diagnostics-bundle button; capturing browser errors into server logs; analysts editing
 model annotations; automatic backups.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3937c991a2bea71f0987965f8f704b982d533120/docs/srd.md"><code>docs/srd.md</code></a> at <code>3937c99</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3a3d12daf325dd3c757c9971c8899c3a1fdd84fb/docs/srd.md"><code>docs/srd.md</code></a> at <code>3a3d12d</code></p></main></body></html>

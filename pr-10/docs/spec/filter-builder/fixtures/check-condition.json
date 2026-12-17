@@ -359,7 +359,7 @@
       "rules": [
         "FB-09"
       ],
-      "status": "open",
+      "status": "required",
       "title": "Numeric in list with an empty item",
       "given": {
         "condition": {
@@ -371,9 +371,30 @@
         "numeric": true
       },
       "expect": {
-        "result": null
+        "result": "Remove the empty item"
       },
-      "note": "OQ-02: accepted today."
+      "note": "OQ-02 decided."
+    },
+    {
+      "id": "CC-19",
+      "rules": [
+        "FB-09"
+      ],
+      "status": "required",
+      "title": "Text in list with an empty item",
+      "given": {
+        "condition": {
+          "parameter": "label",
+          "op": "in",
+          "value": "a, ,b",
+          "value2": ""
+        },
+        "numeric": false
+      },
+      "expect": {
+        "result": "Remove the empty item"
+      },
+      "note": "OQ-02 decided."
     }
   ]
 }

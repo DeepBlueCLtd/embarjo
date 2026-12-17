@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UUV Display Retrofit — API contract (draft v0.4) · embarjo</title><style>
+<title>UUV Display Retrofit — API contract (draft v0.5) · embarjo</title><style>
 :root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
 --ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
 *{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
@@ -35,7 +35,7 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 </style></head>
 <body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· pr-10</span></b><a href="../../pr-10/">App preview</a><a href="../../pr-10/docs/">Documentation</a><a href="../../pr-10/docs/#blog">Blog</a><a href="../../pr-10/report/">Release report</a></nav></header>
 <div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
-<main><h1 id="uuv-display-retrofit--api-contract-draft-v04">UUV Display Retrofit — API contract (draft v0.4)</h1>
+<main><h1 id="uuv-display-retrofit--api-contract-draft-v05">UUV Display Retrofit — API contract (draft v0.5)</h1>
 <p><strong>Status:</strong> Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
 against both. <strong>The climatology EDR collection follows pygeoapi 0.24 conventions (it is
@@ -43,7 +43,7 @@ served by a mounted pygeoapi); all other paths are our own implementation.</stro
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to <code>docs/srd.md</code> v1.0.
 <strong>Base URL:</strong> <code>http://127.0.0.1:8743/</code> (fixed origin). All responses JSON unless stated.
-<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.4</code>.</p>
+<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.5</code>.</p>
 <p>Items marked <strong>[vendor]</strong> are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked <strong>[verify]</strong> are details to confirm in the
 first contract tests.</p>
@@ -194,13 +194,15 @@ build completes).</p>
 <li>Properties: <code>dataset</code>, <code>time</code> (UTC), then one property per parameter.</li>
 <li><strong>Property naming rule:</strong><ul>
 <li>Measured: <code>{sensor}_{column}</code>, where <code>{sensor}</code> is the sensor&#39;s short name and
-<code>{column}</code> is the CSV column name converted to lower case, with any run of
-non-alphanumeric characters replaced by a single underscore. Example:
-<code>ctd_temperature</code>.</li>
+<code>{column}</code> is the CSV column name converted to lower case, with letters
+transliterated to plain ASCII (accents removed, <code>ß</code>→<code>ss</code> and similar), then any run
+of non-alphanumeric characters replaced by a single underscore. Example:
+<code>Température</code> → <code>ctd_temperature</code>.</li>
 <li>Derived: <code>{model}__{output}</code> (double underscore), same normalisation.</li>
 <li>Display names, units and kinds come from the <strong>mapping file</strong> and are published
 through queryables, never inferred from the name.</li>
-<li>A collision after normalisation is an import error naming both columns.</li>
+<li>A collision after normalisation is an import error naming both columns
+(<code>ParameterNameClash</code>, 400 at preview and import).</li>
 </ul>
 </li>
 <li>Query parameters: <code>datetime</code> (interval, required in practice), <code>dataset</code> (required),
@@ -208,7 +210,10 @@ through queryables, never inferred from the name.</li>
 selection), <code>limit</code> (≤ 200 000), <code>offset</code>, <code>sortby=time</code>.</li>
 <li><strong>Filtering:</strong> <code>POST /collections/observations/items</code> with a CQL2-JSON body
 (<code>filter-lang=cql2-json</code>) <strong>[verify content type]</strong>; GET with CQL2-text <code>filter=</code> is
-accepted for debugging only.</li>
+accepted for debugging only. Logic is SQL three-valued: a comparison with a missing
+value is unknown, <code>not</code> keeps unknown unknown, and only true rows match. <code>and</code> and <code>or</code>
+need at least two arguments, and <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code> and <code>between</code> apply to numbers and
+times only, never text; otherwise 400 <code>InvalidFilter</code>.</li>
 <li><strong>Formats:</strong> <code>f=json</code> (GeoJSON, slow above ~50k rows); <strong><code>f=arrow</code> [vendor]</strong>
 (Apache Arrow IPC, columnar, the client&#39;s default).</li>
 <li>The server serialises queries: the client sends one at a time.</li>
@@ -230,7 +235,7 @@ envelope (continuous: <code>p_min</code>…<code>p_max</code>; categorical: the 
 kept if any value in it <strong>could</strong> satisfy the predicate, so results <strong>over-include</strong>.
 Responses carry <code>&quot;x-uuv-filter-mode&quot;: &quot;bucket&quot;</code>.</li>
 <li><strong><code>raw-filter=true</code> [vendor]:</strong> filter raw rows first, then aggregate. Exact, only for
-windows ≤ [31 days, proposed] (else 400). Responses carry
+windows ≤ 31 days (else 400). Responses carry
 <code>&quot;x-uuv-filter-mode&quot;: &quot;exact&quot;</code>.</li>
 </ul>
 <h3 id="24-annotations--manual-and-model-annotations-features-part-4-transactions">2.4 <code>annotations</code> — manual and model annotations (Features Part 4 transactions)</h3>
@@ -365,7 +370,7 @@ never by the analyst client (FR-20).</p>
 <td>client</td>
 <td>sync</td>
 <td><code>folder</code></td>
-<td>Files per sensor, ordering, time span, boundary gaps/overlaps, exact repeats to be dropped, quarantined rows so far, estimated size, free disk space, existing dataset id (and its status) if the file set is already imported</td>
+<td>Files per sensor, ordering, time span, boundary gaps/overlaps, exact repeats to be dropped, quarantined rows so far, estimated size, free disk space, <code>low_disk_warning</code> (free space after the import would be under 2 GB), existing dataset id (and its status) if the file set is already imported. 400 <code>TooManySensors</code> (more than two sensors, naming the extras) or <code>ParameterNameClash</code>; <code>trip-import</code> refuses the same folders</td>
 </tr>
 <tr>
 <td><code>trip-import</code></td>
@@ -524,9 +529,17 @@ Python models; Pyodide replaces them later without contract changes.</li>
 <h2 id="7-changes">7. Changes</h2>
 <ul>
 <li><strong>v0.4</strong> (10 December 2026): <code>system-status</code> gains <code>missing_paths</code> (FR-15).</li>
+<li><strong>v0.5</strong> (17 December 2026), the owner&#39;s answers to the specification&#39;s open
+questions: three-valued filter logic; <code>and</code>/<code>or</code> arity and no ordering on text
+(<code>InvalidFilter</code>); 31-day exact-filter limit confirmed; naming rule transliterates
+accented letters; <code>trip-preview</code> and <code>trip-import</code> refuse more than two sensors
+(<code>TooManySensors</code>) and name clashes (<code>ParameterNameClash</code>); <code>low_disk_warning</code> when
+under 2 GB would be left; quarantined rows never fail an import; the mapping file loses
+its <code>unit_conversion</code> column; registry changes mark only affected datasets stale; a tag
+rename or merge into another case of an existing tag keeps the existing spelling.</li>
 </ul>
 <h2 id="8-open-points">8. Open points</h2>
 <ul>
 <li><code>[verify]</code> items are confirmed by the first contract tests.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3937c991a2bea71f0987965f8f704b982d533120/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>3937c99</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3a3d12daf325dd3c757c9971c8899c3a1fdd84fb/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>3a3d12d</code></p></main></body></html>

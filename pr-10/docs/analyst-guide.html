@@ -41,7 +41,7 @@ guided tours teach the screen; this guide explains the work.</p>
 <h2 id="importing-a-trip">Importing a trip</h2>
 <ul>
 <li>Choose <strong>Import trip…</strong>. The picker is drawn by the app and lists folders on this PC; you can also paste a folder path copied from Explorer. It opens on the folder you used last.</li>
-<li>The <strong>trip preview</strong> lists each sensor&#39;s files in order, their time spans, gaps and overlaps between files, exact repeats that will be dropped, rows that will be quarantined, the estimated size and the free disk space. Nothing is imported until you confirm.</li>
+<li>The <strong>trip preview</strong> lists each sensor&#39;s files in order, their time spans, gaps and overlaps between files, exact repeats that will be dropped, rows that will be quarantined, the estimated size and the free disk space, with a warning if less than 2 GB would be left. Quarantined rows never stop an import. A folder with files from more than two sensors, or with two columns that would get the same parameter name, is refused with a message saying what to fix. Accented letters in column names become plain letters (<code>Température</code> → <code>temperature</code>). Nothing is imported until you confirm.</li>
 <li>Give the trip a <strong>label</strong>. File names do not identify a trip; the folder and the label do.</li>
 <li>If the same files were imported before, choose <strong>Open existing</strong> or <strong>Rebuild</strong> instead of creating a duplicate.</li>
 <li>The import runs in the background. The footer changes colour when the new dataset is ready; click it for the import summary, including any quarantined rows, and to open the dataset with a preset.</li>
@@ -59,7 +59,8 @@ guided tours teach the screen; this guide explains the work.</p>
 <li>Choose <strong>+ Filter</strong> (or press F) to build a filter in the <strong>Filter Builder</strong> popup: pick the context, add conditions, choose whether all or any must match, and tick NOT to exclude the matches.</li>
 <li>On a chip, the pencil (or a double-click) reopens it in the Filter Builder, × removes it, and the tick box switches it off. Slider chips are adjusted in the Sliders panel.</li>
 <li>Filtered data is a <strong>mask</strong>: lines never join across excluded data.</li>
-<li>On overview levels a filter keeps whole summary buckets, so it may over-include; the panel says so. For windows up to 31 days the app filters exact rows instead.</li>
+<li>A condition never matches rows where its parameter is missing, even under NOT. To include them, add an <strong>is empty</strong> condition and choose <em>any</em>. Text parameters offer equals and lists, not less than or greater than.</li>
+<li>On overview levels a filter keeps whole summary buckets, so it may include extra rows; the panel shows a warning. Short spikes are never missed, because each bucket keeps its minimum and maximum. For windows up to 31 days the app filters exact rows instead.</li>
 <li>The <strong>parameter slider panel</strong> gives quick range filters with a histogram per parameter. Sliders combine with AND; use the Filter Builder for OR and other logic.</li>
 </ul>
 <h2 id="annotations">Annotations</h2>
@@ -88,4 +89,4 @@ guided tours teach the screen; this guide explains the work.</p>
 <ul>
 <li>Every error shows a notice with a short message; <strong>Copy</strong> it into the feedback table with a screenshot. The footer in every exported PNG shows version, dataset, window and time zone.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3937c991a2bea71f0987965f8f704b982d533120/docs/analyst-guide.md"><code>docs/analyst-guide.md</code></a> at <code>3937c99</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3a3d12daf325dd3c757c9971c8899c3a1fdd84fb/docs/analyst-guide.md"><code>docs/analyst-guide.md</code></a> at <code>3a3d12d</code></p></main></body></html>

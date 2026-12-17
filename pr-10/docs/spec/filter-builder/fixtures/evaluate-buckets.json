@@ -713,8 +713,8 @@
       "rules": [
         "FB-38"
       ],
-      "status": "open",
-      "title": "not uses must; empty bucket kept",
+      "status": "required",
+      "title": "not uses must; empty bucket dropped",
       "given": {
         "columns": {
           "depth": "number",
@@ -778,18 +778,17 @@
       "expect": {
         "kept": [
           0,
-          2,
           3
         ]
       },
-      "note": "OQ-01."
+      "note": "OQ-01 decided: an empty bucket is unknown."
     },
     {
       "id": "EB-12",
       "rules": [
         "FB-38"
       ],
-      "status": "open",
+      "status": "required",
       "title": "not of text equality",
       "given": {
         "columns": {
@@ -854,11 +853,10 @@
       "expect": {
         "kept": [
           0,
-          1,
-          2
+          1
         ]
       },
-      "note": "OQ-01."
+      "note": "OQ-01 decided: an empty bucket is unknown."
     }
   ]
 }

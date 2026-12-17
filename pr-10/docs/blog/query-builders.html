@@ -38,6 +38,11 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 <main><h1 id="five-ways-to-build-a-query">Five ways to build a query</h1>
 <p><em>Blog, December 2026. A query lab for the Filter Builder (SRD FR-32), with five working
 designs over one query. All data in it is synthetic.</em></p>
+<blockquote>
+<p><strong>Outcome:</strong> the owner chose <strong>chips</strong>, extended to nested groups (decision record
+<code>docs/decisions/0005-filter-builder-chips.md</code>). The lab stays here so the other four can
+be revisited.</p>
+</blockquote>
 <p>embarjo&#39;s Filter Builder shows the current query as a row of chips, and builds each chip in
 a popup. It works, but it has two known limits: a chip can hold only one level of AND or OR
 (no nesting), and a crowded row of chips wraps. Before changing it, we looked at how other
@@ -91,10 +96,10 @@ query builder, CQL2 and an SQL <code>WHERE</code> clause are nearly the same lan
 every query both ways, and the difference is just quoted identifiers. One trap is common to
 both: <code>salinity &gt; 34</code> is neither true nor false where salinity is missing, and
 <code>NOT (salinity &gt; 34)</code> does not match those rows either. The lab follows the SQL rule.
-Building it turned up a difference: embarjo&#39;s mock and service evaluators treat a
-comparison with a missing value as false, so there <code>NOT (salinity &gt; 34)</code> <em>does</em> match the
-rows with no salinity. Which rule CQL2 requires, and which analysts expect, needs settling
-before the Filter Builder gains NOT on single conditions.</p>
+Building it turned up a difference: embarjo&#39;s mock and service evaluators then treated
+a comparison with a missing value as false, so <code>NOT (salinity &gt; 34)</code> <em>did</em> match rows with
+no salinity. The owner has since settled this as three-valued, like SQL, and both
+evaluators now follow it (open question OQ-01 in the system specification).</p>
 <h2 id="what-the-prior-work-says">What the prior work says</h2>
 <p>We surveyed open-source builder libraries, query bars in analysis tools, and the research
 literature. Five findings shaped the lab:</p>
@@ -274,22 +279,19 @@ rule groups, with the same nesting problem.</li>
 runs offline, and its results could not be checked against the query people meant
 without one of the views above anyway.</li>
 </ul>
-<h2 id="what-this-suggests-for-embarjo">What this suggests for embarjo</h2>
-<p>A recommendation, not a decision: the owner decides, and nothing here has been tested with
-analysts yet.</p>
-<ol>
-<li><strong>Keep chips as the summary</strong> on the filter bar (they already work there), and let a
-group appear as one chip.</li>
-<li><strong>Replace the popup&#39;s flat list with rule groups</strong>, which removes the one-level limit
-with the least risk.</li>
-<li><strong>Add a typed CQL2 box as an expert mode</strong> in the same popup, round-tripping through the
-same model. The lab&#39;s parser is a starting point.</li>
-<li><strong>Keep the slider panel as facets</strong>, and mark chips that are beyond it.</li>
-<li><strong>Try filter/flow as a read-only explainer</strong> of where rows go, perhaps in the
-stakeholder walkthrough first.</li>
-<li><strong>Settle what NOT means for missing values</strong> (above) and make the mock, the service and
-the Filter Builder agree, with a contract test.</li>
-</ol>
+<h2 id="what-embarjo-chose">What embarjo chose</h2>
+<p>The post first recommended a mix: chips as the summary, rule groups in the popup, typed
+CQL2 as an expert mode and filter/flow as an explainer. The owner chose a simpler path:
+<strong>chips throughout</strong>, as the lab&#39;s chips design draws them:</p>
+<ul>
+<li>a group is one chip, drawn as a bracketed row of its conditions;</li>
+<li>tapping a group opens its own line of chips, one level at a time.</li>
+</ul>
+<p>The choice keeps the most compact view, which works well on touch and is what analysts
+already know, and removes the one-level limit. It accepts the costs listed under
+design 1. The facets of the slider panel (FR-33) stay as they are. Rule groups, typed
+query and filter/flow are not adopted. Decision record
+<code>docs/decisions/0005-filter-builder-chips.md</code> has the details and the follow-up work.</p>
 <h2 id="how-the-lab-works-and-its-limits">How the lab works, and its limits</h2>
 <p>The lab is a third page of the client build (<code>client/querylab.html</code>), with no backend: the
 code is in <code>client/src/querylab/</code>. All five designs edit one query tree; their rules reuse
@@ -320,4 +322,4 @@ typed query&#39;s.</li>
 <li><a href="https://docs.ogc.org/is/21-065r2/21-065r2.html">OGC CQL2 standard</a></li>
 <li><a href="https://geoserver.org/tutorials/2024/11/11/geospatial-techno.html">GeoServer: CQL and ECQL filtering</a></li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3937c991a2bea71f0987965f8f704b982d533120/docs/blog/query-builders.md"><code>docs/blog/query-builders.md</code></a> at <code>3937c99</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3a3d12daf325dd3c757c9971c8899c3a1fdd84fb/docs/blog/query-builders.md"><code>docs/blog/query-builders.md</code></a> at <code>3a3d12d</code></p></main></body></html>
