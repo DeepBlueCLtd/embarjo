@@ -1,0 +1,141 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "parseDatetime",
+  "description": "parseDatetime(value): the interval a datetime parameter selects, in seconds since 1970 with null for an open end; value null means no parameter. expect.result is [start, end], or expect.error the error code.",
+  "cases": [
+    {
+      "id": "DT-01",
+      "rules": [
+        "OBS-03"
+      ],
+      "status": "required",
+      "title": "Closed interval",
+      "given": {
+        "value": "2026-03-02T06:00:00Z/2026-03-02T07:00:00Z"
+      },
+      "expect": {
+        "result": [
+          1772431200,
+          1772434800
+        ]
+      }
+    },
+    {
+      "id": "DT-02",
+      "rules": [
+        "OBS-03"
+      ],
+      "status": "required",
+      "title": "Instant",
+      "given": {
+        "value": "2026-03-02T06:00:00Z"
+      },
+      "expect": {
+        "result": [
+          1772431200,
+          1772431200
+        ]
+      }
+    },
+    {
+      "id": "DT-03",
+      "rules": [
+        "OBS-03"
+      ],
+      "status": "required",
+      "title": "Open start",
+      "given": {
+        "value": "../2026-03-02T06:00:00Z"
+      },
+      "expect": {
+        "result": [
+          null,
+          1772431200
+        ]
+      }
+    },
+    {
+      "id": "DT-04",
+      "rules": [
+        "OBS-03"
+      ],
+      "status": "required",
+      "title": "Open end, empty",
+      "given": {
+        "value": "2026-03-02T06:00:00Z/"
+      },
+      "expect": {
+        "result": [
+          1772431200,
+          null
+        ]
+      }
+    },
+    {
+      "id": "DT-05",
+      "rules": [
+        "OBS-03"
+      ],
+      "status": "required",
+      "title": "No value",
+      "given": {
+        "value": null
+      },
+      "expect": {
+        "result": [
+          null,
+          null
+        ]
+      }
+    },
+    {
+      "id": "DT-06",
+      "rules": [
+        "OBS-03"
+      ],
+      "status": "required",
+      "title": "Fractional seconds",
+      "given": {
+        "value": "2026-03-02T06:00:00.5Z/2026-03-02T06:00:01Z"
+      },
+      "expect": {
+        "result": [
+          1772431200.5,
+          1772431201
+        ]
+      }
+    },
+    {
+      "id": "DT-07",
+      "rules": [
+        "OBS-03"
+      ],
+      "status": "required",
+      "title": "Not a time",
+      "given": {
+        "value": "yesterday/today"
+      },
+      "expect": {
+        "error": "InvalidParameter"
+      }
+    },
+    {
+      "id": "DT-08",
+      "rules": [
+        "OBS-03"
+      ],
+      "status": "open",
+      "title": "No zone is UTC",
+      "given": {
+        "value": "2026-03-02T06:00:00/2026-03-02T07:00:00Z"
+      },
+      "expect": {
+        "result": [
+          1772431200,
+          1772434800
+        ]
+      },
+      "note": "OQ-14: the mock reads a zoneless time in the browser's local zone; the fixture runs with UTC as the local zone."
+    }
+  ]
+}

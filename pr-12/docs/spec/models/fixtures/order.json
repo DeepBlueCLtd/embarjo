@@ -1,0 +1,245 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "orderModels",
+  "description": "Dependency order of models (MOD-07).",
+  "cases": [
+    {
+      "id": "MO-01",
+      "rules": [
+        "MOD-06"
+      ],
+      "status": "required",
+      "title": "Independent models run in name order",
+      "given": {
+        "models": [
+          {
+            "name": "b",
+            "inputs": [
+              "temperature"
+            ],
+            "outputs": [
+              "x"
+            ]
+          },
+          {
+            "name": "a",
+            "inputs": [
+              "salinity"
+            ],
+            "outputs": [
+              "y"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "result": [
+          "a",
+          "b"
+        ]
+      }
+    },
+    {
+      "id": "MO-02",
+      "rules": [
+        "MOD-06"
+      ],
+      "status": "required",
+      "title": "A consumer runs after the model it reads",
+      "given": {
+        "models": [
+          {
+            "name": "alpha",
+            "inputs": [
+              "zeta__out"
+            ],
+            "outputs": [
+              "x"
+            ]
+          },
+          {
+            "name": "zeta",
+            "inputs": [
+              "temperature"
+            ],
+            "outputs": [
+              "out"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "result": [
+          "zeta",
+          "alpha"
+        ]
+      }
+    },
+    {
+      "id": "MO-03",
+      "rules": [
+        "MOD-06"
+      ],
+      "status": "required",
+      "title": "A chain of three",
+      "given": {
+        "models": [
+          {
+            "name": "c",
+            "inputs": [
+              "b__o"
+            ],
+            "outputs": [
+              "o"
+            ]
+          },
+          {
+            "name": "b",
+            "inputs": [
+              "a__o"
+            ],
+            "outputs": [
+              "o"
+            ]
+          },
+          {
+            "name": "a",
+            "inputs": [
+              "temperature"
+            ],
+            "outputs": [
+              "o"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "result": [
+          "a",
+          "b",
+          "c"
+        ]
+      }
+    },
+    {
+      "id": "MO-04",
+      "rules": [
+        "MOD-06"
+      ],
+      "status": "open",
+      "title": "A model that reads its own output",
+      "given": {
+        "models": [
+          {
+            "name": "a",
+            "inputs": [
+              "a__o"
+            ],
+            "outputs": [
+              "o"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "result": [
+          "a"
+        ]
+      },
+      "note": "Records the mock, which ignores the self-dependency; the service refuses it as a cycle. See OQ-18."
+    },
+    {
+      "id": "MO-05",
+      "rules": [
+        "MOD-06"
+      ],
+      "status": "required",
+      "title": "A two-model cycle is refused",
+      "given": {
+        "models": [
+          {
+            "name": "a",
+            "inputs": [
+              "b__o"
+            ],
+            "outputs": [
+              "o"
+            ]
+          },
+          {
+            "name": "b",
+            "inputs": [
+              "a__o"
+            ],
+            "outputs": [
+              "o"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "error": "cycle"
+      }
+    },
+    {
+      "id": "MO-06",
+      "rules": [
+        "MOD-06"
+      ],
+      "status": "required",
+      "title": "Inputs that no model produces are measured parameters, not dependencies",
+      "given": {
+        "models": [
+          {
+            "name": "a",
+            "inputs": [
+              "missing__o",
+              "temperature"
+            ],
+            "outputs": [
+              "o"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "result": [
+          "a"
+        ]
+      }
+    },
+    {
+      "id": "MO-07",
+      "rules": [
+        "MOD-06"
+      ],
+      "status": "open",
+      "title": "Tie order between names that differ only by a digit and an underscore",
+      "given": {
+        "models": [
+          {
+            "name": "a0",
+            "inputs": [],
+            "outputs": [
+              "o"
+            ]
+          },
+          {
+            "name": "a_",
+            "inputs": [],
+            "outputs": [
+              "o"
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "result": [
+          "a_",
+          "a0"
+        ]
+      },
+      "note": "Records the mock, which sorts by locale (underscore first); the service sorts by code point (digit first). See OQ-17."
+    }
+  ]
+}

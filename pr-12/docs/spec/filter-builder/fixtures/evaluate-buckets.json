@@ -1,0 +1,864 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "evaluateBuckets",
+  "description": "evaluateBuckets(columns, buckets, filter): indices of the overview buckets kept (a bucket is kept when the filter could hold for some value in it). Each bucket maps a parameter to {min, max}, {values}, or null. expect.kept is the index list.",
+  "cases": [
+    {
+      "id": "EB-01",
+      "rules": [
+        "FB-38"
+      ],
+      "status": "required",
+      "title": "Greater than uses the maximum",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "label": "text"
+        },
+        "buckets": [
+          {
+            "depth": {
+              "min": 10,
+              "max": 30
+            },
+            "label": {
+              "values": [
+                "calm",
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": {
+              "min": 35,
+              "max": 50
+            },
+            "label": {
+              "values": [
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": null,
+            "label": null
+          },
+          {
+            "depth": {
+              "min": 20,
+              "max": 20
+            },
+            "label": {
+              "values": [
+                "calm"
+              ]
+            }
+          }
+        ],
+        "filter": {
+          "op": ">",
+          "args": [
+            {
+              "property": "depth"
+            },
+            30
+          ]
+        }
+      },
+      "expect": {
+        "kept": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "EB-02",
+      "rules": [
+        "FB-38"
+      ],
+      "status": "required",
+      "title": "Greater or equal",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "label": "text"
+        },
+        "buckets": [
+          {
+            "depth": {
+              "min": 10,
+              "max": 30
+            },
+            "label": {
+              "values": [
+                "calm",
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": {
+              "min": 35,
+              "max": 50
+            },
+            "label": {
+              "values": [
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": null,
+            "label": null
+          },
+          {
+            "depth": {
+              "min": 20,
+              "max": 20
+            },
+            "label": {
+              "values": [
+                "calm"
+              ]
+            }
+          }
+        ],
+        "filter": {
+          "op": ">=",
+          "args": [
+            {
+              "property": "depth"
+            },
+            30
+          ]
+        }
+      },
+      "expect": {
+        "kept": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "EB-03",
+      "rules": [
+        "FB-38"
+      ],
+      "status": "required",
+      "title": "Equal keeps overlapping intervals",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "label": "text"
+        },
+        "buckets": [
+          {
+            "depth": {
+              "min": 10,
+              "max": 30
+            },
+            "label": {
+              "values": [
+                "calm",
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": {
+              "min": 35,
+              "max": 50
+            },
+            "label": {
+              "values": [
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": null,
+            "label": null
+          },
+          {
+            "depth": {
+              "min": 20,
+              "max": 20
+            },
+            "label": {
+              "values": [
+                "calm"
+              ]
+            }
+          }
+        ],
+        "filter": {
+          "op": "=",
+          "args": [
+            {
+              "property": "depth"
+            },
+            20
+          ]
+        }
+      },
+      "expect": {
+        "kept": [
+          0,
+          3
+        ]
+      }
+    },
+    {
+      "id": "EB-04",
+      "rules": [
+        "FB-38"
+      ],
+      "status": "required",
+      "title": "Not equal drops only an exact match",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "label": "text"
+        },
+        "buckets": [
+          {
+            "depth": {
+              "min": 10,
+              "max": 30
+            },
+            "label": {
+              "values": [
+                "calm",
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": {
+              "min": 35,
+              "max": 50
+            },
+            "label": {
+              "values": [
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": null,
+            "label": null
+          },
+          {
+            "depth": {
+              "min": 20,
+              "max": 20
+            },
+            "label": {
+              "values": [
+                "calm"
+              ]
+            }
+          }
+        ],
+        "filter": {
+          "op": "<>",
+          "args": [
+            {
+              "property": "depth"
+            },
+            20
+          ]
+        }
+      },
+      "expect": {
+        "kept": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "EB-05",
+      "rules": [
+        "FB-38"
+      ],
+      "status": "required",
+      "title": "between",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "label": "text"
+        },
+        "buckets": [
+          {
+            "depth": {
+              "min": 10,
+              "max": 30
+            },
+            "label": {
+              "values": [
+                "calm",
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": {
+              "min": 35,
+              "max": 50
+            },
+            "label": {
+              "values": [
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": null,
+            "label": null
+          },
+          {
+            "depth": {
+              "min": 20,
+              "max": 20
+            },
+            "label": {
+              "values": [
+                "calm"
+              ]
+            }
+          }
+        ],
+        "filter": {
+          "op": "between",
+          "args": [
+            {
+              "property": "depth"
+            },
+            25,
+            36
+          ]
+        }
+      },
+      "expect": {
+        "kept": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "EB-06",
+      "rules": [
+        "FB-38"
+      ],
+      "status": "required",
+      "title": "Text equal",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "label": "text"
+        },
+        "buckets": [
+          {
+            "depth": {
+              "min": 10,
+              "max": 30
+            },
+            "label": {
+              "values": [
+                "calm",
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": {
+              "min": 35,
+              "max": 50
+            },
+            "label": {
+              "values": [
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": null,
+            "label": null
+          },
+          {
+            "depth": {
+              "min": 20,
+              "max": 20
+            },
+            "label": {
+              "values": [
+                "calm"
+              ]
+            }
+          }
+        ],
+        "filter": {
+          "op": "=",
+          "args": [
+            {
+              "property": "label"
+            },
+            "calm"
+          ]
+        }
+      },
+      "expect": {
+        "kept": [
+          0,
+          3
+        ]
+      }
+    },
+    {
+      "id": "EB-07",
+      "rules": [
+        "FB-38"
+      ],
+      "status": "required",
+      "title": "Text in",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "label": "text"
+        },
+        "buckets": [
+          {
+            "depth": {
+              "min": 10,
+              "max": 30
+            },
+            "label": {
+              "values": [
+                "calm",
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": {
+              "min": 35,
+              "max": 50
+            },
+            "label": {
+              "values": [
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": null,
+            "label": null
+          },
+          {
+            "depth": {
+              "min": 20,
+              "max": 20
+            },
+            "label": {
+              "values": [
+                "calm"
+              ]
+            }
+          }
+        ],
+        "filter": {
+          "op": "in",
+          "args": [
+            {
+              "property": "label"
+            },
+            [
+              "rough"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "kept": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "EB-08",
+      "rules": [
+        "FB-38"
+      ],
+      "status": "required",
+      "title": "isNull",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "label": "text"
+        },
+        "buckets": [
+          {
+            "depth": {
+              "min": 10,
+              "max": 30
+            },
+            "label": {
+              "values": [
+                "calm",
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": {
+              "min": 35,
+              "max": 50
+            },
+            "label": {
+              "values": [
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": null,
+            "label": null
+          },
+          {
+            "depth": {
+              "min": 20,
+              "max": 20
+            },
+            "label": {
+              "values": [
+                "calm"
+              ]
+            }
+          }
+        ],
+        "filter": {
+          "op": "isNull",
+          "args": [
+            {
+              "property": "depth"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "kept": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "EB-09",
+      "rules": [
+        "FB-38"
+      ],
+      "status": "required",
+      "title": "and over-includes (worked example)",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "label": "text"
+        },
+        "buckets": [
+          {
+            "depth": {
+              "min": 10,
+              "max": 30
+            },
+            "label": {
+              "values": [
+                "calm",
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": {
+              "min": 35,
+              "max": 50
+            },
+            "label": {
+              "values": [
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": null,
+            "label": null
+          },
+          {
+            "depth": {
+              "min": 20,
+              "max": 20
+            },
+            "label": {
+              "values": [
+                "calm"
+              ]
+            }
+          }
+        ],
+        "filter": {
+          "op": "and",
+          "args": [
+            {
+              "op": ">",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                25
+              ]
+            },
+            {
+              "op": "=",
+              "args": [
+                {
+                  "property": "label"
+                },
+                "calm"
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "kept": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "EB-10",
+      "rules": [
+        "FB-38"
+      ],
+      "status": "required",
+      "title": "Numeric in",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "label": "text"
+        },
+        "buckets": [
+          {
+            "depth": {
+              "min": 10,
+              "max": 30
+            },
+            "label": {
+              "values": [
+                "calm",
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": {
+              "min": 35,
+              "max": 50
+            },
+            "label": {
+              "values": [
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": null,
+            "label": null
+          },
+          {
+            "depth": {
+              "min": 20,
+              "max": 20
+            },
+            "label": {
+              "values": [
+                "calm"
+              ]
+            }
+          }
+        ],
+        "filter": {
+          "op": "in",
+          "args": [
+            {
+              "property": "depth"
+            },
+            [
+              40,
+              99
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "kept": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "EB-11",
+      "rules": [
+        "FB-38"
+      ],
+      "status": "open",
+      "title": "not uses must; empty bucket kept",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "label": "text"
+        },
+        "buckets": [
+          {
+            "depth": {
+              "min": 10,
+              "max": 30
+            },
+            "label": {
+              "values": [
+                "calm",
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": {
+              "min": 35,
+              "max": 50
+            },
+            "label": {
+              "values": [
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": null,
+            "label": null
+          },
+          {
+            "depth": {
+              "min": 20,
+              "max": 20
+            },
+            "label": {
+              "values": [
+                "calm"
+              ]
+            }
+          }
+        ],
+        "filter": {
+          "op": "not",
+          "args": [
+            {
+              "op": ">",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                25
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "kept": [
+          0,
+          2,
+          3
+        ]
+      },
+      "note": "OQ-01."
+    },
+    {
+      "id": "EB-12",
+      "rules": [
+        "FB-38"
+      ],
+      "status": "open",
+      "title": "not of text equality",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "label": "text"
+        },
+        "buckets": [
+          {
+            "depth": {
+              "min": 10,
+              "max": 30
+            },
+            "label": {
+              "values": [
+                "calm",
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": {
+              "min": 35,
+              "max": 50
+            },
+            "label": {
+              "values": [
+                "rough"
+              ]
+            }
+          },
+          {
+            "depth": null,
+            "label": null
+          },
+          {
+            "depth": {
+              "min": 20,
+              "max": 20
+            },
+            "label": {
+              "values": [
+                "calm"
+              ]
+            }
+          }
+        ],
+        "filter": {
+          "op": "not",
+          "args": [
+            {
+              "op": "=",
+              "args": [
+                {
+                  "property": "label"
+                },
+                "calm"
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "kept": [
+          0,
+          1,
+          2
+        ]
+      },
+      "note": "OQ-01."
+    }
+  ]
+}

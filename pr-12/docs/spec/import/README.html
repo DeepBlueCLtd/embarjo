@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Importing trips · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· pr-12</span></b><a href="../../../../pr-12/">App preview</a><a href="../../../../pr-12/docs/">Documentation</a><a href="../../../../pr-12/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="importing-trips">Importing trips</h1>
+<p>A trip arrives as a folder of CSV files, a sequence per sensor. Import reads them in
+place (nothing is uploaded), checks them, quarantines rows it cannot use, pairs the two
+sensors row by row and hands the paired rows on to models, the climatology comparison and
+the overview levels. This slice covers reading, checking and pairing; the build job that
+runs it is in <a href="../jobs/README.html">jobs</a>, and what is stored in <a href="../catalogue/README.html">catalogue</a>.</p>
+<p>Traces to CON-03, AR-10, FR-01 to FR-06, FR-12.</p>
+<pre class="mermaid">flowchart TD
+  F[Trip folder] --&gt; G[Find and group files per sensor, order by number]
+  G --&gt; P[Parse each sensor's sequence: rows, quarantine, exact repeats, boundaries]
+  P --&gt; T{Quarantined rows over the limit?}
+  T -- yes --&gt; X[Import fails, listing them]
+  T -- no --&gt; R[Pair the two sensors within ±0.5 s]
+  R --&gt; M[Run models, then climatology comparison]
+  M --&gt; L[Build overview levels]
+  L --&gt; S[(Dataset version)]</pre>
+<h2 id="files">Files</h2>
+<ul>
+<li><strong>IMP-01 [Required]</strong> A trip file&#39;s name is <code>&lt;sensor&gt;_&lt;number&gt;.csv</code>: the sensor is a
+letter followed by letters or digits, the number is one or more digits, matched without
+regard to case. The sensor id is the lower-cased sensor; the number orders the file in
+its sequence (numerically: <code>_2</code> before <code>_10</code>). Other files in the folder are ignored. A
+folder with no trip file is not a trip folder (<code>NotATripFolder</code>).</li>
+<li><strong>IMP-02 [Required]</strong> Files are grouped per sensor; sensors are taken in alphabetical
+order of their id. The first sensor is the <em>primary</em> one (IMP-12).</li>
+<li><strong>IMP-03 [Required]</strong> A file&#39;s identity is the SHA-256 of its bytes, in lower-case hex.
+The dataset id is <code>&quot;ds-&quot;</code> followed by the first 16 hex characters of the SHA-256 of the
+file hashes, sorted, joined by a line feed (no trailing line feed). Folder, file names
+and label do not affect it.</li>
+</ul>
+<h2 id="reading-a-file">Reading a file</h2>
+<ul>
+<li><p><strong>IMP-04 [Required]</strong> Files are UTF-8 text. Line ends are LF or CRLF. Line 1 is the
+header; lines are numbered from 1. Blank (all white space) lines are skipped. Fields
+are comma-separated; a field in double quotes may contain commas, and <code>&quot;&quot;</code> inside quotes
+is one quote.</p>
+</li>
+<li><p><strong>IMP-05 [Required]</strong> Columns are taken <strong>by position</strong>: column 1 is time, 2 latitude,
+3 longitude, whatever their header says. Each further column is a parameter named by
+the naming rule (API-12) from the sensor id and the header text, trimmed. Its kind comes
+from the parameter mapping; a parameter not in the mapping is continuous. Continuous and
+circular parameters are numeric; categorical and text parameters are text.</p>
+</li>
+<li><p><strong>IMP-06 [Required]</strong> A data row is checked in this order; the first failure
+quarantines it with its file name, line number and a reason (wording <strong>[Incidental]</strong>):</p>
+<ol>
+<li>Field count differs from the header&#39;s → &quot;expected N fields, found M&quot;.</li>
+<li>Time is not an ISO 8601 UTC timestamp ending in <code>Z</code> → &quot;time &quot;…&quot; is not a UTC
+timestamp&quot;. Accepted: <code>YYYY-MM-DDTHH:MM:SS</code> with optional fraction, then <code>Z</code>.</li>
+<li>Time is not later than the sensor&#39;s previous accepted time (across files) → either
+an <strong>exact repeat</strong> (IMP-07) or &quot;time … does not increase&quot;.</li>
+<li>Latitude or longitude is not a finite number, or |latitude| &gt; 90, or |longitude| &gt;
+180 → &quot;latitude or longitude is not a valid WGS84 position&quot;.</li>
+<li>A numeric parameter&#39;s field (trimmed) is not empty and not a finite number → &quot;<header>
+value &quot;…&quot; is not a number&quot;, naming the first such column.</li>
+</ol>
+<p>An empty numeric field is a missing value; an empty text field (after trimming) is a
+missing value; other text is kept trimmed. Nothing is ever corrected.</p>
+</li>
+<li><p><strong>IMP-07 [Required]</strong> Exact repeats: while no row of the current file has yet been
+accepted, a row whose time does not increase <strong>and</strong> whose line is character-for-
+character identical to one of the last 64 accepted lines of the previous file is
+<em>dropped</em> and reported (file and line), not quarantined. Any other non-increasing row is
+quarantined. The window of 64 lines is <strong>[Incidental]</strong>.</p>
+</li>
+<li><p><strong>IMP-08 [Required]</strong> File boundaries: at the first accepted row of every file after the
+first, <code>gap = t − previous_t − 1</code> seconds. If <code>gap ≠ 0</code> or rows were dropped as repeats,
+a boundary issue is recorded: sensor, previous file, this file, <code>kind</code> (<code>gap</code> if
+<code>gap &gt; 0</code>, else <code>overlap</code>), <code>seconds</code> (<code>gap</code> for a gap, else the number of repeats) and
+<code>exact_repeats</code>. This assumes a 1 Hz recorder <strong>[Open]</strong> (OQ-08).</p>
+</li>
+<li><p><strong>IMP-09 [Required]</strong> Per file the record keeps its name, hash and accepted row count.
+A file that lacks a column other files have gives missing values for it.</p>
+</li>
+<li><p><strong>IMP-10 [Required]</strong> The import fails, listing every quarantined row, if the number of
+quarantined rows exceeds <code>min(0.001 × total, 1000)</code>, where total counts accepted,
+quarantined and dropped rows. The threshold values are proposed (OQ-10).</p>
+</li>
+</ul>
+<h2 id="pairing-the-sensors">Pairing the sensors</h2>
+<ul>
+<li><p><strong>IMP-11 [Required]</strong> One sensor: its rows are the paired rows. Two sensors <code>A</code>
+(primary) and <code>B</code> are merged by one forward walk over both time-ordered lists:</p>
+<ol>
+<li><code>ta</code> ← A&#39;s next time (∞ when exhausted), <code>tb</code> ← B&#39;s next time (likewise).</li>
+<li>If <code>|ta − tb| ≤ 0.5</code>: if B&#39;s following time is strictly nearer to <code>ta</code> than <code>tb</code>,
+emit a B-only row for <code>tb</code> and advance B; otherwise emit a pair (<code>ta</code>, <code>tb</code>) and
+advance both.</li>
+<li>Else if <code>ta &lt; tb</code>: emit an A-only row and advance A. Else emit a B-only row and
+advance B.</li>
+<li>Repeat until both are exhausted.</li>
+</ol>
+<p>A paired row&#39;s time and position are A&#39;s when A has a row, else B&#39;s. Parameters of the
+sensor without a row are missing. More than two sensors: only the first two are
+paired <strong>[Open]</strong> (OQ-07).</p>
+</li>
+<li><p><strong>IMP-12 [Required]</strong> Offset: over the rows where both sensors are present,
+<code>offset = tB − tA</code>. The start offset is the mean of the first <code>k</code> and the end offset
+the mean of the last <code>k</code>, with <code>k = min(60, number of pairs)</code>, both rounded to 3
+decimals and recorded for each sensor. If <code>|end − start| &gt; 0.2</code> s (proposed) the import
+records a warning naming the change. <code>k = 60</code> is <strong>[Incidental]</strong>.</p>
+</li>
+<li><p><strong>IMP-13 [Required]</strong> Per sensor the record keeps its first and last accepted time.</p>
+</li>
+</ul>
+<h2 id="preview">Preview</h2>
+<ul>
+<li><strong>IMP-14 [Required]</strong> Before import, a preview of a folder gives: per sensor its files
+in order and time span; the boundary issues; the rows that would be dropped as repeats
+and quarantined; an estimated dataset size; free disk space; a low-disk warning; and,
+if the dataset id already exists, that dataset&#39;s id, label and status. Nothing is
+written. The analyst confirms, gives a label, and chooses what to do with an existing
+dataset (<code>open</code> or <code>rebuild</code>).</li>
+<li><strong>IMP-15 [Incidental]</strong> The size estimate is <code>round(rows × (numeric parameters + 8) × 8 × 1.4)</code> bytes, and the warning shows when <code>free − estimate &lt; estimate + 2 GB</code>
+(OQ-11).</li>
+<li><strong>IMP-16 [Required]</strong> Folders are listed by the service (<code>fs-list</code>): with no path, the
+configured data folders and recently used folders; with a path, its sub-folders and
+files. A path outside the configured data folders is refused (<code>OutsideDataRoots</code>).
+Pasted Windows paths are accepted.</li>
+</ul>
+<h2 id="after-pairing">After pairing</h2>
+<ul>
+<li><strong>IMP-17 [Required]</strong> Each measured parameter&#39;s description comes from the mapping
+(display name, unit, kind) or, if absent, defaults: title = its name, unit empty, kind
+continuous (or categorical for text). The sensor is the part of the name before the
+first <code>_</code>.</li>
+<li><strong>IMP-18 [Required]</strong> Climatology comparison (FR-12): for each mapping entry with a
+climatology variable and a numeric measured column, two derived parameters are added,
+<code>climatology__&lt;parameter&gt;</code> (the climatology value at each row&#39;s position and UTC month)
+and <code>climatology__&lt;parameter&gt;_anomaly</code> (measured − climatology), both continuous, in the
+parameter&#39;s unit, titled &quot;<display name>: climatology&quot; and &quot;<display name>: anomaly&quot;,
+with model <code>climatology</code> and the climatology version. How the value is looked up is in
+<a href="../reference-data/README.html">reference data</a>. The mapping&#39;s unit conversion is not
+applied today (OQ-12).</li>
+</ul>
+<h2 id="fixtures">Fixtures</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Operation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="fixtures/file-names.json">file-names.json</a></td>
+<td><code>groupFiles(names)</code>: <code>result</code> maps sensor id to its file names in order</td>
+</tr>
+<tr>
+<td><a href="fixtures/dataset-id.json">dataset-id.json</a></td>
+<td><code>datasetId(hashes)</code></td>
+</tr>
+<tr>
+<td><a href="fixtures/parse-sensor.json">parse-sensor.json</a></td>
+<td><code>parseSensor(sensor, files, kinds)</code>: <code>files</code> is a list of <code>{name, text}</code>, <code>kinds</code> maps parameter to kind. <code>result</code> gives accepted <code>times</code>, <code>quarantined</code> lines <code>[file, line]</code>, <code>dropped</code> lines, <code>boundaries</code>, per-file <code>rows</code>, and named <code>columns</code> of values</td>
+</tr>
+<tr>
+<td><a href="fixtures/pair.json">pair.json</a></td>
+<td><code>pairSensors(a, b)</code>: each a list of times in seconds; <code>result</code> gives <code>pairs</code> as <code>[i, j]</code> (<code>null</code> for none), <code>offsetStart</code>, <code>offsetEnd</code>, <code>warning</code> (true or false)</td>
+</tr>
+<tr>
+<td><a href="fixtures/quarantine-limit.json">quarantine-limit.json</a></td>
+<td><code>quarantineLimit(total)</code></td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4b833df3b976c21cce2779834d81e923e9e05aa1/docs/spec/import/README.md"><code>docs/spec/import/README.md</code></a> at <code>4b833df</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

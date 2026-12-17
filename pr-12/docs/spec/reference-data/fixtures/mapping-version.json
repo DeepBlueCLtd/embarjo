@@ -1,0 +1,35 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "mappingVersion",
+  "description": "The mapping version (REF-04).",
+  "cases": [
+    {
+      "id": "MV-01",
+      "rules": [
+        "REF-04"
+      ],
+      "status": "required",
+      "title": "Version of a mapping text",
+      "given": {
+        "text": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\n"
+      },
+      "expect": {
+        "result": "map-7f26629d60e7"
+      }
+    },
+    {
+      "id": "MV-02",
+      "rules": [
+        "REF-04"
+      ],
+      "status": "required",
+      "title": "Version of a mapping text",
+      "given": {
+        "text": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\na,A,°C,continuous,,,\n"
+      },
+      "expect": {
+        "result": "map-ac3d8d4d242f"
+      }
+    }
+  ]
+}
