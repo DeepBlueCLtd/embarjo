@@ -1,0 +1,338 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "validateFilter",
+  "description": "validateFilter(filter, queryables, allowTemporal): expect.result is \"ok\" when valid, or expect.error is the error code (HTTP 400). allowTemporal is false unless given.",
+  "cases": [
+    {
+      "id": "VF-01",
+      "rules": [
+        "FB-30"
+      ],
+      "status": "required",
+      "title": "A valid filter",
+      "given": {
+        "filter": {
+          "op": "and",
+          "args": [
+            {
+              "op": ">",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                20
+              ]
+            },
+            {
+              "op": "=",
+              "args": [
+                {
+                  "property": "label"
+                },
+                "calm"
+              ]
+            }
+          ]
+        },
+        "queryables": [
+          "depth",
+          "temp",
+          "label",
+          "time",
+          "geometry"
+        ]
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "id": "VF-02",
+      "rules": [
+        "FB-30"
+      ],
+      "status": "required",
+      "title": "Not an expression",
+      "given": {
+        "filter": [
+          {
+            "op": ">",
+            "args": [
+              {
+                "property": "depth"
+              },
+              20
+            ]
+          }
+        ],
+        "queryables": [
+          "depth",
+          "temp",
+          "label",
+          "time",
+          "geometry"
+        ]
+      },
+      "expect": {
+        "error": "InvalidFilter"
+      }
+    },
+    {
+      "id": "VF-03",
+      "rules": [
+        "FB-30"
+      ],
+      "status": "required",
+      "title": "Missing args",
+      "given": {
+        "filter": {
+          "op": ">"
+        },
+        "queryables": [
+          "depth",
+          "temp",
+          "label",
+          "time",
+          "geometry"
+        ]
+      },
+      "expect": {
+        "error": "InvalidFilter"
+      }
+    },
+    {
+      "id": "VF-04",
+      "rules": [
+        "FB-30"
+      ],
+      "status": "required",
+      "title": "Unknown operator",
+      "given": {
+        "filter": {
+          "op": "contains",
+          "args": [
+            {
+              "property": "label"
+            },
+            "x"
+          ]
+        },
+        "queryables": [
+          "depth",
+          "temp",
+          "label",
+          "time",
+          "geometry"
+        ]
+      },
+      "expect": {
+        "error": "UnsupportedOperator"
+      }
+    },
+    {
+      "id": "VF-05",
+      "rules": [
+        "FB-30"
+      ],
+      "status": "required",
+      "title": "Unknown operator nested",
+      "given": {
+        "filter": {
+          "op": "or",
+          "args": [
+            {
+              "op": ">",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                20
+              ]
+            },
+            {
+              "op": "ilike",
+              "args": [
+                {
+                  "property": "label"
+                },
+                "x"
+              ]
+            }
+          ]
+        },
+        "queryables": [
+          "depth",
+          "temp",
+          "label",
+          "time",
+          "geometry"
+        ]
+      },
+      "expect": {
+        "error": "UnsupportedOperator"
+      }
+    },
+    {
+      "id": "VF-06",
+      "rules": [
+        "FB-30"
+      ],
+      "status": "required",
+      "title": "Temporal operator on trip data",
+      "given": {
+        "filter": {
+          "op": "t_after",
+          "args": [
+            {
+              "property": "time"
+            },
+            {
+              "timestamp": "2026-01-01T00:00:00Z"
+            }
+          ]
+        },
+        "queryables": [
+          "depth",
+          "temp",
+          "label",
+          "time",
+          "geometry"
+        ]
+      },
+      "expect": {
+        "error": "UnsupportedOperator"
+      }
+    },
+    {
+      "id": "VF-07",
+      "rules": [
+        "FB-30"
+      ],
+      "status": "required",
+      "title": "Temporal operator where allowed",
+      "given": {
+        "filter": {
+          "op": "t_after",
+          "args": [
+            {
+              "property": "time"
+            },
+            {
+              "timestamp": "2026-01-01T00:00:00Z"
+            }
+          ]
+        },
+        "queryables": [
+          "depth",
+          "temp",
+          "label",
+          "time",
+          "geometry"
+        ],
+        "allowTemporal": true
+      },
+      "expect": {
+        "result": "ok"
+      }
+    },
+    {
+      "id": "VF-08",
+      "rules": [
+        "FB-30"
+      ],
+      "status": "required",
+      "title": "Unknown property",
+      "given": {
+        "filter": {
+          "op": ">",
+          "args": [
+            {
+              "property": "salinity"
+            },
+            1
+          ]
+        },
+        "queryables": [
+          "depth",
+          "temp",
+          "label",
+          "time",
+          "geometry"
+        ]
+      },
+      "expect": {
+        "error": "UnknownProperty"
+      }
+    },
+    {
+      "id": "VF-09",
+      "rules": [
+        "FB-30"
+      ],
+      "status": "required",
+      "title": "Operators are checked before properties",
+      "given": {
+        "filter": {
+          "op": "and",
+          "args": [
+            {
+              "op": ">",
+              "args": [
+                {
+                  "property": "salinity"
+                },
+                1
+              ]
+            },
+            {
+              "op": "foo",
+              "args": []
+            }
+          ]
+        },
+        "queryables": [
+          "depth",
+          "temp",
+          "label",
+          "time",
+          "geometry"
+        ]
+      },
+      "expect": {
+        "error": "UnsupportedOperator"
+      }
+    },
+    {
+      "id": "VF-10",
+      "rules": [
+        "FB-30"
+      ],
+      "status": "required",
+      "title": "Unknown property in an in test",
+      "given": {
+        "filter": {
+          "op": "in",
+          "args": [
+            {
+              "property": "nope"
+            },
+            [
+              1,
+              2
+            ]
+          ]
+        },
+        "queryables": [
+          "depth",
+          "temp",
+          "label",
+          "time",
+          "geometry"
+        ]
+      },
+      "expect": {
+        "error": "UnknownProperty"
+      }
+    }
+  ]
+}

@@ -1,0 +1,555 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "readExpression",
+  "description": "readExpression(expr): the query the builder would have made, or null. expect.result is the query or null.",
+  "cases": [
+    {
+      "id": "RE-01",
+      "rules": [
+        "FB-15",
+        "FB-16"
+      ],
+      "status": "required",
+      "title": "Simple comparison",
+      "given": {
+        "expr": {
+          "op": ">",
+          "args": [
+            {
+              "property": "depth"
+            },
+            20
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "conditions": [
+            {
+              "parameter": "depth",
+              "op": ">",
+              "value": "20",
+              "value2": ""
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        }
+      }
+    },
+    {
+      "id": "RE-02",
+      "rules": [
+        "FB-15",
+        "FB-16"
+      ],
+      "status": "required",
+      "title": "Negated OR round trip",
+      "given": {
+        "expr": {
+          "op": "not",
+          "args": [
+            {
+              "op": "or",
+              "args": [
+                {
+                  "op": "between",
+                  "args": [
+                    {
+                      "property": "depth"
+                    },
+                    10,
+                    40
+                  ]
+                },
+                {
+                  "op": "in",
+                  "args": [
+                    {
+                      "property": "label"
+                    },
+                    [
+                      "calm",
+                      "rough"
+                    ]
+                  ]
+                },
+                {
+                  "op": "isNull",
+                  "args": [
+                    {
+                      "property": "temp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "conditions": [
+            {
+              "parameter": "depth",
+              "op": "between",
+              "value": "10",
+              "value2": "40"
+            },
+            {
+              "parameter": "label",
+              "op": "in",
+              "value": "calm, rough",
+              "value2": ""
+            },
+            {
+              "parameter": "temp",
+              "op": "isNull",
+              "value": "",
+              "value2": ""
+            }
+          ],
+          "combinator": "or",
+          "negate": true
+        }
+      }
+    },
+    {
+      "id": "RE-03",
+      "rules": [
+        "FB-16"
+      ],
+      "status": "required",
+      "title": "Numbers are normalised",
+      "given": {
+        "expr": {
+          "op": "=",
+          "args": [
+            {
+              "property": "depth"
+            },
+            5.0
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "conditions": [
+            {
+              "parameter": "depth",
+              "op": "=",
+              "value": "5",
+              "value2": ""
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        }
+      }
+    },
+    {
+      "id": "RE-04",
+      "rules": [
+        "FB-15"
+      ],
+      "status": "required",
+      "title": "Numeric in list",
+      "given": {
+        "expr": {
+          "op": "in",
+          "args": [
+            {
+              "property": "depth"
+            },
+            [
+              10,
+              2.5
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "conditions": [
+            {
+              "parameter": "depth",
+              "op": "in",
+              "value": "10, 2.5",
+              "value2": ""
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        }
+      }
+    },
+    {
+      "id": "RE-05",
+      "rules": [
+        "FB-15"
+      ],
+      "status": "required",
+      "title": "Slider-style chip is readable",
+      "given": {
+        "expr": {
+          "op": "and",
+          "args": [
+            {
+              "op": ">=",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                1
+              ]
+            },
+            {
+              "op": "<=",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                9
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "conditions": [
+            {
+              "parameter": "depth",
+              "op": ">=",
+              "value": "1",
+              "value2": ""
+            },
+            {
+              "parameter": "depth",
+              "op": "<=",
+              "value": "9",
+              "value2": ""
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        }
+      }
+    },
+    {
+      "id": "RE-06",
+      "rules": [
+        "FB-15"
+      ],
+      "status": "required",
+      "title": "AND with one argument",
+      "given": {
+        "expr": {
+          "op": "and",
+          "args": [
+            {
+              "op": "like",
+              "args": [
+                {
+                  "property": "label"
+                },
+                "c%"
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "conditions": [
+            {
+              "parameter": "label",
+              "op": "like",
+              "value": "c%",
+              "value2": ""
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        }
+      }
+    },
+    {
+      "id": "RE-07",
+      "rules": [
+        "FB-15"
+      ],
+      "status": "required",
+      "title": "Spatial operator is not a condition",
+      "given": {
+        "expr": {
+          "op": "s_intersects",
+          "args": [
+            {
+              "property": "geometry"
+            },
+            {
+              "bbox": [
+                0,
+                0,
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "RE-08",
+      "rules": [
+        "FB-15"
+      ],
+      "status": "required",
+      "title": "Nested NOT inside AND",
+      "given": {
+        "expr": {
+          "op": "and",
+          "args": [
+            {
+              "op": "not",
+              "args": [
+                {
+                  "op": "isNull",
+                  "args": [
+                    {
+                      "property": "temp"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "RE-09",
+      "rules": [
+        "FB-15"
+      ],
+      "status": "required",
+      "title": "Double negation",
+      "given": {
+        "expr": {
+          "op": "not",
+          "args": [
+            {
+              "op": "not",
+              "args": [
+                {
+                  "op": ">",
+                  "args": [
+                    {
+                      "property": "depth"
+                    },
+                    1
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "RE-10",
+      "rules": [
+        "FB-15"
+      ],
+      "status": "required",
+      "title": "Empty AND",
+      "given": {
+        "expr": {
+          "op": "and",
+          "args": []
+        }
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "RE-11",
+      "rules": [
+        "FB-15"
+      ],
+      "status": "required",
+      "title": "Property compared with property",
+      "given": {
+        "expr": {
+          "op": "<",
+          "args": [
+            {
+              "property": "depth"
+            },
+            {
+              "property": "temp"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "RE-12",
+      "rules": [
+        "FB-15"
+      ],
+      "status": "required",
+      "title": "Boolean literal",
+      "given": {
+        "expr": {
+          "op": "=",
+          "args": [
+            {
+              "property": "label"
+            },
+            true
+          ]
+        }
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "RE-13",
+      "rules": [
+        "FB-15"
+      ],
+      "status": "required",
+      "title": "Literal before property",
+      "given": {
+        "expr": {
+          "op": ">",
+          "args": [
+            20,
+            {
+              "property": "depth"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "RE-14",
+      "rules": [
+        "FB-15"
+      ],
+      "status": "required",
+      "title": "Arithmetic",
+      "given": {
+        "expr": {
+          "op": ">",
+          "args": [
+            {
+              "op": "+",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                1
+              ]
+            },
+            20
+          ]
+        }
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "RE-15",
+      "rules": [
+        "FB-15"
+      ],
+      "status": "required",
+      "title": "isNull with two arguments",
+      "given": {
+        "expr": {
+          "op": "isNull",
+          "args": [
+            {
+              "property": "temp"
+            },
+            1
+          ]
+        }
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "RE-16",
+      "rules": [
+        "FB-15"
+      ],
+      "status": "required",
+      "title": "Nested OR inside AND",
+      "given": {
+        "expr": {
+          "op": "and",
+          "args": [
+            {
+              "op": ">",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                1
+              ]
+            },
+            {
+              "op": "or",
+              "args": [
+                {
+                  "op": "<",
+                  "args": [
+                    {
+                      "property": "temp"
+                    },
+                    3
+                  ]
+                },
+                {
+                  "op": ">",
+                  "args": [
+                    {
+                      "property": "temp"
+                    },
+                    9
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": null
+      }
+    }
+  ]
+}
