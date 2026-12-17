@@ -61,6 +61,10 @@ implementation follows; until then the fixtures still record today&#39;s behavio
 <td>An <code>in</code> list with an empty item (<code>&quot;1,,2&quot;</code>) is refused with a clear error asking to remove the empty item (2026-12-17).</td>
 </tr>
 <tr>
+<td><strong>OQ-03</strong></td>
+<td><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code> are not allowed on text: a filter using them on a text property is refused with <code>InvalidFilter</code>. Text filters use equality and <code>in</code> only (2026-12-17).</td>
+</tr>
+<tr>
 <td><strong>OQ-09</strong></td>
 <td>An empty latitude or longitude quarantines the row, in the service and the mock (2026-12-17).</td>
 </tr>
@@ -348,4 +352,4 @@ implementation follows; until then the fixtures still record today&#39;s behavio
 <td>Accept both in the service too (recommended), or refuse both.</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/88887341dd5815e80631244008849c0a74a0449a/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>8888734</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/f45eb90990d7b2eafc24fed3ead5e19c0c6edeeb/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>f45eb90</code></p></main></body></html>
