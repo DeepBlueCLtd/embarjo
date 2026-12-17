@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workspace · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· main</span></b><a href="../../../../main/">App preview</a><a href="../../../../main/docs/">Documentation</a><a href="../../../../main/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="workspace">Workspace</h1>
+<p>The analyst&#39;s workspace in the browser: <em>contexts</em> (what data a group of panels shows),
+the time window, replay, the dockable layout, undo, presets, saved queries,
+data-of-interest records, copy state, browser persistence, shortcuts, tours and the
+status footer. Everything here is held in the browser; the server is only read. Panels
+are in <a href="../panels/README.html">panels</a>; filters in the
+<a href="../filter-builder/README.html">filter builder</a>.</p>
+<p>Traces to FR-15, FR-29, FR-30, FR-38 to FR-42, FR-48 to FR-51, FR-53, FR-54, AR-06, AR-08.</p>
+<pre class="mermaid">flowchart TB
+  subgraph View[View: undoable, saved, copyable]
+    C[Contexts: dataset, variant, window, parent + offset, selection, exact filter]
+    F[Filter chips]
+    S[Sliders]
+    L[Layout + panel settings]
+    R[Replay: position, speed, mode]
+    D[Data of interest]
+  end
+  subgraph Session[Session: from the server, not undone]
+    K[Catalogue] --- Q[Queryables] --- ST[System status] --- J[Jobs] --- A[Attention items]
+  end
+  View --&gt; P[Presets]
+  View --&gt; CS[Copy state]
+  View --&gt; IDB[(Browser storage)]</pre>
+<h2 id="contexts-and-the-time-window">Contexts and the time window</h2>
+<ul>
+<li><strong>WSP-01 [Required]</strong> The view holds one or more contexts, each with <code>id</code>, <code>name</code>,
+<code>colour</code>, <code>dataset</code>, <code>variant</code> (a cold-start variant or null), <code>window</code> (<code>[start, end]</code> epoch seconds, or null), <code>parent</code> and <code>offset</code>, <code>selection</code> (PAN-06) and
+<code>exactFilter</code> (use exact filtering where offered, default on, FB rules). A new context
+is named &quot;Context A&quot;, &quot;Context B&quot;, … by its position and coloured in turn from
+<code>#4e9af1 #f1a34e #5cc46b #d65db1 #e0d04f #5fd4d4</code> <strong>[Incidental]</strong>. A fresh workspace
+has one context and no filters.</li>
+<li><strong>WSP-02 [Required]</strong> A context is <em>absolute</em> (its own window) or <em>relative</em>: its
+parent must be absolute, and its window is the parent&#39;s shifted by <code>offset</code> seconds.
+A relative context has no window while its parent has none.</li>
+<li><strong>WSP-03 [Required]</strong> Opening a dataset in a context sets its dataset, clears its
+variant and selection, sets the window to the whole trip and resets the replay
+position to 0.</li>
+<li><strong>WSP-04 [Required]</strong> The time bar sets the window of the first context: dragging the
+range or its ends, dragging a new range on the overview strip (at least 60 s), typing
+start or end times (UTC unless a zone is given), zooming (wheel ×1.25 or ×0.8 about the
+pointer; buttons halve or double) and picking a data-of-interest record. The window
+is kept inside the trip&#39;s span and at least 60 s long. The overview strip shows data
+coverage and annotations, optionally one parameter. A drag is one undo step.</li>
+</ul>
+<h2 id="replay">Replay</h2>
+<ul>
+<li><strong>WSP-05 [Required]</strong> One master clock: <code>position</code> is elapsed seconds since each
+context&#39;s window start, the same for every context (FR-41). Playing advances it by
+elapsed real time × <code>speed</code> (1, 10, 60, 300 or 1 800 times real time; default 60) and
+stops at the length of the shortest context window. Stepping moves it by <code>speed</code>
+seconds (not below 0); &quot;rewind&quot; sets it to 0. Display mode is &quot;whole window + cursor&quot;
+(default) or &quot;up to cursor&quot; (PAN-07). Replay reads stored results only; it never runs
+models. Replay changes are not undoable.</li>
+<li><strong>WSP-06 [Required]</strong> Next and previous annotation: moves the position to the start of
+the nearest annotation of the first context&#39;s dataset that starts inside the window
+and more than 0.5 s after (or before) the cursor. Nothing happens when there is none.</li>
+</ul>
+<h2 id="layout-and-data">Layout and data</h2>
+<ul>
+<li><strong>WSP-07 [Required]</strong> Panels dock in a layout the analyst rearranges (tabs, splits);
+the layout is part of the view. Its serialised form belongs to the docking component
+and is opaque to everything else <strong>[Incidental]</strong>.</li>
+<li><strong>WSP-08 [Required]</strong> The data layer is the only part that queries observations. For
+each context it asks for the union of the parameters its panels need, for the
+context&#39;s effective window, choosing raw rows or an overview level by LVL-08, with the
+context&#39;s filter (the AND of its enabled chips) and exact filtering when the context
+asks for it and the window is at most the exact-filter limit (31 days). Queries go one at
+a time, in context order; a result that went out of date while loading is discarded
+and the query repeated. A failed query shows an error notice.</li>
+</ul>
+<h2 id="undo-and-notices">Undo and notices</h2>
+<ul>
+<li><strong>WSP-09 [Required]</strong> Undo and redo cover the view (filters, sliders, layout, panel
+settings, contexts, windows), at most 100 steps. A new undoable change clears redo.
+Some view changes are not undoable: replay, selection, intermediate drag positions.
+Server changes (annotations, datasets) are never undone; deleting asks first.</li>
+<li><strong>WSP-10 [Required]</strong> Every client error shows a visible notice with a short message
+the analyst can copy, and is also written to the browser console; at most five
+notices show at once. Nothing takes over the screen.</li>
+</ul>
+<h2 id="copy-state-presets-and-persistence">Copy state, presets and persistence</h2>
+<ul>
+<li><strong>WSP-11 [Required]</strong> Copy state puts on the clipboard <code>embarjo-state:1:</code> followed by
+the base64 of the view&#39;s UTF-8 JSON. Restoring trims white space, refuses text without
+the prefix (&quot;not a copied state string&quot;) or a view without a contexts list (&quot;damaged&quot;),
+replaces the view and layout, and names any datasets this installation lacks. Dataset
+ids derive from file hashes (CAT-04), so a state string works on another installation
+holding the same trips.</li>
+<li><strong>WSP-12 [Required]</strong> Presets bundle layout, panel settings, parameters, filters and
+contexts. Shipped presets are read-only recipes (panels with their context, settings
+and placement right of, below or within the previous one; the number of contexts; for
+two, whether the second is relative to the first by one hour). Applying one keeps
+existing contexts up to that number, clears filters and sliders, builds the panels and
+opens the chosen dataset (or the first context&#39;s, or the first ready one). Analysts
+&quot;save as&quot; their own presets, which hold a full copy of the view. The shipped presets
+are <strong>[Incidental]</strong> (provisional until analysts review them): trip overview (datasets,
+temperature time series, map), front survey, climatology comparison, compare two
+windows.</li>
+<li><strong>WSP-13 [Required]</strong> A saved query is a named copy of one context&#39;s filter chips;
+loading it into a context replaces that context&#39;s chips. A data-of-interest record is
+<code>{id, label, dataset, window}</code>.</li>
+<li><strong>WSP-14 [Required]</strong> Browser persistence: presets, saved queries and data-of-interest
+records are kept in the browser&#39;s database; the view and preferences (theme, time
+zone) survive a reload. &quot;Export all&quot; writes <code>{kind: &quot;embarjo-browser-data&quot;, version, exported, presets, savedQueries, dataOfInterest, prefs, tours}</code> to a file; importing
+refuses another <code>kind</code> or a newer <code>version</code>, then adds or replaces items by id. A
+reset request in the app&#39;s address (from the launcher&#39;s rollback, <a href="../operations/README.html">operations</a>) deletes
+the browser database before anything opens it.</li>
+</ul>
+<h2 id="shortcuts-tours-and-the-footer">Shortcuts, tours and the footer</h2>
+<ul>
+<li><strong>WSP-15 [Required]</strong> Keyboard shortcuts, ignored while typing in a field: Space
+play/pause; ← → step the cursor; N / Shift+N next or previous annotation; Ctrl+Z undo;
+Ctrl+Y or Ctrl+Shift+Z redo; F add a filter; I import a trip; S status panel; ? guide
+and shortcuts; T app tour. Cmd counts as Ctrl. The in-app help lists them.</li>
+<li><strong>WSP-16 [Required]</strong> Tours: a tour is a list of steps, each pointing at a named
+element with a title and body; they do not depend on live data. The app tour starts
+by itself the first time and leads to importing a trip when the catalogue is empty; it
+can be restarted from help. Each panel has its own tour. Finished tours are remembered
+in the browser. A test fails if a panel has no tour or a step points at nothing.</li>
+<li><strong>WSP-17 [Required]</strong> The status footer always shows the app version, the first
+context&#39;s dataset label, window, context name, preset name and time zone. It changes
+colour while there are attention items: a dataset newly ready after a first build, a
+failed import, a build awaiting keep or discard (shown until resolved). It opens the
+status panel (server up, running job and progress, queued jobs, recent model failures,
+disk space, missing paths). The catalogue and status are refreshed every 4 s, every
+0.7 s while a job runs or is queued, and soon after starting a job.</li>
+</ul>
+<h2 id="fixtures">Fixtures</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Operation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="fixtures/effective-window.json">effective-window.json</a></td>
+<td><code>effectiveWindow(contexts, context)</code></td>
+</tr>
+<tr>
+<td><a href="fixtures/context-defaults.json">context-defaults.json</a></td>
+<td><code>contextDefaults(index)</code></td>
+</tr>
+<tr>
+<td><a href="fixtures/undo.json">undo.json</a></td>
+<td><code>undoRedo(steps)</code></td>
+</tr>
+<tr>
+<td><a href="fixtures/state-string.json">state-string.json</a>, <a href="fixtures/state-string-read.json">state-string-read.json</a></td>
+<td><code>encodeState(view)</code>, <code>decodeState(text)</code> (errors <code>NotAStateString</code>, <code>DamagedStateString</code>)</td>
+</tr>
+<tr>
+<td><a href="fixtures/next-annotation.json">next-annotation.json</a></td>
+<td><code>nextAnnotation(windowStart, position, starts, direction)</code></td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/f2618f23fa74408f121571d648e4c3dae18ad0e4/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>f2618f2</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

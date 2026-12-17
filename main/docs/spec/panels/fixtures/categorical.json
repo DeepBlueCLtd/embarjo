@@ -1,0 +1,63 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "categoricalColour",
+  "description": "Categorical colour (PAN-08) for index `i`, cycling.",
+  "cases": [
+    {
+      "id": "CC-01",
+      "rules": [
+        "PAN-08"
+      ],
+      "status": "required",
+      "title": "First",
+      "given": {
+        "i": 0
+      },
+      "expect": {
+        "result": "#E69F00"
+      }
+    },
+    {
+      "id": "CC-02",
+      "rules": [
+        "PAN-08"
+      ],
+      "status": "required",
+      "title": "Last",
+      "given": {
+        "i": 7
+      },
+      "expect": {
+        "result": "#999999"
+      }
+    },
+    {
+      "id": "CC-03",
+      "rules": [
+        "PAN-08"
+      ],
+      "status": "required",
+      "title": "Wraps",
+      "given": {
+        "i": 9
+      },
+      "expect": {
+        "result": "#56B4E9"
+      }
+    },
+    {
+      "id": "CC-04",
+      "rules": [
+        "PAN-08"
+      ],
+      "status": "required",
+      "title": "Negative wraps",
+      "given": {
+        "i": -1
+      },
+      "expect": {
+        "result": "#999999"
+      }
+    }
+  ]
+}

@@ -48,13 +48,18 @@ import step has prepared. Nothing reaches the network beyond the local machine.<
     api[OGC-style HTTP API]
     eval[Filter evaluation]:::spec
     store[(Prepared trip data and overview levels)]
+    jobs[Job queue and build worker]
+    models[Model runner]
   end
+  cli[Command-line tool] -- registry, mapping, climatology --&gt; api
+  jobs --&gt; models --&gt; store
   fb -- filter chips --&gt; dl
   panels -- needs --&gt; dl
   dl -- one query at a time --&gt; api
   api --&gt; eval --&gt; store
   classDef spec fill:#dff3e4,stroke:#2e7d4f</pre>
-<p>Green parts are specified so far. The HTTP API follows OGC API – Features (with Part 3
+<p>Every part is specified; the green ones were the pilot. The <a href="README.html">index</a> lists the
+slices. The HTTP API follows OGC API – Features (with Part 3
 filtering in CQL2-JSON) for data, and OGC API – Processes for long-running jobs. A
 browser-only mock implements the same API so the client can run without the service; it
 must behave identically.</p>
@@ -69,4 +74,4 @@ only through the HTTP API.</li>
 <li><strong>SYS-05 [Required]</strong> Nothing is silently changed: data that cannot be used is reported,
 not patched.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/edf49f1d4928f40f01ae11971585793ae13982d4/docs/spec/system.md"><code>docs/spec/system.md</code></a> at <code>edf49f1</code></p></main><script src="../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/f2618f23fa74408f121571d648e4c3dae18ad0e4/docs/spec/system.md"><code>docs/spec/system.md</code></a> at <code>f2618f2</code></p></main><script src="../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

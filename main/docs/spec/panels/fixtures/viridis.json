@@ -1,0 +1,91 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "viridis",
+  "description": "Continuous colour scale (PAN-08) at `t` in [0, 1]; null is missing.",
+  "cases": [
+    {
+      "id": "VR-01",
+      "rules": [
+        "PAN-08"
+      ],
+      "status": "required",
+      "title": "Start",
+      "given": {
+        "t": 0.0
+      },
+      "expect": {
+        "result": "rgb(68,1,84)"
+      }
+    },
+    {
+      "id": "VR-02",
+      "rules": [
+        "PAN-08"
+      ],
+      "status": "required",
+      "title": "End",
+      "given": {
+        "t": 1.0
+      },
+      "expect": {
+        "result": "rgb(253,231,37)"
+      }
+    },
+    {
+      "id": "VR-03",
+      "rules": [
+        "PAN-08"
+      ],
+      "status": "required",
+      "title": "Between two stops",
+      "given": {
+        "t": 0.5
+      },
+      "expect": {
+        "result": "rgb(35,144,140)"
+      }
+    },
+    {
+      "id": "VR-04",
+      "rules": [
+        "PAN-08"
+      ],
+      "status": "required",
+      "title": "Clamped below",
+      "given": {
+        "t": -3.0
+      },
+      "expect": {
+        "result": "rgb(68,1,84)"
+      }
+    },
+    {
+      "id": "VR-05",
+      "rules": [
+        "PAN-08"
+      ],
+      "status": "required",
+      "title": "Missing is grey",
+      "given": {
+        "t": null
+      },
+      "expect": {
+        "result": "#888888"
+      }
+    },
+    {
+      "id": "VR-06",
+      "rules": [
+        "PAN-08"
+      ],
+      "status": "required",
+      "title": "A third of the way",
+      "given": {
+        "t": 0.3333333333333333
+      },
+      "expect": {
+        "result": "rgb(49,104,142)"
+      }
+    }
+  ]
+}

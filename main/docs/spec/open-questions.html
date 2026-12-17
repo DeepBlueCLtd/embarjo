@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open questions · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· main</span></b><a href="../../../main/">App preview</a><a href="../../../main/docs/">Documentation</a><a href="../../../main/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="open-questions">Open questions</h1>
+<p>Behaviour that was not decided when the specification was first drafted, for the owner to
+settle. <strong>All of them are now decided</strong> (17 December 2026) and the rules, fixtures, the
+service and the mock follow the decisions; no fixture is marked <code>open</code>. New questions are
+added below the decisions as they arise, with today&#39;s behaviour recorded in fixtures
+marked <code>open</code> until they are settled.</p>
+<h2 id="decided">Decided</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Decision (date)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>OQ-01</strong></td>
+<td>Three-valued: a comparison with a missing value is unknown, <code>not(unknown)</code> is unknown, and unknown rows (and buckets) do not match (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-04</strong></td>
+<td><code>and</code> and <code>or</code> with fewer than two arguments are refused with <code>InvalidFilter</code>, as CQL2 requires (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-02</strong></td>
+<td>An <code>in</code> list with an empty item (<code>&quot;1,,2&quot;</code>) is refused with a clear error asking to remove the empty item (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-03</strong></td>
+<td><code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code> are not allowed on text: a filter using them on a text property is refused with <code>InvalidFilter</code>. Text filters use equality and <code>in</code> only (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-05</strong></td>
+<td>Exact filtering (every row checked) for windows up to 31 days. Longer windows filter the per-bucket summaries using each bucket&#39;s min/max envelope, so short excursions are never missed but whole buckets may over-include; panels must say so clearly (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-06</strong></td>
+<td>Parameter names are transliterated to plain ASCII letters before normalising (<code>Température</code> → <code>temperature</code>); two columns that then collide are refused as a clash (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-09</strong></td>
+<td>An empty latitude or longitude quarantines the row, in the service and the mock (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-14</strong></td>
+<td>A <code>datetime</code> without a zone is read as UTC, in the service and the mock (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-16</strong></td>
+<td>A model that emits an annotation of an undeclared type fails, in the service and the mock (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-17</strong></td>
+<td>Independent models run in plain character (code point) order of name, everywhere (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-18</strong></td>
+<td>A model may not read its own output: refused as a dependency cycle, everywhere (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-21</strong></td>
+<td>A circular parameter needs a unit in the mapping, everywhere (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-07</strong></td>
+<td>A trip folder with files from more than two sensors is refused at preview and import, naming the extra sensors (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-15</strong></td>
+<td>A registry change marks stale only the datasets it affects: those built with a changed, disabled or removed model, and those holding every input of a newly active model (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-19</strong></td>
+<td>Keep today&#39;s behaviour: <code>sources_present</code> is checked only when a rebuild is asked for, and after a build (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-20</strong></td>
+<td>Renaming or merging into a tag that already exists in another case uses the existing spelling (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-08</strong>, <strong>OQ-13</strong></td>
+<td>Recorders log at 1 Hz, and gap checks and the resolution rule may assume it. The rate is one named value, not scattered constants, so faster data can be allowed later; supporting it is not required (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-10</strong></td>
+<td>No quarantine limit: unreadable rows are always set aside and listed, and the import succeeds however many there are (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-11</strong></td>
+<td>Low-disk warning in the import preview shows when free space left after the import (free space minus the estimate) would be under 2 GB, as the requirement reads (2026-12-17).</td>
+</tr>
+<tr>
+<td><strong>OQ-12</strong>, <strong>OQ-22</strong></td>
+<td>Unit conversion is dropped: the <code>unit_conversion</code> column leaves the mapping, the requirements, the spec and the code. No unit differences are expected between sensors and climatology (2026-12-17).</td>
+</tr>
+</tbody></table>
+<h2 id="as-asked">As asked</h2>
+<p>The questions as they were put, with the behaviour at the time, for the record.</p>
+<h3 id="filter-builder">Filter Builder</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Today</th>
+<th>Alternative</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>OQ-01</strong></td>
+<td>Should a comparison with <em>null</em> be <em>unknown</em> (SQL three-valued logic) rather than false?</td>
+<td>False, so <code>not(depth &gt; 20)</code> keeps rows with no depth, and on buckets <code>not</code> keeps empty buckets.</td>
+<td>Three-valued: <code>not(unknown)</code> is unknown, and unknown rows are dropped. Users then need <code>or isNull</code> to keep them.</td>
+</tr>
+<tr>
+<td><strong>OQ-02</strong></td>
+<td>Should an <code>in</code> list with an empty item (<code>&quot;1,,2&quot;</code>) be refused?</td>
+<td>Accepted. For a numeric parameter the empty item becomes <code>0</code>; for text it becomes <code>&quot;&quot;</code>.</td>
+<td>Refuse with &quot;Values must be numbers&quot; or &quot;Remove the empty item&quot;.</td>
+</tr>
+<tr>
+<td><strong>OQ-03</strong></td>
+<td>Which order do <code>&lt;</code>, <code>&gt;</code> use for text?</td>
+<td>Ordinal by character code; uppercase before lowercase. Characters outside the Basic Multilingual Plane may order differently between the service and the mock. The builder does not offer these operators for text.</td>
+<td>Unicode code point order everywhere.</td>
+</tr>
+<tr>
+<td><strong>OQ-04</strong></td>
+<td>Should <code>and</code> or <code>or</code> with fewer than two arguments be refused?</td>
+<td>The builder never sends them; the service and the mock disagree (one fails, one treats an empty <code>and</code> as true).</td>
+<td>Refuse with <code>InvalidFilter</code>, as CQL2 requires two or more.</td>
+</tr>
+<tr>
+<td><strong>OQ-05</strong></td>
+<td>What is the longest window for exact filtering?</td>
+<td>31 days, a proposed value.</td>
+<td>Owner to confirm.</td>
+</tr>
+</tbody></table>
+<h3 id="http-api-basics">HTTP API basics</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Today</th>
+<th>Alternative</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>OQ-06</strong></td>
+<td>Should parameter names keep non-ASCII letters?</td>
+<td>Only <code>a</code>–<code>z</code> and <code>0</code>–<code>9</code> survive, so <code>Température</code> becomes <code>temp_rature</code>.</td>
+<td>Transliterate to ASCII first (<code>temperature</code>), or refuse such columns at import.</td>
+</tr>
+</tbody></table>
+<h3 id="import">Import</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Today</th>
+<th>Alternative</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>OQ-07</strong></td>
+<td>What happens with more than two sensors?</td>
+<td>Only the first two sensors (alphabetically) are paired; the others are read but not stored, and nothing is reported.</td>
+<td>Refuse the import, or pair every sensor against the primary one.</td>
+</tr>
+<tr>
+<td><strong>OQ-08</strong></td>
+<td>How are file-boundary gaps measured for recorders that are not 1 Hz?</td>
+<td><code>gap = t − previous − 1</code> s, assuming one row per second.</td>
+<td>Use the sensor&#39;s median interval.</td>
+</tr>
+<tr>
+<td><strong>OQ-09</strong></td>
+<td>How is an empty latitude or longitude read?</td>
+<td>The service quarantines the row; the mock reads it as 0 and accepts it.</td>
+<td>Quarantine in both (recommended).</td>
+</tr>
+<tr>
+<td><strong>OQ-10</strong></td>
+<td>Confirm the quarantine limit.</td>
+<td><code>min(0.1 % of rows, 1 000)</code>, proposed; any quarantined row fails a trip of under 1 000 rows.</td>
+<td>Owner to confirm.</td>
+</tr>
+<tr>
+<td><strong>OQ-11</strong></td>
+<td>When does the low-disk warning show?</td>
+<td>When free space minus the estimate is below the estimate plus 2 GB.</td>
+<td>When free space minus the estimate is below 2 GB, as the requirement reads.</td>
+</tr>
+<tr>
+<td><strong>OQ-12</strong></td>
+<td>Should the mapping&#39;s unit conversion be applied?</td>
+<td>It is validated but never applied; the climatology value is compared as is.</td>
+<td>Apply it to the climatology value before computing the anomaly.</td>
+</tr>
+</tbody></table>
+<h3 id="overview-levels">Overview levels</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Today</th>
+<th>Alternative</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>OQ-13</strong></td>
+<td>Should the resolution rule use the trip&#39;s real row rate?</td>
+<td>It assumes 1 Hz: raw rows whenever the window is at most 200 000 s, whatever the rate.</td>
+<td>Count the rows in the window (from the catalogue&#39;s row counts) and compare that with 200 000.</td>
+</tr>
+</tbody></table>
+<h3 id="observation-queries">Observation queries</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Today</th>
+<th>Alternative</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>OQ-14</strong></td>
+<td>How is a <code>datetime</code> without a zone read?</td>
+<td>The service reads it as UTC; the mock reads it in the browser&#39;s local zone.</td>
+<td>Refuse it with <code>InvalidParameter</code>, or read it as UTC in both (recommended, as times are UTC everywhere).</td>
+</tr>
+</tbody></table>
+<h3 id="models">Models</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Today</th>
+<th>Alternative</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>OQ-15</strong></td>
+<td>Which datasets go stale when the registry changes?</td>
+<td>Every built dataset, whatever changed.</td>
+<td>Only datasets whose build used a model that changed, or that has an input a newly active model reads.</td>
+</tr>
+<tr>
+<td><strong>OQ-16</strong></td>
+<td>Is an annotation of an undeclared type an error?</td>
+<td>The service fails the model; the mock keeps the annotation.</td>
+<td>Fail the model in both (recommended, as the descriptor is the contract).</td>
+</tr>
+<tr>
+<td><strong>OQ-17</strong></td>
+<td>Which collation orders independent models?</td>
+<td>The service compares code points (<code>a0</code> before <code>a_</code>); the mock uses the locale (<code>a_</code> before <code>a0</code>).</td>
+<td>Code points in both (recommended: the same everywhere).</td>
+</tr>
+<tr>
+<td><strong>OQ-18</strong></td>
+<td>May a model read its own output?</td>
+<td>The service refuses it as a dependency cycle; the mock ignores the self-dependency and hands the model its own output column for the chunk, which has not been written yet.</td>
+<td>Refuse it in both (recommended); a model keeps earlier values in its state.</td>
+</tr>
+</tbody></table>
+<h3 id="catalogue">Catalogue</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Today</th>
+<th>Alternative</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>OQ-19</strong></td>
+<td>When is <code>sources_present</code> checked?</td>
+<td>Only when a rebuild is asked for (and after a successful build); a file that goes missing shows as present until then. The system status&#39;s missing paths check folders, not files.</td>
+<td>Check the source files whenever the catalogue is read, or on a timer.</td>
+</tr>
+</tbody></table>
+<h3 id="annotations-and-tags">Annotations and tags</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Today</th>
+<th>Alternative</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>OQ-20</strong></td>
+<td>Should renaming or merging to a new spelling of an existing tag unify the spellings?</td>
+<td><code>to</code> is used as typed, so <code>front</code> and <code>FRONT</code> can both exist and are counted apart, though matching ignores case.</td>
+<td>Use the existing spelling of <code>to</code> if there is one, or rewrite every spelling to <code>to</code>.</td>
+</tr>
+</tbody></table>
+<h3 id="reference-data">Reference data</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Today</th>
+<th>Alternative</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>OQ-21</strong></td>
+<td>Does a circular parameter need a unit?</td>
+<td>The service requires one; the mock and client accept an empty unit.</td>
+<td>Require it in both (recommended: headings are always degrees).</td>
+</tr>
+<tr>
+<td><strong>OQ-22</strong></td>
+<td>May a unit conversion use an exponent (<code>1e3*x</code>) or a leading point (<code>.5*x</code>)?</td>
+<td>The mock and client accept both; the service refuses both.</td>
+<td>Accept both in the service too (recommended), or refuse both.</td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/f2618f23fa74408f121571d648e4c3dae18ad0e4/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>f2618f2</code></p></main></body></html>
