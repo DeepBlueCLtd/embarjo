@@ -38,6 +38,21 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 these cases are marked <code>open</code> and record today&#39;s behaviour. An implementation should
 match today&#39;s behaviour unless the owner decides otherwise, and say which it chose.
 Where the service and the mock disagree today, the question says so.</p>
+<h2 id="decided">Decided</h2>
+<p>The owner&#39;s answers. Each becomes a rule, and its fixtures change, when the
+implementation follows; until then the fixtures still record today&#39;s behaviour.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Decision (date)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>OQ-01</strong></td>
+<td>Three-valued: a comparison with a missing value is unknown, <code>not(unknown)</code> is unknown, and unknown rows (and buckets) do not match (2026-12-17).</td>
+</tr>
+</tbody></table>
 <h2 id="filter-builder">Filter Builder</h2>
 <table>
 <thead>
@@ -269,4 +284,4 @@ Where the service and the mock disagree today, the question says so.</p>
 <td>Accept both in the service too (recommended), or refuse both.</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4b833df3b976c21cce2779834d81e923e9e05aa1/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>4b833df</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/0d7fd88e7f9f1a66afaf22d71a3eabcf1caf4fcd/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>0d7fd88</code></p></main></body></html>
