@@ -1,10 +1,8 @@
 // HTTP API basics conformance fixtures (docs/spec/api/fixtures/) against the mock,
 // in-process. The service runs the same fixtures in service/tests/test_spec_api.py.
 import { measuredName, derivedName, normaliseName } from '../../../contracts/src/rules.ts';
-import { createMock } from '../../../mock/src/index.ts';
-import { exchange, runSlice } from '../../spec/run.mjs';
-
-const mock = await createMock({ seedDemo: false, stepDelayMs: 2, hangMs: 2000 });
+import { httpExchange } from '../../spec/mock.mjs';
+import { runSlice } from '../../spec/run.mjs';
 
 runSlice(
   'api',
@@ -16,7 +14,7 @@ runSlice(
         : kind === 'measured'
           ? measuredName(owner, raw)
           : derivedName(owner, raw),
-    httpExchange: (given, c) => exchange(mock.handle, given, c.expect.response),
+    httpExchange,
   },
   { whole: ['httpExchange'] },
 );

@@ -37,3 +37,9 @@ Where the service and the mock disagree today, the question says so.
 | ID | Question | Today | Alternative |
 |---|---|---|---|
 | **OQ-13** | Should the resolution rule use the trip's real row rate? | It assumes 1 Hz: raw rows whenever the window is at most 200 000 s, whatever the rate. | Count the rows in the window (from the catalogue's row counts) and compare that with 200 000. |
+
+## Observation queries
+
+| ID | Question | Today | Alternative |
+|---|---|---|---|
+| **OQ-14** | How is a `datetime` without a zone read? | The service reads it as UTC; the mock reads it in the browser's local zone. | Refuse it with `InvalidParameter`, or read it as UTC in both (recommended, as times are UTC everywhere). |

@@ -51,7 +51,7 @@ flowchart LR
 
   | Status | Codes |
   |---|---|
-  | 400 | `InvalidBody` (not JSON), `MissingParameter`, `InvalidParameter`, `InvalidInput` (process inputs), `InvalidFilter`, `UnsupportedOperator`, `UnknownProperty`, `InvalidAnnotation`, `TooLarge`, `NotATripFolder`, `NotSync` (an async-only process called synchronously, or the reverse) |
+  | 400 | `InvalidBody` (not JSON), `MissingParameter`, `InvalidParameter`, `InvalidInput` (process inputs), `InvalidFilter`, `UnsupportedOperator`, `UnknownProperty`, `UnsupportedFilterLanguage`, `WindowTooLong`, `InvalidAnnotation`, `TooLarge`, `NotATripFolder`, `NotSync` (an async-only process called synchronously, or the reverse) |
   | 403 | `ForbiddenOrigin`, `ModelAnnotation`, `OutsideDataRoots` |
   | 404 | `NotFound` (unknown path, collection, item or dataset), `NoSuchProcess`, `NoSuchJob`, `ResultNotReady` |
   | 405 | `MethodNotAllowed` (known path, other method) |
