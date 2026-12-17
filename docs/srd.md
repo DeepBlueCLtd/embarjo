@@ -59,7 +59,9 @@ may never override purposes 1 and 2.
   files are sequentially numbered. A **trip** is the set of file sequences for both
   sensors from one outing. **File names do not identify the trip**: a trip is identified
   by the folder the analyst picks at import and the label they give it. Each row holds
-  time, WGS84 lat/lon and all of that sensor's measurements at 1 Hz. **Recorder
+  time, WGS84 lat/lon and all of that sensor's measurements at 1 Hz (fixed for this
+  system; faster recorders may come later and the design should not rule them out, but
+  need not support them). **Recorder
   timestamps are UTC.** The sensors' clocks **do not drift** but may **start at different
   times**. A year is ~31.5M rows per sensor. The data is computer-generated and expected
   to be clean; rows that cannot be read are quarantined (FR-06). Real headers and the file
@@ -177,7 +179,9 @@ Three parts on one PC, one origin:
   order, time span per sensor, gaps or overlaps at file boundaries (including exact
   repeats that will be dropped), rows that will be quarantined so far, estimated dataset
   size and free disk space, with a **warning if free space after the import would be below
-  [estimated size + 2 GB, proposed]**. The analyst confirms before the import starts.
+  2 GB**. The analyst confirms before the import starts. A folder holding files from more
+  than two sensors, or with two columns that get the same parameter name, is refused at
+  preview and import with a message naming the cause.
 - **FR-03 Trip identity and duplicates.** A dataset's id is derived from the sorted set
   of its source file hashes. Importing a file set already in the catalogue offers "open
   existing" or "rebuild" instead of creating a duplicate, whatever the folder or label. If
@@ -193,18 +197,19 @@ Three parts on one PC, one origin:
   background job with progress. **[S 4]**
 - **FR-05 Sensor pairing.** Each row is matched to the other sensor's nearest reading
   within ±0.5 s; where only one sensor has data, the other's values are empty and models
-  needing both skip those stretches. The offset is measured at the start and end of the
-  overlap, with a warning if it changes by more than [0.2 s, proposed]. **[S 5]**
+  needing both skip those stretches. At most two sensors are paired (FR-02). The offset is
+  measured at the start and end of the overlap, with a warning if it changes by more than
+  [0.2 s, proposed]. **[S 5]**
 - **FR-06 Row quarantine.** A row that cannot be parsed, or that breaks time order, is
   **quarantined**: skipped, recorded with file name and line number, and listed in the
   trip preview and the import summary. Within a sensor's sequence, time must strictly
   increase. At a file boundary, rows that exactly repeat the previous file's last rows are
-  dropped and reported, not quarantined. The import **fails** only if quarantined rows
-  exceed **[0.1 % of rows or 1 000 rows, whichever is smaller, proposed]**. Nothing is
+  dropped and reported, not quarantined. An empty latitude or longitude quarantines the
+  row. Quarantined rows never fail the import, however many there are. Nothing is
   silently patched.
 - **FR-07 Source retention.** The source CSV files must remain at their imported location
-  for the dataset's lifetime, because rebuilds read them. On start and before each
-  rebuild, the service checks that a dataset's source files are present and unchanged
+  for the dataset's lifetime, because rebuilds read them. When a rebuild is asked for, and
+  after each build, the service checks that a dataset's source files are present and unchanged
   (by hash); if not, the dataset stays viewable but rebuilds are refused with a message
   naming the missing or changed files.
 - **FR-08 Completion never takes the screen.** When an import finishes, the status footer
@@ -258,7 +263,9 @@ Three parts on one PC, one origin:
   EDR collection without restarting the service, and marks datasets built on the old one
   stale. **[S 8]**
 - **FR-17 Parameter mapping.** The mapping (measured parameter ↔ climatology variable,
-  unit conversion, definition, display name, units, kind) ships as a default; scientists
+  definition, display name, units, kind) ships as a default; no unit conversion is
+  needed, since sensors and climatology share units. Continuous and circular parameters
+  need a unit; scientists
   edit a copy in the user data folder that upgrades never overwrite, and install it with
   the command-line tool. An edited mapping is **validated** and rejected with line and
   reason if invalid, leaving the previous mapping in force. A valid edit marks datasets

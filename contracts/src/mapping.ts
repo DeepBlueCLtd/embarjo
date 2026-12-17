@@ -11,7 +11,6 @@ export interface MappingEntry {
   unit: string;
   kind: ParameterKind;
   climatology_variable: string | null;
-  unit_conversion: string | null;
   definition: string;
 }
 
@@ -21,7 +20,6 @@ export const MAPPING_HEADER = [
   'unit',
   'kind',
   'climatology_variable',
-  'unit_conversion',
   'definition',
 ] as const;
 
@@ -77,8 +75,7 @@ export function parseMapping(text: string): { entries: MappingEntry[]; errors: M
       });
       return;
     }
-    const [parameter, display_name, unit, kind, clim, conv, definition] = cells as [
-      string,
+    const [parameter, display_name, unit, kind, clim, definition] = cells as [
       string,
       string,
       string,
@@ -95,13 +92,9 @@ export function parseMapping(text: string): { entries: MappingEntry[]; errors: M
         line,
         reason: `kind "${kind}" is not one of continuous, categorical, circular, text`,
       });
-    else if (kind === 'continuous' && unit.trim() === '')
-      errors.push({ line, reason: `continuous parameter "${parameter}" needs a unit` });
-    else if (
-      conv !== '' &&
-      !/^[-+]?\d*\.?\d+(e[-+]?\d+)?\*x([-+]\d*\.?\d+)?$/i.test(conv.replace(/\s/g, ''))
-    )
-      errors.push({ line, reason: `unit conversion "${conv}" must look like a*x+b` });
+    else if ((kind === 'continuous' || kind === 'circular') && unit.trim() === '')
+      // Circular parameters need a unit too (OQ-21).
+      errors.push({ line, reason: `${kind} parameter "${parameter}" needs a unit` });
     else {
       seen.add(parameter);
       entries.push({
@@ -110,7 +103,6 @@ export function parseMapping(text: string): { entries: MappingEntry[]; errors: M
         unit,
         kind: kind as ParameterKind,
         climatology_variable: clim || null,
-        unit_conversion: conv || null,
         definition,
       });
     }

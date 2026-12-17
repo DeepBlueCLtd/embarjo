@@ -171,7 +171,7 @@ function validateAnnotation(core: MockCore, body: AnnotationInput): void {
       'InvalidAnnotation',
       'an annotation needs a time range, an area, or both',
     );
-  if ((p.time_start === null) !== (p.time_end === null))
+  if ((p.time_start == null) !== (p.time_end == null))
     throw new HttpError(400, 'InvalidAnnotation', 'time_start and time_end go together');
   if (p.time_start && p.time_end && fromIso(p.time_end) < fromIso(p.time_start)) {
     throw new HttpError(400, 'InvalidAnnotation', 'time_end is before time_start');
@@ -234,7 +234,11 @@ export function registerCatalogue(router: Router, core: MockCore, jobs: JobEngin
         'model',
         'geometry',
       ]);
-      const filter = validateFilter(await readJson(req), { temporal: true, known });
+      const filter = validateFilter(await readJson(req), {
+        temporal: true,
+        known,
+        text: new Set(['note', 'tags', 'source', 'model']),
+      });
       rows = rows.filter((a) => evaluate(filter, annotationLookup(core, a)).could);
     }
     rows.sort(
@@ -266,8 +270,8 @@ export function registerCatalogue(router: Router, core: MockCore, jobs: JobEngin
       id,
       dataset_key: [...p.dataset_key].sort(),
       variant: null,
-      time_start: p.time_start,
-      time_end: p.time_end,
+      time_start: p.time_start ?? null,
+      time_end: p.time_end ?? null,
       geometry: body.geometry,
       note: p.note ?? '',
       tags: canonicalTags(core, p.tags),
@@ -300,8 +304,8 @@ export function registerCatalogue(router: Router, core: MockCore, jobs: JobEngin
     const p = body.properties;
     Object.assign(a, {
       dataset_key: [...p.dataset_key].sort(),
-      time_start: p.time_start,
-      time_end: p.time_end,
+      time_start: p.time_start ?? null,
+      time_end: p.time_end ?? null,
       geometry: body.geometry,
       note: p.note ?? '',
       tags: canonicalTags(core, p.tags),

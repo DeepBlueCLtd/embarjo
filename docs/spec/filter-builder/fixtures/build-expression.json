@@ -545,48 +545,6 @@
           ]
         }
       }
-    },
-    {
-      "id": "BE-14",
-      "rules": [
-        "FB-11"
-      ],
-      "status": "open",
-      "title": "Empty item in a numeric in list",
-      "given": {
-        "query": {
-          "conditions": [
-            {
-              "parameter": "depth",
-              "op": "in",
-              "value": "1,,2",
-              "value2": ""
-            }
-          ],
-          "combinator": "and",
-          "negate": false
-        },
-        "numericParameters": [
-          "depth",
-          "temp"
-        ]
-      },
-      "expect": {
-        "result": {
-          "op": "in",
-          "args": [
-            {
-              "property": "depth"
-            },
-            [
-              1,
-              0,
-              2
-            ]
-          ]
-        }
-      },
-      "note": "OQ-02."
     }
   ]
 }

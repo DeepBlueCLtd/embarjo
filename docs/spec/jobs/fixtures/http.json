@@ -1,0 +1,298 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "httpExchange",
+  "description": "httpExchange(method, path, headers, body?) on a service holding no datasets, as in the API slice.",
+  "cases": [
+    {
+      "id": "JH-01",
+      "rules": [
+        "JOB-01"
+      ],
+      "status": "required",
+      "title": "Processes are listed",
+      "given": {
+        "method": "GET",
+        "path": "/processes",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "contains": {
+            "processes": [
+              {
+                "id": "trip-import",
+                "jobControlOptions": [
+                  "async-execute"
+                ]
+              },
+              {
+                "id": "build-resolve",
+                "jobControlOptions": [
+                  "sync-execute"
+                ]
+              },
+              {
+                "id": "model-register"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "JH-02",
+      "rules": [
+        "JOB-01"
+      ],
+      "status": "required",
+      "title": "Unknown process",
+      "given": {
+        "method": "GET",
+        "path": "/processes/nope",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "code": "NoSuchProcess"
+        }
+      }
+    },
+    {
+      "id": "JH-03",
+      "rules": [
+        "JOB-01"
+      ],
+      "status": "required",
+      "title": "Executing an unknown process",
+      "given": {
+        "method": "POST",
+        "path": "/processes/nope/execution",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        },
+        "body": {
+          "inputs": {}
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "code": "NoSuchProcess"
+        }
+      }
+    },
+    {
+      "id": "JH-04",
+      "rules": [
+        "JOB-03"
+      ],
+      "status": "required",
+      "title": "A command-line process from a browser",
+      "given": {
+        "method": "POST",
+        "path": "/processes/model-disable/execution",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "body": {
+          "inputs": {
+            "name": "x"
+          }
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 403,
+          "code": "CommandLineOnly"
+        }
+      }
+    },
+    {
+      "id": "JH-05",
+      "rules": [
+        "JOB-03"
+      ],
+      "status": "required",
+      "title": "A required input is missing",
+      "given": {
+        "method": "POST",
+        "path": "/processes/dataset-relabel/execution",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        },
+        "body": {
+          "inputs": {
+            "label": "x"
+          }
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidInput"
+        }
+      }
+    },
+    {
+      "id": "JH-06",
+      "rules": [
+        "JOB-03"
+      ],
+      "status": "required",
+      "title": "A blank required input",
+      "given": {
+        "method": "POST",
+        "path": "/processes/trip-preview/execution",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        },
+        "body": {
+          "inputs": {
+            "folder": "  "
+          }
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidInput"
+        }
+      }
+    },
+    {
+      "id": "JH-07",
+      "rules": [
+        "JOB-05"
+      ],
+      "status": "required",
+      "title": "Unknown job",
+      "given": {
+        "method": "GET",
+        "path": "/jobs/job-nope",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "code": "NoSuchJob"
+        }
+      }
+    },
+    {
+      "id": "JH-08",
+      "rules": [
+        "JOB-08"
+      ],
+      "status": "required",
+      "title": "Cancelling an unknown job",
+      "given": {
+        "method": "DELETE",
+        "path": "/jobs/job-nope",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "code": "NoSuchJob"
+        }
+      }
+    },
+    {
+      "id": "JH-09",
+      "rules": [
+        "JOB-05"
+      ],
+      "status": "required",
+      "title": "No jobs yet",
+      "given": {
+        "method": "GET",
+        "path": "/jobs",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "contains": {
+            "jobs": []
+          }
+        }
+      }
+    },
+    {
+      "id": "JH-10",
+      "rules": [
+        "JOB-09"
+      ],
+      "status": "required",
+      "title": "Resolving a dataset that does not exist",
+      "given": {
+        "method": "POST",
+        "path": "/processes/build-resolve/execution",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        },
+        "body": {
+          "inputs": {
+            "dataset": "ds-nope",
+            "choice": "keep"
+          }
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "code": "NotFound"
+        }
+      }
+    },
+    {
+      "id": "JH-11",
+      "rules": [
+        "JOB-02"
+      ],
+      "status": "required",
+      "title": "System status needs no inputs",
+      "given": {
+        "method": "POST",
+        "path": "/processes/system-status/execution",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        },
+        "body": {}
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "contains": {
+            "running_job": null,
+            "queued_jobs": []
+          }
+        }
+      }
+    }
+  ]
+}

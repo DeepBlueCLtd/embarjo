@@ -53,8 +53,22 @@ Lookup = Callable[[str], Env | None]
 
 @dataclass
 class Truth:
+    """Three-valued (OQ-01): ``could`` = some value makes it true, ``must`` = every value
+    makes it true, ``could_false`` = some value makes it false. A missing value is unknown
+    (all three false), so ``not`` keeps it unknown and unknown rows do not match."""
+
     could: Bool
     must: Bool
+    could_false: Bool
+
+
+def known_truth(could: Bool, must: Bool, present: Bool | None = None) -> Truth:
+    if present is None:
+        return Truth(could, must, ~must)
+    return Truth(could & present, must & present, ~must & present)
+
+
+ORDERING = {"<", "<=", ">", ">=", "between"}
 
 
 def is_expression(x: Any) -> bool:
@@ -76,7 +90,15 @@ def first_unsupported(x: Any, allow_temporal: bool) -> str | None:
     return None
 
 
-def validate(filter_: Any, *, temporal: bool, known: set[str]) -> dict[str, Any]:
+def _is_text(x: Any, text: set[str]) -> bool:
+    if isinstance(x, str):
+        return True
+    return isinstance(x, dict) and len(x) == 1 and x.get("property") in text
+
+
+def validate(
+    filter_: Any, *, temporal: bool, known: set[str], text: set[str] | None = None
+) -> dict[str, Any]:
     if not is_expression(filter_):
         raise ApiError(400, "InvalidFilter", "filter must be a CQL2-JSON expression")
     bad = first_unsupported(filter_, temporal)
@@ -93,7 +115,14 @@ def validate(filter_: Any, *, temporal: bool, known: set[str]) -> dict[str, Any]
                     400, "UnknownProperty", f'property "{x["property"]}" is not queryable'
                 )
         elif is_expression(x):
-            check(x["args"])
+            op, args = x["op"], x["args"]
+            if op in ("and", "or") and len(args) < 2:
+                raise ApiError(400, "InvalidFilter", f'"{op}" needs at least two arguments')
+            if op in ORDERING and any(_is_text(a, text or set()) for a in args):
+                raise ApiError(
+                    400, "InvalidFilter", f'"{op}" compares numbers and times only, not text'
+                )
+            check(args)
 
     check(filter_)
     return dict(filter_)
@@ -105,6 +134,15 @@ class Evaluator:
         self.lookup = lookup
         self.T = np.ones(n, dtype=bool)
         self.F = np.zeros(n, dtype=bool)
+
+    def true(self) -> Truth:
+        return Truth(self.T, self.T, self.F)
+
+    def false(self) -> Truth:
+        return Truth(self.F, self.F, self.T)
+
+    def unknown(self) -> Truth:
+        return Truth(self.F, self.F, self.F)
 
     def const(self, v: float) -> NumEnv:
         a = np.full(self.n, float(v))
@@ -186,81 +224,98 @@ class Evaluator:
                 elif op == ">=":
                     could, must = a.hi >= b.lo, a.lo >= b.hi
                 else:
-                    return Truth(self.F, self.F)
-            return Truth(could & present, must & present)
-        if isinstance(a, SetEnv) and isinstance(b, SetEnv):
+                    return self.false()
+            return known_truth(could, must, present)
+        if isinstance(a, NullEnv) or isinstance(b, NullEnv):
+            return self.unknown()
+        if isinstance(a, SetEnv) and isinstance(b, SetEnv) and op in ("=", "<>"):
             could = np.zeros(self.n, dtype=bool)
             must = np.zeros(self.n, dtype=bool)
+            present = np.zeros(self.n, dtype=bool)
             for i, (vals, lits) in enumerate(zip(a.values, b.values, strict=True)):
                 lit = next(iter(lits), None)
                 if lit is None or not vals:
                     continue
+                present[i] = True
                 if op == "=":
                     could[i], must[i] = lit in vals, vals == {lit}
-                elif op == "<>":
-                    could[i], must[i] = vals != {lit}, lit not in vals
                 else:
-                    cmp = [_str_cmp(op, v, lit) for v in vals]
-                    could[i], must[i] = any(cmp), all(cmp)
-            return Truth(could, must)
-        return Truth(self.F, self.F)
+                    could[i], must[i] = vals != {lit}, lit not in vals
+            return known_truth(could, must, present)
+        return self.false()
 
     def evaluate(self, e: dict[str, Any]) -> Truth:
         op, args = e["op"], e["args"]
         if op in ("and", "or"):
             parts = [self.evaluate(x) for x in args]
-            fold = np.logical_and if op == "and" else np.logical_or
-            could, must = parts[0].could, parts[0].must
-            for p in parts[1:]:
-                could, must = fold(could, p.could), fold(must, p.must)
-            return Truth(could, must)
+            if op == "and":
+                return Truth(
+                    np.logical_and.reduce([p.could for p in parts]),
+                    np.logical_and.reduce([p.must for p in parts]),
+                    np.logical_or.reduce([p.could_false for p in parts]),
+                )
+            return Truth(
+                np.logical_or.reduce([p.could for p in parts]),
+                np.logical_or.reduce([p.must for p in parts]),
+                np.logical_and.reduce([p.could_false for p in parts]),
+            )
         if op == "not":
             r = self.evaluate(args[0])
-            return Truth(~r.must, ~r.could)
+            return Truth(r.could_false, ~r.could & r.could_false, r.could)
         if op == "isNull":
             v = self.operand(args[0])
             if isinstance(v, NullEnv):
-                return Truth(self.T, self.T)
+                return self.true()
             if isinstance(v, NumEnv):
-                m = np.isnan(v.lo)
-                return Truth(m, m)
+                return known_truth(np.isnan(v.lo), np.isnan(v.lo))
             if isinstance(v, SetEnv):
                 m = np.array([not s for s in v.values], dtype=bool)
-                return Truth(m, m)
-            return Truth(self.F, self.F)
+                return known_truth(m, m)
+            return self.false()
         if op == "like":
             v = self.operand(args[0])
+            if isinstance(v, NullEnv):
+                return self.unknown()
             if not isinstance(v, SetEnv) or not isinstance(args[1], str):
-                return Truth(self.F, self.F)
+                return self.false()
             rx = _like(args[1])
             could = np.array([any(rx.match(s) for s in vals) for vals in v.values], dtype=bool)
-            must = np.array([bool(vals) and all(rx.match(s) for s in vals) for vals in v.values])
-            return Truth(could, must.astype(bool))
+            must = np.array([all(rx.match(s) for s in vals) for vals in v.values], dtype=bool)
+            present = np.array([bool(vals) for vals in v.values], dtype=bool)
+            return known_truth(could, must, present)
         if op == "between":
             v, lo, hi = (self.operand(x) for x in args[:3])
             a, b = self.compare(">=", v, lo), self.compare("<=", v, hi)
-            return Truth(a.could & b.could, a.must & b.must)
+            return Truth(a.could & b.could, a.must & b.must, a.could_false | b.could_false)
         if op == "in":
             v = self.operand(args[0])
             lst = self.operand(args[1])
+            if isinstance(v, NullEnv):
+                return self.unknown()
             if not isinstance(lst, list):
-                return Truth(self.F, self.F)
+                return self.false()
             if isinstance(v, SetEnv):
                 lits = {s for e2 in lst if isinstance(e2, SetEnv) for s in e2.values[0]}
                 could = np.array([bool(vals & lits) for vals in v.values], dtype=bool)
-                must = np.array([bool(vals) and vals <= lits for vals in v.values], dtype=bool)
-                return Truth(could, must)
+                must = np.array([vals <= lits for vals in v.values], dtype=bool)
+                present = np.array([bool(vals) for vals in v.values], dtype=bool)
+                return known_truth(could, must, present)
             rs = [self.compare("=", v, x) for x in lst]
-            could, must = self.F.copy(), self.F.copy()
-            for r in rs:
-                could, must = could | r.could, must | r.must
-            return Truth(could, must)
+            if not rs:
+                return self.false()
+            return Truth(
+                np.logical_or.reduce([r.could for r in rs]),
+                np.logical_or.reduce([r.must for r in rs]),
+                np.logical_and.reduce([r.could_false for r in rs]),
+            )
         if op == "s_intersects":
             return self.spatial(args[1])
         if op in TEMPORAL:
             a2, b2 = self.operand(args[0]), self.operand(args[1])
+            if isinstance(a2, NullEnv) or isinstance(b2, NullEnv):
+                return self.unknown()
             if not isinstance(a2, NumEnv) or not isinstance(b2, NumEnv):
-                return Truth(self.F, self.F)
+                return self.false()
             with np.errstate(invalid="ignore"):
                 tr = {
                     "t_intersects": (a2.lo <= b2.hi) & (b2.lo <= a2.hi),
@@ -270,23 +325,22 @@ class Evaluator:
                     "t_overlaps": (a2.lo < b2.lo) & (a2.hi > b2.lo) & (a2.hi < b2.hi),
                     "t_contains": (b2.lo > a2.lo) & (b2.hi < a2.hi),
                 }[op]
-            ok = tr & ~np.isnan(a2.lo) & ~np.isnan(b2.lo)
-            return Truth(ok, ok)
+            return known_truth(tr, tr, ~np.isnan(a2.lo) & ~np.isnan(b2.lo))
         return self.compare(op, self.operand(args[0]), self.operand(args[1]))
 
     def spatial(self, g: Any) -> Truth:
         x = self.lookup("__lon")
         y = self.lookup("__lat")
         if not isinstance(x, NumEnv) or not isinstance(y, NumEnv) or not isinstance(g, dict):
-            return Truth(self.F, self.F)
+            return self.false()
         if "bbox" in g:
             w, s, e, n = g["bbox"][:4]
             r = (x.lo >= w) & (x.lo <= e) & (y.lo >= s) & (y.lo <= n)
-            return Truth(r, r)
+            return known_truth(r, r)
         if g.get("type") == "Polygon":
             r = points_in_polygon(x.lo, y.lo, g["coordinates"][0])
-            return Truth(r, r)
-        return Truth(self.F, self.F)
+            return known_truth(r, r)
+        return self.false()
 
 
 def points_in_polygon(x: Num, y: Num, ring: Sequence[Sequence[float]]) -> Bool:
@@ -300,10 +354,6 @@ def points_in_polygon(x: Num, y: Num, ring: Sequence[Sequence[float]]) -> Bool:
         inside ^= cross
         j = i
     return inside
-
-
-def _str_cmp(op: str, v: str, lit: str) -> bool:
-    return {"<": v < lit, "<=": v <= lit, ">": v > lit, ">=": v >= lit}.get(op, False)
 
 
 def _like(pattern: str) -> re.Pattern[str]:

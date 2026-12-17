@@ -35,6 +35,8 @@ export interface MockBackend {
     onEvent(listener: (e: { type: string; job?: JobRecord; stage?: string }) => void): () => void;
     setStageHook(hook: ((stage: string, job: JobRecord) => Promise<void>) | null): void;
     addTrip(spec: TripSpec): string;
+    /** A trip folder with explicit files; returns its path. */
+    addTripFiles(folder: string, files: { name: string; text: string }[]): string;
     removeSourceFile(folder: string, name: string): void;
     setFreeDisk(bytes: number): void;
   };
@@ -91,6 +93,7 @@ export async function createMock(opts: Partial<MockOptions> = {}): Promise<MockB
         core.stageHook = hook;
       },
       addTrip: (spec) => core.vfs.addTrip(spec),
+      addTripFiles: (folder, files) => core.vfs.addFiles(folder, files),
       removeSourceFile: (folder, name) => core.vfs.removeFile(folder, name),
       setFreeDisk: (bytes) => {
         core.freeDiskBytes = bytes;

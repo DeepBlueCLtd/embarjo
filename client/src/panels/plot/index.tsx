@@ -3,7 +3,7 @@
  * plot, error bars, colour by Z or cluster, resolution stated, y-range kept.
  */
 import { useCallback } from 'react';
-import { useContextData } from '../../data/dataLayer';
+import { SUMMARY_FILTER_WARNING, useContextData } from '../../data/dataLayer';
 import { annotateSelection } from '../../shell/AnnotateDialog';
 import { updateContext } from '../../state/store';
 import { formatDuration } from '../../util/format';
@@ -140,13 +140,17 @@ function PlotPanel({ panelId, contextId }: PanelProps) {
         {data?.result
           ? ` · ${data.result.columns.length.toLocaleString()} ${data.collection === 'observations' ? 'rows' : 'buckets'}`
           : ''}
-        {data?.overInclusive ? ' · filter selects whole buckets and may over-include' : ''}
         {data?.result?.filterMode === 'exact' && data.collection !== 'observations'
           ? ' · exact filter'
           : ''}
         {data?.loading ? ' · loading…' : ''}
         {data?.error ? ` · ${data.error}` : ''}
       </div>
+      {data?.overInclusive && (
+        <p className="filter-warning small" role="note">
+          ⚠ {SUMMARY_FILTER_WARNING}
+        </p>
+      )}
       {!ctx?.dataset || !contextId ? (
         <p className="empty-state" data-tour="plot-canvas">
           {NO_DATASET}
@@ -203,7 +207,7 @@ export const panel: PanelDefinition = {
     {
       target: 'plot-resolution',
       title: 'Resolution',
-      body: 'The plot says whether it shows raw rows or an overview level, and warns when a filter selects whole buckets.',
+      body: 'The plot says whether it shows raw rows or an overview level, and shows a warning when a filter ran on summaries and may include extra rows.',
     },
     {
       target: 'plot-canvas',

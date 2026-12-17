@@ -1,0 +1,449 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "parseSensor",
+  "description": "parseSensor(sensor, files, kinds): read one sensor's file sequence. expect.result: accepted times (UTC text), quarantined and dropped lines as [file, line], boundary issues, accepted rows per file, and each parameter's values (null for missing).",
+  "cases": [
+    {
+      "id": "PS-01",
+      "rules": [
+        "IMP-04",
+        "IMP-05"
+      ],
+      "status": "required",
+      "title": "Clean file",
+      "given": {
+        "sensor": "ctd",
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature,Mode\n2026-03-02T06:00:00Z,48.5,-16.2,10.5,survey\n2026-03-02T06:00:01Z,48.5,-16.2,,\n2026-03-02T06:00:02Z,48.5,-16.2,11, transit \n"
+          }
+        ],
+        "kinds": {
+          "ctd_temperature": "continuous",
+          "ctd_mode": "categorical"
+        }
+      },
+      "expect": {
+        "result": {
+          "times": [
+            "2026-03-02T06:00:00Z",
+            "2026-03-02T06:00:01Z",
+            "2026-03-02T06:00:02Z"
+          ],
+          "quarantined": [],
+          "dropped": [],
+          "boundaries": [],
+          "rows": {
+            "ctd_1.csv": 3
+          },
+          "columns": {
+            "ctd_temperature": [
+              10.5,
+              null,
+              11
+            ],
+            "ctd_mode": [
+              "survey",
+              null,
+              "transit"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "PS-02",
+      "rules": [
+        "IMP-06"
+      ],
+      "status": "required",
+      "title": "Each check quarantines with its line",
+      "given": {
+        "sensor": "ctd",
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature,Mode\n2026-03-02T06:00:00Z,48.5,-16.2,10.5,survey\n2026-03-02T06:00:01Z,48.5,-16.2,10\n2026-03-02T06:00:02,48.5,-16.2,10.5,survey\n2026-03-02T06:00:01Z,48.5,-16.2,10.5,survey\n2026-03-02T06:00:01Z,48.5,-16.2,10.5,survey\n2026-03-02T06:00:03Z,91,-16.2,10.5,survey\n2026-03-02T06:00:04Z,48.5,x,10.5,survey\n2026-03-02T06:00:05Z,48.5,-16.2,hot,survey\n2026-03-02T06:00:06Z,48.5,-16.2,nan,survey\n\n2026-03-02T06:00:07Z,48.5,-16.2,10.5,survey\n"
+          }
+        ],
+        "kinds": {
+          "ctd_temperature": "continuous",
+          "ctd_mode": "categorical"
+        }
+      },
+      "expect": {
+        "result": {
+          "times": [
+            "2026-03-02T06:00:00Z",
+            "2026-03-02T06:00:01Z",
+            "2026-03-02T06:00:07Z"
+          ],
+          "quarantined": [
+            [
+              "ctd_1.csv",
+              3
+            ],
+            [
+              "ctd_1.csv",
+              4
+            ],
+            [
+              "ctd_1.csv",
+              6
+            ],
+            [
+              "ctd_1.csv",
+              7
+            ],
+            [
+              "ctd_1.csv",
+              8
+            ],
+            [
+              "ctd_1.csv",
+              9
+            ],
+            [
+              "ctd_1.csv",
+              10
+            ]
+          ],
+          "dropped": [],
+          "boundaries": [],
+          "rows": {
+            "ctd_1.csv": 3
+          },
+          "columns": {
+            "ctd_temperature": [
+              10.5,
+              10.5,
+              10.5
+            ],
+            "ctd_mode": [
+              "survey",
+              "survey",
+              "survey"
+            ]
+          }
+        }
+      },
+      "note": "Line 4 lacks Z; line 6 repeats line 5's time; NaN is not a finite number. The blank line 11 is skipped."
+    },
+    {
+      "id": "PS-03",
+      "rules": [
+        "IMP-07",
+        "IMP-08"
+      ],
+      "status": "required",
+      "title": "Exact repeats at a file boundary are dropped",
+      "given": {
+        "sensor": "ctd",
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature,Mode\n2026-03-02T06:00:00Z,48.5,-16.2,10.5,survey\n2026-03-02T06:00:01Z,48.5,-16.2,10.5,survey\n2026-03-02T06:00:02Z,48.5,-16.2,10.5,survey\n"
+          },
+          {
+            "name": "ctd_2.csv",
+            "text": "Time,Latitude,Longitude,Temperature,Mode\n2026-03-02T06:00:01Z,48.5,-16.2,10.5,survey\n2026-03-02T06:00:02Z,48.5,-16.2,10.5,survey\n2026-03-02T06:00:03Z,48.5,-16.2,10.5,survey\n"
+          }
+        ],
+        "kinds": {
+          "ctd_temperature": "continuous",
+          "ctd_mode": "categorical"
+        }
+      },
+      "expect": {
+        "result": {
+          "times": [
+            "2026-03-02T06:00:00Z",
+            "2026-03-02T06:00:01Z",
+            "2026-03-02T06:00:02Z",
+            "2026-03-02T06:00:03Z"
+          ],
+          "quarantined": [],
+          "dropped": [
+            [
+              "ctd_2.csv",
+              2
+            ],
+            [
+              "ctd_2.csv",
+              3
+            ]
+          ],
+          "boundaries": [
+            {
+              "sensor": "ctd",
+              "after_file": "ctd_1.csv",
+              "before_file": "ctd_2.csv",
+              "kind": "overlap",
+              "seconds": 2,
+              "exact_repeats": 2
+            }
+          ],
+          "rows": {
+            "ctd_1.csv": 3,
+            "ctd_2.csv": 1
+          },
+          "columns": {
+            "ctd_temperature": [
+              10.5,
+              10.5,
+              10.5,
+              10.5
+            ],
+            "ctd_mode": [
+              "survey",
+              "survey",
+              "survey",
+              "survey"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "PS-04",
+      "rules": [
+        "IMP-07"
+      ],
+      "status": "required",
+      "title": "A non-identical repeat is quarantined",
+      "given": {
+        "sensor": "ctd",
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature,Mode\n2026-03-02T06:00:00Z,48.5,-16.2,10.5,survey\n2026-03-02T06:00:01Z,48.5,-16.2,10.5,survey\n"
+          },
+          {
+            "name": "ctd_2.csv",
+            "text": "Time,Latitude,Longitude,Temperature,Mode\n2026-03-02T06:00:01Z,48.5,-16.2,10.6,survey\n2026-03-02T06:00:02Z,48.5,-16.2,10.5,survey\n"
+          }
+        ],
+        "kinds": {
+          "ctd_temperature": "continuous",
+          "ctd_mode": "categorical"
+        }
+      },
+      "expect": {
+        "result": {
+          "times": [
+            "2026-03-02T06:00:00Z",
+            "2026-03-02T06:00:01Z",
+            "2026-03-02T06:00:02Z"
+          ],
+          "quarantined": [
+            [
+              "ctd_2.csv",
+              2
+            ]
+          ],
+          "dropped": [],
+          "boundaries": [],
+          "rows": {
+            "ctd_1.csv": 2,
+            "ctd_2.csv": 1
+          },
+          "columns": {
+            "ctd_temperature": [
+              10.5,
+              10.5,
+              10.5
+            ],
+            "ctd_mode": [
+              "survey",
+              "survey",
+              "survey"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "PS-05",
+      "rules": [
+        "IMP-08"
+      ],
+      "status": "required",
+      "title": "A gap at a file boundary",
+      "given": {
+        "sensor": "ctd",
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature,Mode\n2026-03-02T06:00:00Z,48.5,-16.2,10.5,survey\n"
+          },
+          {
+            "name": "ctd_2.csv",
+            "text": "Time,Latitude,Longitude,Temperature,Mode\n2026-03-02T06:00:05Z,48.5,-16.2,10.5,survey\n"
+          }
+        ],
+        "kinds": {
+          "ctd_temperature": "continuous",
+          "ctd_mode": "categorical"
+        }
+      },
+      "expect": {
+        "result": {
+          "times": [
+            "2026-03-02T06:00:00Z",
+            "2026-03-02T06:00:05Z"
+          ],
+          "quarantined": [],
+          "dropped": [],
+          "boundaries": [
+            {
+              "sensor": "ctd",
+              "after_file": "ctd_1.csv",
+              "before_file": "ctd_2.csv",
+              "kind": "gap",
+              "seconds": 4,
+              "exact_repeats": 0
+            }
+          ],
+          "rows": {
+            "ctd_1.csv": 1,
+            "ctd_2.csv": 1
+          },
+          "columns": {
+            "ctd_temperature": [
+              10.5,
+              10.5
+            ],
+            "ctd_mode": [
+              "survey",
+              "survey"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "PS-06",
+      "rules": [
+        "IMP-04"
+      ],
+      "status": "required",
+      "title": "Quoted field with a comma, CRLF line ends",
+      "given": {
+        "sensor": "ctd",
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature,Mode\r\n2026-03-02T06:00:00Z,48.5,-16.2,1,\"a, b\"\r\n"
+          }
+        ],
+        "kinds": {
+          "ctd_temperature": "continuous",
+          "ctd_mode": "categorical"
+        }
+      },
+      "expect": {
+        "result": {
+          "times": [
+            "2026-03-02T06:00:00Z"
+          ],
+          "quarantined": [],
+          "dropped": [],
+          "boundaries": [],
+          "rows": {
+            "ctd_1.csv": 1
+          },
+          "columns": {
+            "ctd_temperature": [
+              1
+            ],
+            "ctd_mode": [
+              "a, b"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "PS-07",
+      "rules": [
+        "IMP-05"
+      ],
+      "status": "required",
+      "title": "Columns by position, unknown parameter is numeric",
+      "given": {
+        "sensor": "ctd",
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "T,Y,X,Cond. (mS/cm)\n2026-03-02T06:00:00Z,1,2,3.5\n"
+          }
+        ],
+        "kinds": {
+          "ctd_temperature": "continuous",
+          "ctd_mode": "categorical"
+        }
+      },
+      "expect": {
+        "result": {
+          "times": [
+            "2026-03-02T06:00:00Z"
+          ],
+          "quarantined": [],
+          "dropped": [],
+          "boundaries": [],
+          "rows": {
+            "ctd_1.csv": 1
+          },
+          "columns": {
+            "ctd_cond_ms_cm": [
+              3.5
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "PS-08",
+      "rules": [
+        "IMP-06"
+      ],
+      "status": "required",
+      "title": "An empty latitude",
+      "given": {
+        "sensor": "ctd",
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature,Mode\n2026-03-02T06:00:00Z,,-16.2,10.5,survey\n"
+          }
+        ],
+        "kinds": {
+          "ctd_temperature": "continuous",
+          "ctd_mode": "categorical"
+        }
+      },
+      "expect": {
+        "result": {
+          "times": [],
+          "quarantined": [
+            [
+              "ctd_1.csv",
+              2
+            ]
+          ],
+          "dropped": [],
+          "boundaries": [],
+          "rows": {
+            "ctd_1.csv": 0
+          },
+          "columns": {
+            "ctd_temperature": [],
+            "ctd_mode": []
+          }
+        }
+      },
+      "note": "OQ-09 decided: an empty latitude quarantines the row, in the service and the mock."
+    }
+  ]
+}

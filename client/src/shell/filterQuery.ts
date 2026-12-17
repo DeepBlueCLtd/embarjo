@@ -67,7 +67,9 @@ export function conditionProblem(c: Condition, numeric: boolean): string | null 
   if (c.value.trim() === '') return 'Enter a value';
   const bad = (v: string) => numeric && !Number.isFinite(Number(v));
   if (c.op === 'in') {
-    if (numeric && c.value.split(',').some((s) => bad(s.trim()))) return 'Values must be numbers';
+    const items = c.value.split(',').map((s) => s.trim());
+    if (items.some((s) => s === '')) return 'Remove the empty item';
+    if (items.some(bad)) return 'Values must be numbers';
     return null;
   }
   if (c.op === 'between') {

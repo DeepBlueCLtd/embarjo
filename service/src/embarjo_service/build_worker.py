@@ -28,7 +28,7 @@ from embarjo_helper.runner import RunResult, Table, run_models
 
 from . import climatology, datafile
 from .datafile import DatasetData, Rows
-from .ingest import pair_sensors, parse_trip
+from .ingest import pair_sensors, parse_trip, trip_files, trip_shape_problem
 from .mapping import MappingEntry, parse_mapping
 from .timeutil import to_iso
 
@@ -54,11 +54,6 @@ def emit(line: Doc) -> None:
 
 def step(progress: int, message: str, stage: str) -> None:
     emit({"progress": progress, "message": message, "stage": stage})
-
-
-def quarantine_limit(total_rows: int) -> float:
-    """FR-06 [proposed]: fail when quarantined rows exceed 0.1 % of rows or 1 000 rows."""
-    return min(total_rows * 0.001, 1000)
 
 
 def estimate_size(rows: int, params: int) -> int:
@@ -168,16 +163,13 @@ def build(job: Doc) -> Doc:
     mapping, _ = parse_mapping(job["mapping_text"])
     if not folder.is_dir():
         raise BuildFailed(f"no trip files found in {job['folder']}")
+    problem = trip_shape_problem(trip_files(folder))
+    if problem:
+        raise BuildFailed(problem[1])
+    # Quarantined rows never fail the import (OQ-10): they are set aside and listed.
     parsed = parse_trip(folder, mapping)
     if not parsed.sensors:
         raise BuildFailed(f"no trip files found in {job['folder']}")
-    limit = quarantine_limit(parsed.total_rows)
-    if len(parsed.quarantined) > limit:
-        listing = "; ".join(f"{q['file']}:{q['line']} {q['reason']}" for q in parsed.quarantined)
-        raise BuildFailed(
-            f"import failed: {len(parsed.quarantined)} quarantined rows exceed the limit of "
-            f"{int(limit)}: {listing}"
-        )
     step(15, "Pairing sensors", "pair")
     paired = pair_sensors(parsed.sensors)
     rows = Rows(paired.time, paired.lat, paired.lon, dict(paired.numeric), dict(paired.text))

@@ -60,6 +60,30 @@ def dataset_key(d: Doc) -> list[str]:
     return sorted(f["hash"] for s in d["files"] for f in s["files"])
 
 
+def stale_for(
+    built_with: str,
+    parameters: list[str],
+    active: list[tuple[str, list[str]]],
+    current: str,
+) -> bool:
+    """Stale (FR-11, OQ-15): built with another mapping, climatology or format; or with a
+    model that has since changed, been disabled or removed; or holding every input of a
+    model that has since become active. Other registry changes leave a dataset alone.
+    Fingerprints are ``models|map:…|clim:…|fmt:…``; ``models`` joins
+    ``name@version#code_hash`` with commas."""
+    if built_with == "":
+        return False
+    built_models, _, built_rest = built_with.partition("|")
+    if built_rest != current.partition("|")[2]:
+        return True
+    built = {k for k in built_models.split(",") if k}
+    keys = {k for k, _ in active}
+    if any(k not in keys for k in built):
+        return True
+    have = set(parameters)
+    return any(k not in built and all(i in have for i in inputs) for k, inputs in active)
+
+
 class Core:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
@@ -188,10 +212,16 @@ class Core:
         )
 
     def is_stale(self, d: Doc) -> bool:
-        return (
-            d["status"] not in ("building", "deleted_annotations_retained")
-            and d["built_with"] != ""
-            and d["built_with"] != self.build_fingerprint()
+        if d["status"] in ("building", "deleted_annotations_retained"):
+            return False
+        return stale_for(
+            d["built_with"],
+            list(d.get("parameters") or {}),
+            [
+                (f"{e['name']}@{e['version']}#{e['code_hash']}", list(e["inputs"]))
+                for e in self.active_models()
+            ],
+            self.build_fingerprint(),
         )
 
     def stale_ids(self) -> list[str]:

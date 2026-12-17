@@ -669,7 +669,7 @@ export function defineContractTests(target: Target): void {
       const body = await (
         await c.exec('mapping-update', {
           mapping:
-            'parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\nctd_temperature,T,°C,wobbly,,,x\n',
+            'parameter,display_name,unit,kind,climatology_variable,definition\nctd_temperature,T,°C,wobbly,,x\n',
         })
       ).json();
       expect(body.ok).toBe(false);

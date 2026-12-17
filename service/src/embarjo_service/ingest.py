@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 from embarjo_helper.naming import measured_name
 
+from .levels import RECORDER_INTERVAL_SECONDS
 from .mapping import MappingEntry
 from .timeutil import from_iso, to_iso
 
@@ -23,6 +24,8 @@ _FILE = re.compile(r"^([A-Za-z][A-Za-z0-9]*)_(\d+)\.csv$", re.I)
 REPEAT_WINDOW = 64
 PAIR_TOLERANCE = 0.5
 OFFSET_WARNING_SECONDS = 0.2  # [proposed] FR-05
+#: At most two sensors are paired (FR-05, OQ-07).
+MAX_SENSORS = 2
 
 
 def parse_file_name(name: str) -> tuple[str, int] | None:
@@ -45,6 +48,35 @@ def file_hash(path: Path) -> str:
 
 def trip_files(folder: Path) -> list[Path]:
     return sorted(p for p in folder.iterdir() if p.is_file() and parse_file_name(p.name))
+
+
+def trip_shape_problem(paths: list[Path]) -> tuple[str, str] | None:
+    """Refusals checked before any row is read (preview, import and build alike): more
+    than two sensors (OQ-07), or two columns of one sensor with one name (OQ-06)."""
+    groups = group_files(paths)
+    sensors = list(groups)
+    if len(sensors) > MAX_SENSORS:
+        extra = sensors[MAX_SENSORS:]
+        return (
+            "TooManySensors",
+            f"files from {len(sensors)} sensors ({', '.join(sensors)}); at most {MAX_SENSORS} "
+            f"are supported. Remove the files of {', '.join(extra)}",
+        )
+    for sensor, files in groups.items():
+        for f in files:
+            first = f.read_bytes().decode("utf-8", errors="replace").replace("\r\n", "\n")
+            header = [h.strip() for h in next(csv.reader([first.split("\n", 1)[0]]))]
+            seen: dict[str, str] = {}
+            for h in header[3:]:
+                name = measured_name(sensor, h)
+                if name in seen:
+                    return (
+                        "ParameterNameClash",
+                        f'{f.name}: columns "{seen[name]}" and "{h}" both become {name}; '
+                        "rename one",
+                    )
+                seen[name] = h
+    return None
 
 
 @dataclass
@@ -157,7 +189,7 @@ def parse_sensor(
                 reject(bad)
                 continue
             if rows == 0 and time:
-                gap = t - last_time - 1
+                gap = t - last_time - RECORDER_INTERVAL_SECONDS
                 if gap != 0 or repeats > 0:
                     trip.boundaries.append(
                         {

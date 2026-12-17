@@ -1,0 +1,227 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "parseMapping",
+  "description": "Mapping file validation (REF-02): `parameters` are the accepted parameter names in file order; `errorLines` the line numbers reported, in order.",
+  "cases": [
+    {
+      "id": "PM-01",
+      "rules": [
+        "REF-01",
+        "REF-02"
+      ],
+      "status": "required",
+      "title": "A valid mapping",
+      "given": {
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\nctd_temperature,Temperature,°C,continuous,temperature,Sea temperature\nnav_heading,Heading,°,circular,,Heading\nnav_mode,Mode,,categorical,,Mode\nnote_text,Note,,text,,Free text\n"
+      },
+      "expect": {
+        "result": {
+          "parameters": [
+            "ctd_temperature",
+            "nav_heading",
+            "nav_mode",
+            "note_text"
+          ],
+          "errorLines": []
+        }
+      }
+    },
+    {
+      "id": "PM-02",
+      "rules": [
+        "REF-01"
+      ],
+      "status": "required",
+      "title": "A wrong header stops at line 1",
+      "given": {
+        "text": "parameter,name,unit,kind,climatology_variable,definition\na,b,c,continuous,,\n"
+      },
+      "expect": {
+        "result": {
+          "parameters": [],
+          "errorLines": [
+            1
+          ]
+        }
+      }
+    },
+    {
+      "id": "PM-03",
+      "rules": [
+        "REF-02"
+      ],
+      "status": "required",
+      "title": "Blank lines are skipped and do not shift line numbers",
+      "given": {
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\n\na,A,m,continuous,,\n\nb,B,m,sideways,,\n"
+      },
+      "expect": {
+        "result": {
+          "parameters": [
+            "a"
+          ],
+          "errorLines": [
+            5
+          ]
+        }
+      }
+    },
+    {
+      "id": "PM-04",
+      "rules": [
+        "REF-02"
+      ],
+      "status": "required",
+      "title": "Wrong number of fields",
+      "given": {
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\na,A,m,continuous,\n"
+      },
+      "expect": {
+        "result": {
+          "parameters": [],
+          "errorLines": [
+            2
+          ]
+        }
+      }
+    },
+    {
+      "id": "PM-05",
+      "rules": [
+        "REF-02"
+      ],
+      "status": "required",
+      "title": "A name that breaks the naming rule",
+      "given": {
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\nTemp,A,m,continuous,,\na__b,A,m,continuous,,\n"
+      },
+      "expect": {
+        "result": {
+          "parameters": [],
+          "errorLines": [
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "id": "PM-06",
+      "rules": [
+        "REF-02"
+      ],
+      "status": "required",
+      "title": "A parameter listed twice keeps the first",
+      "given": {
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\na,A,m,continuous,,\na,A2,m,continuous,,\n"
+      },
+      "expect": {
+        "result": {
+          "parameters": [
+            "a"
+          ],
+          "errorLines": [
+            3
+          ]
+        }
+      }
+    },
+    {
+      "id": "PM-07",
+      "rules": [
+        "REF-02"
+      ],
+      "status": "required",
+      "title": "Continuous needs a unit",
+      "given": {
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\na,A,,continuous,,\n"
+      },
+      "expect": {
+        "result": {
+          "parameters": [],
+          "errorLines": [
+            2
+          ]
+        }
+      }
+    },
+    {
+      "id": "PM-08",
+      "rules": [
+        "REF-02"
+      ],
+      "status": "required",
+      "title": "Circular needs a unit",
+      "given": {
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\nh,H,,circular,,\n"
+      },
+      "expect": {
+        "result": {
+          "parameters": [],
+          "errorLines": [
+            2
+          ]
+        }
+      },
+      "note": "OQ-21 decided."
+    },
+    {
+      "id": "PM-12",
+      "rules": [
+        "REF-02"
+      ],
+      "status": "required",
+      "title": "Quoted fields may hold commas",
+      "given": {
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\na,\"Temp, CTD\",m,continuous,,\"In-situ, measured\"\n"
+      },
+      "expect": {
+        "result": {
+          "parameters": [
+            "a"
+          ],
+          "errorLines": []
+        }
+      }
+    },
+    {
+      "id": "PM-13",
+      "rules": [
+        "REF-02"
+      ],
+      "status": "required",
+      "title": "CRLF line ends",
+      "given": {
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\r\na,A,m,continuous,,\r\n"
+      },
+      "expect": {
+        "result": {
+          "parameters": [
+            "a"
+          ],
+          "errorLines": []
+        }
+      }
+    },
+    {
+      "id": "PM-14",
+      "rules": [
+        "REF-01"
+      ],
+      "status": "required",
+      "title": "The former seven-column header is refused",
+      "given": {
+        "text": "parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition\na,A,m,continuous,,,\n"
+      },
+      "expect": {
+        "result": {
+          "parameters": [],
+          "errorLines": [
+            1
+          ]
+        }
+      },
+      "note": "OQ-12 decided: unit conversion was dropped."
+    }
+  ]
+}

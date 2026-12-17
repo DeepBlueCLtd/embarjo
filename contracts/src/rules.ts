@@ -4,6 +4,12 @@
  * tests read too, so the two implementations cannot drift (R-10).
  */
 
+/**
+ * Recorders log once a second (OQ-08, OQ-13). Gap checks and the raw-or-level choice
+ * assume it; it is one named value so faster recorders can be allowed later.
+ */
+export const RECORDER_INTERVAL_SECONDS = 1;
+
 /** Raw-row cut-off per context (AR-05, contract §6.3). */
 export const ROW_LIMIT = 200_000;
 
@@ -17,7 +23,7 @@ export const LEVELS = [
 
 export type ObservationCollection = 'observations' | (typeof LEVELS)[number]['collection'];
 
-/** Exact filtering on overview levels is offered up to this window (FR-34) [proposed]. */
+/** Exact filtering on overview levels is offered up to this window (FR-34, OQ-05). */
 export const RAW_FILTER_MAX_SECONDS = 31 * 86_400;
 
 /**
@@ -28,7 +34,8 @@ export function chooseCollection(windowSeconds: number): {
   collection: ObservationCollection;
   bucketSeconds: number;
 } {
-  if (windowSeconds <= ROW_LIMIT) return { collection: 'observations', bucketSeconds: 1 };
+  if (windowSeconds / RECORDER_INTERVAL_SECONDS <= ROW_LIMIT)
+    return { collection: 'observations', bucketSeconds: RECORDER_INTERVAL_SECONDS };
   for (const level of LEVELS) {
     if (Math.ceil(windowSeconds / level.seconds) <= ROW_LIMIT) {
       return { collection: level.collection, bucketSeconds: level.seconds };
@@ -38,13 +45,30 @@ export function chooseCollection(windowSeconds: number): {
   return { collection: coarsest.collection, bucketSeconds: coarsest.seconds };
 }
 
+/** Letters that do not decompose into a plain letter plus accents (OQ-06). */
+const TRANSLITERATE: Record<string, string> = {
+  ß: 'ss',
+  æ: 'ae',
+  œ: 'oe',
+  ø: 'o',
+  đ: 'd',
+  ð: 'd',
+  þ: 'th',
+  ł: 'l',
+  ı: 'i',
+};
+
 /**
- * Contract §2.2 naming rule: lower case, any run of non-alphanumeric characters replaced
- * by a single underscore, leading and trailing underscores removed.
+ * Contract §2.2 naming rule: lower case, letters transliterated to plain ASCII (accents
+ * removed, OQ-06), any run of other characters replaced by a single underscore, leading
+ * and trailing underscores removed.
  */
 export function normaliseName(raw: string): string {
   return raw
     .toLowerCase()
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[ßæœøđðþłı]/g, (c) => TRANSLITERATE[c]!)
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '');
 }
@@ -108,5 +132,7 @@ export function toIso(epochSeconds: number): string {
 }
 
 export function fromIso(iso: string): number {
-  return Date.parse(iso) / 1000;
+  // A date-time without a zone is UTC, never the local zone (OQ-14).
+  const zoneless = /T/i.test(iso) && !/([Zz]|[+-]\d\d(:?\d\d)?)$/.test(iso);
+  return Date.parse(zoneless ? `${iso}Z` : iso) / 1000;
 }

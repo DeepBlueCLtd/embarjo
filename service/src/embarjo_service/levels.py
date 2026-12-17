@@ -18,14 +18,17 @@ LEVELS = [
     (600, "observations-10m"),
     (3600, "observations-1h"),
 ]
+#: Recorders log once a second (OQ-08, OQ-13); one named value so faster data can come later.
+RECORDER_INTERVAL_SECONDS = 1
 ROW_LIMIT = 200_000
+#: Exact filtering on overview levels is offered up to this window (FR-34, OQ-05).
 RAW_FILTER_MAX_SECONDS = 31 * 86400
 
 
 def choose_collection(window_seconds: float) -> tuple[str, int]:
     """Raw rows when they fit, else the finest level within the row limit (contract §6.3)."""
-    if window_seconds <= ROW_LIMIT:
-        return "observations", 1
+    if window_seconds / RECORDER_INTERVAL_SECONDS <= ROW_LIMIT:
+        return "observations", RECORDER_INTERVAL_SECONDS
     for seconds, name in LEVELS:
         if window_seconds / seconds <= ROW_LIMIT:
             return name, seconds

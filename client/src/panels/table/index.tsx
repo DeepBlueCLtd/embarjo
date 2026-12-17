@@ -4,7 +4,7 @@
  * marked. Virtualised so 200 000 rows scroll smoothly.
  */
 import { useMemo, useRef, useState } from 'react';
-import { useContextData } from '../../data/dataLayer';
+import { SUMMARY_FILTER_WARNING, useContextData } from '../../data/dataLayer';
 import { textCanvas, usePanelExport } from '../../shell/png';
 import { panelSetting, setPanelSetting, useStore } from '../../state/store';
 import { formatTime } from '../../util/format';
@@ -111,8 +111,12 @@ function TablePanel({ panelId, contextId }: PanelProps) {
         {data?.collection !== 'observations' && cols
           ? ' · zoom in to a shorter window for raw rows'
           : ''}
-        {data?.overInclusive ? ' · filter selects whole buckets and may over-include' : ''}
       </div>
+      {data?.overInclusive && (
+        <p className="filter-warning small" role="note">
+          ⚠ {SUMMARY_FILTER_WARNING}
+        </p>
+      )}
       {!ctx?.dataset ? (
         <p className="empty-state" data-tour="table-grid">
           {NO_DATASET}

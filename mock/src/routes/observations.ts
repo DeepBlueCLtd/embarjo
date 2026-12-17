@@ -2,7 +2,7 @@
  * observations and the overview-level collections (contract §2.2, §2.3).
  */
 import type { Cql2Expression } from '@embarjo/contracts';
-import { LEVELS, RAW_FILTER_MAX_SECONDS, ROW_LIMIT, toIso } from '@embarjo/contracts';
+import { fromIso, LEVELS, RAW_FILTER_MAX_SECONDS, ROW_LIMIT, toIso } from '@embarjo/contracts';
 import type { MockCore } from '../core';
 import type { Envelope } from '../cql2eval';
 import { evaluate, validateFilter } from '../cql2eval';
@@ -22,14 +22,14 @@ export function parseDatetime(value: string | null): [number, number] {
   const parts = value.split('/');
   const t = (s: string | undefined, open: number) => {
     if (s === undefined || s === '' || s === '..') return open;
-    const v = Date.parse(s);
+    const v = fromIso(s);
     if (Number.isNaN(v))
       throw new HttpError(
         400,
         'InvalidParameter',
         `datetime "${value}" is not an ISO 8601 instant or interval`,
       );
-    return v / 1000;
+    return v;
   };
   if (parts.length === 1) {
     const x = t(parts[0], NaN);
@@ -109,7 +109,18 @@ async function parseQuery(
     offset,
     format: f,
     rawFilter,
-    filter: filter === null ? null : validateFilter(filter, { temporal: false, known }),
+    filter:
+      filter === null
+        ? null
+        : validateFilter(filter, {
+            temporal: false,
+            known,
+            text: new Set(
+              Object.entries(record.parameters)
+                .filter(([, v]) => v.kind === 'categorical' || v.kind === 'text')
+                .map(([k]) => k),
+            ),
+          }),
   };
 }
 
