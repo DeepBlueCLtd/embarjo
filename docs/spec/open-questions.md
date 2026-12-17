@@ -22,6 +22,7 @@ implementation follows; until then the fixtures still record today's behaviour.
 | **OQ-07** | A trip folder with files from more than two sensors is refused at preview and import, naming the extra sensors (2026-12-17). |
 | **OQ-15** | A registry change marks stale only the datasets it affects: those built with a changed, disabled or removed model, and those holding every input of a newly active model (2026-12-17). |
 | **OQ-19** | Keep today's behaviour: `sources_present` is checked only when a rebuild is asked for, and after a build (2026-12-17). |
+| **OQ-20** | Renaming or merging into a tag that already exists in another case uses the existing spelling (2026-12-17). |
 | **OQ-12**, **OQ-22** | Unit conversion is dropped: the `unit_conversion` column leaves the mapping, the requirements, the spec and the code. No unit differences are expected between sensors and climatology (2026-12-17). |
 
 ## Filter Builder
