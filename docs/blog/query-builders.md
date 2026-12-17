@@ -3,6 +3,10 @@
 *Blog, December 2026. A query lab for the Filter Builder (SRD FR-32), with five working
 designs over one query. All data in it is synthetic.*
 
+> **Outcome:** the owner chose **chips**, extended to nested groups (decision record
+> `docs/decisions/0005-filter-builder-chips.md`). The lab stays here so the other four can
+> be revisited.
+
 embarjo's Filter Builder shows the current query as a row of chips, and builds each chip in
 a popup. It works, but it has two known limits: a chip can hold only one level of AND or OR
 (no nesting), and a crowded row of chips wraps. Before changing it, we looked at how other
@@ -36,10 +40,10 @@ So almost everything learnt from SQL builders applies to CQL2 builders. The lab 
 every query both ways, and the difference is just quoted identifiers. One trap is common to
 both: `salinity > 34` is neither true nor false where salinity is missing, and
 `NOT (salinity > 34)` does not match those rows either. The lab follows the SQL rule.
-Building it turned up a difference: embarjo's mock and service evaluators treat a
-comparison with a missing value as false, so there `NOT (salinity > 34)` *does* match the
-rows with no salinity. Which rule CQL2 requires, and which analysts expect, needs settling
-before the Filter Builder gains NOT on single conditions.
+Building it turned up a difference: embarjo's mock and service evaluators then treated
+a comparison with a missing value as false, so `NOT (salinity > 34)` *did* match rows with
+no salinity. The owner has since settled this as three-valued, like SQL, and both
+evaluators now follow it (open question OQ-01 in the system specification).
 
 ## What the prior work says
 
@@ -171,22 +175,20 @@ let through, so you can see what a move would do before making it.
   runs offline, and its results could not be checked against the query people meant
   without one of the views above anyway.
 
-## What this suggests for embarjo
+## What embarjo chose
 
-A recommendation, not a decision: the owner decides, and nothing here has been tested with
-analysts yet.
+The post first recommended a mix: chips as the summary, rule groups in the popup, typed
+CQL2 as an expert mode and filter/flow as an explainer. The owner chose a simpler path:
+**chips throughout**, as the lab's chips design draws them:
 
-1. **Keep chips as the summary** on the filter bar (they already work there), and let a
-   group appear as one chip.
-2. **Replace the popup's flat list with rule groups**, which removes the one-level limit
-   with the least risk.
-3. **Add a typed CQL2 box as an expert mode** in the same popup, round-tripping through the
-   same model. The lab's parser is a starting point.
-4. **Keep the slider panel as facets**, and mark chips that are beyond it.
-5. **Try filter/flow as a read-only explainer** of where rows go, perhaps in the
-   stakeholder walkthrough first.
-6. **Settle what NOT means for missing values** (above) and make the mock, the service and
-   the Filter Builder agree, with a contract test.
+- a group is one chip, drawn as a bracketed row of its conditions;
+- tapping a group opens its own line of chips, one level at a time.
+
+The choice keeps the most compact view, which works well on touch and is what analysts
+already know, and removes the one-level limit. It accepts the costs listed under
+design 1. The facets of the slider panel (FR-33) stay as they are. Rule groups, typed
+query and filter/flow are not adopted. Decision record
+`docs/decisions/0005-filter-builder-chips.md` has the details and the follow-up work.
 
 ## How the lab works, and its limits
 
