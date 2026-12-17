@@ -11,6 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The documentation check compares the pull request with its base.
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -29,6 +32,10 @@ jobs:
         run: pnpm dupes
       - name: Documentation paths (D-07)
         run: pnpm docs:paths
+      - name: System specification, and documentation carried by the pull request (D-07)
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+        run: node tools/check-spec.mjs ${BASE:+--base "$BASE"}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -48,6 +48,13 @@ follow the SRD's ID rules.
 - **D-08 Terminology:** the glossary uses **trip** for one outing's recorded data and
   uses no other term for it.
 - **D-09 AI contributions record:** `docs/ai-contributions.md` (see `CONTRIBUTING.md`).
+- **D-15 System specification** (owner's direction, 17 December 2026): a clean-room,
+  behaviour-only specification in `docs/spec/`, from which the system could be
+  reimplemented without its source code: JSON Schemas for data, typed operations with
+  pre- and postconditions, numbered pseudocode with worked examples, Mermaid diagrams,
+  and language-neutral conformance fixtures that CI runs against the client, the mock and
+  the service. Written one slice at a time; the Filter Builder is the pilot (decision
+  record 0004). A pull request that changes a specified behaviour updates its slice.
 
 ## 3. Build approach and order
 
