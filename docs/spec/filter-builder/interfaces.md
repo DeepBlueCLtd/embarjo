@@ -15,8 +15,8 @@ flowchart LR
     VF[validateFilter] --> ER[evaluateRows]
     VF --> EB[evaluateBuckets]
   end
-  BE -- chip.expr --> CB -- HTTP body --> VF
-  CB -. chip.expr .-> RE
+  BE -->|chip expression| CB -->|HTTP body| VF
+  CB -.->|chip expression| RE
 ```
 
 ## Client side
