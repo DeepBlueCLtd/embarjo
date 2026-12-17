@@ -46,8 +46,8 @@ sequenceDiagram
   `datetime` → `InvalidParameter`; unknown `variant` → **404** `NotFound`; dataset not built
   yet → **409** `NotBuilt`; `raw-filter` over a window longer than 31 days → 400
   `WindowTooLong`.
-- **OBS-03 [Required]** `datetime` instants are ISO 8601. An instant without a zone is UTC
-  **[Open]** (OQ-14). An instant `t` means the interval `[t, t]`.
+- **OBS-03 [Required]** `datetime` instants are ISO 8601. An instant without a zone is UTC,
+  never the local zone. An instant `t` means the interval `[t, t]`.
 
 ## Selecting
 

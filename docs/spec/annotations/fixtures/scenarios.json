@@ -2180,8 +2180,8 @@
       "rules": [
         "ANN-11"
       ],
-      "status": "open",
-      "title": "Renaming to a new spelling of an existing tag",
+      "status": "required",
+      "title": "Renaming to another case of an existing tag uses the existing spelling",
       "given": {
         "headers": {
           "host": "127.0.0.1:8743",
@@ -2321,20 +2321,19 @@
             "status": 200,
             "contains": {
               "counts": {
-                "front": 1,
-                "FRONT": 1
+                "front": 2
               }
             }
           },
           {
             "status": 200,
             "contains": {
-              "numberMatched": 2
+              "numberMatched": 1
             }
           }
         ]
       },
-      "note": "Two spellings of one tag now coexist. See OQ-20."
+      "note": "OQ-20 decided."
     },
     {
       "id": "AS-20",

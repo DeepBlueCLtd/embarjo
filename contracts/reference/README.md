@@ -1,7 +1,7 @@
 # Reference data shipped with the app
 
 - `mapping.csv` — the default parameter mapping (SRD FR-17): measured parameter, display
-  name, unit, kind, climatology variable, unit conversion, definition. Scientists edit a
+  name, unit, kind, climatology variable, definition. Scientists edit a
   copy in the user data folder and install it with the helper's command-line tool. The
   parameter names follow the contract's naming rule for the synthetic sensors; they are
   replaced once the real CSV headers are known.

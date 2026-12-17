@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 
 from .chunk import Annotation, Chunk, Column, Context, FloatArray
-from .descriptor import order_models
+from .descriptor import Descriptor, order_models
 from .loader import Model
 from .naming import derived_name
 
@@ -56,6 +56,14 @@ class RunResult:
     outputs: dict[str, Column] = field(default_factory=dict)
     annotations: list[ModelAnnotation] = field(default_factory=list)
     outcomes: list[ModelOutcome] = field(default_factory=list)
+
+
+def _declared(d: Descriptor, emitted: Sequence[Annotation]) -> Sequence[Annotation]:
+    """A model that emits an annotation of an undeclared type fails (OQ-16)."""
+    for ann in emitted:
+        if ann.type not in d.annotations:
+            raise ValueError(f"annotation type {ann.type!r} is not in the descriptor")
+    return emitted
 
 
 def _empty(kind: str, n: int) -> Column:
@@ -131,10 +139,7 @@ def run_models(
                     result.outputs[derived_name(d.name, o.name)][a:b] = _check_output(
                         o.name, o.kind, res.outputs[o.name], b - a
                     )
-                for ann in res.annotations:
-                    if ann.type not in d.annotations:
-                        raise ValueError(f"annotation type {ann.type!r} is not in the descriptor")
-                pending[d.name].extend(res.annotations)
+                pending[d.name].extend(_declared(d, res.annotations))
             except Exception as e:  # a model may raise anything; it fails alone (FR-25)
                 failed[d.name] = f"{type(e).__name__}: {e}"
             if on_progress:
@@ -143,7 +148,7 @@ def run_models(
         d = m.descriptor
         if d.name not in failed and m.finish is not None:
             try:
-                pending[d.name].extend(m.finish(states[d.name], contexts[d.name]))
+                pending[d.name].extend(_declared(d, m.finish(states[d.name], contexts[d.name])))
             except Exception as e:
                 failed[d.name] = f"{type(e).__name__}: {e}"
     for m in order:

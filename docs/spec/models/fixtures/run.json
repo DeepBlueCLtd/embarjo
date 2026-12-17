@@ -705,7 +705,7 @@
       "rules": [
         "MOD-07"
       ],
-      "status": "open",
+      "status": "required",
       "title": "An annotation whose type the descriptor does not declare",
       "given": {
         "rows": {
@@ -768,27 +768,17 @@
       },
       "expect": {
         "result": {
-          "outputs": {
-            "n__o": [
-              0,
-              0,
-              0,
-              0,
-              0
-            ]
-          },
+          "outputs": {},
           "outcomes": [
             [
               "n",
-              "ok"
+              "failed"
             ]
           ],
-          "annotations": {
-            "n": 1
-          }
+          "annotations": {}
         }
       },
-      "note": "Records the mock, which keeps it; the service fails the model. See OQ-16."
+      "note": "OQ-16 decided: the model fails, in the service and the mock; its outputs and annotations are dropped."
     },
     {
       "id": "MR-09",

@@ -20,7 +20,7 @@ import type { DatasetRecord, JobRecord, MockCore } from '../core';
 import { datasetId, mappingVersion, nowIso } from '../core';
 import type { Router } from '../http';
 import { HttpError, json, readJson } from '../http';
-import { pairSensors, parseTrip, sha256 } from '../ingest';
+import { pairSensors, parseTrip, sha256, tripShapeProblem, type TripFile } from '../ingest';
 import type { JobEngine } from '../jobs';
 import { runModels, orderModels } from '../models';
 import { ROOT } from '../vfs';
@@ -137,6 +137,7 @@ async function startAsync(
     if (!core.vfs.isTripFolder(folder))
       throw new HttpError(400, 'NotATripFolder', `${folder} holds no trip files`);
     const files = core.vfs.files(folder);
+    checkShape(files);
     const hashes = await Promise.all(files.map((f) => sha256(f.text)));
     const dsid = await datasetId(hashes);
     rememberFolder(core, folder);
@@ -307,11 +308,12 @@ async function runSync(
     }
     case 'tags-rename':
     case 'tags-merge': {
-      const to = str(inputs, 'to').trim();
+      const given = str(inputs, 'to').trim();
       const from = id === 'tags-rename' ? [str(inputs, 'from')] : (inputs.from as unknown);
       if (!Array.isArray(from) || from.length === 0)
         throw new HttpError(400, 'InvalidInput', 'from must list tags');
       const lower = new Set(from.map((f) => String(f).toLowerCase()));
+      const to = existingSpelling(Object.values(core.state.annotations), given, lower);
       for (const a of Object.values(core.state.annotations)) {
         if (!a.tags.some((t) => lower.has(t.toLowerCase()))) continue;
         const kept = a.tags.filter(
@@ -374,10 +376,35 @@ async function runSync(
   throw new HttpError(400, 'NotSync', `${id} runs asynchronously`);
 }
 
+/**
+ * The spelling a rename or merge writes (OQ-20): if another tag already has `to`'s
+ * letters in another case, its spelling (the most used, ties in code point order);
+ * otherwise `to` as given.
+ */
+function existingSpelling(
+  annotations: { tags: string[] }[],
+  to: string,
+  from: Set<string>,
+): string {
+  if (from.has(to.toLowerCase())) return to;
+  const uses = new Map<string, number>();
+  for (const a of annotations)
+    for (const t of a.tags)
+      if (t.toLowerCase() === to.toLowerCase()) uses.set(t, (uses.get(t) ?? 0) + 1);
+  const best = [...uses].sort(([a, n], [b, m]) => m - n || (a < b ? -1 : a > b ? 1 : 0))[0];
+  return best ? best[0] : to;
+}
+
+function checkShape(files: TripFile[]): void {
+  const problem = tripShapeProblem(files);
+  if (problem) throw new HttpError(400, problem.code, problem.message);
+}
+
 async function preview(core: MockCore, folder: string): Promise<TripPreview> {
   if (!core.vfs.isTripFolder(folder))
     throw new HttpError(400, 'NotATripFolder', `${folder} holds no trip files`);
   const files = core.vfs.files(folder);
+  checkShape(files);
   const parsed = await parseTrip(files, core.mapping());
   const paired = pairSensors(parsed.sensors);
   const hashes = parsed.sensors.flatMap((s) => s.files.map((f) => f.hash));
@@ -396,7 +423,8 @@ async function preview(core: MockCore, folder: string): Promise<TripPreview> {
     quarantined: parsed.quarantined,
     estimated_size_bytes: estimated,
     free_disk_bytes: core.freeDiskBytes,
-    low_disk_warning: core.freeDiskBytes - estimated < estimated + MIN_FREE_DISK,
+    // Warn when the import would leave less than the minimum free (FR-09, OQ-11).
+    low_disk_warning: core.freeDiskBytes - estimated < MIN_FREE_DISK,
     existing_dataset: existing ? { id: existing.id, status: existing.status } : null,
   };
 }

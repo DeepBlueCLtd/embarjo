@@ -92,8 +92,10 @@ flowchart LR
   list, `to`) rewrite every annotation that has any `from` tag (ignoring case): its tags
   become those that match neither a `from` tag nor `to` (ignoring case), in their order,
   followed by `to` (trimmed); `modified` is set. They answer `{counts}`, the usage count
-  of every spelling afterwards. `to` is used as given, not matched to an existing
-  spelling **[Open]** (OQ-20). `from` not a list for a merge → 400 `InvalidInput`.
+  of every spelling afterwards. The spelling written is `to` as given, unless `to`
+  (ignoring case) is not one of the `from` tags and some annotation already has a tag
+  equal to it ignoring case: then that existing spelling, the most used, ties broken by
+  code point order. `from` not a list for a merge → 400 `InvalidInput`.
 
 ## Fixtures
 

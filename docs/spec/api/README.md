@@ -104,13 +104,15 @@ flowchart LR
     `geometry`.
   - For other known collections: no properties. Unknown collection: 404.
 - **API-12 [Required]** Parameter names follow one rule (`normaliseName`): lower-case the
-  text, replace every run of characters other than `a`–`z` and `0`–`9` by one `_`, then
-  remove leading and trailing `_`. A measured parameter is
+  text; transliterate letters to plain ASCII (Unicode compatibility decomposition, NFKD,
+  then drop every combining mark, then `ß`→`ss`, `æ`→`ae`, `œ`→`oe`, `ø`→`o`, `đ` and
+  `ð`→`d`, `þ`→`th`, `ł`→`l`, dotless `ı`→`i`); replace every run of characters other
+  than `a`–`z` and `0`–`9` by one `_`; then remove leading and trailing `_`. A measured parameter is
   `normaliseName(sensor) + "_" + normaliseName(column)`; a derived one is
   `normaliseName(model) + "__" + normaliseName(output)`. Names come from this rule only;
   display names, units and kinds come from the parameter mapping, never from the name.
-  Non-ASCII letters are not letters for this rule (`Température` → `temp_rature`)
-  **[Incidental]** (OQ-06).
+  So `Température` → `temperature` and `Straße` → `strasse`. Two columns of one file that
+  get the same name are refused at import (IMP-10).
 - **API-13 [Required]** The service handles one data query at a time (AR-08); the client
   sends one at a time.
 

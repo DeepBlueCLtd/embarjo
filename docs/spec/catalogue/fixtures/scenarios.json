@@ -810,7 +810,7 @@
       "rules": [
         "CAT-09"
       ],
-      "status": "open",
+      "status": "required",
       "title": "A missing source file is not noticed until a rebuild is asked for",
       "given": {
         "headers": {
@@ -883,7 +883,7 @@
           }
         ]
       },
-      "note": "See OQ-19."
+      "note": "OQ-19 decided: keep this behaviour."
     },
     {
       "id": "CS-09",

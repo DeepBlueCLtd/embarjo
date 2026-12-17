@@ -58,9 +58,10 @@ flowchart LR
 ## Choosing a resolution
 
 - **LVL-08 [Required]** For a window of `w` seconds the client uses raw rows if
-  `w ≤ 200 000` (about 55 hours at 1 Hz); otherwise the finest level with
-  `w / s ≤ 200 000`; otherwise the 1 h level. The rule assumes one row per second
-  **[Open]** (OQ-13).
+  `w / interval ≤ 200 000`, where `interval` is the recorder interval, 1 s (so about 55
+  hours); otherwise the finest level with `w / s ≤ 200 000`; otherwise the 1 h level.
+  Recorders log at 1 Hz; the interval is one named value so faster data can be allowed
+  later, but supporting it is not required.
 - **LVL-09 [Required]** Every panel states its resolution (raw or the level) and keeps its
   y-axis range when the resolution changes.
 - **LVL-10 [Required]** Exact filtering on a level (`raw-filter=true`) filters raw rows

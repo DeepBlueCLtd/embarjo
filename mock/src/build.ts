@@ -10,7 +10,7 @@ import type { DatasetRecord, JobRecord, MockCore, ParameterInfo } from './core';
 import { FORMAT_VERSION } from './core';
 import type { ColumnSet, DatasetData } from './dataset';
 import { buildLevels, lowerBound } from './dataset';
-import { pairSensors, parseTrip } from './ingest';
+import { pairSensors, parseTrip, tripShapeProblem } from './ingest';
 import type { RunResult } from './models';
 import { runModels } from './models';
 
@@ -21,18 +21,14 @@ export interface StepFn {
   (progress: number, message: string, stage: string): Promise<void>;
 }
 
-/** FR-06 [proposed]: fail when quarantined rows exceed 0.1 % of rows or 1 000 rows. */
-export function quarantineLimit(totalRows: number): number {
-  return Math.min(totalRows * 0.001, 1000);
-}
-
 export interface BuildOutput {
   data: DatasetData;
   record: Partial<DatasetRecord>;
   run: RunResult;
 }
 
-export const MIN_FREE_DISK = 2e9; // FR-09 [2 GB, proposed]
+/** FR-02 low-disk warning (2 GB left after import, OQ-11) and FR-09 job floor [proposed]. */
+export const MIN_FREE_DISK = 2e9;
 
 export function estimateSize(rows: number, params: number): number {
   return Math.round(rows * (params + 3) * 8 * 1.4);
@@ -48,15 +44,11 @@ export async function buildDataset(
   await step(2, 'Reading and checking trip files', 'read');
   const files = core.vfs.files(folder);
   if (files.length === 0) throw new BuildFailed(`no trip files found in ${folder}`);
+  const problem = tripShapeProblem(files);
+  if (problem) throw new BuildFailed(problem.message);
   const mapping = core.mapping();
+  // Quarantined rows never fail the import (OQ-10): they are set aside and listed.
   const parsed = await parseTrip(files, mapping);
-  const limit = quarantineLimit(parsed.totalRows);
-  if (parsed.quarantined.length > limit) {
-    const list = parsed.quarantined.map((q) => `${q.file}:${q.line} ${q.reason}`).join('; ');
-    throw new BuildFailed(
-      `import failed: ${parsed.quarantined.length} quarantined rows exceed the limit of ${Math.floor(limit)}: ${list}`,
-    );
-  }
   await step(15, 'Pairing sensors', 'pair');
   const paired = pairSensors(parsed.sensors);
   const rows: ColumnSet = {

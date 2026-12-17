@@ -6,6 +6,9 @@
     ["  Depth  m ", "depth_m"],
     ["Heading--deg", "heading_deg"],
     ["PRESSURE_dbar", "pressure_dbar"],
-    ["Mode", "mode"]
+    ["Mode", "mode"],
+    ["Température", "temperature"],
+    ["Straße", "strasse"],
+    ["Øresund Ærø", "oresund_aero"]
   ]
 }

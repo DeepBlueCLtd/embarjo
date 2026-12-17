@@ -14,10 +14,7 @@ from embarjo_service.mapping import mapping_version, parse_mapping
 
 from .spec_fixtures import cases, rounded
 
-DIVERGES = {
-    "PM-08": "OQ-21: the service requires a unit for circular parameters",
-    "PM-11": "OQ-22: the service refuses exponents and leading points in conversions",
-}
+DIVERGES: dict[str, str] = {}
 
 
 @pytest.mark.parametrize("case", cases("reference-data", "parseMapping", DIVERGES))

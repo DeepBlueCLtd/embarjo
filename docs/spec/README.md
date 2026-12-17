@@ -5,9 +5,8 @@ build a compatible implementation **without seeing any existing source code**. T
 is self-contained: it can be handed over on its own, and nothing in it depends on files
 outside it.
 
-> **Status: first complete draft.** Every part of the application has a slice. Rules
-> marked **[Open]** and the [open questions](open-questions.md) await the owner's
-> decisions.
+> **Status: complete draft.** Every part of the application has a slice, and the owner
+> has decided every [open question](open-questions.md); the rules record the decisions.
 
 ## Read in this order
 

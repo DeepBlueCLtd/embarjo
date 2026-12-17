@@ -132,10 +132,7 @@ function compare(op: string, a: Envelope, b: Envelope): Truth {
   if ((a.type === 'num' || a.type === 'time') && (b.type === 'num' || b.type === 'time')) {
     switch (op) {
       case '=':
-        return known(
-          a.lo <= b.hi && b.lo <= a.hi,
-          a.lo === a.hi && b.lo === b.hi && a.lo === b.lo,
-        );
+        return known(a.lo <= b.hi && b.lo <= a.hi, a.lo === a.hi && b.lo === b.hi && a.lo === b.lo);
       case '<>':
         return known(
           !(a.lo === a.hi && b.lo === b.hi && a.lo === b.lo),
@@ -254,9 +251,9 @@ export function evaluate(e: Cql2Expression, lookup: Lookup): Truth {
     case 't_contains': {
       const a = operand(args[0]!, lookup) as Envelope;
       const b = operand(args[1]!, lookup) as Envelope;
-      if (a.type === 'null' || b.type === 'null' || Number.isNaN(a.lo) || Number.isNaN(b.lo))
-        return U;
+      if (a.type === 'null' || b.type === 'null') return U;
       if (a.type !== 'time' || b.type !== 'time') return F;
+      if (Number.isNaN(a.lo) || Number.isNaN(b.lo)) return U;
       const r =
         e.op === 't_intersects'
           ? a.lo <= b.hi && b.lo <= a.hi

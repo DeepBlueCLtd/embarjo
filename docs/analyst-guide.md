@@ -6,7 +6,7 @@ guided tours teach the screen; this guide explains the work.
 ## Importing a trip
 
 - Choose **Import trip…**. The picker is drawn by the app and lists folders on this PC; you can also paste a folder path copied from Explorer. It opens on the folder you used last.
-- The **trip preview** lists each sensor's files in order, their time spans, gaps and overlaps between files, exact repeats that will be dropped, rows that will be quarantined, the estimated size and the free disk space. Nothing is imported until you confirm.
+- The **trip preview** lists each sensor's files in order, their time spans, gaps and overlaps between files, exact repeats that will be dropped, rows that will be quarantined, the estimated size and the free disk space, with a warning if less than 2 GB would be left. Quarantined rows never stop an import. A folder with files from more than two sensors, or with two columns that would get the same parameter name, is refused with a message saying what to fix. Accented letters in column names become plain letters (`Température` → `temperature`). Nothing is imported until you confirm.
 - Give the trip a **label**. File names do not identify a trip; the folder and the label do.
 - If the same files were imported before, choose **Open existing** or **Rebuild** instead of creating a duplicate.
 - The import runs in the background. The footer changes colour when the new dataset is ready; click it for the import summary, including any quarantined rows, and to open the dataset with a preset.

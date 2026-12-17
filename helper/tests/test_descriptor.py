@@ -1,8 +1,10 @@
+import json
+from pathlib import Path
 from typing import Any
 
 import pytest
 from embarjo_helper import Descriptor, DescriptorError, check_descriptor, order_models
-from embarjo_helper.naming import derived_name, measured_name
+from embarjo_helper.naming import derived_name, measured_name, normalise_name
 
 
 def good(**over: Any) -> dict[str, Any]:
@@ -23,6 +25,13 @@ def test_naming_rule_matches_the_contract() -> None:
     assert measured_name("CTD", "Temperature") == "ctd_temperature"
     assert measured_name("Nav ", "Speed (m/s)") == "nav_speed_m_s"
     assert derived_name("surface_temp", "temperature") == "surface_temp__temperature"
+
+
+def test_naming_vectors() -> None:
+    """[FR-23] every case in contracts/vectors/naming.json, incl. transliteration (OQ-06)."""
+    vec = Path(__file__).parents[2] / "contracts" / "vectors" / "naming.json"
+    for raw, expected in json.loads(vec.read_text(encoding="utf-8"))["cases"]:
+        assert normalise_name(raw) == expected, raw
 
 
 def test_good_descriptor_passes() -> None:

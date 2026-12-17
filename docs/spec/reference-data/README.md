@@ -12,23 +12,19 @@ Traces to FR-12, FR-16 to FR-18.
 ## Parameter mapping
 
 - **REF-01 [Required]** The mapping is a UTF-8 CSV file with the header
-  `parameter,display_name,unit,kind,climatology_variable,unit_conversion,definition` and
-  one row per measured parameter. `kind` is one of `continuous`, `circular`,
-  `categorical`, `text`. `climatology_variable` names a climatology variable to compare
-  against (or is empty). `unit_conversion` (or empty) converts the climatology's unit to
-  the parameter's. Quoted fields may contain commas; `\r\n` reads as `\n`.
+  `parameter,display_name,unit,kind,climatology_variable,definition` and one row per
+  measured parameter. `kind` is one of `continuous`, `circular`, `categorical`, `text`.
+  `climatology_variable` names a climatology variable to compare against (or is empty);
+  the climatology is in the parameter's unit, so there is no unit conversion. Quoted
+  fields may contain commas; `\r\n` reads as `\n`.
 - **REF-02 [Required]** Validation reports `{line, reason}` per bad row (the header is
   line 1; blank lines are skipped but counted). A wrong header is the only error and
   stops validation. A row is refused, with one reason, when: it has the wrong number of
   fields; its `parameter` breaks the naming rule (unchanged by `normaliseName`, API-12);
   the parameter is listed again (the first row wins); `kind` is unknown; a `continuous`
-  parameter has no unit (whether a `circular` one needs a unit is **[Open]**, OQ-21);
-  the conversion does not match REF-03. Which reason is given when a row has several
+  or `circular` parameter has no unit. Which reason is given when a row has several
   problems is **[Incidental]**.
-- **REF-03 [Required]** A unit conversion has the form `a*x+b`: a signed decimal number,
-  `*`, the letter `x`, then optionally `+` or `-` and a decimal number, spaces allowed
-  between the parts. Whether exponents (`1e3`) and a leading point (`.5`) are allowed is
-  **[Open]** (OQ-22). The conversion is validated but not yet applied (OQ-12).
+- **REF-03** Withdrawn (unit conversion was dropped).
 - **REF-04 [Required]** The mapping version is `"map-"` followed by the first 12
   hexadecimal digits of the SHA-256 of the file's text (UTF-8).
 - **REF-05 [Required]** `mapping-update` (command line only, JOB-03) with `mapping` (the
@@ -47,8 +43,6 @@ The default mapping, for the synthetic demo sensors:
 | `nav_speed` | Speed | m/s | continuous | | Speed over ground |
 | `nav_depth` | Depth | m | continuous | | Vehicle depth below the surface |
 | `nav_mode` | Mode | | categorical | | Vehicle operating mode |
-
-No row has a unit conversion.
 
 ## Climatology
 

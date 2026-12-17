@@ -40,3 +40,5 @@ must not depend on reading the current code.
   it as a strict expected failure, and an open question asks which is right.
 - Two mock defects found by the scenarios were fixed (absent annotation times, a start
   without an end).
+- The owner answered all 22 open questions on 17 December 2026. The service and the mock
+  now follow the decisions, so no fixture is open and no runner expects a failure.

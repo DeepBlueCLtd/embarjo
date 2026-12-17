@@ -11,10 +11,10 @@ Traces to CON-03, AR-10, FR-01 to FR-06, FR-12.
 ```mermaid
 flowchart TD
   F[Trip folder] --> G[Find and group files per sensor, order by number]
-  G --> P[Parse each sensor's sequence: rows, quarantine, exact repeats, boundaries]
-  P --> T{Quarantined rows over the limit?}
-  T -- yes --> X[Import fails, listing them]
-  T -- no --> R[Pair the two sensors within ±0.5 s]
+  G --> T{More than two sensors, or a name clash?}
+  T -- yes --> X[Refused, naming the cause]
+  T -- no --> P[Parse each sensor's sequence: rows, quarantine, exact repeats, boundaries]
+  P --> R[Pair the two sensors within ±0.5 s]
   R --> M[Run models, then climatology comparison]
   M --> L[Build overview levels]
   L --> S[(Dataset version)]
@@ -53,8 +53,9 @@ flowchart TD
      timestamp". Accepted: `YYYY-MM-DDTHH:MM:SS` with optional fraction, then `Z`.
   3. Time is not later than the sensor's previous accepted time (across files) → either
      an **exact repeat** (IMP-07) or "time … does not increase".
-  4. Latitude or longitude is not a finite number, or |latitude| > 90, or |longitude| >
-     180 → "latitude or longitude is not a valid WGS84 position".
+  4. Latitude or longitude is empty (after trimming) or not a finite number, or
+     |latitude| > 90, or |longitude| > 180 → "latitude or longitude is not a valid WGS84
+     position". An empty position is never read as 0.
   5. A numeric parameter's field (trimmed) is not empty and not a finite number → "<header>
      value "…" is not a number", naming the first such column.
 
@@ -66,15 +67,23 @@ flowchart TD
   *dropped* and reported (file and line), not quarantined. Any other non-increasing row is
   quarantined. The window of 64 lines is **[Incidental]**.
 - **IMP-08 [Required]** File boundaries: at the first accepted row of every file after the
-  first, `gap = t − previous_t − 1` seconds. If `gap ≠ 0` or rows were dropped as repeats,
+  first, `gap = t − previous_t − interval` seconds, where `interval` is the recorder
+  interval, 1 s. If `gap ≠ 0` or rows were dropped as repeats,
   a boundary issue is recorded: sensor, previous file, this file, `kind` (`gap` if
   `gap > 0`, else `overlap`), `seconds` (`gap` for a gap, else the number of repeats) and
-  `exact_repeats`. This assumes a 1 Hz recorder **[Open]** (OQ-08).
+  `exact_repeats`. Recorders log at 1 Hz; the interval is one named value so faster
+  recorders can be allowed later, but supporting them is not required.
 - **IMP-09 [Required]** Per file the record keeps its name, hash and accepted row count.
   A file that lacks a column other files have gives missing values for it.
-- **IMP-10 [Required]** The import fails, listing every quarantined row, if the number of
-  quarantined rows exceeds `min(0.001 × total, 1000)`, where total counts accepted,
-  quarantined and dropped rows. The threshold values are proposed (OQ-10).
+- **IMP-10 [Required]** Quarantined rows never fail an import, however many there are:
+  they are set aside, listed in the preview and kept in the dataset record. Before any
+  row is read, a folder is refused (400 at preview and import, a failed job at build)
+  when:
+
+  1. it holds files from more than two sensors → `TooManySensors`, naming every sensor and
+     the extra ones (those after the first two in IMP-02's order), which must be removed;
+  2. two parameter columns of one sensor's file get the same name under API-12 →
+     `ParameterNameClash`, naming the file, both headers and the name.
 
 ## Pairing the sensors
 
@@ -90,8 +99,8 @@ flowchart TD
   4. Repeat until both are exhausted.
 
   A paired row's time and position are A's when A has a row, else B's. Parameters of the
-  sensor without a row are missing. More than two sensors: only the first two are
-  paired **[Open]** (OQ-07).
+  sensor without a row are missing. A folder with more than two sensors never gets here
+  (IMP-10).
 - **IMP-12 [Required]** Offset: over the rows where both sensors are present,
   `offset = tB − tA`. The start offset is the mean of the first `k` and the end offset
   the mean of the last `k`, with `k = min(60, number of pairs)`, both rounded to 3
@@ -107,9 +116,9 @@ flowchart TD
   if the dataset id already exists, that dataset's id, label and status. Nothing is
   written. The analyst confirms, gives a label, and chooses what to do with an existing
   dataset (`open` or `rebuild`).
-- **IMP-15 [Incidental]** The size estimate is `round(rows × (numeric parameters + 8) × 8
-  × 1.4)` bytes, and the warning shows when `free − estimate < estimate + 2 GB`
-  (OQ-11).
+- **IMP-15 [Required]** The low-disk warning shows when the space left after the import,
+  `free − estimate`, would be under 2 GB. **[Incidental]** The size estimate is
+  `round(rows × (numeric parameters + 8) × 8 × 1.4)` bytes.
 - **IMP-16 [Required]** Folders are listed by the service (`fs-list`): with no path, the
   configured data folders and recently used folders; with a path, its sub-folders and
   files. A path outside the configured data folders is refused (`OutsideDataRoots`).
@@ -127,8 +136,8 @@ flowchart TD
   and `climatology__<parameter>_anomaly` (measured − climatology), both continuous, in the
   parameter's unit, titled "<display name>: climatology" and "<display name>: anomaly",
   with model `climatology` and the climatology version. How the value is looked up is in
-  [reference data](../reference-data/README.md). The mapping's unit conversion is not
-  applied today (OQ-12).
+  [reference data](../reference-data/README.md). No unit conversion is applied: the
+  climatology is in the parameter's unit.
 
 ## Fixtures
 
@@ -138,4 +147,4 @@ flowchart TD
 | [dataset-id.json](fixtures/dataset-id.json) | `datasetId(hashes)` |
 | [parse-sensor.json](fixtures/parse-sensor.json) | `parseSensor(sensor, files, kinds)`: `files` is a list of `{name, text}`, `kinds` maps parameter to kind. `result` gives accepted `times`, `quarantined` lines `[file, line]`, `dropped` lines, `boundaries`, per-file `rows`, and named `columns` of values |
 | [pair.json](fixtures/pair.json) | `pairSensors(a, b)`: each a list of times in seconds; `result` gives `pairs` as `[i, j]` (`null` for none), `offsetStart`, `offsetEnd`, `warning` (true or false) |
-| [quarantine-limit.json](fixtures/quarantine-limit.json) | `quarantineLimit(total)` |
+| [trip-shape.json](fixtures/trip-shape.json) | `tripShape(files)`: `files` is a list of `{name, text}`; `result` is `null` or the refusal code (IMP-10) |

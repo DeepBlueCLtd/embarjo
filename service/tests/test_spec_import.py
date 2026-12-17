@@ -10,9 +10,15 @@ from typing import Any
 
 import numpy as np
 import pytest
-from embarjo_service.build_worker import quarantine_limit
 from embarjo_service.core import dataset_id
-from embarjo_service.ingest import ParsedTrip, Sensor, group_files, pair_sensors, parse_sensor
+from embarjo_service.ingest import (
+    ParsedTrip,
+    Sensor,
+    group_files,
+    pair_sensors,
+    parse_sensor,
+    trip_shape_problem,
+)
 from embarjo_service.mapping import MappingEntry
 from embarjo_service.timeutil import to_iso
 
@@ -20,7 +26,7 @@ from .spec_fixtures import cases
 
 # Cases where the service and the mock disagree today. Each is an open question in the
 # specification; strict, so a fix that makes the service agree must update this list.
-DIVERGES = {"PS-08": "OQ-09: the service quarantines an empty latitude; the mock reads 0"}
+DIVERGES: dict[str, str] = {}
 
 
 def _none(v: Any) -> Any:
@@ -41,10 +47,16 @@ def test_dataset_id(case: dict[str, Any]) -> None:
     assert {"result": dataset_id(case["given"]["hashes"])} == case["expect"]
 
 
-@pytest.mark.parametrize("case", cases("import", "quarantineLimit"))
-def test_quarantine_limit(case: dict[str, Any]) -> None:
-    """[FR-06] the quarantine limit (IMP-10)."""
-    assert {"result": quarantine_limit(case["given"]["total"])} == case["expect"]
+@pytest.mark.parametrize("case", cases("import", "tripShape"))
+def test_trip_shape(case: dict[str, Any], tmp_path: Path) -> None:
+    """[FR-05] refusals before reading: sensor count and name clashes (IMP-10)."""
+    paths = []
+    for f in case["given"]["files"]:
+        p = tmp_path / f["name"]
+        p.write_bytes(f["text"].encode())
+        paths.append(p)
+    problem = trip_shape_problem(paths)
+    assert {"result": problem[0] if problem else None} == case["expect"]
 
 
 @pytest.mark.parametrize("case", cases("import", "parseSensor", DIVERGES))
@@ -56,7 +68,7 @@ def test_parse_sensor(case: dict[str, Any], tmp_path: Path) -> None:
         p = tmp_path / f["name"]
         p.write_bytes(f["text"].encode())
         paths.append(p)
-    mapping = {k: MappingEntry(k, k, "", kind, "", "", "") for k, kind in g["kinds"].items()}
+    mapping = {k: MappingEntry(k, k, "", kind, "", "") for k, kind in g["kinds"].items()}
     trip = ParsedTrip()
     s = parse_sensor(g["sensor"], paths, mapping, trip)
     got = {

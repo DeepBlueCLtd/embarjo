@@ -44,6 +44,33 @@ export interface DatasetRecord extends Omit<DatasetProperties, 'stale' | 'job' |
   created: string;
 }
 
+/**
+ * Stale (FR-11, OQ-15): built with another mapping, climatology or format; or with a
+ * model that has since changed, been disabled or removed; or holding every input of a
+ * model that has since become active. Other registry changes leave a dataset alone.
+ * `builtWith` and `current` are fingerprints `models|map:…|clim:…|fmt:…`, where
+ * `models` joins `name@version#code_hash` with commas.
+ */
+export function staleFor(
+  builtWith: string,
+  parameters: string[],
+  active: { key: string; inputs: string[] }[],
+  current: string,
+): boolean {
+  if (builtWith === '') return false;
+  const cut = (f: string) => {
+    const i = f.indexOf('|');
+    return i < 0 ? [f, ''] : [f.slice(0, i), f.slice(i)];
+  };
+  const [builtModels, builtRest] = cut(builtWith);
+  if (builtRest !== cut(current)[1]) return true;
+  const built = new Set(builtModels!.split(',').filter(Boolean));
+  const activeKeys = new Set(active.map((m) => m.key));
+  if ([...built].some((k) => !activeKeys.has(k))) return true;
+  const have = new Set(parameters);
+  return active.some((m) => !built.has(m.key) && m.inputs.every((i) => have.has(i)));
+}
+
 export interface AnnotationRecord extends Omit<AnnotationProperties, 'orphaned'> {
   geometry: Geometry | null;
 }
@@ -187,12 +214,21 @@ export class MockCore {
     return `${models}|map:${this.state.mapping.version}|clim:${this.state.climatology.version}|fmt:${FORMAT_VERSION}`;
   }
 
+  /**
+   * Stale (FR-11, OQ-15): built with another mapping, climatology or format; or with a
+   * model that has since changed, been disabled or removed; or holding every input of a
+   * model that has since become active. Other registry changes leave it alone.
+   */
   isStale(d: DatasetRecord): boolean {
-    return (
-      d.status !== 'building' &&
-      d.status !== 'deleted_annotations_retained' &&
-      d.built_with !== '' &&
-      d.built_with !== this.buildFingerprint()
+    if (d.status === 'building' || d.status === 'deleted_annotations_retained') return false;
+    return staleFor(
+      d.built_with,
+      Object.keys(d.parameters),
+      this.activeModels().map(({ entry }) => ({
+        key: `${entry.name}@${entry.version}#${entry.code_hash}`,
+        inputs: entry.inputs,
+      })),
+      this.buildFingerprint(),
     );
   }
 

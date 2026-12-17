@@ -15,11 +15,8 @@ from embarjo_helper.runner import Table, run_models
 
 from .spec_fixtures import cases, rounded
 
-DIVERGES_ORDER = {
-    "MO-04": "OQ-18: the service treats reading its own output as a cycle",
-    "MO-07": "OQ-17: the service orders names by code point, the mock by locale",
-}
-DIVERGES_RUN = {"MR-08": "OQ-16: the service fails a model that emits an undeclared type"}
+DIVERGES_ORDER: dict[str, str] = {}
+DIVERGES_RUN: dict[str, str] = {}
 
 
 def _descriptor(raw: dict[str, Any]) -> Descriptor:

@@ -2,8 +2,12 @@
 // steps. The service runs the same fixtures in service/tests/test_spec_import.py.
 import { toIso } from '../../../contracts/src/rules.ts';
 import { datasetId } from '../../../mock/src/core.ts';
-import { quarantineLimit } from '../../../mock/src/build.ts';
-import { groupFiles, pairSensors, parseSensor } from '../../../mock/src/ingest.ts';
+import {
+  groupFiles,
+  pairSensors,
+  parseSensor,
+  tripShapeProblem,
+} from '../../../mock/src/ingest.ts';
 import { runSlice } from '../../spec/run.mjs';
 
 const nullIfNaN = (v) => (typeof v === 'number' && Number.isNaN(v) ? null : v);
@@ -28,7 +32,7 @@ runSlice('import', '[FR-03] [FR-04] [FR-05] [FR-06]', {
       ]),
     ),
   datasetId: ({ hashes }) => datasetId(hashes),
-  quarantineLimit: ({ total }) => quarantineLimit(total),
+  tripShape: ({ files }) => tripShapeProblem(files)?.code ?? null,
   parseSensor: async ({ sensor, files, kinds }) => {
     const mapping = new Map(Object.entries(kinds).map(([k, kind]) => [k, { kind }]));
     const q = [];

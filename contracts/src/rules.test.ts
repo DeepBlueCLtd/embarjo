@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { chooseCollection, circularStats, modeWithCounts, normaliseName } from './rules';
+import { chooseCollection, circularStats, fromIso, modeWithCounts, normaliseName } from './rules';
 import { firstUnsupportedOperator } from './cql2';
 
 const vec = (name: string) =>
@@ -37,5 +37,17 @@ describe('contract rules', () => {
     }
     expect(firstUnsupportedOperator({ op: 't_before', args: [] }, false)).toBe('t_before');
     expect(firstUnsupportedOperator({ op: 't_before', args: [] }, true)).toBeNull();
+  });
+
+  test('[FR-37] a date-time without a zone is UTC, whatever the local zone (OQ-14)', () => {
+    const saved = process.env.TZ;
+    process.env.TZ = 'America/New_York';
+    try {
+      expect(fromIso('2026-03-02T06:00:00')).toBe(1772431200);
+      expect(fromIso('2026-03-02T06:00:00Z')).toBe(1772431200);
+      expect(fromIso('2026-03-02T07:00:00+01:00')).toBe(1772431200);
+    } finally {
+      process.env.TZ = saved;
+    }
   });
 });

@@ -49,8 +49,8 @@ flowchart LR
 
 - **MOD-06 [Required]** Order: a model runs after every model whose outputs it takes as
   input. Models are visited in order of name, each after its dependencies
-  (depth-first); which collation orders the names is **[Open]** (OQ-17). A dependency
-  cycle is an error; whether a model may read its own output is **[Open]** (OQ-18). Two models producing one output are refused at registration
+  (depth-first); names compare by Unicode code point (so `a0` before `a_b`), never by locale. A
+  dependency cycle is an error, and a model that reads its own output is a cycle. Two models producing one output are refused at registration
   (MOD-11), so the runner never sees them.
 - **MOD-07 [Required]** The rows are cut into consecutive chunks of 10 000 rows (the last
   shorter; an empty trip is one empty chunk). For each chunk in turn, each model in order
@@ -61,10 +61,11 @@ flowchart LR
   3. If an input is neither a column of the trip nor an earlier model's output, the model
      fails.
   4. `process` is called. It fails if it raises, if an output is missing or has the wrong
-     length, or if it emits an annotation of an undeclared type **[Open]** (OQ-16).
+     length, or if it emits an annotation of a type its descriptor does not declare.
   5. Its outputs are written into the rows of the chunk; its annotations are kept.
 - **MOD-08 [Required]** After the last chunk, `finish` runs for each model that has not
-  failed or been skipped; raising fails it.
+  failed or been skipped; raising, or emitting an annotation of an undeclared type, fails
+  it.
 - **MOD-09 [Required]** Outcome per model, in run order: `ok`, `failed` (with the error
   message) or `skipped`. The outputs and annotations of a model that did not end `ok` are
   discarded entirely, including chunks it had completed. Other models are unaffected.
@@ -115,9 +116,12 @@ flowchart LR
   re-register or revert".
 - **MOD-17 [Required]** Staleness: a dataset records the fingerprint it was built with:
   the sorted list `name@version#code_hash` of active models, the mapping version, the
-  climatology version and the dataset format version. A built dataset whose fingerprint
-  differs from the current one is stale. Today any registry change makes every built
-  dataset stale **[Open]** (OQ-15).
+  climatology version and the dataset format version. A built dataset is stale when its
+  mapping, climatology or format version differs from the current one; when a model it
+  was built with is no longer active with the same version and code hash (changed,
+  disabled or removed); or when a model it was not built with is now active and every
+  one of that model's inputs is a parameter of the dataset. Any other registry change
+  leaves it alone.
 
 ## Run variants (cold start)
 

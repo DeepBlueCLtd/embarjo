@@ -1,14 +1,12 @@
 # Open questions
 
-Behaviour that is not decided, for every slice, for the owner to settle. Fixtures for
-these cases are marked `open` and record today's behaviour. An implementation should
-match today's behaviour unless the owner decides otherwise, and say which it chose.
-Where the service and the mock disagree today, the question says so.
+Behaviour that was not decided when the specification was first drafted, for the owner to
+settle. **All of them are now decided** (17 December 2026) and the rules, fixtures, the
+service and the mock follow the decisions; no fixture is marked `open`. New questions are
+added below the decisions as they arise, with today's behaviour recorded in fixtures
+marked `open` until they are settled.
 
 ## Decided
-
-The owner's answers. Each becomes a rule, and its fixtures change, when the
-implementation follows; until then the fixtures still record today's behaviour.
 
 | ID | Decision (date) |
 |---|---|
@@ -33,7 +31,11 @@ implementation follows; until then the fixtures still record today's behaviour.
 | **OQ-11** | Low-disk warning in the import preview shows when free space left after the import (free space minus the estimate) would be under 2 GB, as the requirement reads (2026-12-17). |
 | **OQ-12**, **OQ-22** | Unit conversion is dropped: the `unit_conversion` column leaves the mapping, the requirements, the spec and the code. No unit differences are expected between sensors and climatology (2026-12-17). |
 
-## Filter Builder
+## As asked
+
+The questions as they were put, with the behaviour at the time, for the record.
+
+### Filter Builder
 
 | ID | Question | Today | Alternative |
 |---|---|---|---|
@@ -43,13 +45,13 @@ implementation follows; until then the fixtures still record today's behaviour.
 | **OQ-04** | Should `and` or `or` with fewer than two arguments be refused? | The builder never sends them; the service and the mock disagree (one fails, one treats an empty `and` as true). | Refuse with `InvalidFilter`, as CQL2 requires two or more. |
 | **OQ-05** | What is the longest window for exact filtering? | 31 days, a proposed value. | Owner to confirm. |
 
-## HTTP API basics
+### HTTP API basics
 
 | ID | Question | Today | Alternative |
 |---|---|---|---|
 | **OQ-06** | Should parameter names keep non-ASCII letters? | Only `a`–`z` and `0`–`9` survive, so `Température` becomes `temp_rature`. | Transliterate to ASCII first (`temperature`), or refuse such columns at import. |
 
-## Import
+### Import
 
 | ID | Question | Today | Alternative |
 |---|---|---|---|
@@ -60,19 +62,19 @@ implementation follows; until then the fixtures still record today's behaviour.
 | **OQ-11** | When does the low-disk warning show? | When free space minus the estimate is below the estimate plus 2 GB. | When free space minus the estimate is below 2 GB, as the requirement reads. |
 | **OQ-12** | Should the mapping's unit conversion be applied? | It is validated but never applied; the climatology value is compared as is. | Apply it to the climatology value before computing the anomaly. |
 
-## Overview levels
+### Overview levels
 
 | ID | Question | Today | Alternative |
 |---|---|---|---|
 | **OQ-13** | Should the resolution rule use the trip's real row rate? | It assumes 1 Hz: raw rows whenever the window is at most 200 000 s, whatever the rate. | Count the rows in the window (from the catalogue's row counts) and compare that with 200 000. |
 
-## Observation queries
+### Observation queries
 
 | ID | Question | Today | Alternative |
 |---|---|---|---|
 | **OQ-14** | How is a `datetime` without a zone read? | The service reads it as UTC; the mock reads it in the browser's local zone. | Refuse it with `InvalidParameter`, or read it as UTC in both (recommended, as times are UTC everywhere). |
 
-## Models
+### Models
 
 | ID | Question | Today | Alternative |
 |---|---|---|---|
@@ -81,19 +83,19 @@ implementation follows; until then the fixtures still record today's behaviour.
 | **OQ-17** | Which collation orders independent models? | The service compares code points (`a0` before `a_`); the mock uses the locale (`a_` before `a0`). | Code points in both (recommended: the same everywhere). |
 | **OQ-18** | May a model read its own output? | The service refuses it as a dependency cycle; the mock ignores the self-dependency and hands the model its own output column for the chunk, which has not been written yet. | Refuse it in both (recommended); a model keeps earlier values in its state. |
 
-## Catalogue
+### Catalogue
 
 | ID | Question | Today | Alternative |
 |---|---|---|---|
 | **OQ-19** | When is `sources_present` checked? | Only when a rebuild is asked for (and after a successful build); a file that goes missing shows as present until then. The system status's missing paths check folders, not files. | Check the source files whenever the catalogue is read, or on a timer. |
 
-## Annotations and tags
+### Annotations and tags
 
 | ID | Question | Today | Alternative |
 |---|---|---|---|
 | **OQ-20** | Should renaming or merging to a new spelling of an existing tag unify the spellings? | `to` is used as typed, so `front` and `FRONT` can both exist and are counted apart, though matching ignores case. | Use the existing spelling of `to` if there is one, or rewrite every spelling to `to`. |
 
-## Reference data
+### Reference data
 
 | ID | Question | Today | Alternative |
 |---|---|---|---|

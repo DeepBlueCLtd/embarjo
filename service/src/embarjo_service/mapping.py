@@ -5,7 +5,6 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
-import re
 from dataclasses import dataclass
 
 from embarjo_helper.naming import normalise_name
@@ -16,11 +15,9 @@ HEADER = [
     "unit",
     "kind",
     "climatology_variable",
-    "unit_conversion",
     "definition",
 ]
 KINDS = ("continuous", "circular", "categorical", "text")
-_CONVERSION = re.compile(r"^\s*-?\d+(\.\d+)?\s*\*\s*x\s*([+-]\s*\d+(\.\d+)?)?\s*$")
 
 
 @dataclass(frozen=True)
@@ -30,7 +27,6 @@ class MappingEntry:
     unit: str
     kind: str
     climatology_variable: str
-    unit_conversion: str
     definition: str
 
 
@@ -60,8 +56,6 @@ def parse_mapping(text: str) -> tuple[dict[str, MappingEntry], list[dict[str, ob
             errors.append({"line": i, "reason": f"parameter {e.parameter} is listed twice"})
         elif e.kind in ("continuous", "circular") and not e.unit:
             errors.append({"line": i, "reason": f"{e.parameter} needs a unit"})
-        elif e.unit_conversion and not _CONVERSION.match(e.unit_conversion):
-            errors.append({"line": i, "reason": "unit_conversion must look like a*x+b"})
         else:
             out[e.parameter] = e
     return out, errors

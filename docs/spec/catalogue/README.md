@@ -77,13 +77,14 @@ stateDiagram-v2
   every source file by name; if not, it sets `sources_present` false and answers 409
   `SourcesMissing` naming the files. A build that finds a source file's hash changed
   fails the same way (JOB-10). A successful build sets `sources_present` true. The flag
-  is not refreshed at any other time **[Open]** (OQ-19).
+  is not refreshed at any other time: a missing file goes unnoticed until a rebuild is
+  asked for (decided, OQ-19).
 - **CAT-10 [Required]** `dataset-rebuild` re-reads the source files and re-runs every
   active model (a new build of the same dataset). Variants are removed and the model
   annotations replaced when the rebuild is installed.
 - **CAT-11 [Required]** `stale` is true when the dataset has a built version, is not
-  being built for the first time and is not deleted, and the fingerprint it was built
-  with differs from the current one (MOD-17). Staleness is shown, never acted on: no
+  being built for the first time and is not deleted, and MOD-17's staleness rule holds
+  for the fingerprint it was built with. Staleness is shown, never acted on: no
   rebuild starts by itself.
 
 ## Variants
@@ -97,3 +98,4 @@ stateDiagram-v2
 | File | Operation |
 |---|---|
 | [scenarios.json](fixtures/scenarios.json) | `httpScenario`: a sequence of requests against a fresh service, as defined in [conventions](../conventions.md#http-scenarios) |
+| [stale.json](fixtures/stale.json) | `isStale(builtWith, parameters, active, current)`: whether a built dataset is stale (MOD-17) |
