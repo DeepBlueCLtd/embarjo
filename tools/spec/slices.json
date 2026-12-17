@@ -1,0 +1,13 @@
+{
+  "$comment": "Source paths whose behaviour each specification slice describes (tools/check-spec.mjs). Kept outside docs/spec so the specification never names the implementation.",
+  "filter-builder": [
+    "client/src/shell/filterQuery.ts",
+    "client/src/shell/FilterDialog.tsx",
+    "client/src/shell/FilterBar.tsx",
+    "client/src/state/store.ts",
+    "client/src/data/dataLayer.ts",
+    "contracts/src/cql2.ts",
+    "mock/src/cql2eval.ts",
+    "service/src/embarjo_service/cql2.py"
+  ]
+}
