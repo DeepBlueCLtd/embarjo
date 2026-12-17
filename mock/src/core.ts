@@ -75,6 +75,8 @@ export interface MockOptions {
   hangMs?: number;
   /** Import the demo trips on first start (D-12). */
   seedDemo?: boolean;
+  /** Register the demo models on first start (D-12); default true, as the service. */
+  seedModels?: boolean;
   /** Simulated free disk space, bytes. */
   freeDiskBytes?: number;
   /** Duration of demo trips (seconds), overriding their specs; for fast tests. */
@@ -121,7 +123,7 @@ export class MockCore {
       seq: 0,
       seeded: false,
     };
-    for (const name of DEFAULT_REGISTERED) {
+    for (const name of this.opts.seedModels === false ? [] : DEFAULT_REGISTERED) {
       const m = MODEL_LIBRARY.find((x) => x.descriptor.name === name)!;
       this.state.registry.push(await this.registryEntry(m));
     }

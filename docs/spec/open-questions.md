@@ -52,3 +52,15 @@ Where the service and the mock disagree today, the question says so.
 | **OQ-16** | Is an annotation of an undeclared type an error? | The service fails the model; the mock keeps the annotation. | Fail the model in both (recommended, as the descriptor is the contract). |
 | **OQ-17** | Which collation orders independent models? | The service compares code points (`a0` before `a_`); the mock uses the locale (`a_` before `a0`). | Code points in both (recommended: the same everywhere). |
 | **OQ-18** | May a model read its own output? | The service refuses it as a dependency cycle; the mock ignores the self-dependency and hands the model its own output column for the chunk, which has not been written yet. | Refuse it in both (recommended); a model keeps earlier values in its state. |
+
+## Catalogue
+
+| ID | Question | Today | Alternative |
+|---|---|---|---|
+| **OQ-19** | When is `sources_present` checked? | Only when a rebuild is asked for (and after a successful build); a file that goes missing shows as present until then. The system status's missing paths check folders, not files. | Check the source files whenever the catalogue is read, or on a timer. |
+
+## Annotations and tags
+
+| ID | Question | Today | Alternative |
+|---|---|---|---|
+| **OQ-20** | Should renaming or merging to a new spelling of an existing tag unify the spellings? | `to` is used as typed, so `front` and `FRONT` can both exist and are counted apart, though matching ignores case. | Use the existing spelling of `to` if there is one, or rewrite every spelling to `to`. |

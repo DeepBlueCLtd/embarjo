@@ -68,11 +68,23 @@ export function contains(actual, expected) {
  * returns what the fixture's expect.response can be compared with.
  */
 export async function exchange(handle, given, expected = {}) {
-  const { method, path, headers, body } = given;
+  const res = await sendRaw(handle, given);
+  return { response: (await compareResponse(res, expected)).got };
+}
+
+/** Sends `{method, path, headers, body?}` through a fetch-style handler. */
+export function sendRaw(handle, { method, path, headers = {}, body }) {
   const init = { method, headers: { ...headers } };
   if (body !== undefined) init.body = typeof body === 'string' ? body : JSON.stringify(body);
   const host = headers.host ?? '127.0.0.1:8743';
-  const res = await handle(new Request(`http://${host}${path}`, init));
+  return handle(new Request(`http://${host}${path}`, init));
+}
+
+/**
+ * What an expected response (`status`, optional `code`, `contains`, `text`) can be
+ * compared with, and the parsed JSON body.
+ */
+export async function compareResponse(res, expected) {
   const text = await res.text();
   let json = null;
   try {
@@ -82,8 +94,29 @@ export async function exchange(handle, given, expected = {}) {
   }
   const got = { status: res.status };
   if ('code' in expected) got.code = json?.code;
-  if ('contains' in expected) got.contains = contains(json, expected.contains) ? expected.contains : json;
-  return { response: got };
+  if ('contains' in expected)
+    got.contains = contains(json, expected.contains) ? expected.contains : json;
+  if ('text' in expected)
+    got.text = expected.text.every((t) => text.includes(t)) ? expected.text : text;
+  return { got, json };
+}
+
+/** The value at a dotted path such as `features.0.id`. */
+export function pick(value, path) {
+  return path.split('.').reduce((v, k) => (v == null ? undefined : v[k]), value);
+}
+
+/** Replaces `{name}` in every string of `value` with saved values. */
+export function substitute(value, saved) {
+  if (typeof value === 'string') {
+    const whole = /^\{(\w+)\}$/.exec(value);
+    if (whole && whole[1] in saved) return saved[whole[1]];
+    return value.replace(/\{(\w+)\}/g, (m, k) => (k in saved ? String(saved[k]) : m));
+  }
+  if (Array.isArray(value)) return value.map((v) => substitute(v, saved));
+  if (value && typeof value === 'object')
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, substitute(v, saved)]));
+  return value;
 }
 
 /** Every number rounded to 9 decimal places (conventions.md, Fixtures); -0 becomes 0. */
