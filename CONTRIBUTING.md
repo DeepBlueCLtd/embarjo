@@ -32,7 +32,11 @@ checklist:
 ## Requirement IDs
 
 IDs in the SRD are permanent and appear in ID order within each section. A withdrawn
-requirement keeps its ID, marked "withdrawn"; IDs are never reused. Tests cite IDs.
+requirement keeps its ID, marked "withdrawn"; IDs are never reused. Tests cite IDs in
+their titles (pytest: the docstring's first line). A title built at run time, such as a
+conformance suite's, cites the IDs in the name the test reports, so the matrix counts it
+only once CI results are present. A new requirement verified other than by test gets a
+line in the "Verification methods" section of `docs/vv-strategy.md`.
 
 ## Bug fixes
 
