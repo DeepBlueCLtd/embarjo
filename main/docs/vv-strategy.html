@@ -72,7 +72,8 @@ end-to-end, off-browser journeys, performance trends, upgrade and export tests, 
 planted features in the demo data.</li>
 <li id="VV-08" class="req"><a class="anchor" href="#VV-08" aria-label="Link to VV-08">#</a><strong>VV-08 Traceability.</strong> Each test is tagged with the requirement IDs it covers. CI
 <strong>generates</strong> the requirement-to-test matrix on every build and flags any requirement
-with no test. The matrix is never maintained by hand.</li>
+verified by test (see &quot;Verification methods&quot; below) with no test. The matrix is never
+maintained by hand.</li>
 <li id="VV-09" class="req"><a class="anchor" href="#VV-09" aria-label="Link to VV-09">#</a><strong>VV-09 Bug fixes are test-first:</strong> write a test that shows the bug, fix it, and see
 the test pass. Routine development tests do not need to be seen failing first.</li>
 <li id="VV-10" class="req"><a class="anchor" href="#VV-10" aria-label="Link to VV-10">#</a><strong>VV-10 Validation with analysts:</strong> dogfooding by analysts once the build is stable,
@@ -83,11 +84,73 @@ planted feature, proposed].</li>
 the business&#39;s QA professionals. The aim is to show through automated evidence that the
 testing is sufficient, keeping manual acceptance testing to what QA still requires.</li>
 <li id="VV-12" class="req"><a class="anchor" href="#VV-12" aria-label="Link to VV-12">#</a><strong>VV-12 Release report.</strong> Each release produces a report tied to the build hash that
-lists every current requirement with links to the evidence that its tests passed in
-that build, and flags any requirement with no test or a failing or skipped test. The
+lists every current requirement with its verification method and links to the evidence
+that its tests passed in that build, and flags any requirement verified by test with no
+test, or with a failing or skipped test. The
 software bill of materials and licence scan are linked from it, as is
 <code>docs/ai-contributions.md</code>.</li>
 <li id="VV-13" class="req"><a class="anchor" href="#VV-13" aria-label="Link to VV-13">#</a><strong>VV-13 Publication.</strong> This strategy and the latest release report are published on the
 project site, subject to the content check (delivery plan D-02).</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/522417ab21478ba348277c352b49ad8eb26210fe/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>522417a</code></p></main></body></html>
+<h2 id="verification-methods">Verification methods</h2>
+<p>Each requirement is verified by one method. <strong>Test</strong>: an automated test cites it and
+passes in CI. <strong>Inspection</strong>: a reviewer checks the document, code or configuration, as
+part of the pull-request review in <code>CONTRIBUTING.md</code>. <strong>Analysis</strong>: a calculation or
+measurement written up in the documentation. <strong>Demonstration</strong>: a scripted run whose
+outcome is recorded, such as the release workflow&#39;s smoke test of the portable folder.
+The release report&#39;s percentage verified counts only requirements whose method is Test;
+the others are listed with their method. A test may still cite a requirement verified
+another way, and its result is shown.</p>
+<p>The requirement matrix reads both tables below.</p>
+<table>
+<thead>
+<tr>
+<th>Requirement group</th>
+<th>Method</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FR, NFR, OPS</td>
+<td>Test</td>
+</tr>
+<tr>
+<td>AR, CON, C, V, VV, D</td>
+<td>Inspection</td>
+</tr>
+</tbody></table>
+<p>Exceptions to the group&#39;s method:</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Method</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr id="NFR-01" class="req">
+<td>NFR-01</td>
+<td>Inspection</td>
+<td>Defines the reference configuration; nothing to run</td>
+</tr>
+<tr id="NFR-13" class="req">
+<td>NFR-13</td>
+<td>Inspection</td>
+<td>A support-term commitment, checked at each release</td>
+</tr>
+<tr id="NFR-14" class="req">
+<td>NFR-14</td>
+<td>Inspection</td>
+<td>How NFR-02 and NFR-03 are tracked until reference hardware exists</td>
+</tr>
+<tr id="FR-57" class="req">
+<td>FR-57</td>
+<td>Inspection</td>
+<td>States that something is not required</td>
+</tr>
+<tr id="OPS-01" class="req">
+<td>OPS-01</td>
+<td>Demonstration</td>
+<td>The release workflow builds <code>app-&lt;version&gt;</code> and smoke-tests it</td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/56ca7047a992fed40c2f37976bfeca8ad393745c/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>56ca704</code></p></main></body></html>

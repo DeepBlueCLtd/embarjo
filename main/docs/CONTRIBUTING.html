@@ -65,7 +65,11 @@ specification (<code>docs/spec/</code>) and its fixtures for any specified behav
 </ol>
 <h2 id="requirement-ids">Requirement IDs</h2>
 <p>IDs in the SRD are permanent and appear in ID order within each section. A withdrawn
-requirement keeps its ID, marked &quot;withdrawn&quot;; IDs are never reused. Tests cite IDs.</p>
+requirement keeps its ID, marked &quot;withdrawn&quot;; IDs are never reused. Tests cite IDs in
+their titles (pytest: the docstring&#39;s first line). A title built at run time, such as a
+conformance suite&#39;s, cites the IDs in the name the test reports, so the matrix counts it
+only once CI results are present. A new requirement verified other than by test gets a
+line in the &quot;Verification methods&quot; section of <code>docs/vv-strategy.md</code>.</p>
 <h2 id="bug-fixes">Bug fixes</h2>
 <p>Test-first: write a test that shows the bug, fix it, see it pass.</p>
 <h2 id="branching-and-releases">Branching and releases</h2>
@@ -83,4 +87,4 @@ library; warnings only for scientists&#39; model scripts.</li>
 <li>Unit tests, Playwright end-to-end tests, and contract tests against the mock (and the
 real service once it exists) must pass. Coverage is reported, not enforced.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/522417ab21478ba348277c352b49ad8eb26210fe/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a> at <code>522417a</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/56ca7047a992fed40c2f37976bfeca8ad393745c/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a> at <code>56ca704</code></p></main></body></html>
