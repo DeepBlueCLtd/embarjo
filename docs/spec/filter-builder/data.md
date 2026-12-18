@@ -25,7 +25,8 @@ classDiagram
     title: string
   }
   FilterChip "1" --> "1" Expression : holds
-  Query "1" *-- "1..*" Condition : conditions
+  Query "1" *-- "0..*" Condition : conditions (items)
+  Query "1" *-- "0..*" Query : conditions (nested groups)
   Query ..> Expression : buildExpression
   Expression ..> Query : readExpression
   Condition ..> QueryableProperty : parameter names one
@@ -34,7 +35,7 @@ classDiagram
 | Type | Schema | Notes |
 |---|---|---|
 | Condition | [condition.schema.json](schemas/condition.schema.json) | Values are kept as the text the analyst typed. `value2` is used only by `between`. |
-| Query | [query.schema.json](schemas/query.schema.json) | What the builder popup edits. Never stored: a chip stores only its expression and label. |
+| Query | [query.schema.json](schemas/query.schema.json) | What the builder popup edits. Its items (at least one) are conditions or nested groups, which are queries themselves, to any depth (FB-08). Never stored: a chip stores only its expression and label. |
 | Expression | [expression.schema.json](schemas/expression.schema.json) | CQL2-JSON. The schema covers the subset this slice produces and evaluates. |
 | FilterChip | [filter-chip.schema.json](schemas/filter-chip.schema.json) | Belongs to one context; lives in the saved view. |
 | QueryableProperty | [queryable.schema.json](schemas/queryable.schema.json) | One entry of a trip's queryables, as the service publishes it. |

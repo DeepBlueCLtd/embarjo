@@ -85,6 +85,8 @@ li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-d
 .filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
 .filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
 details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
 `;
 
@@ -92,7 +94,7 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 function page({ title, body, up, nav = true, scripts = '' }) {
   const t = up + target + '/';
   const links = nav
-    ? `<a href="${t}">App preview</a><a href="${t}docs/">Documentation</a><a href="${t}report/">Release report</a>`
+    ? `<a href="${t}">App preview</a><a href="${t}docs/">Documentation</a><a href="${t}docs/#blog">Blog</a><a href="${t}report/">Release report</a>`
     : '';
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -265,6 +267,8 @@ function buildSpecAssets() {
 // Groups for the documentation index, in order; anything else goes under "Other".
 const GROUPS = [
   ['Start here', ['README.md', 'docs/glossary.md', 'docs/history.md']],
+  // D-03: a post for each large feature; each embeds the build it describes.
+  ['Blog', [/^docs\/blog\//]],
   [
     'Requirements and verification',
     ['docs/srd.md', 'docs/vv-strategy.md', 'docs/delivery-plan.md'],
@@ -318,7 +322,7 @@ function buildDocs() {
           `<li><a href="${docMap.get(f).slice(5)}">${esc(titles.get(f))}</a> <span class="muted"><code>${esc(f)}</code></span></li>`,
       )
       .join('');
-    return `<h2>${esc(name)}</h2><ul>${items}</ul>`;
+    return `<h2 id="${name.toLowerCase().replace(/\W+/g, '-')}">${esc(name)}</h2><ul>${items}</ul>`;
   });
   buildSpecAssets();
   const zip = existsSync(join(out, 'docs/spec/embarjo-spec.zip'))

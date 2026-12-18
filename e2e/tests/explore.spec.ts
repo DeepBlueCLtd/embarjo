@@ -109,7 +109,8 @@ test('build a filter in the popup, edit it from its chip, then remove it [V-06] 
   await dialog.getByLabel('Value').fill('5');
   await dialog.getByRole('button', { name: '+ Condition' }).click();
   await dialog.getByRole('button', { name: /Match any/ }).click();
-  await dialog.getByLabel('Operator').nth(1).selectOption('isNull');
+  // The new condition opens in the edit card below the popup's chips.
+  await dialog.getByLabel('Operator').selectOption('isNull');
   await expect(dialog.getByTestId('filter-preview')).toContainText('OR');
   await dialog.getByRole('button', { name: 'Add filter' }).click();
   await expect(dialog).toBeHidden();
@@ -137,5 +138,52 @@ test('build a filter in the popup, edit it from its chip, then remove it [V-06] 
   await page.keyboard.press('Escape');
   await chip.getByRole('button', { name: /^Remove filter/ }).click();
   await expect(chip).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('build a filter with a nested group, shown as a bracketed chip [V-06] [FR-32]', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await openTrip(page, 'mid-latitude, 6 h');
+  const bar = page.locator('.filterbar');
+  await bar.getByRole('button', { name: '+ Filter' }).click();
+  const dialog = page.getByTestId('filter-dialog');
+  const chips = dialog.getByTestId('builder-chips');
+  await dialog.getByLabel('Value').fill('5');
+
+  // + Group adds a group with the opposite combinator and opens it on a new condition.
+  await chips.getByRole('button', { name: '+ Group' }).click();
+  await expect(dialog.getByRole('navigation', { name: 'Open group' })).toContainText('Group 1');
+  await expect(dialog.getByRole('button', { name: /Match any/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await dialog.getByLabel('Value').fill('2');
+  await chips.getByRole('button', { name: '+ Condition' }).click();
+  await dialog.getByLabel('Operator').selectOption('isNull');
+  await dialog.getByRole('checkbox', { name: 'NOT (this group)' }).check();
+
+  // Back at the top, the group is one chip: NOT ( … OR … ).
+  await dialog.getByRole('button', { name: 'Whole filter' }).click();
+  const group = chips.locator('.builder-chip.group');
+  await expect(group).toHaveCount(1);
+  await expect(group.locator('.token.paren')).toHaveText(['(', ')']);
+  await expect(group).toContainText('OR');
+  await expect(group).toContainText('NOT');
+  await dialog.getByRole('button', { name: 'Add filter' }).click();
+  await expect(dialog).toBeHidden();
+
+  const chip = bar.locator('.filter-chip');
+  await expect(chip).toHaveCount(1);
+  await expect(chip.locator('.group-tokens .token.paren')).toHaveText(['(', ')']);
+  await expect(chip.locator('.token.logic')).toHaveText(['AND', 'NOT', 'OR']);
+
+  // Reopened, the group chip opens its own level again.
+  await chip.dblclick();
+  await dialog.getByRole('button', { name: /^Open group/ }).click();
+  await expect(dialog.getByRole('checkbox', { name: 'NOT (this group)' })).toBeChecked();
+  await expect(dialog.getByLabel('Value')).toHaveValue('2');
+  await page.keyboard.press('Escape');
   expect(errors).toEqual([]);
 });

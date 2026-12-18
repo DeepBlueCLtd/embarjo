@@ -12,11 +12,22 @@ export interface Condition {
   value2: string;
 }
 
-/** What one filter chip holds, as the builder edits it. */
+/**
+ * What one filter chip holds, as the builder edits it. Its items are conditions or nested
+ * groups, to any depth (decision record 0005); each group has its own combinator and NOT.
+ */
 export interface Query {
-  conditions: Condition[];
+  conditions: Item[];
   combinator: 'and' | 'or';
   negate: boolean;
+}
+export type Item = Condition | Query;
+
+export const isGroup = (item: Item): item is Query => 'conditions' in item;
+
+/** Every condition of a query, depth first. */
+export function allConditions(q: Query): Condition[] {
+  return q.conditions.flatMap((c) => (isGroup(c) ? allConditions(c) : [c]));
 }
 
 export const NUMERIC_OPS = ['>', '>=', '<', '<=', '=', '<>', 'between', 'isNull'];
@@ -50,13 +61,20 @@ export function conditionLabel(c: Condition, title: string): string {
 }
 
 export function queryExpr(q: Query, numeric: (parameter: string) => boolean): Cql2Expression {
-  const parts = q.conditions.map((c) => conditionExpr(c, numeric(c.parameter)));
+  const parts = q.conditions.map((c) =>
+    isGroup(c) ? queryExpr(c, numeric) : conditionExpr(c, numeric(c.parameter)),
+  );
   const expr: Cql2Expression = parts.length === 1 ? parts[0]! : { op: q.combinator, args: parts };
   return q.negate ? { op: 'not', args: [expr] } : expr;
 }
 
 export function queryLabel(q: Query, title: (parameter: string) => string): string {
-  const labels = q.conditions.map((c) => conditionLabel(c, title(c.parameter)));
+  const labels = q.conditions.map((c) => {
+    if (!isGroup(c)) return conditionLabel(c, title(c.parameter));
+    // A nested group is bracketed, so its own AND/OR and NOT read unambiguously.
+    const inner = queryLabel({ ...c, negate: false }, title);
+    return `${c.negate ? 'NOT ' : ''}(${inner})`;
+  });
   return (q.negate ? 'NOT ' : '') + labels.join(q.combinator === 'and' ? ' AND ' : ' OR ');
 }
 
@@ -105,26 +123,64 @@ function toCondition(e: Cql2Expression): Condition | null {
   return null;
 }
 
+const argsOf = (e: Cql2Expression): unknown[] => (e as { args?: unknown[] }).args ?? [];
+const isExpr = (x: unknown): x is Cql2Expression =>
+  typeof x === 'object' && x !== null && 'op' in x;
+
+/** One item of a group: a condition, an AND/OR group, or a negated item (as a group). */
+function toItem(e: Cql2Expression): Item | null {
+  if (e.op === 'not') {
+    const args = argsOf(e);
+    if (args.length !== 1 || !isExpr(args[0])) return null;
+    const inner = toItem(args[0]);
+    if (!inner) return null;
+    if (isGroup(inner) && !inner.negate) return { ...inner, negate: true };
+    return { conditions: [inner], combinator: 'and', negate: true };
+  }
+  if (e.op === 'and' || e.op === 'or') {
+    const parts = argsOf(e).map((a) => (isExpr(a) ? toItem(a) : null));
+    if (parts.length === 0 || parts.some((p) => p === null)) return null;
+    return { conditions: parts as Item[], combinator: e.op, negate: false };
+  }
+  return toCondition(e);
+}
+
 /**
  * Read a chip's expression back into builder form. Returns null for an expression the
  * builder could not have made; such a chip can be switched off or removed, not edited.
  */
 export function exprToQuery(expr: Cql2Expression): Query | null {
-  let e = expr;
-  let negate = false;
-  if (e.op === 'not') {
-    const inner = (e as { args?: unknown[] }).args?.[0];
-    if (!inner || typeof inner !== 'object') return null;
-    e = inner as Cql2Expression;
-    negate = true;
+  const item = isExpr(expr) ? toItem(expr) : null;
+  if (!item) return null;
+  return isGroup(item) ? item : { conditions: [item], combinator: 'and', negate: false };
+}
+
+/** The group a path of item indices leads to; the empty path is the query itself. */
+export function groupAt(q: Query, path: number[]): Query {
+  let g = q;
+  for (const i of path) {
+    const next = g.conditions[i];
+    if (!next || !isGroup(next)) return g;
+    g = next;
   }
-  if (e.op === 'and' || e.op === 'or') {
-    const parts = ((e as { args?: unknown[] }).args ?? []).map((a) =>
-      a && typeof a === 'object' ? toCondition(a as Cql2Expression) : null,
-    );
-    if (parts.length === 0 || parts.some((p) => p === null)) return null;
-    return { conditions: parts as Condition[], combinator: e.op, negate };
-  }
-  const c = toCondition(e);
-  return c ? { conditions: [c], combinator: 'and', negate } : null;
+  return g;
+}
+
+/** A copy of the query with the group at `path` replaced by `fn` of it. */
+export function updateGroupAt(q: Query, path: number[], fn: (g: Query) => Query): Query {
+  if (path.length === 0) return fn(q);
+  const [i, ...rest] = path as [number, ...number[]];
+  const child = q.conditions[i];
+  if (!child || !isGroup(child)) return q;
+  const conditions = [...q.conditions];
+  conditions[i] = updateGroupAt(child, rest, fn);
+  return { ...q, conditions };
+}
+
+/** Applies `fn` to every condition, at any depth. */
+export function mapConditions(q: Query, fn: (c: Condition) => Condition): Query {
+  return {
+    ...q,
+    conditions: q.conditions.map((c) => (isGroup(c) ? mapConditions(c, fn) : fn(c))),
+  };
 }

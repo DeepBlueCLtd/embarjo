@@ -348,7 +348,10 @@ the client only shows their consequences.
 - **FR-32 Filter Builder.** Graphical CQL2 builder. The current query is shown as a
   **line of filter chips fixed across the top**, each chip coloured by its context and
   drawn as its parts (parameter, operator, value, AND/OR/NOT), with small controls to
-  edit (also by double-click) and remove it; building and editing happen in a popup.
+  edit (also by double-click) and remove it; building and editing happen in a popup,
+  which shows the filter as chips too. A filter may hold **groups** to any depth, each
+  with its own AND/OR and NOT; a group is drawn as one bracketed chip and opened for
+  editing one level at a time (decision record 0005).
   Results are a **mask**; lines are never drawn across excluded data. On overview levels
   a filter selects whole buckets and may over-include, and the panel says so. **[S 1, 3]**
 - **FR-33 Parameter slider panel.** A tall, narrow vertical panel holding **any number of
