@@ -59,4 +59,19 @@ describe('requirement matrix results [VV-08] [VV-12]', () => {
       },
     ]);
   });
+
+  test('counts IDs a test only reports at run time as citations [VV-08]', () => {
+    // A test whose title is built at run time (e.g. a conformance suite that takes its
+    // requirement IDs as a parameter) cites nothing a source scan can read.
+    const runtime = `<testsuites><testsuite name="a">
+<testcase classname="tools/tests/spec/x.test.mjs" name="conformance: x [AR-08] &gt; op &gt; X-01 case (required) [AR-08]" time="0.1"></testcase>
+<testcase classname="client/src/x.test.ts" name="group [FR-43] &gt; keeps gaps [FR-43]" time="0.1"></testcase>
+</testsuite></testsuites>`;
+    const { citations } = matchResults(tests, parseJUnit(runtime, 'junit-vitest'));
+    expect(citations.get('AR-08')).toEqual([
+      'tools/tests/spec/x.test.mjs › conformance: x [AR-08] > op > X-01 case (required) [AR-08]',
+    ]);
+    // A static citation is not repeated.
+    expect(citations.has('FR-43')).toBe(false);
+  });
 });
