@@ -1,8 +1,8 @@
 {
   "target": "pr-10",
   "pr": 10,
-  "title": "Query lab: five query builder designs, with a blog post",
-  "sha": "3a3d12daf325dd3c757c9971c8899c3a1fdd84fb",
-  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/50124345559",
-  "updated": "2026-12-17T18:20:43.549Z"
+  "title": "Query lab blog post, and the choice of chips for the Filter Builder (ADR 0005)",
+  "sha": "c64f62a377fd7d8a59bcbb476239ab0a496f86aa",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/50354116581",
+  "updated": "2026-12-18T17:54:50.767Z"
 }

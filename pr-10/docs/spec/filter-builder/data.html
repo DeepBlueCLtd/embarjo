@@ -60,7 +60,8 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
     title: string
   }
   FilterChip &quot;1&quot; --&gt; &quot;1&quot; Expression : holds
-  Query &quot;1&quot; *-- &quot;1..*&quot; Condition : conditions
+  Query &quot;1&quot; *-- &quot;0..*&quot; Condition : conditions (items)
+  Query &quot;1&quot; *-- &quot;0..*&quot; Query : conditions (nested groups)
   Query ..&gt; Expression : buildExpression
   Expression ..&gt; Query : readExpression
   Condition ..&gt; QueryableProperty : parameter names one</pre>
@@ -80,7 +81,7 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 <tr>
 <td>Query</td>
 <td><a href="schemas/query.schema.json">query.schema.json</a></td>
-<td>What the builder popup edits. Never stored: a chip stores only its expression and label.</td>
+<td>What the builder popup edits. Its items (at least one) are conditions or nested groups, which are queries themselves, to any depth (FB-08). Never stored: a chip stores only its expression and label.</td>
 </tr>
 <tr>
 <td>Expression</td>
@@ -139,4 +140,4 @@ another expression. Examples:</p>
 <td>Bucket with no values</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3a3d12daf325dd3c757c9971c8899c3a1fdd84fb/docs/spec/filter-builder/data.md"><code>docs/spec/filter-builder/data.md</code></a> at <code>3a3d12d</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c64f62a377fd7d8a59bcbb476239ab0a496f86aa/docs/spec/filter-builder/data.md"><code>docs/spec/filter-builder/data.md</code></a> at <code>c64f62a</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
