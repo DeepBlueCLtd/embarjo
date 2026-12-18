@@ -29,9 +29,11 @@ li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-d
 .filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
 .filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
 details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
 </style></head>
-<body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· main</span></b><a href="../../../../main/">App preview</a><a href="../../../../main/docs/">Documentation</a><a href="../../../../main/report/">Release report</a></nav></header>
+<body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· main</span></b><a href="../../../../main/">App preview</a><a href="../../../../main/docs/">Documentation</a><a href="../../../../main/docs/#blog">Blog</a><a href="../../../../main/report/">Release report</a></nav></header>
 <div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
 <main><h1 id="overview-levels-and-resolution">Overview levels and resolution</h1>
 <p>A trip can hold millions of rows. Each dataset therefore also stores four <em>overview
@@ -150,4 +152,4 @@ of at most 31 days. Longer windows filter the buckets (FB-38) and say so (FB-22)
 <td><code>buildLevel(seconds, rows, kinds)</code>: <code>rows</code> holds <code>time</code>, <code>lat</code>, <code>lon</code> and named parameter columns (<code>null</code> for missing); <code>result</code> is the list of buckets, each with <code>start</code>, <code>n</code>, <code>lat</code>, <code>lon</code> and per parameter its statistics</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4cc192f5f43d8d36b193c91a1c840e136eef757f/docs/spec/levels/README.md"><code>docs/spec/levels/README.md</code></a> at <code>4cc192f</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/522417ab21478ba348277c352b49ad8eb26210fe/docs/spec/levels/README.md"><code>docs/spec/levels/README.md</code></a> at <code>522417a</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

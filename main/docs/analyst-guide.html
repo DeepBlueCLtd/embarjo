@@ -29,9 +29,11 @@ li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-d
 .filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
 .filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
 details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
 </style></head>
-<body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· main</span></b><a href="../../main/">App preview</a><a href="../../main/docs/">Documentation</a><a href="../../main/report/">Release report</a></nav></header>
+<body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· main</span></b><a href="../../main/">App preview</a><a href="../../main/docs/">Documentation</a><a href="../../main/docs/#blog">Blog</a><a href="../../main/report/">Release report</a></nav></header>
 <div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
 <main><h1 id="analyst-guide">Analyst guide</h1>
 <p>One source for the project site and the app&#39;s built-in help (delivery plan D-04). The
@@ -55,6 +57,7 @@ guided tours teach the screen; this guide explains the work.</p>
 <ul>
 <li>The current query is the line of <strong>filter chips</strong> across the top. Each chip is coloured by its context and shows its filter as parts: parameter, operator, value, and AND, OR or NOT between them.</li>
 <li>Choose <strong>+ Filter</strong> (or press F) to build a filter in the <strong>Filter Builder</strong> popup: pick the context, add conditions, choose whether all or any must match, and tick NOT to exclude the matches.</li>
+<li>In the popup the filter is a line of chips too. Tap a condition chip to edit it in the card below. For mixed logic such as <em>depth &gt; 100 AND (speed &lt; 1 OR sensor = Sonar)</em>, choose <strong>+ Group</strong>: a group has its own <em>all</em> or <em>any</em> and NOT, and shows as one bracketed chip. Tap a group chip to open it; the path above the chips leads back. Groups can hold groups.</li>
 <li>On a chip, the pencil (or a double-click) reopens it in the Filter Builder, × removes it, and the tick box switches it off. Slider chips are adjusted in the Sliders panel.</li>
 <li>Filtered data is a <strong>mask</strong>: lines never join across excluded data.</li>
 <li>A condition never matches rows where its parameter is missing, even under NOT. To include them, add an <strong>is empty</strong> condition and choose <em>any</em>. Text parameters offer equals and lists, not less than or greater than.</li>
@@ -87,4 +90,4 @@ guided tours teach the screen; this guide explains the work.</p>
 <ul>
 <li>Every error shows a notice with a short message; <strong>Copy</strong> it into the feedback table with a screenshot. The footer in every exported PNG shows version, dataset, window and time zone.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4cc192f5f43d8d36b193c91a1c840e136eef757f/docs/analyst-guide.md"><code>docs/analyst-guide.md</code></a> at <code>4cc192f</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/522417ab21478ba348277c352b49ad8eb26210fe/docs/analyst-guide.md"><code>docs/analyst-guide.md</code></a> at <code>522417a</code></p></main></body></html>

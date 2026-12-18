@@ -309,7 +309,7 @@
         "FB-15"
       ],
       "status": "required",
-      "title": "Nested NOT inside AND",
+      "title": "Negated condition inside AND reads as a negated group",
       "given": {
         "expr": {
           "op": "and",
@@ -331,7 +331,24 @@
         }
       },
       "expect": {
-        "result": null
+        "result": {
+          "conditions": [
+            {
+              "conditions": [
+                {
+                  "parameter": "temp",
+                  "op": "isNull",
+                  "value": "",
+                  "value2": ""
+                }
+              ],
+              "combinator": "and",
+              "negate": true
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        }
       }
     },
     {
@@ -340,7 +357,7 @@
         "FB-15"
       ],
       "status": "required",
-      "title": "Double negation",
+      "title": "Double negation reads as a negated group inside a negated query",
       "given": {
         "expr": {
           "op": "not",
@@ -363,7 +380,24 @@
         }
       },
       "expect": {
-        "result": null
+        "result": {
+          "conditions": [
+            {
+              "conditions": [
+                {
+                  "parameter": "depth",
+                  "op": ">",
+                  "value": "1",
+                  "value2": ""
+                }
+              ],
+              "combinator": "and",
+              "negate": true
+            }
+          ],
+          "combinator": "and",
+          "negate": true
+        }
       }
     },
     {
@@ -507,7 +541,7 @@
         "FB-15"
       ],
       "status": "required",
-      "title": "Nested OR inside AND",
+      "title": "Nested OR inside AND reads as a group",
       "given": {
         "expr": {
           "op": "and",
@@ -540,6 +574,197 @@
                       "property": "temp"
                     },
                     9
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "conditions": [
+            {
+              "parameter": "depth",
+              "op": ">",
+              "value": "1",
+              "value2": ""
+            },
+            {
+              "conditions": [
+                {
+                  "parameter": "temp",
+                  "op": "<",
+                  "value": "3",
+                  "value2": ""
+                },
+                {
+                  "parameter": "temp",
+                  "op": ">",
+                  "value": "9",
+                  "value2": ""
+                }
+              ],
+              "combinator": "or",
+              "negate": false
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        }
+      }
+    },
+    {
+      "id": "RE-17",
+      "rules": [
+        "FB-15",
+        "FB-16"
+      ],
+      "status": "required",
+      "title": "Three levels deep round trip",
+      "given": {
+        "expr": {
+          "op": "or",
+          "args": [
+            {
+              "op": "=",
+              "args": [
+                {
+                  "property": "label"
+                },
+                "calm"
+              ]
+            },
+            {
+              "op": "and",
+              "args": [
+                {
+                  "op": ">",
+                  "args": [
+                    {
+                      "property": "depth"
+                    },
+                    100
+                  ]
+                },
+                {
+                  "op": "not",
+                  "args": [
+                    {
+                      "op": "or",
+                      "args": [
+                        {
+                          "op": "<",
+                          "args": [
+                            {
+                              "property": "temp"
+                            },
+                            1
+                          ]
+                        },
+                        {
+                          "op": "isNull",
+                          "args": [
+                            {
+                              "property": "temp"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "conditions": [
+            {
+              "parameter": "label",
+              "op": "=",
+              "value": "calm",
+              "value2": ""
+            },
+            {
+              "conditions": [
+                {
+                  "parameter": "depth",
+                  "op": ">",
+                  "value": "100",
+                  "value2": ""
+                },
+                {
+                  "conditions": [
+                    {
+                      "parameter": "temp",
+                      "op": "<",
+                      "value": "1",
+                      "value2": ""
+                    },
+                    {
+                      "parameter": "temp",
+                      "op": "isNull",
+                      "value": "",
+                      "value2": ""
+                    }
+                  ],
+                  "combinator": "or",
+                  "negate": true
+                }
+              ],
+              "combinator": "and",
+              "negate": false
+            }
+          ],
+          "combinator": "or",
+          "negate": false
+        }
+      }
+    },
+    {
+      "id": "RE-18",
+      "rules": [
+        "FB-15"
+      ],
+      "status": "required",
+      "title": "A nested group with an unreadable item is refused",
+      "given": {
+        "expr": {
+          "op": "and",
+          "args": [
+            {
+              "op": ">",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                1
+              ]
+            },
+            {
+              "op": "or",
+              "args": [
+                {
+                  "op": "<",
+                  "args": [
+                    {
+                      "property": "temp"
+                    },
+                    3
+                  ]
+                },
+                {
+                  "op": "=",
+                  "args": [
+                    {
+                      "property": "temp"
+                    },
+                    {
+                      "property": "depth"
+                    }
                   ]
                 }
               ]
