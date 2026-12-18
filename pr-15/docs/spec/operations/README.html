@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Operations · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· pr-15</span></b><a href="../../../../pr-15/">App preview</a><a href="../../../../pr-15/docs/">Documentation</a><a href="../../../../pr-15/docs/#blog">Blog</a><a href="../../../../pr-15/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="operations">Operations</h1>
+<p>How the system is installed, started, configured, observed and upgraded on the
+analyst&#39;s laptop: the portable folder, the launcher, settings, the user data folder,
+system status, logs, upgrade and rollback. Everything runs offline on one machine.</p>
+<p>Traces to FR-09, FR-15, FR-51, FR-52, NFR-04, NFR-05, NFR-09 to NFR-12, OPS-01 to OPS-04.</p>
+<pre class="mermaid">flowchart LR
+  L[Launcher] --&gt;|port free| S[Start service on 127.0.0.1:8743]
+  L --&gt;|our service answers| B[Open the browser at /app/]
+  L --&gt;|another program| X[Name it and stop]
+  S --&gt; B
+  L --&gt;|new version first start| K[Back up user database]
+  K --&gt; S</pre>
+<h2 id="installation-and-start">Installation and start</h2>
+<ul>
+<li><strong>OPR-01 [Required]</strong> The app is a portable folder: its own Python runtime, the
+service, the helper library, the launcher, the built client (served by the service at
+<code>/app/</code> on the same origin) and the shipped reference data. No installer, no
+administrator rights, no network access at run time. Third-party packages are pinned
+and hash-locked, and the folder carries a bill of materials.</li>
+<li><strong>OPR-02 [Required]</strong> Settings come from <code>embarjo-settings.toml</code> in the app folder.
+Every key is optional: <code>user_data</code> (default: the per-user local application data
+folder + <code>embarjo</code>), <code>data_roots</code> (folders the analyst may browse for trips; default
+<code>&lt;user data&gt;/trips</code>; an empty list means the default), <code>browser</code> (<code>edge</code>, <code>chrome</code>,
+<code>firefox</code> or <code>default</code>; default <code>edge</code> <strong>[proposed]</strong>) and <code>hang_seconds</code> (default
+120 <strong>[proposed]</strong>). Any other key is refused, naming it. The port is fixed and is not a
+setting.</li>
+<li><strong>OPR-03 [Required]</strong> The launcher checks the port <code>127.0.0.1:8743</code>: if free, it starts
+the service (detached, with no console) and waits for it, then opens the configured
+browser&#39;s normal profile at <code>/app/</code>; if our service already answers (its landing page
+carries <code>x-uuv-api-version</code>, API-01), it only opens the browser; if another program
+holds the port, it names that program where it can and stops. It never uses another
+port, because the browser&#39;s stored data belongs to the origin. Options: start the
+service without a browser; restore a backup (OPR-06); open the app with a request to
+clear its browser storage (WSP-14).</li>
+</ul>
+<h2 id="user-data">User data</h2>
+<ul>
+<li><strong>OPR-04 [Required]</strong> The user data folder holds: <code>user.sqlite</code> (catalogue,
+annotations, tags, model registry, jobs, recent folders; migrated by schema version),
+<code>datasets/</code> (one file per built dataset, variant and build awaiting a choice; never
+migrated, rebuilt instead), <code>models/</code> (scientists&#39; scripts; the example models are
+copied there on first start), the installed mapping and climatology, <code>backups/</code>,
+<code>logs/</code> and the version marker <code>app-version.txt</code>. Dataset files of an unknown format
+show as stale and offer a rebuild. The browser&#39;s own data (presets, saved queries,
+data of interest, preferences, tour progress) is exported into a file kept in this
+folder before an upgrade (WSP-14).</li>
+</ul>
+<h2 id="upgrade-and-rollback">Upgrade and rollback</h2>
+<ul>
+<li><strong>OPR-05 [Required]</strong> On the first start of a version on a user data folder (the
+marker differs or is absent) whose <code>user.sqlite</code> exists, the launcher copies it (with
+its write-ahead log files) to <code>backups/user-&lt;previous or &quot;unknown&quot;&gt;-before-&lt;version&gt;- &lt;UTC YYYYMMDDTHHMMSSZ&gt;.sqlite</code> before the service migrates it, then writes the marker.</li>
+<li><strong>OPR-06 [Required]</strong> Rollback restores the newest backup (or a named one) as
+<code>user.sqlite</code>, removing the current database and its log files and the version marker;
+the analyst then starts the previous version&#39;s folder and imports the browser export.
+No backup → an error naming the backups folder. Refused while the service is running
+(&quot;close the app first&quot;).</li>
+</ul>
+<h2 id="observing-the-system">Observing the system</h2>
+<ul>
+<li><strong>OPR-07 [Required]</strong> <code>system-status</code> answers <code>{server_up: true, running_job, queued_jobs, recent_model_failures, free_disk_bytes, missing_paths}</code>: the running job
+document or null, the queued ones, the ten most recent model failures (<code>{dataset, model, message, time}</code>, newest first, at most 50 kept), free space in the user data
+folder, and <code>missing_paths</code>: <code>{kind: &quot;trip_folder&quot;, path, owner}</code> for each dataset (not
+deleted) whose import folder no longer exists and <code>{kind: &quot;script&quot;, path, owner: &quot;&lt;name&gt;@&lt;version&gt;&quot;}</code> for each registered script (not superseded) that is missing.</li>
+<li><strong>OPR-08 [Required]</strong> The service logs to <code>logs/service.log</code>, rotating at 10 MB per file
+and keeping 5 files <strong>[proposed]</strong>; each file starts with the service version and its
+settings. Each build also writes its worker&#39;s output to the log folder. To report a
+problem the analyst zips the log folder.</li>
+<li><strong>OPR-09 [Required]</strong> Free disk space is checked before and during builds against the
+minimum (2 GB <strong>[proposed]</strong>) (JOB-10).</li>
+</ul>
+<h2 id="fixtures">Fixtures</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Operation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="fixtures/launcher-settings.json">launcher-settings.json</a></td>
+<td><code>launcherSettings(text)</code>: the settings file&#39;s text; error <code>UnknownSetting</code></td>
+</tr>
+<tr>
+<td><a href="fixtures/backup.json">backup.json</a></td>
+<td><code>backupBeforeUpgrade(databaseExists, previousVersion, version)</code></td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b177b915dbb776ab2b51be2364bb30e29ebe283e/docs/spec/operations/README.md"><code>docs/spec/operations/README.md</code></a> at <code>b177b91</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

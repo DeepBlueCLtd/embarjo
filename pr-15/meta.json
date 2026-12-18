@@ -1,0 +1,8 @@
+{
+  "target": "pr-15",
+  "pr": 15,
+  "title": "Models read climatology through the EDR collection (FR-27)",
+  "sha": "b177b915dbb776ab2b51be2364bb30e29ebe283e",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/50361305037",
+  "updated": "2026-12-18T18:33:47.104Z"
+}
