@@ -1,0 +1,8 @@
+{
+  "target": "pr-14",
+  "pr": 14,
+  "title": "Score verified requirements by method and test the untested ones",
+  "sha": "5ebf32b3e1e388d89b4e9d1be9a2f4fdd9a4f281",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/50356129802",
+  "updated": "2026-12-18T18:05:49.751Z"
+}

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Models · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· pr-14</span></b><a href="../../../../pr-14/">App preview</a><a href="../../../../pr-14/docs/">Documentation</a><a href="../../../../pr-14/docs/#blog">Blog</a><a href="../../../../pr-14/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="models">Models</h1>
+<p>Scientists extend the system with <em>models</em>: functions that read the paired trip data in
+time-ordered chunks and produce derived parameters and model annotations. Models run only
+inside a build (import, rebuild, cold start), never during replay or view-time
+enrichment. This slice covers the model interface, registration, the registry, the
+chunked runner and run variants.</p>
+<p>Traces to FR-19 to FR-28, FR-47, AR-04, NFR-06, NFR-07.</p>
+<pre class="mermaid">flowchart LR
+  subgraph Scientist
+    S[Script + descriptor] --&gt;|command-line tool| REG
+  end
+  REG[model-register: checks + trial run] --&gt; R[(Registry)]
+  R --&gt;|active models at build start| RUN[Chunked runner in the build worker]
+  T[(Paired rows)] --&gt; RUN
+  RUN --&gt; D[Derived parameters]
+  RUN --&gt; A[Model annotations]</pre>
+<h2 id="the-model-interface">The model interface</h2>
+<ul>
+<li><strong>MOD-01 [Required]</strong> A model is a script that defines a <strong>descriptor</strong>, a <code>process</code>
+function and optionally a <code>finish</code> function. The descriptor
+(<a href="schemas/descriptor.schema.json">descriptor.schema.json</a>) holds <code>name</code>, <code>version</code>
+(set by the scientist), <code>inputs</code> (parameter names), <code>outputs</code> (each <code>name</code>, <code>unit</code>,
+<code>kind</code> of <code>continuous</code>, <code>circular</code> or <code>categorical</code>, default <code>continuous</code>), <code>annotations</code>
+(the annotation types it may emit) and <code>seed</code> (an integer).</li>
+<li><strong>MOD-02 [Required]</strong> <code>process(chunk, state, context) → result</code>. The chunk holds <code>time</code>
+(seconds since 1970, UTC, ascending), <code>lat</code>, <code>lon</code> and one column per requested input
+(numbers with not-a-number for missing; categorical as text or null), for consecutive
+rows only (never later rows). <code>state</code> is a mutable map kept for the model across chunks
+of one run. <code>context</code> holds the <code>seed</code>, a random generator seeded with it, the unit of
+every parameter, and a climatology lookup <code>climatology(variable, lat, lon, time)</code>. The
+result holds one value per chunk row for every declared output, and a list of
+annotations, each with <code>time_start</code>, <code>time_end</code>, <code>note</code>, <code>type</code> (one of the declared
+types) and an optional GeoJSON geometry.</li>
+<li><strong>MOD-03 [Required]</strong> <code>finish(state, context) → annotations</code> runs once after the last
+chunk, for annotations that span chunks.</li>
+<li><strong>MOD-04 [Required]</strong> A derived parameter is named <code>derivedName(model, output)</code> (API-12)
+and titled &quot;<output> (<model> <version>)&quot;, grouped as derived, with the output&#39;s unit
+and kind.</li>
+<li><strong>MOD-05 [Required]</strong> Models are deterministic: identical inputs, seed and code give
+identical outputs (NFR-07).</li>
+</ul>
+<h2 id="the-runner">The runner</h2>
+<ul>
+<li><strong>MOD-06 [Required]</strong> Order: a model runs after every model whose outputs it takes as
+input. Models are visited in order of name, each after its dependencies
+(depth-first); names compare by Unicode code point (so <code>a0</code> before <code>a_b</code>), never by locale. A
+dependency cycle is an error, and a model that reads its own output is a cycle. Two models producing one output are refused at registration
+(MOD-11), so the runner never sees them.</li>
+<li><strong>MOD-07 [Required]</strong> The rows are cut into consecutive chunks of 10 000 rows (the last
+shorter; an empty trip is one empty chunk). For each chunk in turn, each model in order
+is given that chunk:<ol>
+<li>A model that has failed or been skipped is passed over.</li>
+<li>If any input is produced by a model that has failed or been skipped, the model is
+<em>skipped</em> (&quot;skipped: depends on <model>&quot;).</li>
+<li>If an input is neither a column of the trip nor an earlier model&#39;s output, the model
+fails.</li>
+<li><code>process</code> is called. It fails if it raises, if an output is missing or has the wrong
+length, or if it emits an annotation of a type its descriptor does not declare.</li>
+<li>Its outputs are written into the rows of the chunk; its annotations are kept.</li>
+</ol>
+</li>
+<li><strong>MOD-08 [Required]</strong> After the last chunk, <code>finish</code> runs for each model that has not
+failed or been skipped; raising, or emitting an annotation of an undeclared type, fails
+it.</li>
+<li><strong>MOD-09 [Required]</strong> Outcome per model, in run order: <code>ok</code>, <code>failed</code> (with the error
+message) or <code>skipped</code>. The outputs and annotations of a model that did not end <code>ok</code> are
+discarded entirely, including chunks it had completed. Other models are unaffected.</li>
+<li><strong>MOD-10 [Required]</strong> After each chunk of each model, the runner reports progress; the
+hosting worker treats a model that reports nothing for 120 s (proposed) as hung
+(JOB-11). Chunk size 10 000 is <strong>[Incidental]</strong>.</li>
+</ul>
+<h2 id="registration-and-the-registry">Registration and the registry</h2>
+<ul>
+<li><p><strong>MOD-11 [Required]</strong> <code>model-register</code> (command line only) takes <code>path</code> (relative to
+the user data folder, or absolute) and <code>descriptor</code>. Checks, in order, each reported as
+<code>{check, ok, reason}</code>; registration stops at the first group that fails:</p>
+<ol>
+<li><code>script exists</code>; <code>required fields</code> (all six descriptor fields present).</li>
+<li><code>descriptor fields</code>: name is lower-case letters, digits and single underscores
+(unchanged by <code>normaliseName</code> and without <code>__</code>); version a non-empty string; inputs a
+list of strings; at least one output; each output has a name that the naming rule
+leaves unchanged, a known kind and a string unit; no output listed twice;
+annotations a list; seed an integer (not a boolean).</li>
+<li><code>inputs exist</code> (measured parameters in the mapping, or outputs of other active
+models); <code>units known</code> (units in the mapping, or one of <code>&quot;&quot;</code>, <code>1</code>, <code>°C</code>, <code>°C/min</code>,
+<code>°</code>, <code>°/s</code>, <code>m</code>, <code>m/s</code>, <code>dbar</code>, <code>mS/cm</code>, <code>kg/m3</code>, <code>s</code>, <code>count</code>); <code>no duplicate outputs</code> against other active models; <code>no dependency cycles</code> with them.</li>
+<li><code>trial run</code>: the runner runs it with the other active models on a synthetic chunk of
+10 000 rows (proposed) in a separate worker under the hang limit; it must end <code>ok</code>.</li>
+</ol>
+<p>A path outside <code>models/</code> adds the warning that the script is not covered by backup or
+upgrade. The result is <code>{ok, checks, warnings, entry?, stale?}</code>.</p>
+</li>
+<li><p><strong>MOD-12 [Required]</strong> A registry entry (<a href="schemas/registry-entry.schema.json">registry-entry.schema.json</a>)
+holds the descriptor, <code>path</code>, <code>code_hash</code>, <code>hash_matches</code>, <code>state</code> (<code>active</code>, <code>disabled</code>
+or <code>superseded</code>) and <code>registered</code>. Registering a new version of a name supersedes the
+previous ones; registering the same name and version again replaces that entry.</p>
+</li>
+<li><p><strong>MOD-13 [Required]</strong> <code>code_hash</code> is <code>&quot;sha256:&quot;</code> + the SHA-256 of: the line
+<code>embarjo-helper &lt;helper version&gt;\n</code>, then for the script and every local module it
+imports (recursively, found next to the script; standard and third-party modules are
+not), in order of their path relative to the script&#39;s folder, the line <code>--- &lt;relative path&gt;\n</code> followed by the file&#39;s bytes. <code>hash_matches</code> is recomputed on every read: false
+if the script or a local module changed or vanished.</p>
+</li>
+<li><p><strong>MOD-14 [Required]</strong> <code>model-disable</code> / <code>model-enable</code> set the current (not superseded)
+version&#39;s state; <code>model-remove</code> deletes every version; <code>model-revert</code> with <code>version</code>
+makes that version <code>active</code> and every other version <code>superseded</code>. Unknown model or
+version → 404 <code>NotFound</code>; enabling or disabling with no current version → 409
+<code>NoCurrentVersion</code>. Each answers <code>{name, registry, stale}</code>.</p>
+</li>
+<li><p><strong>MOD-15 [Required]</strong> The <code>models</code> collection lists every entry (read-only), with
+<code>hash_matches</code> as of the request.</p>
+</li>
+<li><p><strong>MOD-16 [Required]</strong> A build runs the <strong>active</strong> models only. If any active model&#39;s
+<code>hash_matches</code> is false the build fails: &quot;model X changed since registration;
+re-register or revert&quot;.</p>
+</li>
+<li><p><strong>MOD-17 [Required]</strong> Staleness: a dataset records the fingerprint it was built with:
+the sorted list <code>name@version#code_hash</code> of active models, the mapping version, the
+climatology version and the dataset format version. A built dataset is stale when its
+mapping, climatology or format version differs from the current one; when a model it
+was built with is no longer active with the same version and code hash (changed,
+disabled or removed); or when a model it was not built with is now active and every
+one of that model&#39;s inputs is a parameter of the dataset. Any other registry change
+leaves it alone.</p>
+</li>
+</ul>
+<h2 id="run-variants-cold-start">Run variants (cold start)</h2>
+<ul>
+<li><strong>MOD-18 [Required]</strong> <code>cold-start-run</code> with <code>dataset</code>, <code>start_time</code>, <code>window</code> <code>[start, end]</code> and <code>label</code> runs every active model from a reset state over the dataset&#39;s rows in
+<code>[start_time, window end]</code>, from the measured columns only, and stores the result as a
+<em>variant</em> <code>{id, label, start_time, window, created}</code> of the dataset with its own
+derived parameters, levels and model annotations; the climatology comparison is copied
+from the full run. Models that did not end <code>ok</code> are named in the job message. A
+variant is deleted by <code>variant-delete</code>, and all variants are removed when their dataset
+is rebuilt or deleted.</li>
+</ul>
+<h2 id="command-line-tool">Command-line tool</h2>
+<ul>
+<li><strong>MOD-19 [Required]</strong> The helper&#39;s command-line tool runs a model locally through the
+same runner (<code>test</code>, with a trip or synthetic data), prints a script&#39;s code hash
+(<code>hash</code>), registers (<code>register</code>), lists the registry (<code>list</code>) and calls
+disable/enable/remove/revert, climatology install and mapping update on the running
+service, without an <code>Origin</code> header. It is pure Python plus packages also available in
+a browser Python (Pyodide).</li>
+</ul>
+<h2 id="fixtures">Fixtures</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Operation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="fixtures/order.json">order.json</a></td>
+<td><code>orderModels(models)</code>: each <code>{name, inputs, outputs}</code>; <code>result</code> is the names in run order, or <code>error: &quot;cycle&quot;</code></td>
+</tr>
+<tr>
+<td><a href="fixtures/run.json">run.json</a></td>
+<td><code>runModels(rows, chunkRows, models)</code>: each model has a descriptor and a <code>behaviour</code> (below); <code>result</code> holds <code>outputs</code> by derived name, <code>outcomes</code> as <code>[name, outcome]</code> and <code>annotations</code> as the count kept per model</td>
+</tr>
+</tbody></table>
+<p>Fixture behaviours, which a runner implements natively: <code>scale</code> (<code>output = input × factor</code>), <code>cumsum</code> (running sum of <code>input</code> across chunks, kept in state), <code>fail</code> (raises
+in chunk number <code>atChunk</code>, counting from 1, otherwise outputs zeros), <code>annotate</code> (outputs
+zeros and emits one annotation of type <code>type</code> per chunk).</p>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/5ebf32b3e1e388d89b4e9d1be9a2f4fdd9a4f281/docs/spec/models/README.md"><code>docs/spec/models/README.md</code></a> at <code>5ebf32b</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
