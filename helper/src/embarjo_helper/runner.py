@@ -15,7 +15,7 @@ from typing import Any
 
 import numpy as np
 
-from .chunk import Annotation, Chunk, Column, Context, FloatArray
+from .chunk import Annotation, Chunk, ClimatologyFn, Column, Context, FloatArray
 from .descriptor import Descriptor, order_models
 from .loader import Model
 from .naming import derived_name
@@ -85,7 +85,7 @@ def run_models(
     *,
     units: Mapping[str, str] | None = None,
     chunk_rows: int = CHUNK_ROWS,
-    climatology: Callable[[str, FloatArray, FloatArray, FloatArray], FloatArray] | None = None,
+    climatology: ClimatologyFn | None = None,
     on_progress: Callable[[str, int, int], None] | None = None,
 ) -> RunResult:
     """Run ``models`` over ``table`` and return derived columns, annotations and outcomes."""

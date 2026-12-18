@@ -48,10 +48,12 @@ flowchart LR
   Worker --> DS
   Worker --> CSV
   Worker --> Models
+  Worker -- "climatology: EDR cube (HTTP, once per build)" --> EDR
   API --- UserDB
   API --- DS
   EDR --- Ref
   CLI -- "API contract (HTTP, no Origin)" --> API
+  CLI -- "climatology for model tests" --> EDR
 ```
 
 The three ideas that shape everything else:
@@ -125,6 +127,14 @@ NFR-06). The job thread (`jobs.py`) starts the worker and reads its JSON lines: 
 and a heartbeat around every model call. When a model makes no progress for the hang
 limit, the job thread kills the worker and restarts the build with that model marked
 failed (hung); FR-10 keep/discard then applies.
+
+Models and the climatology comparison reach the climatology only through the EDR
+collection (FR-27). The worker is told the service's own address and, on first use, the
+helper library (`helper/src/embarjo_helper/climatology.py`) reads the collection over
+loopback HTTP with one `cube` query per month the trip covers, over the trip's bounding
+box, and keeps it for the rest of the run. A changed climatology version or an unreadable
+collection fails the read; no stand-in values are used. Swapping our synthetic field for
+pygeoapi therefore changes nothing on the build side.
 
 ```mermaid
 flowchart LR
@@ -259,6 +269,7 @@ recorded as an ADR in `docs/decisions/`.
 | The query lab, a standalone blog demonstrator of query-builder designs (D-03) | `client/querylab.html`, `client/src/querylab/`, post in `docs/blog/query-builders.md` |
 | Import, pairing, quarantine, overview levels | `service/` build worker |
 | The scientist's model interface | `helper/` (a breaking change is a major version, `CONTRIBUTING.md`) |
+| How models and the build read climatology (FR-27) | `helper/src/embarjo_helper/climatology.py`; the collection itself is `service/src/embarjo_service/routes/reference.py` |
 | Packaging, upgrade, rollback | `launcher/`, `tools/release/` |
 | The project site (GitHub Pages) | `tools/site/build-site.mjs`, `.github/workflows/pages.yml` (called from `.github/workflows/ci.yml`) |
 | Why something was decided | `docs/decisions/`, then `docs/history.md` |

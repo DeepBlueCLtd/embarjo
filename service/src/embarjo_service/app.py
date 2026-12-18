@@ -41,7 +41,8 @@ def create_app(settings: Settings, *, start_jobs: bool = True) -> FastAPI:
         try:
             yield
         finally:
-            jobs.stop()
+            if start_jobs:
+                jobs.stop()
             core.store.close()
 
     app = FastAPI(

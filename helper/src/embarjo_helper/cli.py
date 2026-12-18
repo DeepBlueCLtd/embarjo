@@ -24,6 +24,7 @@ from typing import Any
 
 import numpy as np
 
+from .climatology import BuildClimatology
 from .descriptor import DescriptorError
 from .hashing import code_hash
 from .loader import Model, load_model
@@ -85,8 +86,12 @@ def cmd_test(args: argparse.Namespace) -> int:
     needed = {i for m in models for i in m.descriptor.inputs if i not in produced}
     kinds = dict(kv.split("=", 1) for kv in args.kind)
     table = synthetic_table({i: kinds.get(i, "continuous") for i in needed}, rows=args.rows)
-    res = run_models(table, models, chunk_rows=args.chunk_rows)
+    # FR-27: ctx.climatology reads the running service's EDR collection, once, on first use.
+    clim = BuildClimatology(_service(args), table.lat, table.lon, table.time)
+    res = run_models(table, models, chunk_rows=args.chunk_rows, climatology=clim)
     print(f"Synthetic data: {len(table)} rows; inputs {', '.join(sorted(needed)) or 'none'}")
+    if clim.loaded is not None:
+        print(f"  climatology: version {clim.loaded.version or 'unknown'} from {_service(args)}")
     for o in res.outcomes:
         print(
             f"  {o.name} {o.version}: {o.outcome}{'' if o.message is None else ' - ' + o.message}"
@@ -104,7 +109,7 @@ def cmd_test(args: argparse.Namespace) -> int:
             )
             print(f"  {name}: {desc}; {col.size - ok.size} missing")
     print(f"  annotations: {len(res.annotations)}")
-    problems = chunk_invariance(models, table)
+    problems = chunk_invariance(models, table, climatology=clim)
     for p in problems:
         print(f"  chunk size check: {p}")
     if not problems:

@@ -13,6 +13,8 @@ if TYPE_CHECKING:  # pragma: no cover
     import pandas as pd
 
 FloatArray = npt.NDArray[np.float64]
+#: ``climatology(variable, lat, lon, time) -> values`` (FR-27).
+ClimatologyFn = Callable[[str, FloatArray, FloatArray, FloatArray], FloatArray]
 #: Numeric columns are float64 with NaN for missing; categorical ones are object arrays
 #: of str or None.
 Column = npt.NDArray[Any]
@@ -74,7 +76,7 @@ class Context:
     seed: int
     units: Mapping[str, str]
     #: ``climatology(variable, lat, lon, time) -> values``; None when not available.
-    climatology: Callable[[str, FloatArray, FloatArray, FloatArray], FloatArray] | None = None
+    climatology: ClimatologyFn | None = None
     rng: np.random.Generator = field(init=False)
 
     def __post_init__(self) -> None:

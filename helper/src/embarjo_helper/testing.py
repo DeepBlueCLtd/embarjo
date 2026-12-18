@@ -11,6 +11,7 @@ from collections.abc import Mapping, Sequence
 
 import numpy as np
 
+from .chunk import ClimatologyFn
 from .loader import Model
 from .runner import RunResult, Table, run_models
 
@@ -50,10 +51,11 @@ def chunk_invariance(
     models: Sequence[Model],
     table: Table,
     sizes: Sequence[int] = (997, 4_000, 10_000),
+    climatology: ClimatologyFn | None = None,
 ) -> list[str]:
     """Differences between runs at different chunk sizes; empty when the models agree."""
     runs: list[tuple[int, RunResult]] = [
-        (s, run_models(table, models, chunk_rows=s)) for s in sizes
+        (s, run_models(table, models, chunk_rows=s, climatology=climatology)) for s in sizes
     ]
     base_size, base = runs[0]
     problems: list[str] = []
