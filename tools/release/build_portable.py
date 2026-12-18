@@ -30,7 +30,7 @@ PACKAGES = ["embarjo-helper", "embarjo-service", "embarjo-launcher"]
 
 SETTINGS_EXAMPLE = """# Copy to embarjo-settings.toml and edit (OPS-02). Every key is optional.
 # user_data = 'D:\\\\embarjo-data'   # default: %LOCALAPPDATA%\\\\embarjo
-# data_roots = ['D:\\\\trips']      # folders the import dialog may browse
+# data_roots = ['D:\\\\trips']      # where the import dialog starts browsing
 # browser = 'edge'                 # edge | chrome | firefox | default
 # hang_seconds = 120               # FR-25 model hang limit
 """
