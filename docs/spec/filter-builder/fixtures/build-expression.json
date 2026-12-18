@@ -545,6 +545,184 @@
           ]
         }
       }
+    },
+    {
+      "id": "BE-14",
+      "rules": [
+        "FB-11",
+        "FB-13"
+      ],
+      "status": "required",
+      "title": "Nested groups, each with its own combinator and NOT",
+      "given": {
+        "query": {
+          "conditions": [
+            {
+              "parameter": "label",
+              "op": "=",
+              "value": "calm",
+              "value2": ""
+            },
+            {
+              "conditions": [
+                {
+                  "parameter": "depth",
+                  "op": ">",
+                  "value": "100",
+                  "value2": ""
+                },
+                {
+                  "conditions": [
+                    {
+                      "parameter": "temp",
+                      "op": "<",
+                      "value": "1",
+                      "value2": ""
+                    },
+                    {
+                      "parameter": "temp",
+                      "op": "isNull",
+                      "value": "",
+                      "value2": ""
+                    }
+                  ],
+                  "combinator": "or",
+                  "negate": true
+                }
+              ],
+              "combinator": "and",
+              "negate": false
+            }
+          ],
+          "combinator": "or",
+          "negate": false
+        },
+        "numericParameters": [
+          "depth",
+          "temp"
+        ]
+      },
+      "expect": {
+        "result": {
+          "op": "or",
+          "args": [
+            {
+              "op": "=",
+              "args": [
+                {
+                  "property": "label"
+                },
+                "calm"
+              ]
+            },
+            {
+              "op": "and",
+              "args": [
+                {
+                  "op": ">",
+                  "args": [
+                    {
+                      "property": "depth"
+                    },
+                    100
+                  ]
+                },
+                {
+                  "op": "not",
+                  "args": [
+                    {
+                      "op": "or",
+                      "args": [
+                        {
+                          "op": "<",
+                          "args": [
+                            {
+                              "property": "temp"
+                            },
+                            1
+                          ]
+                        },
+                        {
+                          "op": "isNull",
+                          "args": [
+                            {
+                              "property": "temp"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "BE-15",
+      "rules": [
+        "FB-11",
+        "FB-13"
+      ],
+      "status": "required",
+      "title": "A nested group of one condition adds no and/or node",
+      "given": {
+        "query": {
+          "conditions": [
+            {
+              "parameter": "depth",
+              "op": ">",
+              "value": "1",
+              "value2": ""
+            },
+            {
+              "conditions": [
+                {
+                  "parameter": "temp",
+                  "op": "<",
+                  "value": "3",
+                  "value2": ""
+                }
+              ],
+              "combinator": "or",
+              "negate": false
+            }
+          ],
+          "combinator": "and",
+          "negate": false
+        },
+        "numericParameters": [
+          "depth",
+          "temp"
+        ]
+      },
+      "expect": {
+        "result": {
+          "op": "and",
+          "args": [
+            {
+              "op": ">",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                1
+              ]
+            },
+            {
+              "op": "<",
+              "args": [
+                {
+                  "property": "temp"
+                },
+                3
+              ]
+            }
+          ]
+        }
+      }
     }
   ]
 }

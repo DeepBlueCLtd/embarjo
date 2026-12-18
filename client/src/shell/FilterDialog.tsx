@@ -2,24 +2,34 @@
  * Filter Builder (FR-32), part two: the popup where a filter is built or edited. It
  * offers only what /conformance and the queryables declare (contract §6.1). Saving adds a
  * chip to the line across the top, or replaces the chip being edited.
+ *
+ * The filter is edited as chips too (decision record 0005): a line of chips for one level
+ * of the query, with that level's AND/OR and NOT; a condition chip is edited in a small
+ * card below the line; a group is one bracketed chip that opens its own line, one level
+ * at a time, with a breadcrumb back.
  */
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { FilterChip } from '../state/store';
 import { useStore } from '../state/store';
 import { Dialog } from './Dialog';
-import type { Condition, Query } from './filterQuery';
+import type { Condition, Item, Query } from './filterQuery';
 import {
   ADVANCED,
   NUMERIC_OPS,
   TEXT_OPS,
+  allConditions,
   conditionProblem,
   exprToQuery,
+  groupAt,
+  isGroup,
+  mapConditions,
   opLabel,
   queryExpr,
   queryLabel,
+  updateGroupAt,
 } from './filterQuery';
 import { useUi } from './ui';
-import { QueryTokens } from './FilterBar';
+import { ConditionTokens, QueryTokens } from './FilterBar';
 
 let seq = 0;
 const newFilterId = () => `f-${Date.now().toString(36)}-${++seq}`;
@@ -61,16 +71,50 @@ function FilterEditor({ chipId }: { chipId: string | null }) {
   );
   // The trip's queryables can arrive after the popup opens: unset parameters take the first.
   const first = params[0]?.[0] ?? '';
-  const query: Query = {
-    ...draft,
-    conditions: draft.conditions.map((c) =>
-      c.parameter ? c : { ...c, parameter: first, op: numeric(first) ? '>' : '=' },
-    ),
-  };
+  const query: Query = mapConditions(draft, (c) =>
+    c.parameter ? c : { ...c, parameter: first, op: numeric(first) ? '>' : '=' },
+  );
+  // Which group is open (indices from the top), and which of its conditions is in the card.
+  const [path, setPath] = useState<number[]>([]);
+  const level = groupAt(query, path);
+  const [selected, setSelected] = useState<number | null>(() =>
+    level.conditions[0] && !isGroup(level.conditions[0]) ? 0 : null,
+  );
+  const current = selected === null ? undefined : level.conditions[selected];
+  const card = current && !isGroup(current) ? current : null;
+
   const advanced = conformance.includes('advanced-comparison-operators');
-  const problems = query.conditions.map((c) => conditionProblem(c, numeric(c.parameter)));
-  const ready = query.conditions.length > 0 && problems.every((p) => p === null);
-  const setConditions = (conditions: Condition[]) => setQuery({ ...query, conditions });
+  const problemOf = (c: Condition) => conditionProblem(c, numeric(c.parameter));
+  const firstProblem =
+    allConditions(query)
+      .map(problemOf)
+      .find((p) => p !== null) ?? null;
+  const ready = query.conditions.length > 0 && firstProblem === null;
+  const setLevel = (fn: (g: Query) => Query) => setQuery(updateGroupAt(query, path, fn));
+  const setItems = (conditions: Item[]) => setLevel((g) => ({ ...g, conditions }));
+
+  const add = (item: Item) => {
+    const at = level.conditions.length;
+    setItems([...level.conditions, item]);
+    if (isGroup(item)) {
+      setPath([...path, at]);
+      setSelected(0);
+    } else setSelected(at);
+  };
+  const remove = (i: number) => {
+    setItems(level.conditions.filter((_x, j) => j !== i));
+    setSelected(null);
+  };
+  const open = (i: number) => {
+    const g = level.conditions[i];
+    if (!g || !isGroup(g)) return;
+    setPath([...path, i]);
+    setSelected(g.conditions[0] && !isGroup(g.conditions[0]) ? 0 : null);
+  };
+  const updateCard = (patch: Partial<Condition>) => {
+    if (selected === null || !card) return;
+    setItems(level.conditions.map((x, j) => (j === selected ? { ...card, ...patch } : x)));
+  };
 
   const apply = () => {
     if (!ctx || !ready) return;
@@ -88,6 +132,12 @@ function FilterEditor({ chipId }: { chipId: string | null }) {
     }));
     close();
   };
+
+  const ops = card
+    ? (numeric(card.parameter) ? NUMERIC_OPS : TEXT_OPS).filter((o) => advanced || !ADVANCED.has(o))
+    : [];
+  const cardProblem = card ? problemOf(card) : null;
+  const inGroup = path.length > 0;
 
   return (
     <Dialog title={chip ? 'Edit filter' : 'Add filter'} onClose={close} testId="filter-dialog" wide>
@@ -107,29 +157,37 @@ function FilterEditor({ chipId }: { chipId: string | null }) {
               ))}
             </select>
           </label>
-          <span className="segmented" role="group" aria-label="Combine conditions">
+          <span
+            className="segmented"
+            role="group"
+            aria-label={inGroup ? 'Combine this group' : 'Combine conditions'}
+          >
             <button
-              className={query.combinator === 'and' ? 'active' : ''}
-              onClick={() => setQuery({ ...query, combinator: 'and' })}
-              aria-pressed={query.combinator === 'and'}
+              className={level.combinator === 'and' ? 'active' : ''}
+              onClick={() => setLevel((g) => ({ ...g, combinator: 'and' }))}
+              aria-pressed={level.combinator === 'and'}
             >
               Match all (AND)
             </button>
             <button
-              className={query.combinator === 'or' ? 'active' : ''}
-              onClick={() => setQuery({ ...query, combinator: 'or' })}
-              aria-pressed={query.combinator === 'or'}
+              className={level.combinator === 'or' ? 'active' : ''}
+              onClick={() => setLevel((g) => ({ ...g, combinator: 'or' }))}
+              aria-pressed={level.combinator === 'or'}
             >
               Match any (OR)
             </button>
           </span>
-          <label title="Keep the rows that do NOT match">
+          <label
+            title={
+              inGroup ? 'Keep what this group does NOT match' : 'Keep the rows that do NOT match'
+            }
+          >
             <input
               type="checkbox"
-              checked={query.negate}
-              onChange={(e) => setQuery({ ...query, negate: e.target.checked })}
+              checked={level.negate}
+              onChange={(e) => setLevel((g) => ({ ...g, negate: e.target.checked }))}
             />{' '}
-            NOT (exclude matches)
+            {inGroup ? 'NOT (this group)' : 'NOT (exclude matches)'}
           </label>
         </div>
         {params.length === 0 && (
@@ -137,96 +195,161 @@ function FilterEditor({ chipId }: { chipId: string | null }) {
             Open a trip in {ctx?.name ?? 'a context'} to filter its parameters.
           </p>
         )}
-        <ol className="conditions">
-          {query.conditions.map((c, i) => {
-            const ops = (numeric(c.parameter) ? NUMERIC_OPS : TEXT_OPS).filter(
-              (o) => advanced || !ADVANCED.has(o),
-            );
-            const update = (patch: Partial<Condition>) =>
-              setConditions(query.conditions.map((x, j) => (j === i ? { ...x, ...patch } : x)));
-            return (
-              <li key={i} className="condition-row">
-                <span className="combinator">
-                  {i === 0 ? 'Where' : query.combinator.toUpperCase()}
-                </span>
-                <select
-                  value={c.parameter}
-                  onChange={(e) => {
-                    const p = e.target.value;
-                    const okOps = numeric(p) ? NUMERIC_OPS : TEXT_OPS;
-                    update({ parameter: p, op: okOps.includes(c.op) ? c.op : okOps[0]! });
-                  }}
-                  aria-label="Parameter"
-                >
-                  {params.map(([k, p]) => (
-                    <option key={k} value={k}>
-                      {p.title}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={c.op}
-                  onChange={(e) => update({ op: e.target.value })}
-                  aria-label="Operator"
-                >
-                  {ops.map((o) => (
-                    <option key={o} value={o}>
-                      {opLabel(o)}
-                    </option>
-                  ))}
-                </select>
-                {c.op !== 'isNull' && (
-                  <input
-                    value={c.value}
-                    onChange={(e) => update({ value: e.target.value })}
-                    aria-label={c.op === 'between' ? 'Lower value' : 'Value'}
-                    placeholder={
-                      c.op === 'in' ? 'a, b, c' : (props[c.parameter]?.['x-uuv-unit'] ?? '')
-                    }
-                    size={10}
-                    autoFocus={i === query.conditions.length - 1}
-                    onKeyDown={(e) => e.key === 'Enter' && apply()}
-                  />
-                )}
-                {c.op === 'between' && (
-                  <>
-                    <span className="muted">and</span>
-                    <input
-                      value={c.value2}
-                      onChange={(e) => update({ value2: e.target.value })}
-                      aria-label="Upper value"
-                      size={10}
-                      onKeyDown={(e) => e.key === 'Enter' && apply()}
-                    />
-                  </>
-                )}
+        {inGroup && (
+          <nav className="filter-crumbs" aria-label="Open group">
+            {[[], ...path.map((_x, k) => path.slice(0, k + 1))].map((p, k) => (
+              <Fragment key={k}>
+                {k > 0 && <span className="muted">›</span>}
                 <button
-                  className="icon"
-                  aria-label="Remove condition"
-                  title="Remove condition"
-                  disabled={query.conditions.length === 1}
-                  onClick={() => setConditions(query.conditions.filter((_x, j) => j !== i))}
+                  className="link"
+                  aria-current={k === path.length ? 'true' : undefined}
+                  disabled={k === path.length}
+                  onClick={() => {
+                    setPath(p);
+                    setSelected(null);
+                  }}
                 >
-                  ×
+                  {k === 0 ? 'Whole filter' : `Group ${k}`}
                 </button>
-                {problems[i] && c.value !== '' && <span className="problem">{problems[i]}</span>}
-              </li>
+              </Fragment>
+            ))}
+          </nav>
+        )}
+        <div className="builder-chips" data-testid="builder-chips">
+          {level.negate && <span className="token logic">NOT (</span>}
+          {level.conditions.map((c, i) => {
+            const problem = !isGroup(c) && problemOf(c);
+            const shownProblem = problem && (selected !== i || c.value !== '');
+            return (
+              <Fragment key={i}>
+                {i > 0 && <span className="token logic">{level.combinator.toUpperCase()}</span>}
+                <span
+                  className={`chip builder-chip ${isGroup(c) ? 'group' : ''} ${selected === i ? 'active' : ''} ${shownProblem ? 'problem' : ''}`}
+                >
+                  <button
+                    className="builder-chip-body"
+                    onClick={() => (isGroup(c) ? open(i) : setSelected(selected === i ? null : i))}
+                    aria-label={isGroup(c) ? `Open group ${queryLabel(c, title)}` : undefined}
+                    title={
+                      isGroup(c)
+                        ? 'Open this group'
+                        : shownProblem
+                          ? String(problem)
+                          : 'Edit this condition'
+                    }
+                  >
+                    {isGroup(c) ? (
+                      <>
+                        <QueryTokens
+                          q={{ conditions: [c], combinator: 'and', negate: false }}
+                          title={title}
+                        />
+                        <span className="token edit" aria-hidden="true">
+                          ✎
+                        </span>
+                      </>
+                    ) : (
+                      <ConditionTokens c={c} title={title} />
+                    )}
+                  </button>
+                  <button
+                    className="icon"
+                    aria-label={isGroup(c) ? 'Remove group' : 'Remove condition'}
+                    title={isGroup(c) ? 'Remove group' : 'Remove condition'}
+                    disabled={level.conditions.length === 1}
+                    onClick={() => remove(i)}
+                  >
+                    ×
+                  </button>
+                </span>
+              </Fragment>
             );
           })}
-        </ol>
-        <button
-          disabled={params.length === 0}
-          onClick={() => setConditions([...query.conditions, blank()])}
-        >
-          + Condition
-        </button>
+          {level.negate && <span className="token logic">)</span>}
+          <button className="add-chip" disabled={params.length === 0} onClick={() => add(blank())}>
+            + Condition
+          </button>
+          <button
+            className="add-chip"
+            disabled={params.length === 0}
+            title="Add a group with its own AND/OR, such as (a OR b)"
+            onClick={() =>
+              add({
+                conditions: [blank()],
+                combinator: level.combinator === 'and' ? 'or' : 'and',
+                negate: false,
+              })
+            }
+          >
+            + Group
+          </button>
+        </div>
+        {card && (
+          <div className="condition-card" data-testid="condition-card">
+            <select
+              value={card.parameter}
+              onChange={(e) => {
+                const p = e.target.value;
+                const okOps = numeric(p) ? NUMERIC_OPS : TEXT_OPS;
+                updateCard({ parameter: p, op: okOps.includes(card.op) ? card.op : okOps[0]! });
+              }}
+              aria-label="Parameter"
+            >
+              {params.map(([k, p]) => (
+                <option key={k} value={k}>
+                  {p.title}
+                </option>
+              ))}
+            </select>
+            <select
+              value={card.op}
+              onChange={(e) => updateCard({ op: e.target.value })}
+              aria-label="Operator"
+            >
+              {ops.map((o) => (
+                <option key={o} value={o}>
+                  {opLabel(o)}
+                </option>
+              ))}
+            </select>
+            {card.op !== 'isNull' && (
+              <input
+                key={`${path.join('.')}-${selected}`}
+                value={card.value}
+                onChange={(e) => updateCard({ value: e.target.value })}
+                aria-label={card.op === 'between' ? 'Lower value' : 'Value'}
+                placeholder={
+                  card.op === 'in' ? 'a, b, c' : (props[card.parameter]?.['x-uuv-unit'] ?? '')
+                }
+                size={10}
+                autoFocus
+                onKeyDown={(e) => e.key === 'Enter' && apply()}
+              />
+            )}
+            {card.op === 'between' && (
+              <>
+                <span className="muted">and</span>
+                <input
+                  value={card.value2}
+                  onChange={(e) => updateCard({ value2: e.target.value })}
+                  aria-label="Upper value"
+                  size={10}
+                  onKeyDown={(e) => e.key === 'Enter' && apply()}
+                />
+              </>
+            )}
+            {cardProblem && card.value !== '' && <span className="problem">{cardProblem}</span>}
+            <span className="spacer" />
+            <button onClick={() => setSelected(null)}>Done</button>
+          </div>
+        )}
         <div className="filter-preview">
           <span className="muted">Filter:</span>{' '}
           <span className="filter-chip-preview" data-testid="filter-preview">
             {ready ? (
               <QueryTokens q={query} title={title} />
             ) : (
-              <span className="muted">incomplete</span>
+              <span className="muted">incomplete{firstProblem ? `: ${firstProblem}` : ''}</span>
             )}
           </span>
         </div>

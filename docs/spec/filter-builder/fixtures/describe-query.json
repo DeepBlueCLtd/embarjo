@@ -110,6 +110,66 @@
       "expect": {
         "result": "Depth = 5.0 AND other like x%"
       }
+    },
+    {
+      "id": "DQ-04",
+      "rules": [
+        "FB-14"
+      ],
+      "status": "incidental",
+      "title": "Nested groups are bracketed, NOT before the bracket",
+      "given": {
+        "query": {
+          "conditions": [
+            {
+              "parameter": "label",
+              "op": "=",
+              "value": "calm",
+              "value2": ""
+            },
+            {
+              "conditions": [
+                {
+                  "parameter": "depth",
+                  "op": ">",
+                  "value": "100",
+                  "value2": ""
+                },
+                {
+                  "conditions": [
+                    {
+                      "parameter": "temp",
+                      "op": "<",
+                      "value": "1",
+                      "value2": ""
+                    },
+                    {
+                      "parameter": "temp",
+                      "op": "isNull",
+                      "value": "",
+                      "value2": ""
+                    }
+                  ],
+                  "combinator": "or",
+                  "negate": true
+                }
+              ],
+              "combinator": "and",
+              "negate": false
+            }
+          ],
+          "combinator": "or",
+          "negate": false
+        },
+        "titles": {
+          "depth": "Depth",
+          "temp": "Temperature",
+          "label": "Sea state"
+        }
+      },
+      "expect": {
+        "result": "Sea state = calm OR (Depth > 100 AND NOT (Temperature < 1 OR Temperature is empty))"
+      }
     }
   ]
 }

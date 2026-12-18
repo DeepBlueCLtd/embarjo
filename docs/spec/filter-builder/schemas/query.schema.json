@@ -2,20 +2,39 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "query.schema.json",
   "title": "Query",
-  "description": "What the builder popup edits (FB-08).",
+  "description": "What the builder popup edits (FB-08). Items are conditions or nested groups, to any depth.",
   "type": "object",
-  "required": ["conditions", "combinator", "negate"],
+  "required": [
+    "conditions",
+    "combinator",
+    "negate"
+  ],
   "additionalProperties": false,
   "properties": {
     "conditions": {
       "type": "array",
       "minItems": 1,
-      "items": { "$ref": "condition.schema.json" }
+      "description": "The items: each a condition or a nested group (a query).",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "condition.schema.json"
+          },
+          {
+            "$ref": "query.schema.json"
+          }
+        ]
+      }
     },
-    "combinator": { "enum": ["and", "or"] },
+    "combinator": {
+      "enum": [
+        "and",
+        "or"
+      ]
+    },
     "negate": {
       "type": "boolean",
-      "description": "True keeps the rows that do NOT match the combined conditions."
+      "description": "True keeps the rows that do NOT match the combined items."
     }
   }
 }

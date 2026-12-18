@@ -1,6 +1,7 @@
 # 0005. Chips for the Filter Builder
 
-**Status:** Accepted by the owner, 17 December 2026.
+**Status:** Accepted by the owner, 17 December 2026; implemented in the app on 18 December
+2026, at the owner's request.
 **Decides:** how a person sees and edits a query in the Filter Builder (SRD FR-32), out of
 the five designs compared in the query lab blog post (`docs/blog/query-builders.md`).
 
@@ -42,11 +43,15 @@ The query lab stays published with the blog post, so any of the four can be revi
 
 - Chips are the most compact design and work well on touch. They are also what analysts
   already have, so the change is an extension, not a replacement.
-- The one-level limit goes. Implementing nesting is follow-up work. It needs:
-  - FR-32's wording extended;
-  - the Filter Builder slice of the system specification (`docs/spec/filter-builder/`)
-    changed, since its rule for reading an expression back accepts only one level today;
-  - the tour updated.
+- The one-level limit goes. Implementing it changed:
+  - FR-32's wording;
+  - the Filter Builder slice of the system specification (`docs/spec/filter-builder/`),
+    rules FB-08, FB-11, FB-13 to FB-16 and FB-18, and a new rule FB-23;
+  - the tour and the analyst guide.
+- Filters made before this change read back unchanged. Chips that could not be edited
+  before because they were nested, such as a NOT inside an AND, can now be edited.
+- A group of one condition, if not negated, is saved as that condition. When reopened,
+  it shows as a plain condition.
 - Known costs carried forward from the comparison:
   - Opening a group hides the rest of the query.
   - Folded inner groups show deep queries only in part.

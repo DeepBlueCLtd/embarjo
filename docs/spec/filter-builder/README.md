@@ -36,7 +36,7 @@ sequenceDiagram
 | File | Holds |
 |---|---|
 | [data.md](data.md) | Data structures, with JSON Schemas in [schemas/](schemas/) |
-| [builder.md](builder.md) | The builder and chips: rules FB-01 to FB-22, with pseudocode |
+| [builder.md](builder.md) | The builder and chips: rules FB-01 to FB-23, with pseudocode |
 | [evaluation.md](evaluation.md) | How the service validates and evaluates a filter: FB-30 to FB-39 |
 | [interfaces.md](interfaces.md) | Every operation's signature, pre- and postconditions and errors |
 | [open-questions.md](../open-questions.md) | Undecided and decided questions, for every slice (this slice: OQ-01 to OQ-05, all decided) |

@@ -9,8 +9,8 @@ import type { FilterChip } from '../state/store';
 import { useStore } from '../state/store';
 import { deleteQuery, saveQuery, useSavedPresets } from '../persist/presetsStore';
 import { askText } from './Ask';
-import type { Query } from './filterQuery';
-import { exprToQuery, opLabel } from './filterQuery';
+import type { Condition, Query } from './filterQuery';
+import { exprToQuery, isGroup, opLabel, queryLabel } from './filterQuery';
 import { useUi } from './ui';
 
 function Tokens({ f, title }: { f: FilterChip; title: (p: string) => string }) {
@@ -19,8 +19,39 @@ function Tokens({ f, title }: { f: FilterChip; title: (p: string) => string }) {
   return <QueryTokens q={q} title={title} />;
 }
 
-/** A query as tokens: parameter, operator, value, with AND/OR and NOT between them. */
-export function QueryTokens({ q, title }: { q: Query; title: (p: string) => string }) {
+/** One condition as tokens: parameter, operator, value. */
+export function ConditionTokens({ c, title }: { c: Condition; title: (p: string) => string }) {
+  return (
+    <>
+      <span className="token param">{title(c.parameter)}</span>
+      <span className="token op">{opLabel(c.op)}</span>
+      {c.op === 'between' ? (
+        <span className="token value">
+          {c.value} … {c.value2}
+        </span>
+      ) : c.op === 'in' ? (
+        <span className="token value">{`{${c.value}}`}</span>
+      ) : c.op !== 'isNull' ? (
+        <span className="token value">{c.value}</span>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * A query as tokens: parameter, operator, value, with AND/OR and NOT between them. A
+ * nested group is drawn bracketed, with NOT in front when negated; a group inside that is
+ * folded as "(…n)" and opened in the builder, one level at a time (decision record 0005).
+ */
+export function QueryTokens({
+  q,
+  title,
+  depth = 0,
+}: {
+  q: Query;
+  title: (p: string) => string;
+  depth?: number;
+}) {
   return (
     <>
       {q.negate && <span className="token logic">NOT</span>}
@@ -28,17 +59,20 @@ export function QueryTokens({ q, title }: { q: Query; title: (p: string) => stri
       {q.conditions.map((c, i) => (
         <span key={i} className="cond-tokens">
           {i > 0 && <span className="token logic">{q.combinator.toUpperCase()}</span>}
-          <span className="token param">{title(c.parameter)}</span>
-          <span className="token op">{opLabel(c.op)}</span>
-          {c.op === 'between' ? (
-            <span className="token value">
-              {c.value} … {c.value2}
+          {!isGroup(c) ? (
+            <ConditionTokens c={c} title={title} />
+          ) : depth >= 1 ? (
+            <span className="token fold" title={queryLabel(c, title)}>
+              {c.negate ? 'NOT ' : ''}(…{c.conditions.length})
             </span>
-          ) : c.op === 'in' ? (
-            <span className="token value">{`{${c.value}}`}</span>
-          ) : c.op !== 'isNull' ? (
-            <span className="token value">{c.value}</span>
-          ) : null}
+          ) : (
+            <span className="group-tokens">
+              {c.negate && <span className="token logic">NOT</span>}
+              <span className="token paren">(</span>
+              <QueryTokens q={{ ...c, negate: false }} title={title} depth={depth + 1} />
+              <span className="token paren">)</span>
+            </span>
+          )}
         </span>
       ))}
       {q.negate && q.conditions.length > 1 && <span className="token paren">)</span>}

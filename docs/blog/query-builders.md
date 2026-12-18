@@ -188,7 +188,9 @@ The choice keeps the most compact view, which works well on touch and is what an
 already know, and removes the one-level limit. It accepts the costs listed under
 design 1. The facets of the slider panel (FR-33) stay as they are. Rule groups, typed
 query and filter/flow are not adopted. Decision record
-`docs/decisions/0005-filter-builder-chips.md` has the details and the follow-up work.
+`docs/decisions/0005-filter-builder-chips.md` has the details. The app's Filter Builder
+now works this way. Its popup edits the filter as chips, and a group opens one level at a
+time.
 
 ## How the lab works, and its limits
 

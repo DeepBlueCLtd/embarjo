@@ -22,6 +22,7 @@ guided tours teach the screen; this guide explains the work.
 
 - The current query is the line of **filter chips** across the top. Each chip is coloured by its context and shows its filter as parts: parameter, operator, value, and AND, OR or NOT between them.
 - Choose **+ Filter** (or press F) to build a filter in the **Filter Builder** popup: pick the context, add conditions, choose whether all or any must match, and tick NOT to exclude the matches.
+- In the popup the filter is a line of chips too. Tap a condition chip to edit it in the card below. For mixed logic such as *depth > 100 AND (speed < 1 OR sensor = Sonar)*, choose **+ Group**: a group has its own *all* or *any* and NOT, and shows as one bracketed chip. Tap a group chip to open it; the path above the chips leads back. Groups can hold groups.
 - On a chip, the pencil (or a double-click) reopens it in the Filter Builder, × removes it, and the tick box switches it off. Slider chips are adjusted in the Sliders panel.
 - Filtered data is a **mask**: lines never join across excluded data.
 - A condition never matches rows where its parameter is missing, even under NOT. To include them, add an **is empty** condition and choose *any*. Text parameters offer equals and lists, not less than or greater than.

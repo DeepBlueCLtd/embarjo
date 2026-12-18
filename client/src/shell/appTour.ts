@@ -15,7 +15,7 @@ export const APP_TOUR: TourStep[] = [
   {
     target: 'app-filters',
     title: 'Filter Builder',
-    body: 'The current query is a line of chips, each coloured by its context. Use + Filter to build one; edit a chip with its pencil or a double-click, remove it with ×, untick it to switch it off. Excluded data is masked: lines never join across it.',
+    body: 'The current query is a line of chips, each coloured by its context. Use + Filter to build one, with groups in brackets for mixed AND/OR; edit a chip with its pencil or a double-click, remove it with ×, untick it to switch it off. Excluded data is masked: lines never join across it.',
   },
   {
     target: 'app-timebar',
