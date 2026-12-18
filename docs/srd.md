@@ -560,9 +560,9 @@ the requirements on testing:
   [windows-2022, proposed] weekly and before each release; real-service contract tests run
   on Linux and Windows.
 - **V-12 Release evidence.** Each release produces a **release report** tied to the build
-  hash, listing every current requirement with links to the evidence that its tests
-  passed in that build, and flagging any requirement with no test or a failing or skipped
-  test; plus a **software bill of materials** and a **licence scan** of all dependencies.
+  hash, listing every current requirement with its verification method and links to the
+  evidence that its tests passed in that build, and flagging any requirement verified by
+  test with no test or a failing or skipped test; plus a **software bill of materials** and a **licence scan** of all dependencies.
 
 ---
 

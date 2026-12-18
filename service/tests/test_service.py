@@ -81,7 +81,7 @@ def test_import_and_arrow(client: TestClient, trips: Path) -> None:
 
 
 def test_hung_model_fails_alone(client: TestClient, trips: Path) -> None:
-    """[FR-25] a model making no progress is stopped; the build finishes without it."""
+    """[FR-25] [NFR-06] a model making no progress is stopped; the build finishes without it."""
     d = import_trip(client, trips)
     core: Core = client.app.state.core  # type: ignore[attr-defined]
     with core.lock:
@@ -109,7 +109,8 @@ def test_hung_model_fails_alone(client: TestClient, trips: Path) -> None:
 
 
 def test_registration_runs_trial_in_worker(client: TestClient) -> None:
-    """[FR-20] [FR-25] a hanging model fails the trial run, in a worker, with its reason."""
+    """[FR-20] [FR-21] [FR-25] a hanging model fails the trial run, in a worker, with its reason;
+    the service carries on."""
     body = execute(
         client,
         "model-register",
@@ -128,6 +129,8 @@ def test_registration_runs_trial_in_worker(client: TestClient) -> None:
     assert body["ok"] is False
     trial = next(c for c in body["checks"] if c["check"] == "trial run")
     assert "hung" in trial["reason"]
+    assert execute(client, "system-status", {}).status_code == 200
+    assert "bad_hang" not in [m["name"] for m in client.app.state.core.registry]  # type: ignore[attr-defined]
 
 
 def test_restart_recovers_interrupted_job(settings: Settings, trips: Path) -> None:
@@ -199,3 +202,160 @@ def test_text_files_are_read_as_utf8() -> None:
         if bare.search(line)
     ]
     assert offenders == []
+
+
+CRASH_NOW = """\"\"\"SYNTHETIC test model: raises on its first chunk.\"\"\"
+
+import numpy as np
+from embarjo_helper import Chunk, Context, Result
+
+DESCRIPTOR = {
+    "name": "crash_now",
+    "version": "1.0.0",
+    "inputs": ["ctd_temperature"],
+    "outputs": [{"name": "value", "unit": "°C", "kind": "continuous"}],
+    "annotations": [],
+    "seed": 0,
+}
+
+
+def process(chunk: Chunk, state: dict, ctx: Context) -> Result:
+    raise ZeroDivisionError("deliberately bad model")
+"""
+
+
+def models_of(props: dict[str, Any]) -> dict[str, str]:
+    return {m["name"]: m["outcome"] for m in props["models"]}
+
+
+def add_model(core: Core, settings: Settings, name: str, source: str) -> None:
+    """Put a model straight into the registry, as if registered earlier."""
+    from embarjo_helper.loader import load_model
+
+    path = f"models/{name}.py"
+    (settings.user_data / path).write_text(source, encoding="utf-8")
+    with core.lock:
+        core.registry.append(
+            core.registry_entry(path, load_model(core.model_path(path)).descriptor.to_dict())
+        )
+        core.save()
+
+
+def test_crashing_model_is_reported_and_service_survives(
+    client: TestClient, settings: Settings, trips: Path
+) -> None:
+    """[NFR-06] a model that raises fails alone and is reported; the service carries on."""
+    d = import_trip(client, trips)
+    core: Core = client.app.state.core  # type: ignore[attr-defined]
+    add_model(core, settings, "crash_now", CRASH_NOW)
+    job = wait(client, execute(client, "dataset-rebuild", {"dataset": d["id"]}).headers["location"])
+    assert "crash_now (failed)" in job["message"]
+    status = execute(client, "system-status", {})
+    assert status.status_code == 200
+    failure = status.json()["recent_model_failures"][0]
+    assert failure["model"] == "crash_now"
+    assert "deliberately bad model" in failure["message"]
+    # The partial build waits for the analyst's keep or discard; nothing is replaced silently.
+    after = client.get(f"/collections/datasets/items/{d['id']}").json()["properties"]
+    assert after["pending_resolution"] is True
+
+
+def test_models_run_only_in_builds(client: TestClient, trips: Path) -> None:
+    """[FR-24] models run at import and at a rebuild; a registry change only marks the
+    dataset stale, and the next rebuild applies it."""
+    d = import_trip(client, trips)
+    assert models_of(d) == {"surface_temp": "ok", "front_detector": "ok"}
+    assert d["stale"] is False
+    r = execute(client, "model-disable", {"name": "front_detector"})
+    assert r.status_code == 200, r.text
+    stale = client.get(f"/collections/datasets/items/{d['id']}").json()["properties"]
+    assert stale["stale"] is True
+    assert stale["models"] == d["models"]  # nothing ran
+    job = wait(client, execute(client, "dataset-rebuild", {"dataset": d["id"]}).headers["location"])
+    assert job["status"] == "successful", job["message"]
+    rebuilt = client.get(f"/collections/datasets/items/{d['id']}").json()["properties"]
+    assert rebuilt["stale"] is False
+    assert models_of(rebuilt) == {"surface_temp": "ok"}
+
+
+def test_build_uses_registry_as_it_stood_at_start(
+    client: TestClient, trips: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """[FR-21] a registry change while a build runs does not reach that build; the dataset
+    shows stale afterwards."""
+    d = import_trip(client, trips)
+    core: Core = client.app.state.core  # type: ignore[attr-defined]
+    original = JobEngine._worker
+
+    def worker(self: JobEngine, job: Any, spec: Any) -> Any:
+        if job is not None and job["processID"] == "dataset-rebuild":
+            with core.lock:  # the registry changes while the worker runs
+                entry = next(e for e in core.registry if e["name"] == "front_detector")
+                entry["state"] = "disabled"
+                core.save()
+        return original(self, job, spec)
+
+    monkeypatch.setattr(JobEngine, "_worker", worker)
+    job = wait(client, execute(client, "dataset-rebuild", {"dataset": d["id"]}).headers["location"])
+    assert job["status"] == "successful", job["message"]
+    after = client.get(f"/collections/datasets/items/{d['id']}").json()["properties"]
+    assert models_of(after) == {"surface_temp": "ok", "front_detector": "ok"}
+    assert after["stale"] is True
+
+
+def test_identical_inputs_give_identical_datasets(tmp_path: Path, trips: Path) -> None:
+    """[NFR-07] the same trip, models and code, imported on two installations, give the
+    same dataset: same identity, parameters and values, model outputs included."""
+    tables = []
+    ids = []
+    for n in (1, 2):
+        s = Settings(user_data=tmp_path / f"user{n}", data_roots=[trips], hang_seconds=3)
+        with TestClient(create_app(s), base_url="http://127.0.0.1:8743") as c:
+            d = import_trip(c, trips)
+            ids.append((d["id"], d["models"]))
+            r = c.get(
+                "/collections/observations/items",
+                params={"dataset": d["id"], "f": "arrow", "limit": 10000},
+            )
+            assert r.status_code == 200, r.text
+            tables.append(pa.ipc.open_stream(r.content).read_all())
+    assert ids[0] == ids[1]
+    assert tables[0].num_rows == 1200
+    assert tables[0].equals(tables[1])
+
+
+def test_logs_rotate_and_each_file_starts_with_version_and_settings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """[FR-52] log files in the user data folder rotate at the set size, keep the set
+    number of files, and each starts with the app version and settings."""
+    import logging
+
+    from embarjo_service import __main__ as entry
+    from embarjo_service import __version__
+
+    assert (entry.LOG_BYTES, entry.LOG_FILES) == (10 * 1024 * 1024, 5)
+    monkeypatch.setattr(entry, "LOG_BYTES", 2000)
+    root = logging.getLogger()
+    before = list(root.handlers)
+    entry.configure_logging(Settings(user_data=tmp_path / "user"))
+    try:
+        log = logging.getLogger("embarjo.test")
+        for i in range(400):
+            log.info("SYNTHETIC log line %d %s", i, "x" * 40)
+    finally:
+        for h in root.handlers[len(before) :]:
+            h.close()
+            root.removeHandler(h)
+    files = sorted((tmp_path / "user" / "logs").iterdir())
+    assert [f.name for f in files] == [
+        "service.log",
+        "service.log.1",
+        "service.log.2",
+        "service.log.3",
+        "service.log.4",
+    ]
+    for f in files:
+        first = f.read_text(encoding="utf-8").splitlines()[0]
+        assert f"embarjo-service {__version__} settings" in first, f.name
+        assert f.stat().st_size <= 2000 + 200

@@ -440,7 +440,7 @@ export function defineContractTests(target: Target): void {
   });
 
   area('jobs', () => {
-    test('[FR-09] one build at a time: a second build queues and a queued build can be cancelled', async () => {
+    test('[FR-09] [FR-24] one build at a time: a second build queues and a queued build can be cancelled', async () => {
       const first = await c.exec('dataset-rebuild', { dataset: dataset.id });
       const second = await c.exec('dataset-rebuild', { dataset: dataset.id });
       expect(first.status).toBe(201);

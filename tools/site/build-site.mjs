@@ -24,6 +24,7 @@ import { dirname, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Marked } from 'marked';
+import { reqStatus, score } from '../req-matrix-lib.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -336,15 +337,6 @@ function buildDocs() {
 
 // ---------- release report ----------
 
-/** Requirement status for the report: flags skipped and missing evidence (VV-12). */
-function reqStatus(row) {
-  const r = row.results;
-  if (!row.tests.length) return 'no test';
-  if (!r) return 'not run';
-  if (r.failed) return 'failing';
-  if (!r.passed) return 'skipped';
-  return r.skipped ? 'partly skipped' : 'passed';
-}
 const cls = (s) => 'st st-' + s.replace(/ /g, '-');
 
 function buildReport() {
@@ -383,10 +375,21 @@ function buildReport() {
 }
 
 function evidenceTable(matrix) {
-  const rows = matrix.rows.map((r) => ({ ...r, status: reqStatus(r) }));
+  const rows = matrix.rows.map((r) => ({ ...r, method: r.method ?? 'Test', status: reqStatus(r) }));
+  const sc = score(rows);
   const counts = new Map();
   for (const r of rows) counts.set(r.status, (counts.get(r.status) ?? 0) + 1);
-  const order = ['failing', 'partly skipped', 'skipped', 'not run', 'no test', 'passed'];
+  const order = [
+    'failing',
+    'partly skipped',
+    'skipped',
+    'not run',
+    'no test',
+    'passed',
+    'inspection',
+    'analysis',
+    'demonstration',
+  ];
   const buttons = [`<button aria-pressed="true" data-f="">All ${rows.length}</button>`]
     .concat(
       order
@@ -431,16 +434,17 @@ function evidenceTable(matrix) {
         : '<span class="muted">No test cites this requirement.</span>';
       const q = esc(`${r.id} ${r.title} ${r.statement ?? ''}`.toLowerCase());
       const src = `${docLink(r.doc)}#${r.id}`;
-      return `<tr id="${r.id}" class="req" data-s="${r.status}" data-q="${q}"><td><a href="${src}" title="Open ${r.id} in ${esc(r.doc)}"><b>${r.id}</b></a></td><td><b>${esc(r.title)}</b>${statement(r)}<a class="muted" href="${src}">${esc(r.doc)} § ${r.id}</a></td><td><span class="${cls(r.status)}">${r.status}</span></td><td>${ev}</td></tr>`;
+      return `<tr id="${r.id}" class="req" data-s="${r.status}" data-q="${q}"><td><a href="${src}" title="Open ${r.id} in ${esc(r.doc)}"><b>${r.id}</b></a></td><td><b>${esc(r.title)}</b>${statement(r)}<a class="muted" href="${src}">${esc(r.doc)} § ${r.id}</a></td><td>${esc(r.method)}</td><td><span class="${cls(r.status)}">${r.status}</span></td><td>${ev}</td></tr>`;
     })
     .join('\n');
   const unknown = matrix.unknown?.length
     ? `<p>Tests cite unknown IDs: ${matrix.unknown.map(esc).join(', ')}.</p>`
     : '';
   return `<h2 id="evidence">Requirements and their test evidence</h2>
-<p>Every requirement in the SRD, V&amp;V strategy and delivery plan, with the tests that cite it and each run of those tests in this build. A requirement is <b>failing</b> if any run failed, <b>partly skipped</b> or <b>skipped</b> if runs were skipped, <b>not run</b> if its tests produced no results here, and <b>no test</b> if nothing cites it. Matrix generated ${esc(matrix.generated)}.</p>
+<p class="score"><b>${sc.passed} of ${sc.byTest} requirements verified by test passed (${sc.percent}%).</b> A further ${sc.otherMethods} are verified by inspection, analysis or demonstration and are not counted; see <a href="${docLink('docs/vv-strategy.md')}#verification-methods">Verification methods</a>.</p>
+<p>Every requirement in the SRD, V&amp;V strategy and delivery plan, with its verification method, the tests that cite it and each run of those tests in this build. A requirement is <b>failing</b> if any run failed, <b>partly skipped</b> or <b>skipped</b> if runs were skipped, <b>not run</b> if its tests produced no results here, and <b>no test</b> if it is verified by test and nothing cites it. One verified another way that no test cites shows its method. Matrix generated ${esc(matrix.generated)}.</p>
 <div class="filters">${buttons} <input type="search" placeholder="Filter by ID or title" aria-label="Filter requirements"></div>
-${unknown}<table id="reqs"><thead><tr><th>ID</th><th>Requirement</th><th>Status</th><th>Evidence</th></tr></thead><tbody>
+${unknown}<table id="reqs"><thead><tr><th>ID</th><th>Requirement</th><th>Method</th><th>Status</th><th>Evidence</th></tr></thead><tbody>
 ${body}
 </tbody></table>`;
 }
