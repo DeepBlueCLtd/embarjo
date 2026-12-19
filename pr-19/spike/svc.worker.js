@@ -68,6 +68,7 @@ self.onmessage = async (e) => {
       const { id, target, sab } = ev.data;
       say(`answering the build worker: ${target.slice(0, 80)}`);
       const r = await request({ method: 'GET', target });
+      say(`answered ${r.status}, ${r.bytes} bytes`);
       if (!sab) return port.postMessage({ id, status: r.status, body: r.body });
       const bytes = new TextEncoder().encode(r.body);
       const head = new Int32Array(sab, 0, 2);
