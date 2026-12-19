@@ -58,6 +58,19 @@ class _Bridge(urllib.request.BaseHandler):
 urllib.request.install_opener(urllib.request.build_opener(_Bridge))
 `);
   W = py.pyimport('harness_worker');
+  // Self-test: can synchronous Python wait on a promise that a timer resolves?
+  self.spikeDelay = (ms) => new Promise((r) => setTimeout(() => r('timer ok'), ms));
+  py.runPython(`
+from pyodide.ffi import run_sync
+from js import spikeDelay
+def _selftest():
+    return run_sync(spikeDelay(50))
+`);
+  const st = await Promise.race([
+    py.globals.get('_selftest').callPromising(),
+    new Promise((r) => setTimeout(() => r('self-test timed out'), 3000)),
+  ]).catch((e) => 'self-test error ' + e.message);
+  say('JS Promise integration self-test: ' + st);
   return { ...b, py: undefined };
 }
 
@@ -102,6 +115,7 @@ async function build(m) {
     `build starting; callPromising is ${typeof W.run.callPromising}, JSPI ${'Suspending' in WebAssembly}`,
   );
   const lines = await W.run.callPromising(JSON.stringify(m.spec));
+  clearInterval(tick);
   say('build returned');
   const files = {};
   try {
