@@ -71,7 +71,7 @@ these modules.</p>
 </tr>
 <tr>
 <td><code>ingest.ts</code>, <code>dataset.ts</code>, <code>build.ts</code></td>
-<td>Trip reading, quarantine, pairing, overview levels, one build</td>
+<td>Trip reading per sensor pack, quarantine, per-pack overview levels, one build</td>
 </tr>
 <tr>
 <td><code>jobs.ts</code></td>
@@ -101,7 +101,7 @@ demo trips again. The client&#39;s &quot;Reset demo&quot; button calls it, then 
 browser data.</li>
 <li><strong>Instrumentation (D-13), for the stakeholder walkthrough only</strong> (<code>client/src/walkthrough/</code>):<ul>
 <li><code>onEvent(listener)</code> receives <code>job</code>, <code>progress</code> and <code>stage</code> events from real jobs.</li>
-<li><code>setStageHook(hook)</code> is awaited each time a build enters a stage (<code>read</code>, <code>pair</code>,
+<li><code>setStageHook(hook)</code> is awaited each time a build enters a stage (<code>read</code>, <code>packs</code>,
 <code>models</code>, <code>climatology</code>, <code>levels</code>, <code>store</code>). In the worker, the <code>hold</code> message
 installs a hook that posts a <code>held</code> event and waits for a <code>release</code> message. That is
 how the walkthrough pauses at each stage.</li>
@@ -111,4 +111,4 @@ tests.</li>
 </ul>
 </li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3366460239eaa6f8b35431e18dbfd32548a0cdbb/mock/README.md"><code>mock/README.md</code></a> at <code>3366460</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/a6373f10dd0f7e7d3b42c6dc8dd3a035f1c17d79/mock/README.md"><code>mock/README.md</code></a> at <code>a6373f1</code></p></main></body></html>

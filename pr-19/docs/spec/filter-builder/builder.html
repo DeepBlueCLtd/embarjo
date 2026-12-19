@@ -41,8 +41,9 @@ types in <a href="data.html">data.md</a>.</p>
 <h2 id="what-the-builder-offers">What the builder offers</h2>
 <ul>
 <li><p><strong>FB-01 [Required]</strong> The parameters offered are the queryables of the context&#39;s trip,
-except <code>time</code> and <code>geometry</code>, in the order the service lists them. With none (no trip
-open), the builder says so and cannot add conditions.</p>
+except <code>time</code> and <code>geometry</code>, in the order the service lists them. <code>pack</code> is offered
+as a text parameter, so a filter can keep some packs (<code>pack = &quot;pack2&quot;</code>, <code>pack in …</code>).
+With none (no trip open), the builder says so and cannot add conditions.</p>
 </li>
 <li><p><strong>FB-02 [Required]</strong> A parameter is <em>numeric</em> when its queryable <code>type</code> is <code>number</code> or
 <code>integer</code>; every other parameter is <em>text</em>.</p>
@@ -234,4 +235,4 @@ chip opens a small edit card for that condition. A group chip shows the group&#3
 brackets, preceded by <code>NOT</code> when negated; opening it shows its own chips, with a path
 back to each enclosing level. Groups inside a group chip are folded to a count.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3366460239eaa6f8b35431e18dbfd32548a0cdbb/docs/spec/filter-builder/builder.md"><code>docs/spec/filter-builder/builder.md</code></a> at <code>3366460</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/a6373f10dd0f7e7d3b42c6dc8dd3a035f1c17d79/docs/spec/filter-builder/builder.md"><code>docs/spec/filter-builder/builder.md</code></a> at <code>a6373f1</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

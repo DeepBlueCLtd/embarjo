@@ -66,9 +66,10 @@
     document.getElementById('go').disabled = true;
     stateEl.textContent = 'Running…';
     try {
+      log('Browser: ' + navigator.userAgent + ' · isolated: ' + self.crossOriginIsolated);
       const manifest = await (await fetch('bundle/manifest.json')).json();
-      const svc = new Worker('svc.worker.js', { type: 'module' });
-      const bld = new Worker('build.worker.js', { type: 'module' });
+      const svc = new Worker('svc.worker.js', { type: 'module', name: 'service' });
+      const bld = new Worker('build.worker.js', { type: 'module', name: 'build worker' });
       const callSvc = rpc(svc);
       const callBld = rpc(bld);
       const ch = new MessageChannel();

@@ -260,15 +260,16 @@ collection fails the read; no stand-in values are used. Swapping our synthetic f
 the climatology therefore changes nothing on the build side.</p>
 <pre class="mermaid">flowchart LR
   A[&quot;Group &amp; order&lt;br/&gt;file sequences&quot;] --&gt; B[&quot;Check continuity&lt;br/&gt;quarantine rows&quot;]
-  B --&gt; C[&quot;Pair sensors&lt;br/&gt;±0.5 s&quot;]
-  C --&gt; D[&quot;Run active models&lt;br/&gt;chunks of ~10 000 rows&lt;br/&gt;dependency order&quot;]
+  B --&gt; C[&quot;One row per&lt;br/&gt;pack reading&quot;]
+  C --&gt; D[&quot;Run active models&lt;br/&gt;time chunks, ≤10 000 rows per pack&lt;br/&gt;per pack or across packs&quot;]
   D --&gt; E[&quot;Climatology&lt;br/&gt;comparison&quot;]
   E --&gt; F[&quot;Overview levels&lt;br/&gt;10 s · 1 min · 10 min · 1 h&quot;]
   F --&gt; G[&quot;New dataset version&lt;br/&gt;replace, or await keep/discard&quot;]</pre>
-<p>(FR-04 to FR-06, FR-12, FR-22, AR-05, FR-10.) <strong>Planned change:</strong> decision record 0007
-replaces the pairing step: each pack&#39;s readings are stored as their own rows, models run
-per pack or across packs (aligning with the helper&#39;s <code>align</code>), and chunks are cut by
-time. This section describes the pipeline as built until that is implemented. Each build writes a <strong>new</strong> dataset file;
+<p>(FR-04 to FR-06, FR-12, FR-22, AR-05, FR-10.) Decision record 0007: packs are never
+paired at import. Each pack&#39;s readings are stored as their own rows, keyed by pack and
+time; models run per pack (<code>scope: pack</code>) or across packs (<code>scope: multi</code>, matching packs
+only through the helper&#39;s <code>align</code>); chunks are cut by time so all packs&#39; rows for a span
+arrive together; overview levels are built per pack. Each build writes a <strong>new</strong> dataset file;
 the previous version stays until the new one is accepted.</p>
 <h3 id="33-stored-data">3.3 Stored data</h3>
 <table>
@@ -282,7 +283,7 @@ the previous version stays until the new one is accepted.</p>
 </thead>
 <tbody><tr>
 <td><code>datasets/{id}.sqlite</code>, <code>{id}~{variant}.sqlite</code>, <code>{id}.pending.sqlite</code></td>
-<td>Paired rows with derived columns, overview levels, format version; one file per version, variant and build awaiting keep/discard</td>
+<td>One row per pack reading with derived columns, per-pack overview levels, format version (2); one file per version, variant and build awaiting keep/discard</td>
 <td>Disposable; rebuilt, never migrated; an unknown format shows stale</td>
 <td>Builds only</td>
 </tr>
@@ -484,7 +485,7 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 <td><code>client/querylab.html</code>, <code>client/src/querylab/</code>, post in <code>docs/blog/query-builders.md</code></td>
 </tr>
 <tr>
-<td>Import, pairing, quarantine, overview levels</td>
+<td>Import, sensor packs, quarantine, overview levels</td>
 <td><code>service/</code> build worker</td>
 </tr>
 <tr>
@@ -514,4 +515,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3366460239eaa6f8b35431e18dbfd32548a0cdbb/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>3366460</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/a6373f10dd0f7e7d3b42c6dc8dd3a035f1c17d79/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>a6373f1</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

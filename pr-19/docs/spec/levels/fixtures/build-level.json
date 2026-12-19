@@ -1,7 +1,7 @@
 {
   "$schema": "../../fixture.schema.json",
   "operation": "buildLevel",
-  "description": "buildLevel(seconds, rows, kinds): the buckets of one overview level. rows holds time, lat, lon and named parameter columns (null for missing); kinds gives each parameter's kind. expect.result lists buckets with start, n, lat, lon and, per parameter, {min, max, mean}, {cmean, cspread} or {mode, counts}.",
+  "description": "buildLevel(seconds, rows, kinds): the buckets of one overview level. rows holds time, lat, lon and named parameter columns (null for missing); kinds gives each parameter's kind. expect.result lists buckets with start, n, lat, lon and, per parameter, {min, max, mean}, {cmean, cspread} or {mode, counts}. rows may also give each row's pack; buckets are then built per pack, ordered by start then pack id, and each carries its pack.",
   "cases": [
     {
       "id": "BL-01",
@@ -160,6 +160,98 @@
       },
       "expect": {
         "result": []
+      }
+    },
+    {
+      "id": "BL-03",
+      "rules": [
+        "LVL-02",
+        "LVL-03"
+      ],
+      "status": "required",
+      "title": "Two packs are summarised separately, never mixed",
+      "given": {
+        "seconds": 10,
+        "kinds": {
+          "t": "continuous"
+        },
+        "rows": {
+          "time": [
+            0,
+            0.4,
+            5,
+            5.4,
+            12
+          ],
+          "pack": [
+            "b",
+            "a",
+            "b",
+            "a",
+            "b"
+          ],
+          "lat": [
+            1,
+            2,
+            1,
+            2,
+            1
+          ],
+          "lon": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "t": [
+            10,
+            1,
+            20,
+            2,
+            30
+          ]
+        }
+      },
+      "expect": {
+        "result": [
+          {
+            "start": 0,
+            "n": 2,
+            "lat": 2,
+            "lon": 0,
+            "pack": "a",
+            "t": {
+              "min": 1,
+              "max": 2,
+              "mean": 1.5
+            }
+          },
+          {
+            "start": 0,
+            "n": 2,
+            "lat": 1,
+            "lon": 0,
+            "pack": "b",
+            "t": {
+              "min": 10,
+              "max": 20,
+              "mean": 15
+            }
+          },
+          {
+            "start": 10,
+            "n": 1,
+            "lat": 1,
+            "lon": 0,
+            "pack": "b",
+            "t": {
+              "min": 30,
+              "max": 30,
+              "mean": 30
+            }
+          }
+        ]
       }
     }
   ]

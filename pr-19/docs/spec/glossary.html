@@ -49,11 +49,23 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 </tr>
 <tr>
 <td><strong>Parameter</strong></td>
-<td>One measured or derived quantity in a trip, such as a temperature. Has a stable name (<code>ctd_temperature</code>), a display title and a kind.</td>
+<td>One measured or derived quantity in a trip, such as a temperature. Has a stable name (<code>temperature</code>), a display title and a kind. A measured parameter has the same name in every sensor pack.</td>
+</tr>
+<tr>
+<td><strong>Sensor pack</strong></td>
+<td>One set of instruments on the vehicle, recording its own sequence of files. Every pack of a trip has the same instruments. Identified by a pack id.</td>
+</tr>
+<tr>
+<td><strong>Pack id</strong></td>
+<td>The lower-cased file name prefix of a pack&#39;s files (<code>PACK1_0001.csv</code> → <code>pack1</code>). &quot;Id order&quot; is code point order of pack ids.</td>
+</tr>
+<tr>
+<td><strong>Timeline pack</strong></td>
+<td>The first pack in id order. A multi-pack model&#39;s outputs land on its rows.</td>
 </tr>
 <tr>
 <td><strong>Row</strong></td>
-<td>One time-stamped record of a trip: a time, a position and a value (or no value) for each parameter.</td>
+<td>One time-stamped reading of one sensor pack: a time, the pack, a position and a value (or no value) for each parameter. Rows are ordered by time, then pack.</td>
 </tr>
 <tr>
 <td><strong>Queryables</strong></td>
@@ -104,4 +116,4 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 <td>Filtering raw rows first and summarising after, so an overview level is exact. Offered for short windows only.</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3366460239eaa6f8b35431e18dbfd32548a0cdbb/docs/spec/glossary.md"><code>docs/spec/glossary.md</code></a> at <code>3366460</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/a6373f10dd0f7e7d3b42c6dc8dd3a035f1c17d79/docs/spec/glossary.md"><code>docs/spec/glossary.md</code></a> at <code>a6373f1</code></p></main></body></html>

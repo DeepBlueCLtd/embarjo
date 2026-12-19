@@ -39,7 +39,6 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 <ul>
 <li><strong>Trip</strong> — one outing&#39;s recorded data: a sequence of CSV files per sensor pack. This is the only term used for it.</li>
 <li><strong>Dataset</strong> — one imported trip as stored by the service: a disposable SQLite file rebuilt from the retained source CSVs.</li>
-<li><strong>Paired row</strong> — one row joining both sensors&#39; readings, matched to the nearest reading within ±0.5 s. Being replaced by one row per pack reading (decision record 0007); used until that is implemented.</li>
 <li><strong>Sensor pack</strong> — one set of instruments on the vehicle; all packs carry the same instruments. Each reading is stored as one row keyed by pack and time (decision record 0007).</li>
 <li><strong>Alignment</strong> — matching readings from different packs to the nearest reading in time (within ±0.5 s), done only by multi-pack models through the helper library&#39;s <code>align</code> function.</li>
 <li><strong>Model scope</strong> — <code>pack</code> (run once per pack) or <code>multi</code> (sees all packs and aligns them).</li>
@@ -59,4 +58,4 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 <li><strong>Portable app folder</strong> — <code>app-&lt;version&gt;/</code>: the app with its own Python runtime, copied onto a laptop and started with <code>Embarjo.cmd</code>; no installer (OPS-01).</li>
 <li><strong>Data root</strong> — a folder named in the settings file that the import dialog may browse for trips.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3366460239eaa6f8b35431e18dbfd32548a0cdbb/docs/glossary.md"><code>docs/glossary.md</code></a> at <code>3366460</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/a6373f10dd0f7e7d3b42c6dc8dd3a035f1c17d79/docs/glossary.md"><code>docs/glossary.md</code></a> at <code>a6373f1</code></p></main></body></html>

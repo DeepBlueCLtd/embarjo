@@ -1,5 +1,9 @@
 // SPIKE CODE. Web Worker 1: the real FastAPI service, called through ASGI.
-import { bootPyodide, stats } from './common.js';
+import { bootPyodide, get, say, stats } from './common.js';
+
+self.addEventListener('unhandledrejection', (e) =>
+  say('unhandled: ' + (e.reason && e.reason.message)),
+);
 let py, H, app, port;
 const builds = new Map();
 let nextKey = 0;
@@ -17,7 +21,7 @@ async function boot({ indexURL, manifest }) {
   py = b.py;
   // The trip's CSV files go into this interpreter's file system.
   for (const f of manifest.tripFiles) {
-    const data = new Uint8Array(await (await fetch('bundle/trip/' + f)).arrayBuffer());
+    const data = new Uint8Array(await (await get('bundle/trip/' + f)).arrayBuffer());
     py.FS.mkdirTree(manifest.tripFolder);
     py.FS.writeFile(manifest.tripFolder + '/' + f, data);
   }

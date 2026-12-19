@@ -42,9 +42,6 @@ reading, resolution, gaps, selection, colour, export) and what each panel type d
 Filtering is in the <a href="../filter-builder/README.html">filter builder</a>; statistics algorithms
 are in <a href="../enrichments/README.html">enrichments</a>.</p>
 <p>Traces to FR-13, FR-14, FR-28, FR-29, FR-31 to FR-37, FR-40, FR-42 to FR-46, FR-55, FR-56.</p>
-<blockquote>
-<p><strong>Pending change.</strong> Sensor pairing is being replaced by one row per sensor pack; the rules below describe today&#39;s behaviour until it is built. See <a href="../open-questions.html#pending-change-sensor-packs-agreed-19-december-2026-not-yet-built">open questions</a>.</p>
-</blockquote>
 <pre class="mermaid">flowchart LR
   subgraph Context
     W[window + filter + selection]
@@ -98,7 +95,8 @@ significant figures with trailing zeros dropped, in exponent form with 2 decimal
 in the zone in force (UTC by default).</li>
 <li><strong>PAN-10 [Required]</strong> Every panel can be saved as a PNG image with the status footer
 burned in (FR-55), and has its own short tour from its help button (WSP-12).</li>
-<li><strong>PAN-11 [Required]</strong> Parameter pickers are searchable pop-ups, grouped into measured
+<li><strong>PAN-11 [Required]</strong> Parameter pickers never offer <code>pack</code>; packs are chosen with the
+panel&#39;s pack selector. Parameter pickers are searchable pop-ups, grouped into measured
 and derived (derived ones labelled with model and version), with the eight most
 recently used parameters first. Labels read &quot;<title> [<unit>]&quot;.</li>
 </ul>
@@ -112,14 +110,22 @@ default). The projection defaults to polar north when the trip&#39;s latitude is
 (REF-11). The track can be coloured by a parameter, breaks at gaps, and draws with
 hardware acceleration where available, falling back to plain drawing. The climatology
 heatmap draws one polygon per 1° cell. Drawing an area selects it; the replay cursor
-is a ring at the cursor position.</li>
+is a ring at the cursor position. Every pack rides on the same vehicle, so the map
+draws one pack&#39;s rows: a pack chooser (shown when the trip has more than one pack)
+picks it, the first in id order by default.</li>
 <li><strong>PAN-13 [Required]</strong> <strong>Plot</strong>: a time series (one or more y parameters) or a scatter
 (x, y, optional z). Time series of overview levels show error bars (min to max, or
 mean ± spread for circular) unless turned off. A scatter can be coloured by z or by
 k-means cluster (ENR-07, default k = 3, centroids saved). The y-axis range, once set,
-is kept when the resolution changes (FR-31). Settings live in the view, so undo and
-presets carry them.</li>
-<li><strong>PAN-14 [Required]</strong> <strong>Data table</strong>: time and position always, plus chosen
+is kept when the resolution changes (FR-31). A <strong>pack selector</strong> (tick boxes, shown
+when the trip has more than one pack) chooses the packs drawn, all by default, and at
+least one; <strong>colour by pack</strong> is the default when more than one pack is drawn (a time
+series then tells parameters apart by line style; a scatter offers colour by pack in
+place of a single colour). Each pack&#39;s line breaks only at that pack&#39;s own gaps.
+Plotting one pack against another needs a multi-pack model&#39;s outputs. Settings live in
+the view, so undo and presets carry them.</li>
+<li><strong>PAN-14 [Required]</strong> <strong>Data table</strong>: time, pack (when the trip has packs) and
+position always, a pack selector as on the plot, plus chosen
 parameters, values exactly as stored; rows in the selection highlighted; the cursor
 row marked; clicking a row selects its time. It scrolls smoothly through 200 000 rows
 and states the row or bucket count.</li>
@@ -140,8 +146,9 @@ context: <code>between</code> with both handles set, <code>&gt;=</code> or <code
 dragging updates that chip in place. Sliders combine with AND.</li>
 <li><strong>PAN-17 [Required]</strong> <strong>Statistics</strong>: one enrichment at a time (descriptive, rolling
 mean with a window of 600 s by default, regression, correlation matrix, k-means with
-k = 3 by default) over chosen parameters of the context&#39;s data in view, recomputed when
-the view changes; settings saved, results not; &quot;n of N points&quot; when down-sampled.</li>
+k = 3 by default) over chosen parameters of the context&#39;s data in view, for one chosen
+pack (the first in id order by default; mixing packs would count each moment once per
+pack), recomputed when the view changes; settings saved, results not; &quot;n of N points&quot; when down-sampled.</li>
 <li><strong>PAN-18 [Required]</strong> <strong>Datasets</strong>: the catalogue with each trip&#39;s label, span,
 status, stale flag and running job; actions open (in a context, with the whole trip as
 the window), import, relabel, delete (asks first), rebuild now (or later, for a stale
@@ -189,4 +196,4 @@ variants, and open a variant in a context.</li>
 <td><code>formatDuration(seconds)</code>, <code>formatNumber(x)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3366460239eaa6f8b35431e18dbfd32548a0cdbb/docs/spec/panels/README.md"><code>docs/spec/panels/README.md</code></a> at <code>3366460</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/a6373f10dd0f7e7d3b42c6dc8dd3a035f1c17d79/docs/spec/panels/README.md"><code>docs/spec/panels/README.md</code></a> at <code>a6373f1</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

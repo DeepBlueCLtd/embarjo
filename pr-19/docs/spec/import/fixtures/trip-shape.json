@@ -9,15 +9,15 @@
         "IMP-10"
       ],
       "status": "required",
-      "title": "Two sensors are accepted",
+      "title": "Two packs with the same columns are accepted",
       "given": {
         "files": [
           {
-            "name": "ctd_1.csv",
+            "name": "pack1_1.csv",
             "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,50.1,-16.2,10.5\n"
           },
           {
-            "name": "nav_1.csv",
+            "name": "pack2_1.csv",
             "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,50.1,-16.2,10.5\n"
           }
         ]
@@ -32,27 +32,27 @@
         "IMP-10"
       ],
       "status": "required",
-      "title": "A third sensor is refused",
+      "title": "Three packs are accepted",
       "given": {
         "files": [
           {
-            "name": "ctd_1.csv",
+            "name": "pack1_1.csv",
             "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,50.1,-16.2,10.5\n"
           },
           {
-            "name": "nav_1.csv",
+            "name": "pack2_1.csv",
             "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,50.1,-16.2,10.5\n"
           },
           {
-            "name": "adcp_1.csv",
+            "name": "pack3_1.csv",
             "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,50.1,-16.2,10.5\n"
           }
         ]
       },
       "expect": {
-        "result": "TooManySensors"
+        "result": null
       },
-      "note": "OQ-07 decided. Sensors sort as adcp, ctd, nav; the message names the extra one (nav)."
+      "note": "Any number of packs is accepted (decision record 0007; replaces the earlier refusal of a third sensor)."
     },
     {
       "id": "TS-03",
@@ -73,7 +73,7 @@
       "expect": {
         "result": "ParameterNameClash"
       },
-      "note": "OQ-06 decided: both become ctd_temperature."
+      "note": "OQ-06 decided: both become temperature."
     },
     {
       "id": "TS-04",
@@ -88,6 +88,53 @@
           {
             "name": "ctd_1.csv",
             "text": "Time,Latitude,Longitude,Température,Salinité\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "TS-05",
+      "rules": [
+        "IMP-10"
+      ],
+      "status": "required",
+      "title": "Packs with different columns are refused",
+      "given": {
+        "files": [
+          {
+            "name": "pack1_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,50.1,-16.2,10.5\n"
+          },
+          {
+            "name": "pack2_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature,Salinity\n2026-03-02T06:00:00Z,50.1,-16.2,10.5,35\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": "PackColumnsDiffer"
+      },
+      "note": "Every pack carries the same instruments (CON-03); the message names both packs and the columns only one has."
+    },
+    {
+      "id": "TS-06",
+      "rules": [
+        "IMP-10"
+      ],
+      "status": "required",
+      "title": "Column order does not matter between packs",
+      "given": {
+        "files": [
+          {
+            "name": "pack1_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature,Depth\n"
+          },
+          {
+            "name": "pack2_1.csv",
+            "text": "Time,Latitude,Longitude,Depth,Temperature\n"
           }
         ]
       },
