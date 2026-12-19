@@ -30,7 +30,7 @@ if (dist) {
   const logs: string[] = [];
   page.on('console', (m) => logs.push(m.text()));
   page.on('pageerror', (e) => logs.push(`page error: ${e.message}`));
-  await page.goto(`${site.url}?hang=20`);
+  await page.goto(`${site.url}check.html?hang=20`);
   await page
     .waitForFunction(() => 'embarjoVerify' in window, null, { timeout: 180_000 })
     .catch((e: unknown) => {

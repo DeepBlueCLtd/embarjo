@@ -193,7 +193,7 @@ def _null(x: float) -> float | None:
 def raw_response(q: Query, data: DatasetData, params: list[str], req: Request) -> Response:
     r = data.rows
     a = int(np.searchsorted(r.time, q.datetime[0], side="left"))
-    b = int(np.searchsorted(r.time, q.datetime[1] + 1e-9, side="left"))
+    b = int(np.searchsorted(r.time, q.datetime[1], side="right"))
     idx = np.arange(a, b)
     if q.filter is not None and len(idx):
         sub = r.slice(a, b)
@@ -269,7 +269,7 @@ def level_response(q: Query, data: DatasetData, collection: str, req: Request) -
             )
         r = data.rows
         a = int(np.searchsorted(r.time, q.datetime[0], side="left"))
-        b = int(np.searchsorted(r.time, q.datetime[1] + 1e-9, side="left"))
+        b = int(np.searchsorted(r.time, q.datetime[1], side="right"))
         sub = r.slice(a, b)
         keep: np.ndarray = (
             Evaluator(len(sub), row_lookup(sub)).evaluate(q.filter).could
@@ -283,7 +283,7 @@ def level_response(q: Query, data: DatasetData, collection: str, req: Request) -
         )
         mode = "exact"
     a = int(np.searchsorted(level.start, q.datetime[0] - seconds + 1, side="left"))
-    b = int(np.searchsorted(level.start, q.datetime[1] + 1e-9, side="left"))
+    b = int(np.searchsorted(level.start, q.datetime[1], side="right"))
     idx = np.arange(a, b)
     if mode == "bucket" and q.filter is not None and len(idx):
         sub_level = _slice_level(level, a, b)

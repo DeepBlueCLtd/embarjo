@@ -1,0 +1,350 @@
+/** What a step observed, as small tables beside the narration. Nothing here is computed
+ * by the page: each value comes from a response or a trace event. */
+import type { ReactNode } from 'react';
+import { openInspector, useTour, useVisible, type LogEvent, type Registration } from './state';
+import { STEPS } from './steps';
+
+const n = (v: number) => v.toLocaleString('en-GB');
+const hms = (iso: string | null) => (iso ? iso.slice(11, 19) : '');
+
+function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
+  return (
+    <table className="ve-facts">
+      <thead>
+        <tr>
+          {head.map((h) => (
+            <th key={h}>{h}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => (
+          <tr key={i}>
+            {r.map((c, j) => (
+              <td key={j}>{c}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const of = (events: LogEvent[], kind: string) => events.filter((e) => e.kind === kind);
+const WAITING = <p className="ve-empty">The worker has not reported this stage yet…</p>;
+
+function Checklist({ r }: { r: Registration }) {
+  return (
+    <Table
+      head={['Check', 'Result']}
+      rows={r.checks.map((c) => [c.check, c.ok ? 'passed' : `FAILED: ${c.reason ?? ''}`])}
+    />
+  );
+}
+
+export function Facts() {
+  const step = useTour((s) => s.step);
+  const facts = useTour((s) => s.facts);
+  const events = useVisible();
+  const message = (e: LogEvent | undefined, label: string) =>
+    e && (
+      <button
+        type="button"
+        className="ve-open"
+        onClick={() => openInspector({ tab: 'message', id: e.id })}
+      >
+        {label}
+      </button>
+    );
+
+  if (step === 1 && facts.folder)
+    return (
+      <p>
+        Folder <code>{facts.folder}</code> holds {facts.files.length} files.
+      </p>
+    );
+  if (step === 2 && facts.preview) {
+    const p = facts.preview;
+    return (
+      <>
+        <Table
+          head={['Pack', 'Files', 'From', 'To (UTC)', 'Rows']}
+          rows={p.packs.map((k) => [
+            k.id,
+            k.files.length,
+            hms(k.time_start),
+            hms(k.time_end),
+            n(k.rows),
+          ])}
+        />
+        <p>
+          {p.quarantined.length} row(s) would be quarantined. The dataset needs about{' '}
+          {n(p.estimated_size_bytes)} bytes and {n(p.free_disk_bytes)} are free
+          {p.low_disk_warning ? ': low disk warning.' : ', so there is no low disk warning.'}
+        </p>
+      </>
+    );
+  }
+  if (step === 3 && facts.job)
+    return (
+      <p data-testid="job">
+        Job <code>{facts.job.jobID}</code> for dataset <code>{facts.job.dataset}</code>:{' '}
+        <strong>{facts.job.status}</strong>, {facts.job.progress}%, {facts.job.message}
+      </p>
+    );
+  if (step === 4) {
+    const sent = events.find((e) => e.kind === 'pipe' && e.direction === 'to-worker');
+    if (!sent) return WAITING;
+    const line = sent.line as { models: string[]; climatology_version: string; out: string };
+    return (
+      <p>
+        The job names {line.models.length} model(s) ({line.models.join(', ')}), climatology{' '}
+        <code>{line.climatology_version}</code> and the file to write.{' '}
+        {message(sent, 'Open the line')}
+      </p>
+    );
+  }
+  if (step === 5) {
+    const read = of(events, 'file');
+    const bad = of(events, 'quarantine')[0];
+    if (read.length === 0) return WAITING;
+    return (
+      <>
+        <Table
+          head={['Pack', 'File', 'Rows', 'SHA-256']}
+          rows={read.map((e) => [
+            e.pack as string,
+            e.name as string,
+            n(e.rows as number),
+            (e.sha256 as string).slice(0, 12) + '…',
+          ])}
+        />
+        {bad &&
+          (bad.first as { file: string; line: number; reason: string }[]).map((q) => (
+            <p key={q.file + q.line} className="ve-bad">
+              Quarantined: {q.file} line {q.line}: {q.reason}
+            </p>
+          ))}
+      </>
+    );
+  }
+  if (step === 6) {
+    const e = of(events, 'packs')[0];
+    if (!e) return WAITING;
+    const packs = e.packs as { id: string; time_start: string; time_end: string; rows: number }[];
+    return (
+      <>
+        <Table
+          head={['Pack', 'From', 'To (UTC)', 'Rows']}
+          rows={packs.map((k) => [k.id, hms(k.time_start), hms(k.time_end), n(k.rows)])}
+        />
+        <p>{n(e.rows as number)} rows in all.</p>
+      </>
+    );
+  }
+  if (step === 7) {
+    const chunks = of(events, 'model-chunk');
+    const beats = events.filter(
+      (e) => e.kind === 'pipe' && (e.line as { beat?: string }).beat !== undefined,
+    );
+    if (chunks.length === 0) return WAITING;
+    return (
+      <>
+        <Table
+          head={['Model', 'Rows in', 'Outputs', 'Annotations']}
+          rows={chunks.map((e) => [
+            e.model as string,
+            n(e.rows as number),
+            Object.keys(e.outputs as object).join(', '),
+            e.annotations as number,
+          ])}
+        />
+        <p>
+          {chunks.length} chunks (one per model and pack) and {beats.length} beats.
+        </p>
+      </>
+    );
+  }
+  if (step === 8) {
+    const e = of(events, 'climatology')[0];
+    const cube = events.find(
+      (x) => x.kind === 'http' && x.path === '/collections/climatology/cube',
+    );
+    if (!e) return WAITING;
+    return (
+      <p>
+        Climatology <code>{e.version as string}</code>, read from <code>{e.url as string}</code>.{' '}
+        {message(cube, 'Open the worker’s request')}
+      </p>
+    );
+  }
+  if (step === 9) {
+    const e = of(events, 'levels')[0];
+    if (!e) return WAITING;
+    return (
+      <Table
+        head={['Bucket', 'Buckets']}
+        rows={(e.levels as { seconds: number; buckets: number }[]).map((l) => [
+          `${l.seconds} s`,
+          n(l.buckets),
+        ])}
+      />
+    );
+  }
+  if (step === 10) {
+    const e = of(events, 'stored')[0];
+    if (!e) return WAITING;
+    return (
+      <p data-testid="stored">
+        {n(e.rows as number)} rows in {n(e.bytes as number)} bytes. Job status:{' '}
+        <strong>{facts.job?.status}</strong>.
+      </p>
+    );
+  }
+  const id = STEPS[step]!.id;
+  const here = events.filter((e) => e.step === step);
+  const pipes = (list: LogEvent[]) => list.filter((e) => e.kind === 'pipe');
+  if (id === 'model-script' || id === 'hang-script')
+    return facts.registry.length > 0 ? (
+      <p>The registry holds {facts.registry.join(', ')}. This script is not among them.</p>
+    ) : null;
+  if (id === 'model-register' && facts.registration)
+    return (
+      <>
+        {facts.refused && (
+          <p>
+            Sent as a browser would: <strong>{facts.refused.status}</strong>{' '}
+            <code>{facts.refused.code}</code>. Sent as the command-line tool:
+          </p>
+        )}
+        <Checklist r={facts.registration} />
+        <p data-testid="registered">
+          Recorded as <strong>{facts.registration.entry?.state ?? 'nothing'}</strong>. Datasets now
+          stale: {facts.registration.stale?.join(', ') || 'none'}.
+        </p>
+      </>
+    );
+  if (id === 'model-stale' && facts.flagged !== null)
+    return (
+      <p data-testid="flagged">
+        The catalogue says the trip is <strong>{facts.flagged ? 'stale' : 'not stale'}</strong>. Job
+        messages since the registration: {events.filter((e) => e.kind === 'job').length}.
+      </p>
+    );
+  if (id === 'model-rebuild' && facts.job)
+    return (
+      <p>
+        Job <code>{facts.job.jobID}</code> ({facts.job.processID}):{' '}
+        <strong>{facts.job.status}</strong>, {facts.job.progress}%, {facts.job.message}
+      </p>
+    );
+  if (id === 'model-read') {
+    const read = of(here, 'file');
+    if (read.length === 0) return WAITING;
+    return (
+      <Table
+        head={['Pack', 'File', 'Rows', 'SHA-256']}
+        rows={read.map((e) => [
+          e.pack as string,
+          e.name as string,
+          n(e.rows as number),
+          (e.sha256 as string).slice(0, 12) + '…',
+        ])}
+      />
+    );
+  }
+  if (id === 'model-run') {
+    const chunks = of(here, 'model-chunk');
+    if (chunks.length === 0) return WAITING;
+    const models = [...new Set(chunks.map((e) => e.model as string))];
+    return (
+      <Table
+        head={['Model', 'Chunks', 'Rows in', 'Outputs']}
+        rows={models.map((m) => {
+          const own = chunks.filter((e) => e.model === m);
+          return [
+            m,
+            own.length,
+            n(own.reduce((sum, e) => sum + (e.rows as number), 0)),
+            Object.keys(own[0]!.outputs as object).join(', '),
+          ];
+        })}
+      />
+    );
+  }
+  if (id === 'model-store') {
+    const e = of(here, 'stored')[0];
+    if (!e) return WAITING;
+    return (
+      <p data-testid="rebuilt">
+        {n(e.rows as number)} rows in {n(e.bytes as number)} bytes. Job status:{' '}
+        <strong>{facts.job?.status}</strong>.
+      </p>
+    );
+  }
+  if (id === 'model-seen' && facts.cleared !== null)
+    return (
+      <p data-testid="cleared">
+        The catalogue says the trip is{' '}
+        <strong>{facts.cleared ? 'not stale' : 'still stale'}</strong>.
+      </p>
+    );
+  if (id === 'hang-register') {
+    const beats = pipes(here)
+      .map((e) => e.line as { beat?: string; phase?: string })
+      .filter((l) => l.beat !== undefined);
+    const last = beats.at(-1);
+    if (!facts.registration)
+      return (
+        <p className="ve-empty">
+          Waiting for the service to answer (the hang limit is {facts.hangSeconds} s)…
+        </p>
+      );
+    return (
+      <p data-testid="hung">
+        The worker’s last beat was{' '}
+        <strong>{last ? `${last.beat} ${last.phase}` : 'not seen'}</strong>. The service answered
+        after {facts.registrationSeconds?.toFixed(1)} s.
+      </p>
+    );
+  }
+  if (id === 'hang-kill') {
+    const sent = pipes(here).filter((e) => e.direction === 'to-worker')[0];
+    const ended = here.find((e) => e.source === 'page');
+    if (!sent) return WAITING;
+    const line = sent.line as { models: string[]; exclude: string[] };
+    return (
+      <p>
+        {ended ? 'The page ended the worker’s interpreter and started a fresh one. ' : ''}
+        The second trial names {line.models.length} models and leaves out{' '}
+        <strong>{line.exclude.join(', ')}</strong>. {message(sent, 'Open the line')}
+      </p>
+    );
+  }
+  if (id === 'hang-refused' && facts.registration)
+    return (
+      <>
+        <Checklist r={facts.registration} />
+        <p data-testid="refused">
+          Registered: <strong>{facts.registration.ok ? 'yes' : 'no'}</strong>. The registry holds{' '}
+          {facts.registry.join(', ')}.
+        </p>
+      </>
+    );
+  if (id === 'query-proof' && facts.proof)
+    return (
+      <>
+        <pre className="ve-source">{facts.proof.sql}</pre>
+        <p data-testid="proof">
+          The file holds <strong>{n(facts.proof.count)}</strong> such rows; the service reported{' '}
+          <strong>{facts.matched.filter === null ? '…' : n(facts.matched.filter)}</strong>. Without
+          the filter the window holds {n(facts.proof.inWindow)}.
+        </p>
+      </>
+    );
+  if (id === 'query-map') {
+    const cube = here.find((e) => e.kind === 'http' && e.path === '/collections/climatology/cube');
+    return cube ? <p>{message(cube, 'Open the map’s request and its answer')}</p> : null;
+  }
+  return null;
+}

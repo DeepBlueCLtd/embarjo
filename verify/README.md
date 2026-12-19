@@ -2,8 +2,9 @@
 
 The backend of the verification environment (decision record 0008, VV-14): the **real**
 service and build worker running under Pyodide in two Web Workers, offered to a page as
-a transport, plus a small page that proves it on a device. All data is synthetic. This
-is for the project site only; it is never part of the portable app.
+a transport, and the page people use: a tour of four processes, one at a time, with a
+system diagram, a message log and inspectors. All data is synthetic. This is for the project
+site only; it is never part of the portable app.
 
 It shows the system's logic on Pyodide's library versions. It does not show Windows,
 packaging, the launcher or the PC's speed.
@@ -19,6 +20,73 @@ node verify/serve.mjs                    # http://127.0.0.1:5183/ with the isola
 
 `pnpm --filter @embarjo/verify dev` serves the sources with the same headers.
 
+## The tour page
+
+`index.html` walks through four processes. It can be read, and Next pressed, while
+Python is still loading.
+
+| Process | Steps | What it shows |
+|---|---|---|
+| 1 Import a trip | 11 | Folder, preview, job, the build stage by stage, the analyst's first query |
+| 2 Add a model and rebuild | 8 | A registration refused from a browser and accepted from the command line, its checks and trial run, the trip flagged stale, a rebuild on request, the new parameters |
+| 3 A model that hangs | 4 | A script that never returns: its trial run stops answering, the service ends the worker's interpreter after the hang limit, the registration is refused |
+| 4 An analyst's query | 5 | Needs merged into one request, a narrower window, a filter as CQL2, the same count made on the dataset file with SQL, the map's climatology slice |
+
+Processes 2 to 4 start from the imported trip, in any order, one at a time and once
+each (the buttons in the bar); Restart gives a clean state. The page starts the service
+with a hang limit of 10 seconds so that process 3 takes seconds; `?hang=120` gives the
+PC's.
+
+- **Live steps** (choose a folder, preview, start the job, the analyst sees the trip)
+  make real requests with the analyst client's own API module (`client/src/api/api.ts`).
+- **Registrations** are sent as the helper's command-line tool sends them (no `Origin`
+  header), because only that tool may change the registry. `src/tour/models.ts` holds
+  the descriptors of the two example scripts; a test holds them equal to the scripts.
+- **Steps of a build** (4 to 10 of the import, 5 to 7 of the rebuild) are not performed by the page. The real worker runs
+  them, far faster than anyone reads, and each step shows what the worker reported for
+  that stage: the trace events of the import are placed on the step they belong to.
+- **Message log**, four taps: inside the client, client and service (HTTP), service and
+  worker (the JSON lines), inside the worker. Press a line to open it in full.
+- **Placeholder panels** (filter, time controller, plot, table, map) and a data layer
+  view. They run on the client's own state store, filter model and data layer
+  (`client/src/state/store.ts`, `client/src/data/dataLayer.ts`), imported through the
+  `@client` alias; a probe that only listens reports what those do.
+- **Inspectors**: files as the service sees them (quarantined lines marked); an SQLite
+  file's tables, row counts and schema, with a read-only SQL box; a NetCDF file's
+  dimensions and variables, with one plane as a heat map and the cell the build read
+  marked; the registered models with each chunk's inputs and outputs; and any message
+  in full. They
+  read only the inspect routes and the ordinary API, so they would work against a
+  service on a PC started with `EMBARJO_VERIFICATION=1`.
+
+- **Live specification checks** (`src/tour/checks.ts`): each is a small predicate over
+  what the tour has observed, cites one rule of `docs/spec/` by ID and links to its text
+  on the project site. A check is judged only once its step is reached and its evidence
+  shown; a failure is shown in red with what was seen, and the tour goes on. Only the
+  current process is judged; what an earlier one showed stands. To add one, add an entry
+  to `CHECKS`; a unit test confirms that the rule exists in the slice named.
+- **Run-order illustration** (`src/tour/order.ts`, `src/tour/Order.tsx`): on the steps
+  that run the models, a button in the description opens an animated picture of how the
+  run order is worked out from each model's inputs and outputs, one move at a time
+  (play, pause, single move, start again). It reads the registry as it stands. The moves
+  are the page's own re-enactment of specification rule MOD-06, not product code: a unit
+  test holds them to the specification's ordering fixtures, and the popup ends by
+  comparing its order with the one the service sent the build worker.
+- **Layout**: the step's description is the second row of the top bar, across the page.
+  Below it, three columns on a wide screen, with the message log under the middle and
+  right ones only, so the left column (what the step observed, then the system diagram)
+  has the full height; up to 1400 px wide (an iPad) the narration
+  sits beside one part at a time, chosen by tabs, and stacks above it in portrait.
+
+`check.html` is the plain backend check; the contract tests drive the backend through it.
+
+## Tests
+
+```
+pnpm vitest run --project verify                                   # steps, trace placement, probe
+EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project verify  # and the whole tour in headless Chromium
+```
+
 ## Contract tests on this target
 
 ```
@@ -28,7 +96,7 @@ EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project contracts contracts/t
 ```
 
 The suite drives the page in headless Chromium, so it needs Playwright's Chromium
-(`pnpm --filter @embarjo/e2e exec playwright install chromium`).
+(`pnpm --filter @embarjo/e2e exec playwright install chromium`). It loads `check.html`.
 
 ## Layout
 
@@ -40,7 +108,9 @@ The suite drives the page in headless Chromium, so it needs Playwright's Chromiu
 | `src/syncHttp.ts` | The build worker's blocking climatology read, over a SharedArrayBuffer |
 | `src/python.ts` | Starting one interpreter from the vendored Pyodide with our sources |
 | `src/isolation.ts`, `public/coi.sw.js` | Cross-origin isolation where the server cannot send the headers (GitHub Pages) |
-| `src/main.ts`, `index.html` | The backend check page; the tour and inspectors will replace it |
+| `src/tour/`, `index.html` | The tour page: `steps.ts` (the processes), `run.ts` (what each live step does), `view.ts` (the changes made to the client's view), `models.ts` (the registrations sent), `trace.ts` (which step and tap an event belongs to), `checks.ts` (the live specification checks), `probe.ts` and `viewProbe.ts` (the client probe), and the React parts |
+| `src/check.ts`, `check.html` | The backend check page, which the contract tests drive |
+| `tests/tour.test.ts` | The whole tour in headless Chromium |
 | `build-bundle.ts` | Writes `public/bundle/`: Python sources, resources, synthetic trips |
 | `serve.mjs` | Static server with the isolation headers (local use and the contract tests) |
 

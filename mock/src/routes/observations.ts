@@ -7,7 +7,7 @@ import type { MockCore } from '../core';
 import type { Envelope } from '../cql2eval';
 import { evaluate, validateFilter } from '../cql2eval';
 import type { DatasetData, Level } from '../dataset';
-import { buildLevel, lowerBound } from '../dataset';
+import { buildLevel, lowerBound, upperBound } from '../dataset';
 import type { Router } from '../http';
 import { HttpError, json, readJson } from '../http';
 import { arrowResponse, type ArrowColumn } from '../arrow';
@@ -205,7 +205,7 @@ function nextLink(url: URL, q: Query, matched: number): { href: string; rel: str
 function rawResponse(core: MockCore, q: Query, data: DatasetData, url: URL): Response {
   const r = data.rows;
   const a = lowerBound(r.time, q.datetime[0]);
-  const b = lowerBound(r.time, q.datetime[1] + 1e-9);
+  const b = upperBound(r.time, q.datetime[1]);
   let idx: number[] = [];
   for (let i = a; i < b; i++)
     if (!q.filter || evaluate(q.filter, rowLookup(data, i)).could) idx.push(i);
@@ -271,7 +271,7 @@ function levelResponse(q: Query, data: DatasetData, collection: string, url: URL
     }
     const r = data.rows;
     const a = lowerBound(r.time, q.datetime[0]);
-    const b = lowerBound(r.time, q.datetime[1] + 1e-9);
+    const b = upperBound(r.time, q.datetime[1]);
     const keep: number[] = [];
     for (let i = a; i < b; i++) if (evaluate(q.filter, rowLookup(data, i)).could) keep.push(i);
     const pick = <T>(arr: ArrayLike<T>) => keep.map((i) => arr[i]!);
@@ -290,7 +290,7 @@ function levelResponse(q: Query, data: DatasetData, collection: string, url: URL
     mode = 'exact';
   }
   const a = lowerBound(level.start, q.datetime[0] - seconds + 1);
-  const b = lowerBound(level.start, q.datetime[1] + 1e-9);
+  const b = upperBound(level.start, q.datetime[1]);
   let idx: number[] = [];
   for (let g = a; g < b; g++) {
     if (mode === 'bucket' && q.filter && !evaluate(q.filter, bucketLookup(level, g)).could)

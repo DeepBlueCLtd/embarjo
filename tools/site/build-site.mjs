@@ -171,7 +171,8 @@ function renderMarkdown(md, srcPath, outPath, docMap) {
 }
 
 // Requirement IDs, as the matrix reads them (tools/req-matrix.mjs).
-const REQ = '(?:FR|NFR|AR|CON|OPS|V|VV|D|C)-\\d{2}';
+// SRD and plan IDs (FR-05, NFR-11) and the specification's rule IDs (IMP-03, JOB-04).
+const REQ = '[A-Z]{1,3}-\\d{2}';
 
 /**
  * Gives each requirement an anchor named by its ID, so links such as srd.html#FR-05 land

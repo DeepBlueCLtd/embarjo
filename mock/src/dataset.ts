@@ -229,3 +229,15 @@ export function lowerBound(times: Float64Array, t: number): number {
   }
   return lo;
 }
+
+/** The first index whose time is after `t`: the end of a window that includes `t`. */
+export function upperBound(times: Float64Array, t: number): number {
+  let lo = 0;
+  let hi = times.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (times[mid]! <= t) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}

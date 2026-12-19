@@ -114,6 +114,7 @@ follow the SRD's ID rules.
   message log, client placeholder panels, file and model inspectors, import in 11 steps;
   (3) SQLite and NetCDF inspectors, live specification checks, the journey in CI, the
   iPad layout; (4) add a model and rebuild, and the hung model; (5) the analyst query.
+  All five steps are built (2 to 5 in one pull request, at the owner's request).
 
 ## 4. Packaging and release
 

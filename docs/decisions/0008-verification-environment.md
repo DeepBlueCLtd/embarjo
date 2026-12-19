@@ -64,8 +64,10 @@ overview.
    browser environment; inspected).
 
 Delivery is in five pull requests. The first (this one) carries items 1 to 9 and a small
-page that proves the backend on a device. The tour, inspectors and live specification
-checks follow.
+page that proves the backend on a device. The second carries the rest: the tour of the
+import, the message log, the placeholder panels, the inspectors (files, SQLite, NetCDF,
+models, messages), the live specification checks, the tablet layout, and the three
+further processes (add a model and rebuild; a model that hangs; an analyst's query).
 
 ## Where the build departs from the deck
 
@@ -81,6 +83,54 @@ checks follow.
   refusal, and reports the events the contract requires (`http`, `job`, and the job and
   progress lines of `pipe`). Heartbeat lines and the worker's own summaries are marked
   as the service's only (contract §9.2, specification VE-12 and VE-13).
+- **The steps of a build are shown, not performed** (second pull request). The deck's
+  mockup stepped through a build as it ran. The real build of a tour-sized trip takes about a second and the
+  product has no way to hold a worker between stages; adding one for the tour would
+  change product code for a viewer. The page therefore lets the build run, and each of
+  steps 4 to 10 shows what the worker reported for that stage. The messages are real
+  and in order; what is lost is watching a stage while it is in progress.
+- **The page imports client source files** (store, filter model, data layer, catalogue
+  refresh, API module) rather than embedding the app. This keeps the placeholder panels
+  honest, at the cost of a second package that breaks when those modules change shape;
+  the tour's browser test in CI is the guard.
+
+- **The hung model is shown at registration, not in a build.** The deck planned a build
+  that a hung model interrupts. In the product a model cannot be registered without a
+  trial run in a worker under the hang limit (specification MOD-11), so the bundled
+  example that never returns is stopped there and refused, and no build ever runs it.
+  The page shows that path, which is the one a scientist would meet: the worker's
+  interpreter is ended, a fresh one started, and the registration refused. A hang that
+  appears only on a real trip's data goes through the same job-layer code and is covered
+  by the service's own tests, not by the page.
+- **The page plays the command-line tool.** Registry changes come only from the helper's
+  tool, which reads a script's descriptor by loading it. There is no command line in a
+  browser tab, so the page sends the tool's request itself (no `Origin` header), with a
+  copy of the two example scripts' descriptors that a test holds equal to the scripts.
+  It first sends the same request as a browser would and shows the refusal. The models
+  still run only in the build worker.
+- **A short hang limit on the page.** The tour starts the service with a hang limit of
+  10 seconds (120 on the PC, `?hang=` changes it) so that the hung model is stopped
+  while the reader watches. The limit is a start-up setting, not a change to the code.
+- **Processes run once and in a fixed direction.** After the import, the other three
+  processes can be started in any order, one at a time, each once; Restart gives a
+  clean state. This follows the owner's forward-only rule and avoids undoing registry
+  changes behind the reader's back.
+- **Overview levels are explained, not exercised.** The data layer reads a level only
+  when a window holds more than 200 000 rows, which a tour-sized trip never does (two
+  hours of three packs is 21 600). The page shows the rule and the sum for the current
+  window; the level path stays covered by the contract tests.
+
+- **The run-order picture is a re-enactment.** The worker reports the order it used, not
+  how it reached it, so the optional animation of the ordering rule is worked out by the
+  page. It is held to the specification's ordering fixtures by a test, and it shows
+  beside its result the order the service actually sent the worker.
+- **A check has to say what it expects.** The owner's rule is that checks cite the
+  specification and never restate it. A predicate cannot be empty, so each check holds
+  the smallest expectation that judges the observation (for example, that the dataset id
+  equals the one made from the file hashes), shows only the rule's ID and what was seen,
+  and links to the rule's text. The specification stays the one place a rule is worded;
+  the expectation in code is a second place it is encoded, as its conformance fixtures
+  already are.
 
 ## Consequences and risks
 

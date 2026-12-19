@@ -164,6 +164,19 @@ test('keyboard shortcuts act and are listed in the in-app help [V-06] [FR-39]', 
     await expect(help).toContainText(keys);
 });
 
+/**
+ * Choose an item of the Help menu. The menu closes when the pointer leaves it, which also
+ * happens if the header moves under a still pointer while data loads; so open it again
+ * until the item has been pressed.
+ */
+async function fromHelp(page: Page, item: string | RegExp): Promise<void> {
+  const help = page.locator('.app-header').getByRole('button', { name: 'Help' });
+  await expect(async () => {
+    if ((await help.getAttribute('aria-expanded')) !== 'true') await help.click();
+    await page.getByRole('button', { name: item }).click({ timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
+}
+
 test('copy state restores the session; a panel saves as PNG [V-06] [FR-54] [FR-55]', async ({
   page,
   context,
@@ -177,20 +190,22 @@ test('copy state restores the session; a panel saves as PNG [V-06] [FR-54] [FR-5
   await page.getByRole('button', { name: 'Zoom in' }).click();
   const zoomed = await windowInputs(page);
 
-  await page.locator('.app-header').getByRole('button', { name: 'Help' }).click();
-  await page.getByRole('button', { name: 'Copy state' }).click();
+  await fromHelp(page, 'Copy state');
   const state = await page.evaluate(() => navigator.clipboard.readText());
   expect(state).toMatch(/^embarjo-state:1:/);
 
   // Change the session, then paste the state back.
   await page.getByRole('button', { name: 'Whole trip' }).click();
   expect(await windowInputs(page)).not.toEqual(zoomed);
-  await page.locator('.app-header').getByRole('button', { name: 'Help' }).click();
-  await page.getByRole('button', { name: /Export all/ }).click();
+  await fromHelp(page, /Export all/);
   await page.getByLabel('State string').fill(state);
   await page.getByRole('button', { name: 'Restore' }).click();
   expect(await windowInputs(page)).toEqual(zoomed);
   await expect(page.locator('.plot-panel')).toBeVisible();
+
+  // Restoring redraws the plot once its data is back; until then there is nothing to
+  // save, and the app says so instead of downloading.
+  await expect(page.locator('.plot-panel canvas').first()).toBeVisible();
 
   // Save as PNG (FR-55): the download is a PNG.
   const download = page.waitForEvent('download');
