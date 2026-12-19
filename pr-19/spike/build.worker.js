@@ -12,6 +12,7 @@ let nextId = 0;
 const pending = new Map();
 function asyncGet(target) {
   const id = ++nextId;
+  say(`climatology read ${target.slice(0, 80)} (awaiting the service)`);
   return new Promise((resolve) => {
     pending.set(id, resolve);
     port.postMessage({ id, target });
@@ -97,7 +98,11 @@ async function build(m) {
   py.FS.mkdirTree(m.spec.out.slice(0, m.spec.out.lastIndexOf('/')));
   const t = performance.now();
   // callPromising lets the build's synchronous Python wait on promises (run_sync).
+  say(
+    `build starting; callPromising is ${typeof W.run.callPromising}, JSPI ${'Suspending' in WebAssembly}`,
+  );
   const lines = await W.run.callPromising(JSON.stringify(m.spec));
+  say('build returned');
   const files = {};
   try {
     files[m.spec.out] = py.FS.readFile(m.spec.out);

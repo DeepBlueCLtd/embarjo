@@ -6,6 +6,7 @@
  ],
  "tripRoot": "/data/trips",
  "tripFolder": "/data/trips/north-atlantic-short",
+ "tripZip": "trip.zip",
  "tripFiles": [
   "PACK1_0001.csv",
   "PACK1_0002.csv",

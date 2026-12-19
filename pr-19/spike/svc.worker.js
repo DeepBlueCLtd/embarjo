@@ -20,11 +20,10 @@ async function boot({ indexURL, manifest }) {
   ]);
   py = b.py;
   // The trip's CSV files go into this interpreter's file system.
-  for (const f of manifest.tripFiles) {
-    const data = new Uint8Array(await (await get('bundle/trip/' + f)).arrayBuffer());
-    py.FS.mkdirTree(manifest.tripFolder);
-    py.FS.writeFile(manifest.tripFolder + '/' + f, data);
-  }
+  const trip = await (await get('bundle/' + manifest.tripZip)).arrayBuffer();
+  py.FS.mkdirTree(manifest.tripFolder);
+  py.unpackArchive(trip, 'zip', { extractDir: manifest.tripFolder });
+  say(`trip unpacked: ${py.FS.readdir(manifest.tripFolder).length - 2} files`);
   H = py.pyimport('harness_service');
   const t = performance.now();
   app = H.make_app('/data/user', manifest.tripRoot);
@@ -53,6 +52,7 @@ function runWorker(specPy) {
     if (name.endsWith('.csv')) add(spec.folder + '/' + name);
   for (const m of spec.models) add(m.abs_path);
   const key = ++nextKey;
+  say(`handing build ${key} to the build worker (${Object.keys(files).length} files)`);
   return new Promise((resolve, reject) => {
     builds.set(key, { resolve, reject, spec });
     postMessage({ op: 'build', key, spec, files });
@@ -66,6 +66,7 @@ self.onmessage = async (e) => {
     // Synchronous HTTP from the build worker: answer through ASGI, reply into its buffer.
     port.onmessage = async (ev) => {
       const { id, target, sab } = ev.data;
+      say(`answering the build worker: ${target.slice(0, 80)}`);
       const r = await request({ method: 'GET', target });
       if (!sab) return port.postMessage({ id, status: r.status, body: r.body });
       const bytes = new TextEncoder().encode(r.body);

@@ -66,7 +66,14 @@
     document.getElementById('go').disabled = true;
     stateEl.textContent = 'Running…';
     try {
-      log('Browser: ' + navigator.userAgent + ' · isolated: ' + self.crossOriginIsolated);
+      log(
+        'Browser: ' +
+          navigator.userAgent +
+          ' · isolated: ' +
+          self.crossOriginIsolated +
+          ' · JS Promise integration: ' +
+          ('Suspending' in WebAssembly),
+      );
       const manifest = await (await fetch('bundle/manifest.json')).json();
       const svc = new Worker('svc.worker.js', { type: 'module', name: 'service' });
       const bld = new Worker('build.worker.js', { type: 'module', name: 'build worker' });
@@ -167,8 +174,23 @@
     }
   });
   // Without isolation (GitHub Pages), install the header-adding service worker and reload.
-  const noSw = location.search.includes('nosw');
-  if (!self.crossOriginIsolated && 'serviceWorker' in navigator && !noSw) {
+  // Chrome has JS Promise integration, so it needs no isolation and no service worker.
+  // Browsers without it (Safari) get isolation from the header-adding service worker.
+  const jspi = typeof WebAssembly !== 'undefined' && 'Suspending' in WebAssembly;
+  const noSw = location.search.includes('nosw') || jspi;
+  if (
+    noSw &&
+    navigator.serviceWorker &&
+    navigator.serviceWorker.controller &&
+    !sessionStorage.getItem('sw-removed')
+  ) {
+    sessionStorage.setItem('sw-removed', '1');
+    stateEl.textContent = 'Removing the earlier service worker, then reloading…';
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((rs) => Promise.all(rs.map((r) => r.unregister())))
+      .then(() => location.reload());
+  } else if (!self.crossOriginIsolated && 'serviceWorker' in navigator && !noSw) {
     if (!sessionStorage.getItem('coi-reloaded')) {
       sessionStorage.setItem('coi-reloaded', '1');
       stateEl.textContent = 'Setting up cross-origin isolation, then reloading…';
