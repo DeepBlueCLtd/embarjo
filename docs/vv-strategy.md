@@ -38,7 +38,8 @@ features.
   planted features in the demo data.
 - **VV-08 Traceability.** Each test is tagged with the requirement IDs it covers. CI
   **generates** the requirement-to-test matrix on every build and flags any requirement
-  with no test. The matrix is never maintained by hand.
+  verified by test (see "Verification methods" below) with no test. The matrix is never
+  maintained by hand.
 - **VV-09 Bug fixes are test-first:** write a test that shows the bug, fix it, and see
   the test pass. Routine development tests do not need to be seen failing first.
 - **VV-10 Validation with analysts:** dogfooding by analysts once the build is stable,
@@ -49,9 +50,38 @@ features.
   the business's QA professionals. The aim is to show through automated evidence that the
   testing is sufficient, keeping manual acceptance testing to what QA still requires.
 - **VV-12 Release report.** Each release produces a report tied to the build hash that
-  lists every current requirement with links to the evidence that its tests passed in
-  that build, and flags any requirement with no test or a failing or skipped test. The
+  lists every current requirement with its verification method and links to the evidence
+  that its tests passed in that build, and flags any requirement verified by test with no
+  test, or with a failing or skipped test. The
   software bill of materials and licence scan are linked from it, as is
   `docs/ai-contributions.md`.
 - **VV-13 Publication.** This strategy and the latest release report are published on the
   project site, subject to the content check (delivery plan D-02).
+
+## Verification methods
+
+Each requirement is verified by one method. **Test**: an automated test cites it and
+passes in CI. **Inspection**: a reviewer checks the document, code or configuration, as
+part of the pull-request review in `CONTRIBUTING.md`. **Analysis**: a calculation or
+measurement written up in the documentation. **Demonstration**: a scripted run whose
+outcome is recorded, such as the release workflow's smoke test of the portable folder.
+The release report's percentage verified counts only requirements whose method is Test;
+the others are listed with their method. A test may still cite a requirement verified
+another way, and its result is shown.
+
+The requirement matrix reads both tables below.
+
+| Requirement group | Method |
+|---|---|
+| FR, NFR, OPS | Test |
+| AR, CON, C, V, VV, D | Inspection |
+
+Exceptions to the group's method:
+
+| Requirement | Method | Why |
+|---|---|---|
+| NFR-01 | Inspection | Defines the reference configuration; nothing to run |
+| NFR-13 | Inspection | A support-term commitment, checked at each release |
+| NFR-14 | Inspection | How NFR-02 and NFR-03 are tracked until reference hardware exists |
+| FR-57 | Inspection | States that something is not required |
+| OPS-01 | Demonstration | The release workflow builds `app-<version>` and smoke-tests it |

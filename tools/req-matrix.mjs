@@ -2,12 +2,14 @@
 // VV-08: generate the requirement-to-test matrix. Tests cite requirement IDs as tags in
 // their titles, e.g. test('[FR-06] quarantines unreadable rows') or, in pytest, the first
 // line of the docstring (decision record 0003). Results come from JUnit XML files in
-// reports/ when present. Writes reports/requirements-matrix.{json,md}; never fails the
-// build, but lists requirements with no test or a failing test.
+// reports/ when present; a test whose title is built at run time cites the IDs in the name
+// it reports there. Each requirement's verification method comes from the V&V strategy.
+// Writes reports/requirements-matrix.{json,md}; never fails the build, but lists
+// requirements verified by test that have no test or a failing test.
 import { fileURLToPath } from 'node:url';
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { ID, matchResults, parseJUnit } from './req-matrix-lib.mjs';
+import { ID, matchResults, parseJUnit, parseMethods, reqStatus, score } from './req-matrix-lib.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -91,14 +93,22 @@ if (existsSync(reportDir)) {
       ...parseJUnit(readFileSync(join(reportDir, name), 'utf8'), name.replace(/\.xml$/, '')),
     );
 }
-const { results, evidence } = matchResults(tests, cases);
+const { results, evidence, citations } = matchResults(tests, cases);
 for (const t of tests) for (const id of t.ids) reqs.get(id)?.tests.push(`${t.file} › ${t.name}`);
+// Tests that cite an ID only in the name they report at run time (titles built from
+// parameters) are citations too, but only when results are present.
+for (const [id, keys] of citations) reqs.get(id)?.tests.push(...keys);
+// Verification method per requirement (V&V strategy, "Verification methods").
+const method = parseMethods(readFileSync(join(root, 'docs/vv-strategy.md'), 'utf8'));
 const rows = [...reqs.values()].map((r) => ({
   ...r,
+  method: method(r.id),
   results: results.get(r.id) ?? null,
   evidence: evidence.get(r.id) ?? [],
 }));
-const untested = rows.filter((r) => r.tests.length === 0);
+// Untested: verified by test, yet no test cites it.
+const untested = rows.filter((r) => r.method === 'Test' && r.tests.length === 0);
+const summary = score(rows);
 const failing = rows.filter((r) => r.results && r.results.failed > 0);
 const unknown = [...new Set(tests.flatMap((t) => t.ids).filter((id) => !reqs.has(id)))];
 mkdirSync(reportDir, { recursive: true });
@@ -107,6 +117,7 @@ writeFileSync(
   JSON.stringify(
     {
       generated: new Date().toISOString(),
+      score: summary,
       rows,
       untested: untested.map((r) => r.id),
       failing: failing.map((r) => r.id),
@@ -116,30 +127,25 @@ writeFileSync(
     2,
   ),
 );
-const status = (r) =>
-  !r.tests.length
-    ? 'NO TEST'
-    : !r.results
-      ? 'not run'
-      : r.results.failed
-        ? 'FAILING'
-        : r.results.passed
-          ? 'passed'
-          : 'skipped';
+const status = (r) => {
+  const s = reqStatus(r);
+  return s === 'no test' || s === 'failing' ? s.toUpperCase() : s;
+};
 const md = [
   '# Requirement-to-test matrix',
   '',
-  `Generated ${new Date().toISOString()}. ${rows.length} requirements; ${rows.length - untested.length} cited by tests; ${untested.length} with no test; ${failing.length} failing.`,
+  `Generated ${new Date().toISOString()}. ${rows.length} requirements, ${summary.byTest} of them verified by test: ${summary.passed} passed (${summary.percent}%), ${untested.length} with no test, ${failing.length} failing. ${summary.otherMethods} verified by inspection, analysis or demonstration.`,
   '',
-  '| ID | Requirement | Status | Tests |',
-  '|---|---|---|---|',
+  '| ID | Requirement | Method | Status | Tests |',
+  '|---|---|---|---|---|',
   ...rows.map(
-    (r) => `| ${r.id} | ${r.title.replace(/\|/g, '\\|')} | ${status(r)} | ${r.tests.length} |`,
+    (r) =>
+      `| ${r.id} | ${r.title.replace(/\|/g, '\\|')} | ${r.method} | ${status(r)} | ${r.tests.length} |`,
   ),
   '',
   unknown.length ? `Tests cite unknown IDs: ${unknown.join(', ')}` : 'All cited IDs exist.',
 ];
 writeFileSync(join(reportDir, 'requirements-matrix.md'), md.join('\n') + '\n');
 console.log(
-  `requirements: ${rows.length}, cited: ${rows.length - untested.length}, no test: ${untested.length}, failing: ${failing.length}${unknown.length ? `, unknown IDs cited: ${unknown.join(', ')}` : ''}`,
+  `requirements: ${rows.length}, verified by test: ${summary.byTest}, passed: ${summary.passed} (${summary.percent}%), no test: ${untested.length}, failing: ${failing.length}${unknown.length ? `, unknown IDs cited: ${unknown.join(', ')}` : ''}`,
 );

@@ -52,17 +52,25 @@ function findTest(tests, c) {
 }
 
 /**
- * Per requirement: counts of passed, failed and skipped runs, and the evidence list (each
- * run with its test and suite). A run counts towards the IDs its test cites and any IDs in
- * its reported name, each once.
+ * Per requirement: counts of passed, failed and skipped runs, the evidence list (each run
+ * with its test and suite), and citations (tests that cite the requirement only in the
+ * name they report at run time, so a scan of the source cannot see them). A run counts
+ * towards the IDs its test cites and any IDs in its reported name, each once.
  */
 export function matchResults(tests, cases) {
   const results = new Map();
   const evidence = new Map();
+  const citations = new Map();
   for (const c of cases) {
     const test = findTest(tests, c);
     const ids = new Set([...(test?.ids ?? []), ...(c.name.match(ID) ?? [])]);
     for (const id of ids) {
+      if (!test?.ids.includes(id)) {
+        const key = `${test?.file ?? c.classname} › ${test?.name ?? c.name}`;
+        const list = citations.get(id) ?? [];
+        if (!list.includes(key)) list.push(key);
+        citations.set(id, list);
+      }
       const r = results.get(id) ?? { passed: 0, failed: 0, skipped: 0 };
       r[c.status]++;
       results.set(id, r);
@@ -76,5 +84,52 @@ export function matchResults(tests, cases) {
       evidence.set(id, list);
     }
   }
-  return { results, evidence };
+  return { results, evidence, citations };
+}
+
+export const METHODS = ['Test', 'Inspection', 'Analysis', 'Demonstration'];
+
+/**
+ * Verification methods from the V&V strategy's "Verification methods" section: a table
+ * of requirement groups and their method, and a table of per-requirement exceptions.
+ * Returns id -> method.
+ */
+export function parseMethods(markdown) {
+  const section = /^## Verification methods\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(markdown)?.[1];
+  if (!section) throw new Error('no "Verification methods" section');
+  const groups = new Map();
+  const exceptions = new Map();
+  for (const [, first, method] of section.matchAll(/^\|([^|\n]+)\|\s*(\w+)\s*\|/gm)) {
+    if (!METHODS.includes(method)) continue;
+    const cell = first.trim();
+    if (/^[A-Z]+-\d{2}$/.test(cell)) exceptions.set(cell, method);
+    else for (const g of cell.split(',')) groups.set(g.trim(), method);
+  }
+  return (id) => exceptions.get(id) ?? groups.get(id.replace(/-\d+$/, '')) ?? 'Test';
+}
+
+/**
+ * A requirement's status in the matrix and release report. Requirements verified by a
+ * method other than Test that no test cites show that method instead of "no test".
+ */
+export function reqStatus(row) {
+  const r = row.results;
+  if (!row.tests.length)
+    return row.method && row.method !== 'Test' ? row.method.toLowerCase() : 'no test';
+  if (!r) return 'not run';
+  if (r.failed) return 'failing';
+  if (!r.passed) return 'skipped';
+  return r.skipped ? 'partly skipped' : 'passed';
+}
+
+/** The headline: of the requirements verified by test, how many passed. */
+export function score(rows) {
+  const byTest = rows.filter((r) => (r.method ?? 'Test') === 'Test');
+  const passed = byTest.filter((r) => reqStatus(r) === 'passed').length;
+  return {
+    byTest: byTest.length,
+    passed,
+    percent: byTest.length ? Math.round((1000 * passed) / byTest.length) / 10 : 0,
+    otherMethods: rows.length - byTest.length,
+  };
 }

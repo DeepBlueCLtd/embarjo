@@ -1,0 +1,229 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { addPanel, openTrip, openWithDemo, pickParams, skipTours, watchErrors } from './fixtures';
+
+/** `YYYY-MM-DD HH:MM:SS` in UTC, as the time inputs show it. */
+const utc = (t: number) => new Date(t * 1000).toISOString().slice(0, 19).replace('T', ' ');
+const parseUtc = (s: string) => Date.parse(s.replace(' ', 'T') + 'Z') / 1000;
+
+async function windowInputs(page: Page): Promise<[string, string]> {
+  return [
+    await page.getByLabel('Context A window start').inputValue(),
+    await page.getByLabel('Context A window end').inputValue(),
+  ];
+}
+
+test('an import never takes the screen; the footer flags it and opens its summary [V-06] [FR-08] [FR-50]', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await skipTours(page);
+  await page.goto('./?demo=none');
+  const footer = page.locator('.status-footer');
+  // Always shows version, dataset, window, context, preset and time zone (FR-50).
+  for (const part of [
+    'UUV Display Retrofit',
+    'Dataset:',
+    'Window:',
+    'Context: Context A',
+    'Preset:',
+    'Times: UTC',
+  ])
+    await expect(footer).toContainText(part);
+  await expect(footer).not.toHaveClass(/attention/);
+  const calm = await footer.evaluate((e) => getComputedStyle(e).boxShadow);
+
+  await addPanel(page, 'Datasets');
+  await page.locator('.app-header').getByRole('button', { name: 'Import trip…' }).click();
+  const dialog = page.getByTestId('import-dialog');
+  await dialog.getByLabel('Folder path').fill('/data/demo-trips/north-atlantic-short');
+  await dialog.getByRole('button', { name: 'Go' }).click();
+  await dialog.getByTestId('trip-preview').getByRole('button', { name: 'Import' }).click();
+  await expect(dialog).toBeHidden();
+
+  // Completion is a footer item, not a dialog (FR-08), and the footer changes colour.
+  const ready = footer.locator('.footer-alert', { hasText: 'New dataset ready' });
+  await expect(ready).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('status-panel')).toBeHidden();
+  await expect(footer).toHaveClass(/attention/);
+  expect(await footer.evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe(calm);
+
+  // Clicking it opens the import summary, with quarantined rows and a choice of preset.
+  await ready.click();
+  const summary = page.getByTestId('import-summary');
+  await expect(summary).toContainText('Quarantined rows:');
+  await expect(summary.locator('tbody tr').first()).toBeVisible();
+  await expect(summary).toContainText('Open with preset:');
+  await summary.getByRole('button', { name: 'Open in current layout' }).click();
+  await expect(page.getByTestId('status-panel')).toBeHidden();
+  await expect(footer).toContainText('Dataset: north-atlantic-short');
+  await expect(footer).not.toContainText('Window: —');
+  expect(errors).toEqual([]);
+});
+
+test('the time window is set by typed times, zoom and whole trip; replay sits on the time bar [V-06] [FR-30]', async ({
+  page,
+}) => {
+  await openWithDemo(page);
+  await openTrip(page, 'mid-latitude, 6 h');
+  const [start, end] = await windowInputs(page);
+  const t0 = parseUtc(start);
+  const t1 = parseUtc(end);
+
+  // Typed start time.
+  const typed = utc(t0 + 3600);
+  await page.getByLabel('Context A window start').fill(typed);
+  await page.getByLabel('Context A window start').press('Enter');
+  await expect(page.getByLabel('Context A window start')).toHaveValue(typed);
+  await expect(page.locator('.status-footer')).toContainText(`Window: ${typed}`);
+
+  // Zoom in narrows the window; whole trip restores it.
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  const [zs, ze] = await windowInputs(page);
+  expect(parseUtc(ze) - parseUtc(zs)).toBeLessThan(t1 - (t0 + 3600));
+  await page.getByRole('button', { name: 'Whole trip' }).click();
+  expect(await windowInputs(page)).toEqual([start, end]);
+
+  // The overview strip and the replay controls are on the time bar.
+  const bar = page.locator('.timebar');
+  await expect(bar.getByLabel('Context A time window over the trip')).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Play' })).toBeVisible();
+  await expect(bar.getByLabel('Data of interest')).toBeVisible();
+});
+
+test('undo and redo cover browser-held changes; deleting an annotation asks first [V-06] [FR-38] [FR-39]', async ({
+  page,
+}) => {
+  await openWithDemo(page);
+  await openTrip(page, 'mid-latitude, 6 h');
+  const [start] = await windowInputs(page);
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  const [zoomed] = await windowInputs(page);
+  expect(zoomed).not.toBe(start);
+
+  // The header button and the keyboard shortcuts both undo and redo.
+  await page.getByRole('button', { name: 'Undo' }).click();
+  expect((await windowInputs(page))[0]).toBe(start);
+  await page.getByRole('button', { name: 'Redo' }).click();
+  expect((await windowInputs(page))[0]).toBe(zoomed);
+  await page.locator('.app-header .brand').click();
+  await page.keyboard.press('Control+z');
+  expect((await windowInputs(page))[0]).toBe(start);
+  await page.keyboard.press('Control+y');
+  expect((await windowInputs(page))[0]).toBe(zoomed);
+
+  // A server-side change is not undoable, so deleting asks for confirmation.
+  await addPanel(page, 'Plot');
+  await pickParams(page, 'plot-y', [/^Temperature/]);
+  const canvas = page.locator('.plot-panel .u-over');
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await page.locator('.plot-panel').getByRole('button', { name: 'Annotate…' }).click();
+  const dialog = page.getByTestId('annotate-dialog');
+  await dialog.getByLabel('Note').fill('Synthetic test note: undo check');
+  await dialog.getByLabel('Add tag').fill('Eddy');
+  await dialog.getByLabel('Add tag').press('Enter');
+  await dialog.getByRole('button', { name: 'Create annotation' }).click();
+  await expect(dialog).toBeHidden();
+  await addPanel(page, 'Annotations');
+  const panel = page.locator('.annotations-panel');
+  const own = panel.locator('.annotation', { hasText: 'undo check' });
+  await expect(own).toBeVisible();
+  const before = await panel.locator('.annotation').count();
+  await own.getByRole('button', { name: 'Delete annotation' }).click();
+  await expect(own).toContainText('This cannot be undone');
+  await own.getByRole('button', { name: 'Keep' }).click();
+  await expect(panel.locator('.annotation')).toHaveCount(before);
+});
+
+test('keyboard shortcuts act and are listed in the in-app help [V-06] [FR-39]', async ({
+  page,
+}) => {
+  await openWithDemo(page);
+  await openTrip(page, 'mid-latitude, 6 h');
+  await page.locator('.app-header .brand').click();
+
+  // Space plays and pauses replay; the arrows step the cursor.
+  await page.keyboard.press('Space');
+  await expect(page.locator('.timebar').getByRole('button', { name: 'Pause' })).toBeVisible();
+  await page.keyboard.press('Space');
+  await expect(page.locator('.timebar').getByRole('button', { name: 'Play' })).toBeVisible();
+
+  // S opens the status panel; ? the cheat sheet.
+  await page.keyboard.press('s');
+  await expect(page.getByTestId('status-panel')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('status-panel')).toBeHidden();
+  await page.keyboard.press('?');
+  const help = page.getByTestId('help-dialog');
+  await expect(help).toBeVisible();
+  for (const keys of ['Space', 'N / Shift+N', 'Ctrl+Z', '← / →'])
+    await expect(help).toContainText(keys);
+});
+
+test('copy state restores the session; a panel saves as PNG [V-06] [FR-54] [FR-55]', async ({
+  page,
+  context,
+}) => {
+  const errors = watchErrors(page);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openWithDemo(page);
+  await openTrip(page, 'mid-latitude, 6 h');
+  await addPanel(page, 'Plot');
+  await pickParams(page, 'plot-y', [/^Temperature/]);
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  const zoomed = await windowInputs(page);
+
+  await page.locator('.app-header').getByRole('button', { name: 'Help' }).click();
+  await page.getByRole('button', { name: 'Copy state' }).click();
+  const state = await page.evaluate(() => navigator.clipboard.readText());
+  expect(state).toMatch(/^embarjo-state:1:/);
+
+  // Change the session, then paste the state back.
+  await page.getByRole('button', { name: 'Whole trip' }).click();
+  expect(await windowInputs(page)).not.toEqual(zoomed);
+  await page.locator('.app-header').getByRole('button', { name: 'Help' }).click();
+  await page.getByRole('button', { name: /Export all/ }).click();
+  await page.getByLabel('State string').fill(state);
+  await page.getByRole('button', { name: 'Restore' }).click();
+  expect(await windowInputs(page)).toEqual(zoomed);
+  await expect(page.locator('.plot-panel')).toBeVisible();
+
+  // Save as PNG (FR-55): the download is a PNG.
+  const download = page.waitForEvent('download');
+  await page
+    .locator('.panel', { has: page.locator('.plot-panel') })
+    .getByRole('button', { name: 'PNG' })
+    .click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/\.png$/);
+  const bytes = await (await import('node:fs/promises')).readFile((await file.path())!);
+  expect([...bytes.subarray(1, 4)].map((b) => String.fromCharCode(b)).join('')).toBe('PNG');
+  expect(errors).toEqual([]);
+});
+
+test('a client error shows a visible notice the analyst can copy [V-06] [FR-53]', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await skipTours(page);
+  await page.goto('./?demo=none');
+  await expect(page.locator('.status-footer')).toBeVisible();
+  // An uncaught error from anywhere in the page.
+  await page.evaluate(() =>
+    setTimeout(() => {
+      throw new Error('synthetic test failure');
+    }),
+  );
+  const notice = page.locator('.notice.error', { hasText: 'synthetic test failure' });
+  await expect(notice).toBeVisible();
+  await expect(notice).toHaveAttribute('role', 'alert');
+  await notice.getByRole('button', { name: 'Copy' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
+    /^\d{4}-\d\d-\d\dT.*Unexpected error: .*synthetic test failure/,
+  );
+});
