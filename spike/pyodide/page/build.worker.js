@@ -117,7 +117,6 @@ async function build(m) {
     `build starting; callPromising is ${typeof W.run.callPromising}, JSPI ${'Suspending' in WebAssembly}`,
   );
   const lines = await W.run.callPromising(JSON.stringify(m.spec));
-  clearInterval(tick);
   say('build returned');
   const files = {};
   try {
