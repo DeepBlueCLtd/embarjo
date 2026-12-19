@@ -2,10 +2,10 @@
 import { useEffect } from 'react';
 import { useData } from '@client/data/dataLayer';
 import { contextFilter, useStore } from '@client/state/store';
-import { judge, ruleLink, type Observed, type Result } from './checks';
-import { CONTEXT } from './run';
-import { openInspector, setTour, useTour, visible } from './state';
-import { STEPS } from './steps';
+import { CHECKS, judge, keyOf, processOf, ruleLink, type Observed, type Result } from './checks';
+import { CONTEXT } from './view';
+import { openInspector, setTour, tour, useTour, visible } from './state';
+import { place, PROCESSES, STEPS } from './steps';
 
 const epoch = (iso: string | null | undefined) => (iso ? Date.parse(iso) / 1000 : NaN);
 
@@ -14,6 +14,7 @@ export function useChecks(): void {
   const events = useTour((s) => s.events);
   const step = useTour((s) => s.step);
   const touring = useTour((s) => s.touring);
+  const visited = useTour((s) => s.visited);
   const facts = useTour((s) => s.facts);
   const view = useStore((s) => s.view);
   const session = useStore((s) => s.session);
@@ -22,8 +23,12 @@ export function useChecks(): void {
   useEffect(() => {
     const ctx = view.contexts.find((c) => c.id === CONTEXT);
     const dataset = session.datasets.find((d) => d.id === facts.dataset)?.properties;
+    const process = STEPS[step]!.process;
     const observed: Observed = {
-      events: visible({ events, step, touring }),
+      events: visible({ events, visited, touring }).filter(
+        (e) => STEPS[e.step]!.process === process,
+      ),
+      facts,
       preview: facts.preview,
       job: facts.job,
       client: {
@@ -34,12 +39,26 @@ export function useChecks(): void {
         filtered: contextFilter(view, CONTEXT) !== null,
         needs: [...new Set(Object.values(needs).flatMap((n) => n.params))],
         matched: data && !data.loading && data.result ? data.result.matched : null,
+        cql2: contextFilter(view, CONTEXT),
+        sourceHashes: (dataset?.files ?? []).flatMap((p) => p.files.map((f) => f.hash)),
       },
     };
     let live = true;
-    void judge(observed, step).then((checks) => live && setTour({ checks }));
+    // Only the current process is judged: what an earlier one showed stands as it was.
+    void judge(observed, process, visited).then((now) => {
+      if (!live) return;
+      const before = tour().checks;
+      const kept = before.filter((r) => processOf(r.check) !== process);
+      // What a check has once seen stands when the view moves on and it can no longer be
+      // judged (a filter added after the whole trip was read, say).
+      const judged = now.map((r) =>
+        r.outcome === null ? (before.find((b) => b.check === r.check) ?? r) : r,
+      );
+      const all = [...kept, ...judged];
+      setTour({ checks: CHECKS.flatMap((c) => all.filter((r) => r.check === c)) });
+    });
     return () => void (live = false);
-  }, [events, step, touring, facts, view, session, needs, data]);
+  }, [events, step, touring, visited, facts, view, session, needs, data]);
 }
 
 const mark = (r: Result) => (r.outcome === null ? '…' : r.outcome.pass ? '✓' : '✗');
@@ -53,7 +72,7 @@ function Row({ r, withStep }: { r: Result; withStep: boolean }) {
       <a href={ruleLink(r.check)} target="_blank" rel="noreferrer" title="Open the rule’s text">
         {r.check.rule}
       </a>{' '}
-      {withStep && <small>step {r.check.step}</small>} {r.check.looks}
+      {withStep && <small>step {place(r.check.step).index}</small>} {r.check.looks}
       <br />
       <span>{r.outcome ? `Seen: ${r.outcome.seen}` : 'Not yet shown by the tour.'}</span>
     </li>
@@ -68,7 +87,7 @@ export function StepChecks() {
   return (
     <ul className="ve-checks" aria-label="Specification checks for this step">
       {checks.map((r) => (
-        <Row key={r.check.rule} r={r} withStep={false} />
+        <Row key={keyOf(r.check)} r={r} withStep={false} />
       ))}
     </ul>
   );
@@ -104,23 +123,18 @@ export function AllChecks() {
         Each check looks only at what the tour has observed and cites one rule of the system
         specification. Press a rule to read its text on the project site.
       </p>
-      <ul className="ve-checks">
-        {checks.map((r) => (
-          <Row key={r.check.rule} r={r} withStep />
-        ))}
-      </ul>
-      <p className="ve-hint">
-        Steps without a check yet:{' '}
-        {STEPS.filter(
-          (s) =>
-            s.n > 0 &&
-            !checks.some((r) => r.check.step === s.n) &&
-            s.n <= Math.max(...checks.map((r) => r.check.step)),
-        )
-          .map((s) => s.n)
-          .join(', ') || 'none'}
-        .
-      </p>
+      {PROCESSES.filter((p) => checks.some((r) => processOf(r.check) === p.id)).map((p) => (
+        <section key={p.id}>
+          <h4>{p.title}</h4>
+          <ul className="ve-checks">
+            {checks
+              .filter((r) => processOf(r.check) === p.id)
+              .map((r) => (
+                <Row key={keyOf(r.check)} r={r} withStep />
+              ))}
+          </ul>
+        </section>
+      ))}
     </>
   );
 }

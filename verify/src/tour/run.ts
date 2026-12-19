@@ -4,24 +4,34 @@
  * the build are not performed here: the real worker runs them, and the tour reveals what
  * it reported.
  */
-import { fromIso } from '@embarjo/contracts';
-import { execute, fsList, getJob, setTransport, tripPreview } from '@client/api/api';
+import { fromIso, ORIGIN, type JobInfo } from '@embarjo/contracts';
+import { execute, fsList, getJob, listModels, setTransport, tripPreview } from '@client/api/api';
 import { refreshCatalogue } from '@client/app/sync';
-import { updateContext } from '@client/state/store';
+import { useData } from '@client/data/dataLayer';
+import { updateContext, useStore } from '@client/state/store';
 import { startHost, type VerifyHost } from '../host';
-import { json, roots } from './backend';
+import { json, roots, sql } from './backend';
+import { BAD_HANG, TURN_RATE, type Registered } from './models';
 import { startProbe } from './probe';
-import { openInspector, setFacts, setTour, tour, type LogEvent } from './state';
-import { LAST } from './steps';
-import { stepOf, type TraceEvent } from './trace';
-
-export const CONTEXT = 'ctx-a';
+import {
+  addEvent,
+  openInspector,
+  setFacts,
+  setTour,
+  tour,
+  type LogEvent,
+  type Registration,
+} from './state';
+import { at, span, STEPS, type ProcessId } from './steps';
+import { placer, type TraceEvent } from './trace';
+import { chipSql, CONTEXT, setChip, setWindow } from './view';
 
 let ready: Promise<VerifyHost> | null = null;
 let finished: Promise<void> = Promise.resolve();
 
 async function follow(host: VerifyHost): Promise<void> {
   let since = 0;
+  const place = placer();
   for (;;) {
     const page = await json<{ events: TraceEvent[]; next: number }>(
       host,
@@ -34,7 +44,7 @@ async function follow(host: VerifyHost): Promise<void> {
     const fresh: LogEvent[] = page.events.map((e) => ({
       ...e,
       id: `t${e.seq}`,
-      step: stepOf(e, current),
+      step: place(e, current),
     }));
     setTour((s) => ({ events: [...s.events, ...fresh] }));
   }
@@ -43,12 +53,26 @@ async function follow(host: VerifyHost): Promise<void> {
 /** Start the two interpreters. The tour can be read, and Next pressed, before they answer. */
 export function start(options: { pyodide: string; hangSeconds: number }): Promise<VerifyHost> {
   startProbe();
+  setFacts({ hangSeconds: options.hangSeconds });
   const began = performance.now();
   const ticker = setInterval(() => {
     const s = ((performance.now() - began) / 1000).toFixed(0);
     setTour({ boot: { state: 'starting', text: `Starting the service: loading Python… ${s} s` } });
   }, 1000);
-  ready = startHost({ ...options, onLog: (text) => console.log(text) })
+  ready = startHost({
+    ...options,
+    onLog: (text) => {
+      console.log(text);
+      // The page's own part in stopping a worker is a message between service and worker.
+      if (text.includes('build worker interpreter ended'))
+        addEvent(
+          'page',
+          'host',
+          'the page ended the build worker interpreter and started a fresh one',
+          STEPS[tour().step]!.process === 'hang' ? at('hang-kill') : tour().step,
+        );
+    },
+  })
     .then((host) => {
       setTransport(host.transport);
       setTour({
@@ -87,6 +111,94 @@ async function openTripFile(host: VerifyHost, name: string | null, line: number 
   openInspector({ tab: 'files', ...at, file: name ?? first ?? null, line });
 }
 
+/** The client waits on a job by polling it, as the app does. */
+function watch(job: JobInfo): void {
+  setFacts({ job, dataset: job.dataset });
+  finished = (async () => {
+    for (;;) {
+      const now = await getJob(job.jobID);
+      setFacts({ job: now });
+      if (!['accepted', 'queued', 'running'].includes(now.status)) return;
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  })();
+}
+
+/**
+ * A process request as the helper's command-line tool sends it: no Origin header. With
+ * `asBrowser` it carries one, as any request from a page would.
+ */
+async function commandLine<T>(
+  host: VerifyHost,
+  process: string,
+  inputs: unknown,
+  asBrowser = false,
+): Promise<{ status: number; doc: T }> {
+  const out = await host.call({
+    method: 'POST',
+    url: `${ORIGIN}/processes/${process}/execution`,
+    headers: [['content-type', 'application/json'], ...(asBrowser ? [['origin', ORIGIN]] : [])] as [
+      string,
+      string,
+    ][],
+    body: new TextEncoder().encode(JSON.stringify({ inputs })),
+  });
+  return { status: out.status, doc: JSON.parse(new TextDecoder().decode(out.body)) as T };
+}
+
+async function register(host: VerifyHost, model: Registered): Promise<void> {
+  const began = performance.now();
+  const { doc } = await commandLine<Registration>(host, 'model-register', model);
+  setFacts({ registration: doc, registrationSeconds: (performance.now() - began) / 1000 });
+}
+
+const readRegistry = async () => setFacts({ registry: (await listModels()).map((m) => m.name) });
+const openScript = (model: Registered) =>
+  openInspector({
+    tab: 'files',
+    root: 'user',
+    path: 'models',
+    file: model.path.split('/')[1]!,
+    line: null,
+  });
+const datasetFile = (statement: string | null = null) =>
+  openInspector({
+    tab: 'files',
+    root: 'user',
+    path: 'datasets',
+    file: `${tour().facts.dataset}.sqlite`,
+    line: null,
+    sql: statement,
+  });
+
+/** Reload the catalogue as the client does, and read the trip's stale flag from it. */
+async function isStale(): Promise<boolean> {
+  const datasets = await refreshCatalogue();
+  return datasets.find((f) => f.id === tour().facts.dataset)?.properties.stale === true;
+}
+
+/** Wait until the data layer has an answer for what the view now asks; the number of rows
+ * the service told the client matched. */
+async function settled(): Promise<number | null> {
+  // The data layer reacts to a change of view on a later turn of the event loop.
+  await new Promise((r) => setTimeout(r, 150));
+  for (let i = 0; i < 600; i++) {
+    const data = useData.getState().byContext[CONTEXT];
+    if (data && !data.loading) return data.result?.matched ?? null;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error('the data layer did not answer');
+}
+
+/** Wait for an event of the current step, as the trace reports it. */
+async function seen(test: (e: LogEvent) => boolean): Promise<void> {
+  const step = tour().step;
+  for (let i = 0; i < 300; i++) {
+    if (tour().events.some((e) => e.step === step && test(e))) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+}
+
 const ACTIONS: Record<number, (host: VerifyHost) => Promise<void>> = {
   1: async (host) => {
     const top = await fsList(`${host.manifest.tripRoot}/demo-trips`);
@@ -104,16 +216,7 @@ const ACTIONS: Record<number, (host: VerifyHost) => Promise<void>> = {
       label: 'Synthetic trip',
     });
     if (!('job' in started)) throw new Error('the import did not start a job');
-    setFacts({ job: started.job, dataset: started.job.dataset });
-    // The client waits on the job by polling it, as the app does.
-    finished = (async () => {
-      for (;;) {
-        const job = await getJob(started.job.jobID);
-        setFacts({ job });
-        if (!['accepted', 'queued', 'running'].includes(job.status)) return;
-        await new Promise((r) => setTimeout(r, 400));
-      }
-    })();
+    watch(started.job);
     openInspector({ tab: 'files', root: 'user', path: '', file: 'user.sqlite', line: null });
   },
   5: async (host) => {
@@ -127,13 +230,7 @@ const ACTIONS: Record<number, (host: VerifyHost) => Promise<void>> = {
   },
   10: async () => {
     await finished;
-    openInspector({
-      tab: 'files',
-      root: 'user',
-      path: 'datasets',
-      file: `${tour().facts.dataset}.sqlite`,
-      line: null,
-    });
+    datasetFile();
   },
   11: async () => {
     await finished;
@@ -143,20 +240,116 @@ const ACTIONS: Record<number, (host: VerifyHost) => Promise<void>> = {
     updateContext(CONTEXT, { dataset: d.id, window: [fromIso(d.time_start), fromIso(d.time_end)] });
     setTour({ pane: 'client' });
   },
+  [at('model-script')]: async () => {
+    await readRegistry();
+    openScript(TURN_RATE);
+  },
+  [at('model-register')]: async (host) => {
+    const refused = await commandLine<{ code: string }>(host, 'model-register', TURN_RATE, true);
+    setFacts({ refused: { status: refused.status, code: refused.doc.code } });
+    await register(host, TURN_RATE);
+    await readRegistry();
+    openInspector({ tab: 'model', name: TURN_RATE.descriptor.name });
+  },
+  [at('model-stale')]: async () => {
+    setFacts({ flagged: await isStale() });
+    openInspector({ tab: 'files', root: 'user', path: '', file: 'user.sqlite', line: null });
+  },
+  [at('model-rebuild')]: async () => {
+    const started = await execute('dataset-rebuild', { dataset: tour().facts.dataset! });
+    if (!('job' in started)) throw new Error('the rebuild did not start a job');
+    watch(started.job);
+  },
+  [at('model-read')]: async (host) => openTripFile(host, null, null),
+  [at('model-run')]: async () => openInspector({ tab: 'model', name: TURN_RATE.descriptor.name }),
+  [at('model-store')]: async () => {
+    await finished;
+    datasetFile();
+  },
+  [at('model-seen')]: async () => {
+    await finished;
+    setFacts({ cleared: !(await isStale()) });
+    setTour({ pane: 'client' });
+  },
+  [at('hang-script')]: async () => {
+    await readRegistry();
+    setFacts({ registration: null, registrationSeconds: null });
+    openScript(BAD_HANG);
+  },
+  [at('hang-register')]: async (host) => register(host, BAD_HANG),
+  [at('hang-refused')]: async () => {
+    await readRegistry();
+    await refreshCatalogue();
+    openInspector({ tab: 'model', name: null });
+  },
+  [at('query-needs')]: async () => {
+    setChip(false);
+    setTour({ mapSlice: false, pane: 'client' });
+    setWindow(null);
+    await settled();
+  },
+  [at('query-window')]: async () => {
+    setWindow(600);
+    setTour({ pane: 'client' });
+    setFacts({ matched: { window: await settled(), filter: null } });
+  },
+  [at('query-filter')]: async () => {
+    setChip(true);
+    setTour({ pane: 'client' });
+    setFacts({ matched: { window: tour().facts.matched.window, filter: await settled() } });
+  },
+  [at('query-proof')]: async (host) => {
+    const view = useStore.getState().view;
+    const window = view.contexts.find((c) => c.id === CONTEXT)?.window;
+    if (!window) throw new Error('the context has no window');
+    const inWindow = `SELECT count(*) AS rows FROM obs WHERE time >= ${window[0]} AND time <= ${window[1]}`;
+    const statement = chipSql() ? `${inWindow} AND ${chipSql()}` : inWindow;
+    const file = `datasets/${tour().facts.dataset}.sqlite`;
+    const count = async (text: string) =>
+      (await sql(host, 'user', file, text)).rows[0]![0] as number;
+    setFacts({
+      proof: { sql: statement, count: await count(statement), inWindow: await count(inWindow) },
+    });
+    datasetFile(statement);
+  },
+  [at('query-map')]: async () => {
+    setTour({ mapSlice: true, pane: 'client' });
+    await seen((e) => e.kind === 'http' && e.path === '/collections/climatology/cube');
+  },
 };
 
-/** Step the process forward. A live step waits for the backend if it is still starting. */
-export async function next(): Promise<void> {
-  const s = tour();
-  if (s.busy || s.step >= LAST || !ready) return;
-  const n = s.step + 1;
-  setTour({ step: n, busy: true, error: null });
+async function go(n: number): Promise<void> {
+  setTour((s) => ({ step: n, visited: [...s.visited, n], busy: true, error: null }));
   try {
-    const host = await ready;
+    const host = await ready!;
     await ACTIONS[n]?.(host);
   } catch (e) {
     setTour({ error: e instanceof Error ? e.message : String(e) });
   } finally {
     setTour({ busy: false });
   }
+}
+
+/** Step the current process forward. A live step waits for the backend if it is still
+ * starting. */
+export async function next(): Promise<void> {
+  const s = tour();
+  if (s.busy || !ready || s.step >= span(STEPS[s.step]!.process).last) return;
+  await go(s.step + 1);
+}
+
+/** Whether a process can be started: each needs the imported trip, and runs once. */
+export function canStart(
+  id: ProcessId,
+  s: { visited: number[]; step: number; busy: boolean },
+): boolean {
+  if (s.busy || s.visited.includes(span(id).first)) return false;
+  const imported = s.visited.includes(span('import').last);
+  return imported && s.step === span(STEPS[s.step]!.process).last;
+}
+
+/** Start another process at its first step. */
+export async function startProcess(id: ProcessId): Promise<void> {
+  if (!ready || !canStart(id, tour())) return;
+  await go(span(id).first);
 }

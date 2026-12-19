@@ -1,6 +1,7 @@
 /**
  * The tour, end to end, in headless Chromium (VV-14): the built page imports the bundled
- * synthetic trip through all eleven steps on the real service and build worker.
+ * synthetic trip through all eleven steps on the real service and build worker, then adds
+ * a model and rebuilds, registers a model that hangs, and follows an analyst's query.
  *
  * Runs when EMBARJO_PYODIDE_DIST names a built verification page (verify/dist).
  */
@@ -13,7 +14,7 @@ const dist = process.env.EMBARJO_PYODIDE_DIST;
 
 describe('verification tour in the browser', () => {
   test.skipIf(!dist)(
-    '[VV-14] import a trip, steps 1 to 11, on the real service in the browser',
+    '[VV-14] [FR-20] [FR-25] import, add a model, a hung model and a query, on the real service in the browser',
     async () => {
       const site = await serve(resolve(dist!));
       // The sandbox's proxy must not stand between Chromium and the loopback server.
@@ -23,7 +24,8 @@ describe('verification tour in the browser', () => {
         const page = await browser.newPage({ viewport: { width: 1500, height: 950 } });
         page.on('console', (m) => logs.push(m.text()));
         page.on('pageerror', (e) => logs.push(`page error: ${e.message}`));
-        await page.goto(site.url);
+        // A short hang limit, so that the hung model is stopped within seconds.
+        await page.goto(`${site.url}?hang=6`);
         // The tour can be read, and Next pressed, before Python has loaded.
         await page.waitForSelector('.ve-next');
         expect(await page.textContent('[data-testid=where]')).toContain('Introduction');
@@ -41,7 +43,9 @@ describe('verification tour in the browser', () => {
             { timeout: 240_000 },
           );
           expect(await page.textContent('[data-testid=where]')).toContain(`Step ${n} of 11`);
-          expect(await page.locator('.ve-narration .ve-bad').count(), `step ${n} failed`).toBe(0);
+          expect(await page.locator('[data-testid=step-error]').count(), `step ${n} failed`).toBe(
+            0,
+          );
           if (n === 1) await page.waitForSelector('[data-testid=file-text]');
           // The catalogue file, the climatology file and the dataset file open as the
           // steps that concern them are reached.
@@ -72,17 +76,20 @@ describe('verification tour in the browser', () => {
         );
         await page.waitForSelector('[data-testid=plot]');
         // Every live specification check was judged, and none failed.
-        await page.waitForFunction(
-          () => {
-            const badge = document.querySelector<HTMLElement>('[data-testid=checks]')!;
-            return Number(badge.dataset.passed) >= 17 || Number(badge.dataset.failed) > 0;
-          },
-          null,
-          { timeout: 60_000 },
-        );
-        await page.click('[data-testid=checks]');
-        const failed = await page.locator('.ve-inspect-body .ve-fail').allTextContents();
-        expect(failed, 'failed specification checks').toEqual([]);
+        const checked = async (atLeast: number) => {
+          await page.waitForFunction(
+            (n) => {
+              const badge = document.querySelector<HTMLElement>('[data-testid=checks]')!;
+              return Number(badge.dataset.passed) >= n || Number(badge.dataset.failed) > 0;
+            },
+            atLeast,
+            { timeout: 60_000 },
+          );
+          await page.click('[data-testid=checks]');
+          const failed = await page.locator('.ve-inspect-body .ve-fail').allTextContents();
+          expect(failed, 'failed specification checks').toEqual([]);
+        };
+        await checked(17);
         // A read-only SQL statement runs against the dataset file; a write is refused.
         await page.click('[data-node=datasets]');
         await page.click('.ve-entries button:has-text(".sqlite")');
@@ -96,7 +103,7 @@ describe('verification tour in the browser', () => {
         // A filter chip changes the view; the data layer asks again, with CQL2.
         const rows = () => page.textContent('[data-testid=result]');
         const unfiltered = await rows();
-        await page.click('text=Add chip: Temperature > 12');
+        await page.click('text=/Add chip: Temperature > /');
         await page.waitForFunction(
           (was) => {
             const text = document.querySelector('[data-testid=result]')?.textContent ?? '';
@@ -106,6 +113,69 @@ describe('verification tour in the browser', () => {
           { timeout: 120_000 },
         );
         expect(await page.locator('[data-panel=filter] code').textContent()).toContain('"op":">"');
+
+        // The other processes: each starts from the trip as it stands, and runs once.
+        let step = 11;
+        const text = (id: string) => page.textContent(`[data-testid=${id}]`);
+        const run = async (id: string, steps: number, each: (n: number) => Promise<void>) => {
+          for (let n = 1; n <= steps; n++) {
+            await page.click(n === 1 ? `[data-process=${id}]` : '.ve-next');
+            step += 1;
+            await page.waitForFunction(
+              (at) => {
+                const el = document.querySelector<HTMLElement>('.ve-page')!;
+                return el.dataset.step === String(at) && el.dataset.busy === 'false';
+              },
+              step,
+              { timeout: 240_000 },
+            );
+            expect(await text('where')).toContain(`Step ${n} of ${steps}`);
+            expect(await page.locator('[data-testid=step-error]').count(), `${id} ${n}`).toBe(0);
+            await each(n);
+          }
+          expect(await page.locator('.ve-next').isDisabled()).toBe(true);
+          expect(await page.locator(`[data-process=${id}]`).isDisabled()).toBe(true);
+        };
+
+        // Add a model and rebuild (FR-20, FR-11): refused from a browser, registered from
+        // the command line, the trip flagged, rebuilt on request, the flag cleared.
+        await run('model', 8, async (n) => {
+          if (n === 1) await page.waitForSelector('[data-testid=file-text]');
+          if (n === 2) {
+            expect(await page.textContent('.ve-narration')).toContain('403');
+            expect(await text('registered')).toContain('active');
+          }
+          if (n === 3) expect(await text('flagged')).toContain('is stale');
+          if (n === 7) {
+            await page.waitForSelector('[data-testid=rebuilt]');
+            expect(await text('rebuilt')).toContain('successful');
+          }
+          if (n === 8) expect(await text('cleared')).toContain('not stale');
+        });
+
+        // A model that hangs (FR-25): the service ends the worker's interpreter, the page
+        // starts a fresh one, and the registration is refused.
+        const ended = () => logs.filter((l) => l.includes('build worker interpreter ended')).length;
+        const endedBefore = ended();
+        await run('hang', 4, async (n) => {
+          if (n === 2) {
+            expect(await text('hung')).toContain('bad_hang start');
+            expect(ended()).toBe(endedBefore + 1);
+          }
+          if (n === 4) expect(await text('refused')).toContain('Registered: no');
+        });
+
+        // An analyst's query: the service's counts agree with counts made on the file,
+        // and the fresh build worker interpreter is not needed for any of it.
+        await run('query', 5, async (n) => {
+          if (n === 4) {
+            await page.waitForSelector('[data-testid=sql-result] td');
+            const inFile = Number(await page.textContent('[data-testid=sql-result] td'));
+            expect(inFile).toBeGreaterThan(0);
+            expect(await text('proof')).toContain(inFile.toLocaleString('en-GB'));
+          }
+        });
+        await checked(34);
       } catch (e) {
         throw new Error(`${String(e)}\n${logs.slice(-30).join('\n')}`, { cause: e });
       } finally {

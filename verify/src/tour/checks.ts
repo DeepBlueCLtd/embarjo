@@ -8,11 +8,26 @@
  * be judged.
  */
 import type { JobInfo, Queryables, TripPreview } from '@embarjo/contracts';
-import type { LogEvent } from './state';
+import type { Facts, LogEvent } from './state';
+import { at, STEPS, type ProcessId } from './steps';
 
 export interface Observed {
-  /** Events up to the reader's step. */
+  /** Events of the check's own process, on the steps the reader has reached. */
   events: LogEvent[];
+  /** What the later processes recorded as they went. */
+  facts: Pick<
+    Facts,
+    | 'refused'
+    | 'registration'
+    | 'registrationSeconds'
+    | 'registry'
+    | 'flagged'
+    | 'cleared'
+    | 'hangSeconds'
+    | 'proof'
+    | 'matched'
+    | 'dataset'
+  >;
   preview: TripPreview | null;
   job: JobInfo | null;
   /** The client's own state, once it has loaded the dataset. */
@@ -24,6 +39,10 @@ export interface Observed {
     filtered: boolean;
     needs: string[];
     matched: number | null;
+    /** The CQL2 expression the view's chips make, or null. */
+    cql2: unknown;
+    /** The hashes of the trip's source files, as the catalogue lists them. */
+    sourceHashes: string[];
   };
 }
 
@@ -78,12 +97,49 @@ interface Pack {
 interface Progress {
   progress?: number;
   stage?: string;
-  result?: { outcomes: { name: string; outcome: string }[] };
+  result?: { outcomes: { name: string; outcome: string; message?: string | null }[] };
 }
 const lines = (o: Observed) =>
   o.events
     .filter((e) => e.kind === 'pipe' && e.direction === 'from-worker')
     .map((e) => e.line as Progress);
+
+interface Beat {
+  beat?: string;
+  phase?: string;
+}
+interface Grid {
+  domain?: { domainType: string; axes: { x: { values: number[] } } };
+  ranges?: Record<string, unknown>;
+}
+/** The registration checks, in the order the rule gives them. */
+const REGISTRATION_CHECKS = [
+  'script exists',
+  'required fields',
+  'descriptor fields',
+  'inputs exist',
+  'units known',
+  'no duplicate outputs',
+  'no dependency cycles',
+  'trial run',
+];
+const observations = (o: Observed) => http(o, /^\/collections\/observations[^/]*\/items$/);
+
+/** Whether a request read raw rows or a level as its window and the packs require. */
+function collectionChosen(o: Observed, step?: number): Outcome | null {
+  const all = observations(o);
+  const e = step === undefined ? all[0] : all.filter((x) => x.step === step).at(-1);
+  const packs = o.client.queryables?.properties.pack?.enum?.length;
+  if (!e || !packs) return null;
+  const [from, to] = (new URLSearchParams(e.query as string).get('datetime') ?? '').split('/');
+  const seconds = (Date.parse(to!) - Date.parse(from!)) / 1000;
+  const collection = (e.path as string).split('/')[2]!;
+  const raw = seconds * packs <= 200_000;
+  return {
+    pass: raw === (collection === 'observations'),
+    seen: `${count(Math.round(seconds))} s × ${packs} packs read from ${collection}`,
+  };
+}
 
 export const CHECKS: Check[] = [
   {
@@ -353,19 +409,7 @@ export const CHECKS: Check[] = [
     slice: 'levels',
     step: 11,
     looks: 'the collection that request read, for the window and the number of packs',
-    test(o) {
-      const e = http(o, /^\/collections\/observations[^/]*\/items$/)[0];
-      const packs = o.client.queryables?.properties.pack?.enum?.length;
-      if (!e || !packs) return null;
-      const [from, to] = (new URLSearchParams(e.query as string).get('datetime') ?? '').split('/');
-      const seconds = (Date.parse(to!) - Date.parse(from!)) / 1000;
-      const collection = (e.path as string).split('/')[2]!;
-      const raw = seconds * packs <= 200_000;
-      return {
-        pass: raw === (collection === 'observations'),
-        seen: `${count(Math.round(seconds))} s × ${packs} packs read from ${collection}`,
-      };
-    },
+    test: (o) => collectionChosen(o),
   },
   {
     rule: 'OBS-08',
@@ -397,6 +441,284 @@ export const CHECKS: Check[] = [
       };
     },
   },
+  {
+    rule: 'JOB-03',
+    slice: 'jobs',
+    step: at('model-register'),
+    looks: 'the answer to a registration sent with a browser’s Origin header',
+    test(o) {
+      const r = o.facts.refused;
+      if (!r) return null;
+      return {
+        pass: r.status === 403 && r.code === 'CommandLineOnly',
+        seen: `${r.status} ${r.code}`,
+      };
+    },
+  },
+  {
+    rule: 'MOD-11',
+    slice: 'models',
+    step: at('model-register'),
+    looks: 'the checks the registration reported, their order, and what it recorded',
+    test(o) {
+      const r = o.facts.registration;
+      if (!r) return null;
+      const names = r.checks.map((c) => c.check);
+      const failed = r.checks.filter((c) => !c.ok).map((c) => c.check);
+      return {
+        pass:
+          r.ok && names.join('|') === REGISTRATION_CHECKS.join('|') && r.entry?.state === 'active',
+        seen: failed.length
+          ? `failed: ${failed.join(', ')}`
+          : `${names.length} checks passed, ending with ${names.at(-1)}; entry ${r.entry?.state ?? 'missing'}`,
+      };
+    },
+  },
+  {
+    rule: 'MOD-17',
+    slice: 'models',
+    step: at('model-register'),
+    looks: 'the datasets the registration reported as stale, against the model’s input',
+    test(o) {
+      const r = o.facts.registration;
+      const parameters = Object.keys(o.client.queryables?.properties ?? {});
+      if (!r?.stale || !o.facts.dataset || parameters.length === 0) return null;
+      // The model takes the heading, and the trip has one: it must be reported.
+      return {
+        pass: parameters.includes('heading') && r.stale.includes(o.facts.dataset),
+        seen: `stale: ${r.stale.join(', ') || 'none'}`,
+      };
+    },
+  },
+  {
+    rule: 'CAT-11',
+    slice: 'catalogue',
+    step: at('model-stale'),
+    looks: 'the flag in the catalogue the client reloaded, and whether any build started',
+    test(o) {
+      if (o.facts.flagged === null) return null;
+      const builds = o.events.filter((e) => e.kind === 'job' && e.step <= at('model-stale'));
+      return {
+        pass: o.facts.flagged && builds.length === 0,
+        seen: `stale ${String(o.facts.flagged)}; ${builds.length} job messages before the analyst asked`,
+      };
+    },
+  },
+  {
+    rule: 'CAT-10',
+    slice: 'catalogue',
+    step: at('model-read'),
+    looks: 'the files the worker read for the rebuild, against the trip’s source files',
+    test(o) {
+      const read = worker(o, 'file').map((e) => e.sha256 as string);
+      if (read.length === 0 || o.client.sourceHashes.length === 0) return null;
+      const same = [...read].sort().join() === [...o.client.sourceHashes].sort().join();
+      return {
+        pass: same,
+        seen: `${read.length} files read and hashed; ${same ? 'the same' : 'NOT the same'} as the ${o.client.sourceHashes.length} imported`,
+      };
+    },
+  },
+  {
+    rule: 'MOD-16',
+    slice: 'models',
+    step: at('model-run'),
+    looks: 'the models that ran in the rebuild, against the registry’s active ones',
+    test(o) {
+      const ran = [...new Set(worker(o, 'model-chunk').map((e) => e.model as string))];
+      if (ran.length === 0 || o.facts.registry.length === 0) return null;
+      return {
+        pass:
+          [...ran].sort().join() === [...o.facts.registry].sort().join() &&
+          ran.includes('turn_rate'),
+        seen: `ran ${ran.join(', ')}; registry holds ${o.facts.registry.join(', ')}`,
+      };
+    },
+  },
+  {
+    rule: 'MOD-09',
+    slice: 'models',
+    step: at('model-store'),
+    looks: 'the outcome the worker returned for each model',
+    test(o) {
+      const outcomes = lines(o).find((l) => l.result)?.result?.outcomes;
+      if (!outcomes) return null;
+      return {
+        pass: outcomes.length > 0 && outcomes.every((m) => m.outcome === 'ok'),
+        seen: outcomes.map((m) => `${m.name} ${m.outcome}`).join(', '),
+      };
+    },
+  },
+  {
+    rule: 'MOD-04',
+    slice: 'models',
+    step: at('model-seen'),
+    looks: 'the names of the new parameters the trip now offers',
+    test(o) {
+      const names = Object.keys(o.client.queryables?.properties ?? {});
+      if (o.facts.cleared === null || names.length === 0) return null;
+      const own = names.filter((n) => n.startsWith('turn_rate'));
+      return {
+        pass: own.sort().join() === 'turn_rate__manoeuvre,turn_rate__rate',
+        seen: own.join(', ') || 'none',
+      };
+    },
+  },
+  {
+    rule: 'MOD-17',
+    slice: 'models',
+    step: at('model-seen'),
+    looks: 'the flag in the catalogue once the trip is built with the registry as it stands',
+    test(o) {
+      if (o.facts.cleared === null) return null;
+      return { pass: o.facts.cleared, seen: `stale ${String(!o.facts.cleared)}` };
+    },
+  },
+  {
+    rule: 'MOD-10',
+    slice: 'models',
+    step: at('hang-register'),
+    looks: 'the worker’s last beat before the service gave up, and how long the service waited',
+    test(o) {
+      const waited = o.facts.registrationSeconds;
+      const first = o.events.filter((e) => e.kind === 'pipe' && e.step === at('hang-register'));
+      const beats = first.map((e) => e.line as Beat).filter((l) => l.beat !== undefined);
+      const last = beats.at(-1);
+      if (waited === null || !last) return null;
+      return {
+        pass: last.beat === 'bad_hang' && last.phase === 'start' && waited >= o.facts.hangSeconds,
+        seen: `last beat: ${last.beat} ${last.phase}; answered after ${waited.toFixed(1)} s (limit ${o.facts.hangSeconds} s)`,
+      };
+    },
+  },
+  {
+    rule: 'JOB-11',
+    slice: 'jobs',
+    step: at('hang-kill'),
+    looks: 'the second job the service gave a worker, and the outcome recorded for the model',
+    test(o) {
+      const sent = o.events.filter((e) => e.kind === 'pipe' && e.direction === 'to-worker');
+      const again = sent[1]?.line as { exclude?: string[] } | undefined;
+      const outcome = lines(o)
+        .find((l) => l.result)
+        ?.result?.outcomes.find((m) => m.name === 'bad_hang');
+      if (!again || !outcome) return null;
+      const ended = o.events.some((e) => e.source === 'page' && e.kind === 'host');
+      return {
+        pass:
+          ended &&
+          (again.exclude ?? []).includes('bad_hang') &&
+          outcome.outcome === 'failed' &&
+          /made no progress .*\(hung\)/.test(outcome.message ?? ''),
+        seen: `worker ${ended ? 'ended' : 'NOT ended'}; second run without ${(again.exclude ?? []).join(', ') || 'nothing'}; ${outcome.outcome}: ${outcome.message ?? ''}`,
+      };
+    },
+  },
+  {
+    rule: 'MOD-11',
+    slice: 'models',
+    step: at('hang-refused'),
+    looks: 'the registration’s answer, and the registry afterwards',
+    test(o) {
+      const r = o.facts.registration;
+      if (!r || o.facts.registry.length === 0) return null;
+      const failed = r.checks.filter((c) => !c.ok).map((c) => c.check);
+      return {
+        pass:
+          !r.ok &&
+          failed.join() === 'trial run' &&
+          r.entry === undefined &&
+          !o.facts.registry.includes('bad_hang'),
+        seen: `ok ${String(r.ok)}; failed: ${failed.join(', ') || 'none'}; registry holds ${o.facts.registry.join(', ')}`,
+      };
+    },
+  },
+  {
+    rule: 'LVL-08',
+    slice: 'levels',
+    step: at('query-window'),
+    looks: 'the collection the request for the narrowed window read',
+    test: (o) => collectionChosen(o, at('query-window')),
+  },
+  {
+    rule: 'OBS-01',
+    slice: 'observations',
+    step: at('query-filter'),
+    looks: 'how the filtered request was sent, against the expression the view’s chips make',
+    test(o) {
+      const e = observations(o)
+        .filter((x) => x.step === at('query-filter'))
+        .at(-1);
+      if (!e || !o.client.cql2) return null;
+      const request = e.request as { body: string | null };
+      const query = new URLSearchParams(e.query as string);
+      let sent: unknown = null;
+      try {
+        sent = JSON.parse(request.body ?? 'null');
+      } catch {
+        /* judged below */
+      }
+      return {
+        pass:
+          e.method === 'POST' &&
+          query.get('filter-lang') === 'cql2-json' &&
+          JSON.stringify(sent) === JSON.stringify(o.client.cql2),
+        seen: `${e.method as string}, filter-lang ${query.get('filter-lang') ?? 'missing'}, body ${request.body ?? 'missing'}`,
+      };
+    },
+  },
+  {
+    rule: 'OBS-04',
+    slice: 'observations',
+    step: at('query-proof'),
+    looks:
+      'the rows the service told the client are in the narrowed window, against a count made on the file',
+    test(o) {
+      const matched = o.facts.matched.window;
+      if (matched === null || !o.facts.proof) return null;
+      return {
+        pass: matched === o.facts.proof.inWindow,
+        seen: `service ${count(matched)}, file ${count(o.facts.proof.inWindow)}`,
+      };
+    },
+  },
+  {
+    rule: 'OBS-05',
+    slice: 'observations',
+    step: at('query-proof'),
+    looks:
+      'the rows the service told the client matched the filter, against a count made on the file',
+    test(o) {
+      const matched = o.facts.matched.filter;
+      if (matched === null || !o.facts.proof) return null;
+      return {
+        pass: matched === o.facts.proof.count,
+        seen: `service ${count(matched)}, file ${count(o.facts.proof.count)}`,
+      };
+    },
+  },
+  {
+    rule: 'REF-08',
+    slice: 'reference-data',
+    step: at('query-map'),
+    looks: 'the answer to the map’s request: its kind, its ranges and where its grid starts',
+    test(o) {
+      const e = http(o, '/collections/climatology/cube').at(-1);
+      const doc = body<Grid>(e);
+      if (!e || !doc) return null;
+      const west = Number((new URLSearchParams(e.query as string).get('bbox') ?? '').split(',')[0]);
+      const ranges = Object.keys(doc.ranges ?? {});
+      const x = doc.domain?.axes.x.values ?? [];
+      return {
+        pass:
+          doc.domain?.domainType === 'Grid' &&
+          ranges.join() === 'temperature' &&
+          x[0] === Math.floor(west) + 0.5 &&
+          x.every((v, i) => i === 0 || v - x[i - 1]! === 1),
+        seen: `${doc.domain?.domainType ?? 'no domain'}; ranges ${ranges.join(', ')}; x from ${x[0]} in steps of 1 (west ${west})`,
+      };
+    },
+  },
 ];
 
 export interface Result {
@@ -404,10 +726,13 @@ export interface Result {
   outcome: Outcome | null;
 }
 
-/** Judge every check whose step the reader has reached. */
-export async function judge(o: Observed, step: number): Promise<Result[]> {
+export const processOf = (c: Check): ProcessId => STEPS[c.step]!.process;
+export const keyOf = (c: Check) => `${c.rule}@${c.step}`;
+
+/** Judge the checks of one process whose steps the reader has reached. */
+export async function judge(o: Observed, process: ProcessId, visited: number[]): Promise<Result[]> {
   const out: Result[] = [];
-  for (const check of CHECKS.filter((c) => c.step <= step)) {
+  for (const check of CHECKS.filter((c) => processOf(c) === process && visited.includes(c.step))) {
     let outcome: Outcome | null;
     try {
       outcome = await check.test(o);

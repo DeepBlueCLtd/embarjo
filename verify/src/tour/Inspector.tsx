@@ -9,7 +9,7 @@ import { listModels } from '@client/api/api';
 import { listFolder, readText, roots, type Entry, type Root, type TextRead } from './backend';
 import { AllChecks } from './Checks';
 import { NetcdfView, SqliteView } from './Data';
-import { openInspector, useTour, visible, type Inspector as Open } from './state';
+import { openInspector, useTour, useVisible, type Inspector as Open } from './state';
 import { clock, describe, tapOf, TAPS } from './trace';
 import { useLoad } from './useLoad';
 
@@ -83,7 +83,8 @@ function Files({ open }: { open: FilesOpen }) {
     `text:${root}:${filePath}`,
   );
   if (!host) return <p className="ve-empty">Files can be opened once the service has started.</p>;
-  const go = (patch: Partial<FilesOpen>) => openInspector({ ...open, root, line: null, ...patch });
+  const go = (patch: Partial<FilesOpen>) =>
+    openInspector({ ...open, root, line: null, sql: null, ...patch });
   const up = open.path.split('/').slice(0, -1).join('/');
   return (
     <>
@@ -131,7 +132,9 @@ function Files({ open }: { open: FilesOpen }) {
         </p>
       )}
       {text.value && <FileText open={open} text={text.value} />}
-      {kind === 'sqlite' && <SqliteView host={host} root={root} path={filePath} />}
+      {kind === 'sqlite' && (
+        <SqliteView host={host} root={root} path={filePath} sql={open.sql ?? null} />
+      )}
       {kind === 'netcdf' && <NetcdfView host={host} root={root} path={filePath} />}
     </>
   );
@@ -151,9 +154,11 @@ const stats = (s: Stats) =>
 function Models({ name }: { name: string | null }) {
   const host = useTour((s) => s.host);
   const step = useTour((s) => s.step);
-  const events = useTour((s) => s.events);
-  const touring = useTour((s) => s.touring);
-  const models = useLoad<ModelRegistryProperties[]>(host ? listModels : null, `models:${!!host}`);
+  const seen = useVisible();
+  const models = useLoad<ModelRegistryProperties[]>(
+    host ? listModels : null,
+    `models:${!!host}:${step}`,
+  );
   const model = models.value?.find((m) => m.name === name) ?? models.value?.[0];
   const source = useLoad<TextRead>(
     host && model ? () => readText(host, 'user', model.path) : null,
@@ -162,9 +167,7 @@ function Models({ name }: { name: string | null }) {
   if (!host) return <p className="ve-empty">Models can be opened once the service has started.</p>;
   if (models.error) return <p className="ve-bad">{models.error}</p>;
   if (!model) return <p className="ve-empty">Reading the model registry…</p>;
-  const chunks = visible({ events, step, touring }).filter(
-    (e) => e.kind === 'model-chunk' && e.model === model.name,
-  );
+  const chunks = seen.filter((e) => e.kind === 'model-chunk' && e.model === model.name);
   return (
     <>
       <div className="ve-crumbs">

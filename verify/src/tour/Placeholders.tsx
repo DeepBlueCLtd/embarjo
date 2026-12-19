@@ -8,13 +8,11 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { climatologyCube } from '@client/api/api';
 import type { Columns } from '@client/api/api';
 import { useContextData, useData } from '@client/data/dataLayer';
-import { conditionExpr } from '@client/shell/filterQuery';
-import { contextFilter, effectiveWindow, updateContext, useStore } from '@client/state/store';
+import { contextFilter, effectiveWindow, useStore } from '@client/state/store';
 import { packCount, whyCollection } from './probe';
-import { CONTEXT } from './run';
-import { openInspector, useTour, visible } from './state';
+import { chipLabel, chipOn, chipValue, CONTEXT, setChip, setWindow } from './view';
+import { openInspector, setTour, useTour, useVisible } from './state';
 
-const CHIP = 'tour-chip';
 const utc = (t: number) => new Date(t * 1000).toISOString().slice(11, 19);
 const fixed = (v: number) => (Number.isFinite(v) ? v.toFixed(2) : '–');
 
@@ -51,27 +49,7 @@ function Panel(props: {
 function FilterPanel() {
   const { view } = useView();
   const chips = view.filters.filter((f) => f.context === CONTEXT);
-  const on = chips.some((f) => f.id === CHIP);
-  const toggle = () =>
-    useStore.getState().setView((v) => ({
-      ...v,
-      filters: on
-        ? v.filters.filter((f) => f.id !== CHIP)
-        : [
-            ...v.filters,
-            {
-              id: CHIP,
-              context: CONTEXT,
-              label: 'Temperature > 12',
-              expr: conditionExpr(
-                { parameter: 'temperature', op: '>', value: '12', value2: '' },
-                true,
-              ),
-              enabled: true,
-              source: 'builder',
-            },
-          ],
-    }));
+  const on = chipOn();
   const cql2 = contextFilter(view, CONTEXT);
   return (
     <Panel
@@ -79,8 +57,8 @@ function FilterPanel() {
       input={chips.length ? chips.map((c) => c.label).join(' AND ') : 'no chips'}
       output={cql2 ? <code>{JSON.stringify(cql2)}</code> : 'no filter is sent'}
     >
-      <button type="button" onClick={toggle}>
-        {on ? 'Remove the chip' : 'Add chip: Temperature > 12'}
+      <button type="button" onClick={() => setChip(!on)}>
+        {on ? 'Remove the chip' : `Add chip: ${chipLabel(chipValue())}`}
       </button>
     </Panel>
   );
@@ -88,13 +66,7 @@ function FilterPanel() {
 
 function TimePanel() {
   const { ctx, window } = useView();
-  const whole = useStore((s) => s.session.datasets.find((d) => d.id === ctx.dataset)?.properties);
-  const set = (seconds: number | null) => {
-    if (!whole?.time_start || !whole.time_end) return;
-    const start = Date.parse(whole.time_start) / 1000;
-    const end = Date.parse(whole.time_end) / 1000;
-    updateContext(CONTEXT, { window: [start, seconds === null ? end : start + seconds] });
-  };
+  const set = setWindow;
   return (
     <Panel
       name="Time controller"
@@ -240,7 +212,7 @@ function MapPanel() {
   const c = data?.result?.columns;
   const drawn = c ? track(c) : null;
   const [slice, setSlice] = useState<string | null>(null);
-  const [asked, setAsked] = useState(false);
+  const asked = useTour((s) => s.mapSlice);
   const bboxKey = drawn?.bbox.join(',');
   const start = window?.[0];
   useEffect(() => {
@@ -292,7 +264,7 @@ function MapPanel() {
           type="checkbox"
           checked={asked}
           disabled={!drawn}
-          onChange={(e) => setAsked(e.target.checked)}
+          onChange={(e) => setTour({ mapSlice: e.target.checked })}
         />
         Climatology slice (the map is the only panel that asks for one)
       </label>
@@ -305,10 +277,7 @@ function DataLayer() {
   const needs = useData((s) => s.needs);
   const data = useData((s) => s.byContext[CONTEXT]);
   const { ctx, window } = useView();
-  const events = useTour((s) => s.events);
-  const step = useTour((s) => s.step);
-  const touring = useTour((s) => s.touring);
-  const request = visible({ events, step, touring })
+  const request = useVisible()
     .filter(
       (e) =>
         e.kind === 'http' && /^\/collections\/observations[^/]*\/items$/.test(e.path as string),

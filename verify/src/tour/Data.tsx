@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { VerifyHost } from '../host';
 import { netcdf, sql, type NetcdfDoc, type SqlResult } from './backend';
-import { useTour, visible } from './state';
+import { useTour, useVisible } from './state';
 import { useLoad } from './useLoad';
 
 interface At {
@@ -76,7 +76,7 @@ async function describeFile({ host, root, path }: At): Promise<TableInfo[]> {
   return out;
 }
 
-export function SqliteView(at: At) {
+export function SqliteView(at: At & { sql?: string | null }) {
   // Counts change as the tour moves on (a job row, a catalogue row): ask again each step.
   const step = useTour((s) => s.step);
   const tables = useLoad(
@@ -95,6 +95,11 @@ export function SqliteView(at: At) {
     setDraft(text);
     setStatement(text.trim());
   };
+  // A statement the tour asked for is run as if the reader had typed it.
+  const asked = at.sql ?? null;
+  useEffect(() => {
+    if (asked) run(asked);
+  }, [asked]);
   const picked = tables.value?.find(
     (t) => statement === `SELECT * FROM ${quoted(t.name)} LIMIT 20`,
   );
@@ -246,10 +251,7 @@ function HeatMap({ slice, mark }: { slice: Slice; mark: { x: number; y: number }
 
 /** The climatology cell the build worker asked for, from its own request in the trace. */
 function useBuildCell(): { x: number; y: number } | null {
-  const events = useTour((s) => s.events);
-  const step = useTour((s) => s.step);
-  const touring = useTour((s) => s.touring);
-  const cube = visible({ events, step, touring }).find(
+  const cube = useVisible().find(
     (e) =>
       e.kind === 'http' &&
       e.path === '/collections/climatology/cube' &&

@@ -2,8 +2,8 @@
 
 The backend of the verification environment (decision record 0008, VV-14): the **real**
 service and build worker running under Pyodide in two Web Workers, offered to a page as
-a transport, and the page people use: a tour of one process at a time, with a system
-diagram, a message log and inspectors. All data is synthetic. This is for the project
+a transport, and the page people use: a tour of four processes, one at a time, with a
+system diagram, a message log and inspectors. All data is synthetic. This is for the project
 site only; it is never part of the portable app.
 
 It shows the system's logic on Pyodide's library versions. It does not show Windows,
@@ -22,12 +22,27 @@ node verify/serve.mjs                    # http://127.0.0.1:5183/ with the isola
 
 ## The tour page
 
-`index.html` walks through importing a trip in eleven steps. It can be read, and Next
-pressed, while Python is still loading.
+`index.html` walks through four processes. It can be read, and Next pressed, while
+Python is still loading.
+
+| Process | Steps | What it shows |
+|---|---|---|
+| 1 Import a trip | 11 | Folder, preview, job, the build stage by stage, the analyst's first query |
+| 2 Add a model and rebuild | 8 | A registration refused from a browser and accepted from the command line, its checks and trial run, the trip flagged stale, a rebuild on request, the new parameters |
+| 3 A model that hangs | 4 | A script that never returns: its trial run stops answering, the service ends the worker's interpreter after the hang limit, the registration is refused |
+| 4 An analyst's query | 5 | Needs merged into one request, a narrower window, a filter as CQL2, the same count made on the dataset file with SQL, the map's climatology slice |
+
+Processes 2 to 4 start from the imported trip, in any order, one at a time and once
+each (the buttons in the bar); Restart gives a clean state. The page starts the service
+with a hang limit of 10 seconds so that process 3 takes seconds; `?hang=120` gives the
+PC's.
 
 - **Live steps** (choose a folder, preview, start the job, the analyst sees the trip)
   make real requests with the analyst client's own API module (`client/src/api/api.ts`).
-- **Steps of the build** (4 to 10) are not performed by the page. The real worker runs
+- **Registrations** are sent as the helper's command-line tool sends them (no `Origin`
+  header), because only that tool may change the registry. `src/tour/models.ts` holds
+  the descriptors of the two example scripts; a test holds them equal to the scripts.
+- **Steps of a build** (4 to 10 of the import, 5 to 7 of the rebuild) are not performed by the page. The real worker runs
   them, far faster than anyone reads, and each step shows what the worker reported for
   that stage: the trace events of the import are placed on the step they belong to.
 - **Message log**, four taps: inside the client, client and service (HTTP), service and
@@ -47,8 +62,9 @@ pressed, while Python is still loading.
 - **Live specification checks** (`src/tour/checks.ts`): each is a small predicate over
   what the tour has observed, cites one rule of `docs/spec/` by ID and links to its text
   on the project site. A check is judged only once its step is reached and its evidence
-  shown; a failure is shown in red with what was seen, and the tour goes on. To add one,
-  add an entry to `CHECKS`; a unit test confirms that the rule exists in the slice named.
+  shown; a failure is shown in red with what was seen, and the tour goes on. Only the
+  current process is judged; what an earlier one showed stands. To add one, add an entry
+  to `CHECKS`; a unit test confirms that the rule exists in the slice named.
 - **Layout**: three columns on a wide screen; up to 1400 px wide (an iPad) the narration
   sits beside one part at a time, chosen by tabs, and stacks above it in portrait.
 
@@ -82,7 +98,7 @@ The suite drives the page in headless Chromium, so it needs Playwright's Chromiu
 | `src/syncHttp.ts` | The build worker's blocking climatology read, over a SharedArrayBuffer |
 | `src/python.ts` | Starting one interpreter from the vendored Pyodide with our sources |
 | `src/isolation.ts`, `public/coi.sw.js` | Cross-origin isolation where the server cannot send the headers (GitHub Pages) |
-| `src/tour/`, `index.html` | The tour page: `steps.ts` (the process), `run.ts` (what each live step does), `trace.ts` (which step and tap an event belongs to), `checks.ts` (the live specification checks), `probe.ts` and `viewProbe.ts` (the client probe), and the React parts |
+| `src/tour/`, `index.html` | The tour page: `steps.ts` (the processes), `run.ts` (what each live step does), `view.ts` (the changes made to the client's view), `models.ts` (the registrations sent), `trace.ts` (which step and tap an event belongs to), `checks.ts` (the live specification checks), `probe.ts` and `viewProbe.ts` (the client probe), and the React parts |
 | `src/check.ts`, `check.html` | The backend check page, which the contract tests drive |
 | `tests/tour.test.ts` | The whole tour in headless Chromium |
 | `build-bundle.ts` | Writes `public/bundle/`: Python sources, resources, synthetic trips |

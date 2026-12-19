@@ -79,6 +79,29 @@ code {
 .ve-bar h1 {
   font-size: 1.05rem;
 }
+.ve-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.ve-processes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.ve-bar .ve-processes button {
+  padding: 0.3rem 0.55rem;
+  font-size: 0.85rem;
+}
+.ve-bar .ve-processes .ve-selected {
+  background: #fff !important;
+  border-color: #fff !important;
+  color: var(--ink);
+  font-weight: 600;
+  opacity: 1;
+}
 .ve-where {
   flex: 1 1 12rem;
   color: #d5dee7;

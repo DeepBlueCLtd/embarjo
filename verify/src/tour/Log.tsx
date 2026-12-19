@@ -1,20 +1,23 @@
 /** The message log: everything observed at the four taps, up to the current step. */
 import { useEffect, useMemo, useRef } from 'react';
-import { openInspector, setTour, useTour, visible } from './state';
+import { openInspector, setTour, useTour, useVisible } from './state';
+import { place, PROCESSES, STEPS } from './steps';
 import { clock, describe, tapOf, TAPS } from './trace';
 
+/** A step as the log names it: process number, then the step within it. */
+const label = (step: number) =>
+  `${PROCESSES.findIndex((p) => p.id === STEPS[step]!.process) + 1}.${place(step).index}`;
+
 export function Log() {
-  const events = useTour((s) => s.events);
-  const step = useTour((s) => s.step);
-  const touring = useTour((s) => s.touring);
+  const events = useVisible();
   const taps = useTour((s) => s.taps);
   const selected = useTour((s) => (s.inspector.tab === 'message' ? s.inspector.id : null));
   const shown = useMemo(
     () =>
-      visible({ events, step, touring })
+      events
         .filter((e) => taps[tapOf(e)])
         .sort((a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0)),
-    [events, step, touring, taps],
+    [events, taps],
   );
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -48,7 +51,7 @@ export function Log() {
             onClick={() => openInspector({ tab: 'message', id: e.id })}
           >
             <time>{clock(e)}</time>
-            <em>step {e.step}</em>
+            <em>{label(e.step)}</em>
             <span>{describe(e)}</span>
           </button>
         ))}

@@ -263,7 +263,12 @@ flowchart LR
 - A build finishes long before a reader has read one step, and the product has no way to
   pause a worker. So the page does not perform the steps of the build: `trace.ts` places
   each trace event on the step it reports (by the worker's stage name or the event's
-  kind), and the log shows events up to the reader's step.
+  kind), and the log shows the events of the steps the reader has reached.
+- Four processes share the page: import a trip; add a model and rebuild; a model that
+  hangs; an analyst's query. The last three start from the imported trip, in any order,
+  once each. Where a process needs the helper's command-line tool (a registration), the
+  page sends the tool's request itself, without an `Origin` header
+  (`verify/src/tour/models.ts` holds the two example descriptors it sends).
 - Live specification checks (`verify/src/tour/checks.ts`) are predicates over what the
   page has observed. Each cites one rule ID of `docs/spec/` and links to it; none changes
   the run. The site gives every rule an anchor (`tools/site/build-site.mjs`).

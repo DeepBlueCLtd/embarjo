@@ -16,7 +16,8 @@ async function main(): Promise<void> {
   start({
     // The site keeps one copy of Pyodide for every preview (VITE_PYODIDE_URL).
     pyodide: (import.meta.env.VITE_PYODIDE_URL as string | undefined) ?? 'pyodide/',
-    hangSeconds: Number(params.get('hang') ?? 120),
+    // Short, so that the hung model of process 3 is shown in seconds (120 on the PC).
+    hangSeconds: Number(params.get('hang') ?? 10),
   }).catch(() => undefined);
 }
 
