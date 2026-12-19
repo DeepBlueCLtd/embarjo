@@ -1,16 +1,40 @@
 // SPIKE CODE shared by both workers: boot Pyodide, unpack our Python code, report sizes.
+const NAME = self.name || 'worker';
+export const say = (s) =>
+  postMessage({ log: `  [${NAME} ${(performance.now() / 1000).toFixed(1)} s] ${s}` });
+
+// fetch, but a failure names the address and the status.
+export async function get(url) {
+  let res;
+  try {
+    res = await fetch(url);
+  } catch (e) {
+    throw new Error(`fetch ${url} failed: ${e.message}`);
+  }
+  if (!res.ok) throw new Error(`fetch ${url} answered ${res.status}`);
+  return res;
+}
+
 export async function bootPyodide(indexURL, manifest, packages) {
   const t = performance.now();
-  const { loadPyodide } = await import(indexURL + 'pyodide.mjs');
+  say(`loading Pyodide from ${indexURL}`);
+  const { loadPyodide } = await import(indexURL + 'pyodide.mjs').catch((e) => {
+    throw new Error(`import ${indexURL}pyodide.mjs failed: ${e.message}`);
+  });
   const py = await loadPyodide({ indexURL });
   const tCore = performance.now() - t;
-  await py.loadPackage(packages, { messageCallback: () => {} });
+  say(`Pyodide core ready; loading ${packages.join(', ')}`);
+  await py.loadPackage(packages, {
+    messageCallback: (m) => say(m),
+    errorCallback: (m) => say('ERROR ' + m),
+  });
+  say('packages ready');
   const tPkgs = performance.now() - t - tCore;
-  const zip = await (await fetch('bundle/' + manifest.pyZip)).arrayBuffer();
+  const zip = await (await get('bundle/' + manifest.pyZip)).arrayBuffer();
   py.unpackArchive(zip, 'zip', { extractDir: '/lib/embarjo' });
   py.runPython("import sys; sys.path.insert(0, '/lib/embarjo')");
   for (const h of manifest.harness) {
-    py.FS.writeFile('/lib/embarjo/' + h, await (await fetch(h)).text());
+    py.FS.writeFile('/lib/embarjo/' + h, await (await get(h)).text());
   }
   return { py, coreMs: Math.round(tCore), packagesMs: Math.round(tPkgs) };
 }
