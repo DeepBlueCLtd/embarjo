@@ -1,0 +1,82 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "typicalStep",
+  "description": "Typical spacing of a time column (PAN-05).",
+  "cases": [
+    {
+      "id": "TS-01",
+      "rules": [
+        "PAN-05"
+      ],
+      "status": "required",
+      "title": "1 Hz",
+      "given": {
+        "time": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      "expect": {
+        "result": 1.0
+      }
+    },
+    {
+      "id": "TS-02",
+      "rules": [
+        "PAN-05"
+      ],
+      "status": "required",
+      "title": "The median ignores one gap",
+      "given": {
+        "time": [
+          0,
+          2,
+          4,
+          6,
+          100,
+          102
+        ]
+      },
+      "expect": {
+        "result": 2.0
+      }
+    },
+    {
+      "id": "TS-03",
+      "rules": [
+        "PAN-05"
+      ],
+      "status": "required",
+      "title": "One row",
+      "given": {
+        "time": [
+          5
+        ]
+      },
+      "expect": {
+        "result": 1
+      }
+    },
+    {
+      "id": "TS-04",
+      "rules": [
+        "PAN-05"
+      ],
+      "status": "required",
+      "title": "Repeated times give the floor",
+      "given": {
+        "time": [
+          3,
+          3,
+          3
+        ]
+      },
+      "expect": {
+        "result": 1e-06
+      }
+    }
+  ]
+}
