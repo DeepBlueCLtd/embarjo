@@ -12,11 +12,23 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
+import anyio.to_thread
+
 from embarjo_service import jobs as jobs_mod
 from embarjo_service.app import create_app
 from embarjo_service.settings import Settings
 
 Doc = dict[str, Any]
+
+
+async def _inline(func: Callable[..., Any], *args: Any, **_kw: Any) -> Any:
+    """Pyodide has no threads: work that the service hands to a thread pool runs inline.
+    Queries are serialised anyway (AR-08), so this changes no observable behaviour."""
+    return func(*args)
+
+
+anyio.to_thread.run_sync = _inline  # type: ignore[assignment]
+
 HOST = "127.0.0.1:8743"
 TRACE: list[Doc] = []
 
