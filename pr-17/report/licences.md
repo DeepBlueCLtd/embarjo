@@ -1,12 +1,6 @@
 # Licence scan, embarjo 0.0.0-ci
 
-84 components; 1 need review.
-
-## Needs review
-
-| Component | Version | Licence |
-|---|---|---|
-| certifi | 2026.11.20 | Mozilla Public License 2.0 (MPL 2.0) |
+84 components; 0 need review.
 
 ## All components
 
