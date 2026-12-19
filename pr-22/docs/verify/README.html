@@ -120,6 +120,14 @@ shown; a failure is shown in red with what was seen, and the tour goes on. Only 
 current process is judged; what an earlier one showed stands. To add one, add an entry
 to <code>CHECKS</code>; a unit test confirms that the rule exists in the slice named.</p>
 </li>
+<li><p><strong>Run-order illustration</strong> (<code>src/tour/order.ts</code>, <code>src/tour/Order.tsx</code>): on the steps
+that run the models, a button in the description opens an animated picture of how the
+run order is worked out from each model&#39;s inputs and outputs, one move at a time
+(play, pause, single move, start again). It reads the registry as it stands. The moves
+are the page&#39;s own re-enactment of specification rule MOD-06, not product code: a unit
+test holds them to the specification&#39;s ordering fixtures, and the popup ends by
+comparing its order with the one the service sent the build worker.</p>
+</li>
 <li><p><strong>Layout</strong>: the step&#39;s description is the second row of the top bar, across the page.
 Below it, three columns on a wide screen, with the message log under the middle and
 right ones only, so the left column (what the step observed, then the system diagram)
@@ -201,4 +209,4 @@ to the worker&#39;s and the dataset file copied back; nothing survives a reload.
 <li>A slow device is several times slower than a laptop; keep tour trips to an hour or two.</li>
 <li>The page must be cross-origin isolated, or a build cannot read climatology.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/de1896e4a07fbfa7f37d58b82298a058e776c7af/verify/README.md"><code>verify/README.md</code></a> at <code>de1896e</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/cd8c30e43213a7b62eef908603435d77b05e0ada/verify/README.md"><code>verify/README.md</code></a> at <code>cd8c30e</code></p></main></body></html>
