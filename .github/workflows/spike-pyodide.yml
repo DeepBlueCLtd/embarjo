@@ -22,6 +22,11 @@ jobs:
       - run: pnpm --filter @embarjo/e2e exec playwright install --with-deps chromium
       - name: One day of synthetic trip data
         run: pnpm exec tsx synth/src/cli.ts /tmp/trips 0 --hours 24
+      - name: Where Pyodide is served
+        run: |
+          for u in https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.js https://cdn.jsdelivr.net/npm/pyodide@314.0.8/pyodide.js; do
+            echo "$u $(curl -s -o /dev/null -w '%{http_code}' $u)"; done
+          curl -sI https://cdn.jsdelivr.net/pyodide/v0.29.5/full/pyodide.js | grep -i 'cross-origin\|access-control\|timing' || true
       - name: Assemble the page
         run: python3 spike/pyodide/pack.py --trip /tmp/trips/demo-trips/north-atlantic-short --out /tmp/spike
       - name: Run it
