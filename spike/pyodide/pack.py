@@ -27,7 +27,7 @@ def main() -> None:
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(PAGE, out)
     bundle = out / "bundle"
-    (bundle / "trip").mkdir(parents=True)
+    bundle.mkdir(parents=True)
     with zipfile.ZipFile(bundle / "py.zip", "w", zipfile.ZIP_DEFLATED) as z:
         for pkg in PACKAGES:
             for f in sorted(pkg.rglob("*")):
@@ -38,13 +38,16 @@ def main() -> None:
                 if f.is_file() and "__pycache__" not in f.parts:
                     z.write(f, f.relative_to(ROOT))
     files = sorted(p.name for p in a.trip.glob("*.csv"))
-    for name in files:
-        shutil.copy(a.trip / name, bundle / "trip" / name)
+    # One archive, not one request per file: fewer requests through the service worker.
+    with zipfile.ZipFile(bundle / "trip.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        for name in files:
+            z.write(a.trip / name, name)
     manifest = {
         "pyZip": "py.zip",
         "harness": ["harness_service.py", "harness_worker.py"],
         "tripRoot": "/data/trips",
         "tripFolder": "/data/trips/" + a.trip.name,
+        "tripZip": "trip.zip",
         "tripFiles": files,
     }
     (bundle / "manifest.json").write_text(json.dumps(manifest, indent=1))
