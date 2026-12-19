@@ -1,22 +1,24 @@
 # Importing trips
 
-A trip arrives as a folder of CSV files, a sequence per sensor. Import reads them in
-place (nothing is uploaded), checks them, quarantines rows it cannot use, pairs the two
-sensors row by row and hands the paired rows on to models, the climatology comparison and
-the overview levels. This slice covers reading, checking and pairing; the build job that
-runs it is in [jobs](../jobs/README.md), and what is stored in [catalogue](../catalogue/README.md).
+A trip arrives as a folder of CSV files, a sequence per **sensor pack**. Every pack
+carries the same instruments (the same columns) and all packs ride on the same vehicle.
+Import reads the files in place (nothing is uploaded), checks them, quarantines rows it
+cannot use and keeps **one row per pack reading**, tagged with its pack. Packs are never
+matched to each other at import: a model that needs several packs lines them up itself
+([models](../models/README.md)). The rows then go on to models, the climatology
+comparison and the overview levels. This slice covers reading and checking; the build job
+that runs it is in [jobs](../jobs/README.md), and what is stored in
+[catalogue](../catalogue/README.md).
 
 Traces to CON-03, AR-10, FR-01 to FR-06, FR-12.
 
-> **Pending change.** Sensor pairing is being replaced by one row per sensor pack; the rules below describe today's behaviour until it is built. See [open questions](../open-questions.md#pending-change-sensor-packs-agreed-19-december-2026-not-yet-built).
-
 ```mermaid
 flowchart TD
-  F[Trip folder] --> G[Find and group files per sensor, order by number]
-  G --> T{More than two sensors, or a name clash?}
+  F[Trip folder] --> G[Find and group files per pack, order by number]
+  G --> T{Packs with different columns, or a name clash?}
   T -- yes --> X[Refused, naming the cause]
-  T -- no --> P[Parse each sensor's sequence: rows, quarantine, exact repeats, boundaries]
-  P --> R[Pair the two sensors within ±0.5 s]
+  T -- no --> P[Parse each pack's sequence: rows, quarantine, exact repeats, boundaries]
+  P --> R[One row per pack reading, ordered by time then pack]
   R --> M[Run models, then climatology comparison]
   M --> L[Build overview levels]
   L --> S[(Dataset version)]
@@ -24,13 +26,15 @@ flowchart TD
 
 ## Files
 
-- **IMP-01 [Required]** A trip file's name is `<sensor>_<number>.csv`: the sensor is a
+- **IMP-01 [Required]** A trip file's name is `<pack>_<number>.csv`: the pack is a
   letter followed by letters or digits, the number is one or more digits, matched without
-  regard to case. The sensor id is the lower-cased sensor; the number orders the file in
+  regard to case. The pack id is the lower-cased prefix; the number orders the file in
   its sequence (numerically: `_2` before `_10`). Other files in the folder are ignored. A
-  folder with no trip file is not a trip folder (`NotATripFolder`).
-- **IMP-02 [Required]** Files are grouped per sensor; sensors are taken in alphabetical
-  order of their id. The first sensor is the *primary* one (IMP-12).
+  folder with no trip file is not a trip folder (`NotATripFolder`). How real packs are
+  identified is not yet confirmed; the name prefix is the working assumption.
+- **IMP-02 [Required]** Files are grouped per pack; packs are taken in code point order
+  of their id ("id order"). Any number of packs is accepted. The first pack in id order
+  is the *timeline* pack of multi-pack models ([models](../models/README.md)).
 - **IMP-03 [Required]** A file's identity is the SHA-256 of its bytes, in lower-case hex.
   The dataset id is `"ds-"` followed by the first 16 hex characters of the SHA-256 of the
   file hashes, sorted, joined by a line feed (no trailing line feed). Folder, file names
@@ -44,7 +48,8 @@ flowchart TD
   is one quote.
 - **IMP-05 [Required]** Columns are taken **by position**: column 1 is time, 2 latitude,
   3 longitude, whatever their header says. Each further column is a parameter named by
-  the naming rule (API-12) from the sensor id and the header text, trimmed. Its kind comes
+  the naming rule (API-12) from the header text, trimmed, so every pack's column has the
+  same parameter name. Its kind comes
   from the parameter mapping; a parameter not in the mapping is continuous. Continuous and
   circular parameters are numeric; categorical and text parameters are text.
 - **IMP-06 [Required]** A data row is checked in this order; the first failure
@@ -53,7 +58,7 @@ flowchart TD
   1. Field count differs from the header's → "expected N fields, found M".
   2. Time is not an ISO 8601 UTC timestamp ending in `Z` → "time "…" is not a UTC
      timestamp". Accepted: `YYYY-MM-DDTHH:MM:SS` with optional fraction, then `Z`.
-  3. Time is not later than the sensor's previous accepted time (across files) → either
+  3. Time is not later than the pack's previous accepted time (across its files) → either
      an **exact repeat** (IMP-07) or "time … does not increase".
   4. Latitude or longitude is empty (after trimming) or not a finite number, or
      |latitude| > 90, or |longitude| > 180 → "latitude or longitude is not a valid WGS84
@@ -71,7 +76,7 @@ flowchart TD
 - **IMP-08 [Required]** File boundaries: at the first accepted row of every file after the
   first, `gap = t − previous_t − interval` seconds, where `interval` is the recorder
   interval, 1 s. If `gap ≠ 0` or rows were dropped as repeats,
-  a boundary issue is recorded: sensor, previous file, this file, `kind` (`gap` if
+  a boundary issue is recorded: pack, previous file, this file, `kind` (`gap` if
   `gap > 0`, else `overlap`), `seconds` (`gap` for a gap, else the number of repeats) and
   `exact_repeats`. Recorders log at 1 Hz; the interval is one named value so faster
   recorders can be allowed later, but supporting them is not required.
@@ -82,38 +87,32 @@ flowchart TD
   row is read, a folder is refused (400 at preview and import, a failed job at build)
   when:
 
-  1. it holds files from more than two sensors → `TooManySensors`, naming every sensor and
-     the extra ones (those after the first two in IMP-02's order), which must be removed;
-  2. two parameter columns of one sensor's file get the same name under API-12 →
+  1. two packs' first files do not have the same parameter columns (compared as sets of
+     names under API-12, so column order does not matter) → `PackColumnsDiffer`, naming
+     both packs and the columns that differ; every pack must carry the same instruments;
+  2. two parameter columns of one pack's file get the same name under API-12 →
      `ParameterNameClash`, naming the file, both headers and the name.
 
-## Pairing the sensors
+  There is no limit on the number of packs.
 
-- **IMP-11 [Required]** One sensor: its rows are the paired rows. Two sensors `A`
-  (primary) and `B` are merged by one forward walk over both time-ordered lists:
+## One row per pack reading
 
-  1. `ta` ← A's next time (∞ when exhausted), `tb` ← B's next time (likewise).
-  2. If `|ta − tb| ≤ 0.5`: if B's following time is strictly nearer to `ta` than `tb`,
-     emit a B-only row for `tb` and advance B; otherwise emit a pair (`ta`, `tb`) and
-     advance both.
-  3. Else if `ta < tb`: emit an A-only row and advance A. Else emit a B-only row and
-     advance B.
-  4. Repeat until both are exhausted.
-
-  A paired row's time and position are A's when A has a row, else B's. Parameters of the
-  sensor without a row are missing. A folder with more than two sensors never gets here
-  (IMP-10).
-- **IMP-12 [Required]** Offset: over the rows where both sensors are present,
-  `offset = tB − tA`. The start offset is the mean of the first `k` and the end offset
-  the mean of the last `k`, with `k = min(60, number of pairs)`, both rounded to 3
-  decimals and recorded for each sensor. If `|end − start| > 0.2` s (proposed) the import
-  records a warning naming the change. `k = 60` is **[Incidental]**.
-- **IMP-13 [Required]** Per sensor the record keeps its first and last accepted time.
+- **IMP-11 [Required]** Each pack's accepted rows are kept as they are, each tagged with
+  its pack id. The dataset's rows are all packs' rows ordered by time, then by pack id.
+  Two packs' readings at the same moment stay two rows: nothing is matched, joined,
+  interpolated or dropped. Adding a pack adds rows, never columns.
+- **IMP-12 [Required]** Clock offsets between packs are not measured at import: packs
+  share a vehicle and their clocks do not drift, but they may start at different times.
+  Models that need several packs line them up within a tolerance (MOD rules in
+  [models](../models/README.md)).
+- **IMP-13 [Required]** Per pack the record keeps its id, first and last accepted time
+  and accepted row count, in id order. A pack with no accepted rows has no times and 0
+  rows.
 
 ## Preview
 
-- **IMP-14 [Required]** Before import, a preview of a folder gives: per sensor its files
-  in order and time span; the boundary issues; the rows that would be dropped as repeats
+- **IMP-14 [Required]** Before import, a preview of a folder gives: per pack, in id
+  order, its id, files in order, time span and accepted row count; the boundary issues; the rows that would be dropped as repeats
   and quarantined; an estimated dataset size; free disk space; a low-disk warning; and,
   if the dataset id already exists, that dataset's id, label and status. Nothing is
   written. The analyst confirms, gives a label, and chooses what to do with an existing
@@ -130,12 +129,12 @@ flowchart TD
   Hidden entries (names starting with `.`) and entries that cannot be inspected are left
   out. Pasted Windows paths are accepted.
 
-## After pairing
+## After reading
 
 - **IMP-17 [Required]** Each measured parameter's description comes from the mapping
   (display name, unit, kind) or, if absent, defaults: title = its name, unit empty, kind
-  continuous (or categorical for text). The sensor is the part of the name before the
-  first `_`.
+  continuous (or categorical for text). A parameter describes the same measurement in
+  every pack; it names no pack.
 - **IMP-18 [Required]** Climatology comparison (FR-12): for each mapping entry with a
   climatology variable and a numeric measured column, two derived parameters are added,
   `climatology__<parameter>` (the climatology value at each row's position and UTC month)
@@ -151,8 +150,8 @@ flowchart TD
 
 | File | Operation |
 |---|---|
-| [file-names.json](fixtures/file-names.json) | `groupFiles(names)`: `result` maps sensor id to its file names in order |
+| [file-names.json](fixtures/file-names.json) | `groupFiles(names)`: `result` maps pack id to its file names in order |
 | [dataset-id.json](fixtures/dataset-id.json) | `datasetId(hashes)` |
-| [parse-sensor.json](fixtures/parse-sensor.json) | `parseSensor(sensor, files, kinds)`: `files` is a list of `{name, text}`, `kinds` maps parameter to kind. `result` gives accepted `times`, `quarantined` lines `[file, line]`, `dropped` lines, `boundaries`, per-file `rows`, and named `columns` of values |
-| [pair.json](fixtures/pair.json) | `pairSensors(a, b)`: each a list of times in seconds; `result` gives `pairs` as `[i, j]` (`null` for none), `offsetStart`, `offsetEnd`, `warning` (true or false) |
+| [parse-pack.json](fixtures/parse-pack.json) | `parsePack(pack, files, kinds)`: `files` is a list of `{name, text}`, `kinds` maps parameter to kind. `result` gives accepted `times`, `quarantined` lines `[file, line]`, `dropped` lines, `boundaries`, per-file `rows`, and named `columns` of values |
+| [combine.json](fixtures/combine.json) | `combinePacks(packs)`: `packs` maps pack id to its accepted times in seconds; `result` gives `rows` as `[pack, time]` in stored order and `spans` per pack in id order |
 | [trip-shape.json](fixtures/trip-shape.json) | `tripShape(files)`: `files` is a list of `{name, text}`; `result` is `null` or the refusal code (IMP-10) |

@@ -8,10 +8,11 @@ from typing import Any
 
 import numpy as np
 import pytest
+from embarjo_helper.align import align, nearest
 from embarjo_helper.chunk import Annotation, Chunk, Context, Result
 from embarjo_helper.descriptor import Descriptor, DescriptorError, order_models
 from embarjo_helper.loader import Model
-from embarjo_helper.runner import Table, run_models
+from embarjo_helper.runner import Table, chunk_spans, run_models
 
 from .spec_fixtures import cases, rounded
 
@@ -46,6 +47,13 @@ def _model(raw: dict[str, Any]) -> Model:
             if chunk_no == behaviour["atChunk"]:
                 raise RuntimeError("fixture failure")
             return Result(outputs={out: zeros})
+        if kind == "packSum":
+            al = align(chunk)
+            total = np.zeros(len(al))
+            for p in al.packs:
+                v = np.asarray(al[p, d.inputs[0]], dtype=float)
+                total += np.where(np.isfinite(v), v, 0.0)
+            return Result(outputs={out: total})
         if kind == "annotate":
             return Result(
                 outputs={out: zeros},
@@ -90,14 +98,43 @@ def test_run_models(case: dict[str, Any]) -> None:
         lat=np.array(rows["lat"], dtype=float),
         lon=np.array(rows["lon"], dtype=float),
         columns={k: np.array(v, dtype=float) for k, v in rows["columns"].items()},
+        **({"pack": np.array(rows["pack"], dtype=object)} if "pack" in rows else {}),
     )
     r = run_models(table, [_model(m) for m in g["models"]], chunk_rows=g["chunkRows"])
     annotations: dict[str, int] = {}
     for a in r.annotations:
         annotations[a.model] = annotations.get(a.model, 0) + 1
     got = {
-        "outputs": {k: [float(x) for x in v] for k, v in r.outputs.items()},
+        "outputs": {
+            k: [float(x) if np.isfinite(x) else None for x in v] for k, v in r.outputs.items()
+        },
         "outcomes": [[o.name, o.outcome] for o in r.outcomes],
         "annotations": annotations,
     }
     assert rounded({"result": got}) == rounded(case["expect"])
+
+
+@pytest.mark.parametrize("case", cases("models", "nearest"))
+def test_nearest(case: dict[str, Any]) -> None:
+    """[FR-23] the alignment rule (MOD-24): nearest within tolerance, earlier on a tie."""
+    g = case["given"]
+    got = nearest(
+        np.array(g["target"], dtype=float), np.array(g["source"], dtype=float), g["tolerance"]
+    )
+    assert [None if i < 0 else int(i) for i in got] == case["expect"]["result"]
+
+
+@pytest.mark.parametrize("case", cases("models", "chunkSpans"))
+def test_chunk_spans(case: dict[str, Any]) -> None:
+    """[FR-23] chunks cut by time, at most chunkRows rows of any one pack (MOD-07)."""
+    rows = case["given"]["rows"]
+    n = len(rows["time"])
+    table = Table(
+        time=np.array(rows["time"], dtype=float),
+        lat=np.zeros(n),
+        lon=np.zeros(n),
+        columns={},
+        pack=np.array(rows["pack"], dtype=object),
+    )
+    got = [[a, b] for a, b in chunk_spans(table, case["given"]["chunkRows"])]
+    assert got == case["expect"]["result"]

@@ -42,7 +42,7 @@ export const PRESETS: Preset[] = [
       {
         type: 'plot',
         context: 0,
-        settings: { mode: 'timeseries', y: ['ctd_temperature'] },
+        settings: { mode: 'timeseries', y: ['temperature'] },
         direction: 'right',
       },
       { type: 'map', context: 0, direction: 'below' },
@@ -67,7 +67,7 @@ export const PRESETS: Preset[] = [
       {
         type: 'map',
         context: 0,
-        settings: { colourBy: 'climatology__ctd_temperature_anomaly', heatmap: true },
+        settings: { colourBy: 'climatology__temperature_anomaly', heatmap: true },
         direction: 'right',
       },
       { type: 'annotations', context: 0, direction: 'below' },
@@ -91,11 +91,7 @@ export const PRESETS: Preset[] = [
         context: 0,
         settings: {
           mode: 'timeseries',
-          y: [
-            'ctd_temperature',
-            'climatology__ctd_temperature',
-            'climatology__ctd_temperature_anomaly',
-          ],
+          y: ['temperature', 'climatology__temperature', 'climatology__temperature_anomaly'],
         },
       },
       {
@@ -103,27 +99,23 @@ export const PRESETS: Preset[] = [
         context: 0,
         settings: {
           mode: 'scatter',
-          x: 'ctd_temperature',
-          y: ['ctd_pressure'],
-          colourBy: 'climatology__ctd_temperature_anomaly',
+          x: 'temperature',
+          y: ['pressure'],
+          colourBy: 'climatology__temperature_anomaly',
         },
         direction: 'right',
       },
       {
         type: 'map',
         context: 0,
-        settings: { colourBy: 'climatology__ctd_temperature_anomaly', heatmap: true },
+        settings: { colourBy: 'climatology__temperature_anomaly', heatmap: true },
         direction: 'below',
       },
       {
         type: 'table',
         context: 0,
         settings: {
-          columns: [
-            'ctd_temperature',
-            'climatology__ctd_temperature',
-            'climatology__ctd_temperature_anomaly',
-          ],
+          columns: ['temperature', 'climatology__temperature', 'climatology__temperature_anomaly'],
         },
         direction: 'right',
       },
@@ -137,11 +129,11 @@ export const PRESETS: Preset[] = [
     contexts: 2,
     relativeSecond: true,
     panels: [
-      { type: 'plot', context: 0, settings: { mode: 'timeseries', y: ['ctd_temperature'] } },
+      { type: 'plot', context: 0, settings: { mode: 'timeseries', y: ['temperature'] } },
       {
         type: 'plot',
         context: 1,
-        settings: { mode: 'timeseries', y: ['ctd_temperature'] },
+        settings: { mode: 'timeseries', y: ['temperature'] },
         direction: 'right',
       },
       { type: 'map', context: 0, direction: 'below' },

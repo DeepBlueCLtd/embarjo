@@ -65,7 +65,7 @@ stateDiagram-v2
   dataset is not awaiting a choice; others proceed past it.
 - **JOB-07 [Required]** A build runs in a worker process separate from the service. It
   reports progress as stages with a percentage and a message: read and check files (≈2),
-  pair (≈15), run models (25–70), climatology comparison (≈72), overview levels (≈80),
+  store one row per pack reading (≈15), run models (25–70), climatology comparison (≈72), overview levels (≈80),
   write (≈95). The percentages are **[Incidental]**; that progress rises and names the
   stage is required.
 - **JOB-08 [Required]** `DELETE /jobs/{id}` cancels: an accepted or queued job becomes

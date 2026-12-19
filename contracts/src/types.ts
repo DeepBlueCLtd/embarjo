@@ -78,8 +78,8 @@ export interface SourceFile {
   rows: number;
 }
 
-export interface SensorFiles {
-  sensor: string;
+export interface PackFiles {
+  pack: string;
   files: SourceFile[];
 }
 
@@ -94,13 +94,12 @@ export interface DroppedRepeat {
   line: number;
 }
 
-export interface SensorSpan {
-  sensor: string;
+/** One sensor pack of a dataset (decision record 0007). */
+export interface PackSpan {
+  id: string;
   time_start: Timestamp | null;
   time_end: Timestamp | null;
-  /** Pairing offset (seconds, other sensor minus this) at the start and end of the overlap. */
-  offset_start: number | null;
-  offset_end: number | null;
+  rows: number;
 }
 
 export interface DatasetModel {
@@ -123,12 +122,13 @@ export interface DatasetProperties {
   label: string;
   source_folder: string;
   sources_present: boolean;
-  files: SensorFiles[];
+  files: PackFiles[];
   quarantined: QuarantinedRow[];
   dropped_repeats: DroppedRepeat[];
   time_start: Timestamp | null;
   time_end: Timestamp | null;
-  sensors: SensorSpan[];
+  /** Earliest start and latest end over all packs are time_start and time_end. */
+  packs: PackSpan[];
   status: DatasetStatus;
   stale: boolean;
   job: string | null;
@@ -146,9 +146,10 @@ export interface DatasetProperties {
 
 export type ParameterValue = number | string | null;
 
-/** One paired row (§2.2): dataset, time, then one property per parameter. */
+/** One pack reading (§2.2): dataset, pack, time, then one property per parameter. */
 export interface ObservationProperties {
   dataset: string;
+  pack: string;
   time: Timestamp;
   [parameter: string]: ParameterValue;
 }
@@ -156,6 +157,7 @@ export interface ObservationProperties {
 /** One overview-level bucket (§2.3). */
 export interface BucketProperties {
   dataset: string;
+  pack: string;
   bucket_start: Timestamp;
   bucket_seconds: number;
   n: number;
@@ -180,6 +182,8 @@ export interface AnnotationProperties {
   source: AnnotationSource;
   model: string | null;
   model_version: string | null;
+  /** For a model annotation from a per-pack model, the pack it saw; otherwise absent or null. */
+  pack?: string | null;
   created: Timestamp;
   modified: Timestamp;
 }
@@ -205,6 +209,7 @@ export interface TagProperties {
 }
 
 export type ModelState = 'active' | 'disabled' | 'superseded';
+export type ModelScope = 'pack' | 'multi';
 
 export interface ModelOutput {
   name: string;
@@ -222,6 +227,8 @@ export interface ModelRegistryProperties {
   outputs: ModelOutput[];
   annotations: string[];
   seed: number;
+  /** pack: run once per sensor pack; multi: sees every pack and aligns them (FR-22). */
+  scope: ModelScope;
   state: ModelState;
   registered: Timestamp;
 }
@@ -234,11 +241,12 @@ export type ParameterGroup = 'measured' | 'derived';
 export interface QueryableProperty {
   type: 'number' | 'string' | 'integer' | 'boolean';
   title: string;
+  /** The values a string queryable may take (e.g. the dataset's pack ids). */
+  enum?: string[];
   format?: string;
   'x-uuv-unit'?: string;
   'x-uuv-kind'?: ParameterKind;
   'x-uuv-group'?: ParameterGroup;
-  'x-uuv-sensor'?: string;
   'x-uuv-model'?: string;
   'x-uuv-model-version'?: string;
 }
@@ -287,7 +295,7 @@ export interface FsListResult {
 }
 
 export interface BoundaryIssue {
-  sensor: string;
+  pack: string;
   after_file: string;
   before_file: string;
   kind: 'gap' | 'overlap';
@@ -297,11 +305,12 @@ export interface BoundaryIssue {
 
 export interface TripPreview {
   folder: string;
-  sensors: {
-    sensor: string;
+  packs: {
+    id: string;
     files: string[];
     time_start: Timestamp | null;
     time_end: Timestamp | null;
+    rows: number;
   }[];
   boundaries: BoundaryIssue[];
   dropped_repeats: DroppedRepeat[];
@@ -374,4 +383,6 @@ export interface ModelDescriptor {
   outputs: ModelOutput[];
   annotations: string[];
   seed: number;
+  /** Default 'pack' (FR-22, decision record 0007). */
+  scope?: ModelScope;
 }

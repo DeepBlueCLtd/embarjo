@@ -26,8 +26,9 @@ flowchart LR
 - **ANN-01 [Required]** An annotation is a GeoJSON feature: `geometry` (a GeoJSON
   geometry, or null) and properties `id`, `dataset_key`, `orphaned`, `variant`,
   `time_start`, `time_end` (UTC timestamps or both null), `note`, `tags`, `source`
-  (`manual` or `model`), `model`, `model_version` (null for manual), `created`,
-  `modified`. `GET /collections/annotations/items/{id}` returns one; unknown → 404
+  (`manual` or `model`), `model`, `model_version` (null for manual), `pack` (the sensor
+  pack of a per-pack model's annotation; null for manual and multi-pack model
+  annotations, [open](../open-questions.md)), `created`, `modified`. `GET /collections/annotations/items/{id}` returns one; unknown → 404
   `NotFound`.
 - **ANN-02 [Required]** `POST /collections/annotations/items` with a feature creates a
   manual annotation: 201, the feature, and `Location` naming it. The service sets `id`,

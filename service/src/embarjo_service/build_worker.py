@@ -29,7 +29,7 @@ from embarjo_helper.runner import RunResult, Table, run_models
 
 from . import datafile
 from .datafile import DatasetData, Rows
-from .ingest import pair_sensors, parse_trip, trip_files, trip_shape_problem
+from .ingest import combine_packs, parse_trip, trip_files, trip_shape_problem
 from .mapping import MappingEntry, parse_mapping
 from .timeutil import to_iso
 
@@ -86,7 +86,7 @@ def load_models(job: Doc) -> list[Model]:
 
 def _descriptor(entry: Doc) -> Doc:
     keys = ("name", "version", "inputs", "outputs", "annotations", "seed")
-    return {k: entry[k] for k in keys}
+    return {**{k: entry[k] for k in keys}, "scope": entry.get("scope", "pack")}
 
 
 def _watched(m: Model, excluded: str | None) -> Model:
@@ -136,7 +136,7 @@ def run(
     span: int,
     clim: BuildClimatology,
 ) -> RunResult:
-    table = Table(rows.time, rows.lat, rows.lon, {**rows.numeric, **rows.text})
+    table = Table(rows.time, rows.lat, rows.lon, {**rows.numeric, **rows.text}, rows.pack)
 
     def on_progress(model: str, done: int, total: int) -> None:
         step(lo + round(span * done / max(total, 1)), f"Models: chunk {done} of {total}", "models")
@@ -152,6 +152,7 @@ def _annotations(result: RunResult) -> list[Doc]:
     return [
         {
             "model": a.model,
+            "pack": a.pack,
             "model_version": a.version,
             "time_start": float(a.annotation.time_start),
             "time_end": float(a.annotation.time_end),
@@ -184,11 +185,18 @@ def build(job: Doc) -> Doc:
         raise BuildFailed(problem[1])
     # Quarantined rows never fail the import (OQ-10): they are set aside and listed.
     parsed = parse_trip(folder, mapping)
-    if not parsed.sensors:
+    if not parsed.packs:
         raise BuildFailed(f"no trip files found in {job['folder']}")
-    step(15, "Pairing sensors", "pair")
-    paired = pair_sensors(parsed.sensors)
-    rows = Rows(paired.time, paired.lat, paired.lon, dict(paired.numeric), dict(paired.text))
+    step(15, "Storing one row per pack reading", "packs")
+    readings = combine_packs(parsed.packs)
+    rows = Rows(
+        readings.time,
+        readings.lat,
+        readings.lon,
+        dict(readings.numeric),
+        dict(readings.text),
+        readings.pack,
+    )
     check_disk(out, estimate_size(len(rows), len(rows.numeric) + 4), job["min_free_disk"])
 
     step(25, "Running models", "models")
@@ -210,13 +218,12 @@ def build(job: Doc) -> Doc:
     n = len(rows)
     return {
         "record": {
-            "files": [{"sensor": s.sensor, "files": s.files} for s in parsed.sensors],
+            "files": [{"pack": p.pack, "files": p.files} for p in parsed.packs],
             "quarantined": parsed.quarantined,
             "dropped_repeats": parsed.dropped,
             "time_start": to_iso(float(rows.time[0])) if n else None,
             "time_end": to_iso(float(rows.time[-1])) if n else None,
-            "sensors": paired.spans,
-            "offset_warning": paired.offset_warning,
+            "packs": readings.spans,
             "models": [
                 {
                     "name": o.name,
@@ -266,7 +273,6 @@ def describe_parameters(
                 "unit": m.unit,
                 "title": m.display_name,
                 "group": "measured",
-                "sensor": name.split("_")[0],
             }
         elif "__" not in name:
             params[name] = {
@@ -274,7 +280,6 @@ def describe_parameters(
                 "unit": "",
                 "title": name,
                 "group": "measured",
-                "sensor": name.split("_")[0],
             }
     ok = {o.name for o in result.outcomes if o.outcome == "ok"}
     for entry in registry:
@@ -338,6 +343,7 @@ def variant(job: Doc) -> Doc:
         full.time, full.lat, full.lon,
         {k: v for k, v in full.numeric.items() if "__" not in k},
         {k: v for k, v in full.text.items() if "__" not in k},
+        full.pack,
     )  # fmt: skip
     step(20, "Running models from a cold start", "models")
     result = run(rows, load_models(job), {}, 20, 60, reference(job, rows))
@@ -371,7 +377,10 @@ def trial(job: Doc) -> Doc:
         for m in mapping.values()
         if m.kind in ("categorical", "text")
     }
-    rows = Rows(1.7e9 + idx, np.full(n, 50.0), np.full(n, -10.0), numeric, text)
+    rows = Rows(
+        1.7e9 + idx, np.full(n, 50.0), np.full(n, -10.0), numeric, text,
+        np.full(n, "pack1", dtype=object),
+    )  # fmt: skip
     result = run(rows, load_models(job), {}, 0, 100, reference(job, rows))
     return {"outcomes": _outcomes(result)}
 

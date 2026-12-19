@@ -23,6 +23,7 @@
       }
     },
     "annotations": { "type": "array", "items": { "type": "string" } },
-    "seed": { "type": "integer" }
+    "seed": { "type": "integer" },
+    "scope": { "enum": ["pack", "multi"], "default": "pack" }
   }
 }

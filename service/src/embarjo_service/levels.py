@@ -1,11 +1,14 @@
 """Overview levels (AR-05): 10 s, 1 min, 10 min, 1 h buckets aligned to the epoch.
 
 Continuous: min, max, mean. Circular: circular mean and spread. Categorical: mode and
-counts (ties to the value that sorts first). Mirrors mock/src/dataset.ts.
+counts (ties to the value that sorts first). Built per sensor pack and per bucket
+(decision record 0007): one bucket row per pack, ordered by bucket start then pack.
+Mirrors mock/src/dataset.ts.
 """
 
 from __future__ import annotations
 
+import math
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
@@ -25,12 +28,13 @@ ROW_LIMIT = 200_000
 RAW_FILTER_MAX_SECONDS = 31 * 86400
 
 
-def choose_collection(window_seconds: float) -> tuple[str, int]:
-    """Raw rows when they fit, else the finest level within the row limit (contract §6.3)."""
-    if window_seconds / RECORDER_INTERVAL_SECONDS <= ROW_LIMIT:
+def choose_collection(window_seconds: float, packs: int = 1) -> tuple[str, int]:
+    """Raw rows when they fit, else the finest level within the row limit, counting rows
+    across the packs requested (contract §6.3)."""
+    if window_seconds / RECORDER_INTERVAL_SECONDS * packs <= ROW_LIMIT:
         return "observations", RECORDER_INTERVAL_SECONDS
     for seconds, name in LEVELS:
-        if window_seconds / seconds <= ROW_LIMIT:
+        if math.ceil(window_seconds / seconds) * packs <= ROW_LIMIT:
             return name, seconds
     return LEVELS[-1][1], LEVELS[-1][0]
 
@@ -48,6 +52,8 @@ class Level:
     lon: np.ndarray
     #: name -> {"kind", arrays...}
     columns: dict[str, dict[str, Any]] = field(default_factory=dict)
+    #: Each bucket row's sensor pack.
+    pack: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=object))
 
 
 def circular_stats(deg: np.ndarray) -> tuple[float, float]:
@@ -133,3 +139,59 @@ def build_level(
             cnts.append(c)
         level.columns[name] = {"kind": "categorical", "mode": modes, "counts": cnts}
     return level
+
+
+def build_pack_level(
+    time: np.ndarray,
+    pack: np.ndarray,
+    lat: np.ndarray,
+    lon: np.ndarray,
+    numeric: dict[str, np.ndarray],
+    text: dict[str, np.ndarray],
+    kinds: dict[str, str],
+    seconds: int,
+) -> Level:
+    """One level built separately for each pack, then ordered by bucket start and pack."""
+    ids = sorted({str(p) for p in pack})
+    parts: list[Level] = []
+    for pid in ids:
+        rows = np.flatnonzero(pack.astype(str) == pid)
+        lv = build_level(
+            time[rows],
+            lat[rows],
+            lon[rows],
+            {k: v[rows] for k, v in numeric.items()},
+            {k: v[rows] for k, v in text.items()},
+            kinds,
+            seconds,
+        )
+        lv.pack = np.full(len(lv.start), pid, dtype=object)
+        parts.append(lv)
+    if not parts:
+        empty = build_level(time, lat, lon, numeric, text, kinds, seconds)
+        return empty
+    if len(parts) == 1:
+        return parts[0]
+    start = np.concatenate([p.start for p in parts])
+    packs = np.concatenate([p.pack for p in parts])
+    order = np.lexsort((packs.astype(str), start))
+    out = Level(
+        seconds,
+        start[order],
+        np.concatenate([p.n for p in parts])[order],
+        np.concatenate([p.lat for p in parts])[order],
+        np.concatenate([p.lon for p in parts])[order],
+        pack=packs[order],
+    )
+    for name, c in parts[0].columns.items():
+        merged: dict[str, Any] = {"kind": c["kind"]}
+        for key in c:
+            if key == "kind":
+                continue
+            if isinstance(c[key], list):
+                joined = [x for p in parts for x in p.columns[name][key]]
+                merged[key] = [joined[i] for i in order]
+            else:
+                merged[key] = np.concatenate([p.columns[name][key] for p in parts])[order]
+        out.columns[name] = merged
+    return out

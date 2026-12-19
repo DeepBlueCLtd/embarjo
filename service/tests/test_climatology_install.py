@@ -149,7 +149,7 @@ def test_install_reloads_the_collection_and_marks_datasets_stale(
     assert job["status"] == "successful", job["message"]
     rebuilt = live.dataset(d["id"])
     assert rebuilt["stale"] is False
-    clim = live.column(d["id"], "climatology__ctd_temperature")
+    clim = live.column(d["id"], "climatology__temperature")
     np.testing.assert_allclose(clim, 13.485, atol=1e-6)  # March, 48.5 N cell
 
 
@@ -276,12 +276,14 @@ def test_mapping_install_from_the_command_line(
         text.replace("°C,continuous,temperature", "K,continuous,temperature"), encoding="utf-8"
     )
     assert cli(args) == 1
-    assert "line 2: ctd_temperature is in K but climatology variable temperature" in (
+    assert "line 2: temperature is in K but climatology variable temperature" in (
         capsys.readouterr().out
     )
     assert live.dataset(d["id"])["stale"] is False  # nothing changed
 
-    copy.write_text(text.replace("Temperature (CTD)", "Sea temperature (CTD)"), encoding="utf-8")
+    copy.write_text(
+        text.replace("temperature,Temperature,", "temperature,Sea temperature,"), encoding="utf-8"
+    )
     assert cli(args) == 0
     capsys.readouterr()
     assert live.dataset(d["id"])["stale"] is True

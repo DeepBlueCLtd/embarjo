@@ -2,24 +2,19 @@
 // steps. The service runs the same fixtures in service/tests/test_spec_import.py.
 import { toIso } from '../../../contracts/src/rules.ts';
 import { datasetId } from '../../../mock/src/core.ts';
-import {
-  groupFiles,
-  pairSensors,
-  parseSensor,
-  tripShapeProblem,
-} from '../../../mock/src/ingest.ts';
+import { combinePacks, groupFiles, parsePack, tripShapeProblem } from '../../../mock/src/ingest.ts';
 import { runSlice } from '../../spec/run.mjs';
 
 const nullIfNaN = (v) => (typeof v === 'number' && Number.isNaN(v) ? null : v);
 
-/** A sensor whose only parameter holds each row's index, so pairs can be read back. */
-const series = (sensor, times) => ({
-  sensor,
+/** A pack holding only its times. */
+const series = (pack, times) => ({
+  pack,
   files: [],
   time: Float64Array.from(times),
   lat: new Float64Array(times.length),
   lon: new Float64Array(times.length),
-  numeric: { [`${sensor}_i`]: Float64Array.from(times.map((_t, i) => i)) },
+  numeric: {},
   text: {},
 });
 
@@ -33,12 +28,12 @@ runSlice('import', '[FR-03] [FR-04] [FR-05] [FR-06]', {
     ),
   datasetId: ({ hashes }) => datasetId(hashes),
   tripShape: ({ files }) => tripShapeProblem(files)?.code ?? null,
-  parseSensor: async ({ sensor, files, kinds }) => {
+  parsePack: async ({ pack, files, kinds }) => {
     const mapping = new Map(Object.entries(kinds).map(([k, kind]) => [k, { kind }]));
     const q = [];
     const d = [];
     const b = [];
-    const s = await parseSensor(sensor, files, mapping, q, d, b);
+    const s = await parsePack(pack, files, mapping, q, d, b);
     return {
       times: [...s.time].map(toIso),
       quarantined: q.map((x) => [x.file, x.line]),
@@ -53,15 +48,19 @@ runSlice('import', '[FR-03] [FR-04] [FR-05] [FR-06]', {
       },
     };
   },
-  pairSensors: ({ a, b }) => {
-    const p = pairSensors(b ? [series('a', a), series('b', b)] : [series('a', a)]);
-    const ia = p.numeric.a_i;
-    const ib = p.numeric.b_i;
+  combinePacks: ({ packs }) => {
+    const list = Object.keys(packs)
+      .sort()
+      .map((k) => series(k, packs[k]));
+    const r = combinePacks(list);
     return {
-      pairs: [...ia].map((v, k) => [nullIfNaN(v), ib ? nullIfNaN(ib[k]) : null]),
-      offsetStart: p.spans[0].offset_start,
-      offsetEnd: p.spans[0].offset_end,
-      warning: p.offsetWarning !== null,
+      rows: r.pack.map((p, i) => [p, r.time[i]]),
+      spans: list.map((p) => ({
+        id: p.pack,
+        first: p.time.length ? p.time[0] : null,
+        last: p.time.length ? p.time[p.time.length - 1] : null,
+        rows: p.time.length,
+      })),
     };
   },
 });

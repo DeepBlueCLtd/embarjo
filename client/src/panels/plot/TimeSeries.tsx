@@ -16,11 +16,12 @@ import { categorical, extent } from '../common/colour';
 import { themeColour } from '../common/canvas';
 import type { Parameter } from '../common/params';
 import { label } from '../common/params';
+import { packColour, rowsByPack, takeRows } from '../common/packs';
 import { numericSeries, typicalStep } from '../common/series';
 import { setSelection, useContext, useCursor, useElementSize } from '../common/view';
 import type { PlotSettings } from './settings';
 
-type Row = (number | null)[];
+type Row = (number | null | undefined)[];
 
 /** Align series on time, inserting a null row at every gap so lines break (FR-32). */
 export function buildAligned(
@@ -45,12 +46,41 @@ export function buildAligned(
   return out;
 }
 
+/**
+ * Several packs on one time axis (FR-35, decision record 0007). Each group is one pack's
+ * rows; its gaps break its own lines only. Where a group has no reading at a time on the
+ * shared axis its value is undefined, which the plot skips without breaking the line.
+ */
+export function buildPackAligned(
+  groups: { time: Float64Array; cols: Float64Array[] }[],
+  gapFactor = 1.5,
+  stepOverride?: number,
+): Row[] {
+  if (groups.length === 1)
+    return buildAligned(groups[0]!.time, groups[0]!.cols, gapFactor, stepOverride);
+  const own = groups.map((g) => buildAligned(g.time, g.cols, gapFactor, stepOverride));
+  const x = [...new Set(own.flatMap((a) => a[0] as number[]))].sort((a, b) => a - b);
+  const at = new Map(x.map((t, i) => [t, i]));
+  const out: Row[] = [x];
+  for (const a of own) {
+    const pos = (a[0] as number[]).map((t) => at.get(t)!);
+    for (let c = 1; c < a.length; c++) {
+      const row: Row = new Array<number | null | undefined>(x.length).fill(undefined);
+      pos.forEach((p, k) => (row[p] = a[c]![k]));
+      out.push(row);
+    }
+  }
+  return out;
+}
+
 export function TimeSeries({
   panelId,
   contextId,
   data,
   settings,
   params,
+  packs,
+  shown,
   onYRange,
 }: {
   panelId: string;
@@ -58,6 +88,9 @@ export function TimeSeries({
   data: ContextData;
   settings: PlotSettings;
   params: Parameter[];
+  /** Every pack of the dataset, in id order, and the ones to draw. */
+  packs: string[];
+  shown: string[];
   onYRange: (r: [number, number]) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -74,25 +107,33 @@ export function TimeSeries({
   });
 
   const built = useMemo(() => {
-    const cols = data.result?.columns;
-    if (!cols) return null;
-    const series = settings.y.map((y) => numericSeries(cols, y));
+    const all = data.result?.columns;
+    if (!all) return null;
     const arrays: Float64Array[] = [];
-    const meta: { name: string; role: 'value' | 'lo' | 'hi'; index: number }[] = [];
-    series.forEach((s, i) => {
-      if (!s) return;
-      arrays.push(s.value);
-      meta.push({ name: settings.y[i]!, role: 'value', index: i });
-      if (settings.errorBars && s.lo && s.hi) {
-        arrays.push(s.hi, s.lo);
-        meta.push(
-          { name: settings.y[i]!, role: 'hi', index: i },
-          { name: settings.y[i]!, role: 'lo', index: i },
-        );
-      }
-    });
+    const meta: { name: string; role: 'value' | 'lo' | 'hi'; index: number; pack: string }[] = [];
+    const groups: { time: Float64Array; cols: Float64Array[] }[] = [];
+    for (const [pack, idx] of rowsByPack(all)) {
+      if (pack && !shown.includes(pack)) continue;
+      const cols = takeRows(all, idx);
+      const group: Float64Array[] = [];
+      settings.y.forEach((y, i) => {
+        const s = numericSeries(cols, y);
+        if (!s) return;
+        group.push(s.value);
+        meta.push({ name: y, role: 'value', index: i, pack });
+        if (settings.errorBars && s.lo && s.hi) {
+          group.push(s.hi, s.lo);
+          meta.push(
+            { name: y, role: 'hi', index: i, pack },
+            { name: y, role: 'lo', index: i, pack },
+          );
+        }
+      });
+      arrays.push(...group);
+      groups.push({ time: cols.time, cols: group });
+    }
     const step = data.collection === 'observations' ? undefined : data.bucketSeconds;
-    const aligned = buildAligned(cols.time, arrays, 1.5, step);
+    const aligned = buildPackAligned(groups, 1.5, step);
     let lo = Infinity;
     let hi = -Infinity;
     for (const a of arrays) {
@@ -103,7 +144,7 @@ export function TimeSeries({
       }
     }
     return { aligned, meta, auto: lo <= hi ? ([lo, hi] as [number, number]) : null };
-  }, [data.result, settings.y, settings.errorBars, data.collection, data.bucketSeconds]);
+  }, [data.result, settings.y, settings.errorBars, data.collection, data.bucketSeconds, shown]);
 
   // Keep the y range across resolution changes (FR-31): set it once per parameter set.
   useEffect(() => {
@@ -121,20 +162,23 @@ export function TimeSeries({
       { label: 'Time', value: (_u, v) => (v == null ? '' : formatTime(v, tz)) },
     ];
     const bands: uPlot.Band[] = [];
+    // Colour by pack when several packs are drawn (FR-35); parameters then differ by dash.
+    const byPack = shown.length > 1;
     built.meta.forEach((m, k) => {
-      const colour = categorical(m.index);
+      const colour = byPack ? packColour(packs, m.pack) : categorical(m.index);
       const p = params.find((x) => x.name === m.name);
       if (m.role === 'value')
         series.push({
-          label: label(p, m.name),
+          label: byPack ? `${label(p, m.name)} · ${m.pack}` : label(p, m.name),
           stroke: colour,
+          ...(byPack && m.index > 0 ? { dash: [6 * m.index, 3] } : {}),
           width: 1.5,
           spanGaps: false,
           points: { show: false },
         });
       else
         series.push({
-          label: `${p?.title ?? m.name} ${m.role === 'hi' ? 'max' : 'min'}`,
+          label: `${p?.title ?? m.name}${byPack ? ` · ${m.pack}` : ''} ${m.role === 'hi' ? 'max' : 'min'}`,
           stroke: 'transparent',
           width: 0,
           spanGaps: false,
@@ -232,7 +276,7 @@ export function TimeSeries({
       plot.current?.destroy();
       plot.current = null;
     };
-  }, [built, size.width, size.height, theme, tz, yRange, params, contextId, panelId]);
+  }, [built, size.width, size.height, theme, tz, yRange, params, contextId, panelId, packs, shown]);
 
   // Cheap redraws for the cursor, the selection and annotations.
   useEffect(() => {

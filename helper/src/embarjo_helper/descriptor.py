@@ -10,6 +10,9 @@ from .naming import derived_name, normalise_name
 
 KINDS = ("continuous", "circular", "categorical")
 REQUIRED = ("name", "version", "inputs", "outputs", "annotations", "seed")
+#: ``pack`` (default): run once per sensor pack, separate state; ``multi``: sees every
+#: pack's rows for a time span and aligns them with ``align`` (FR-22, FR-23).
+SCOPES = ("pack", "multi")
 
 #: Units always accepted; the rest come from the mapping (FR-37).
 BASE_UNITS = frozenset(
@@ -40,6 +43,7 @@ class Descriptor:
     outputs: tuple[Output, ...]
     annotations: tuple[str, ...]
     seed: int
+    scope: str = "pack"
 
     @property
     def derived(self) -> list[str]:
@@ -54,6 +58,7 @@ class Descriptor:
             "outputs": [{"name": o.name, "unit": o.unit, "kind": o.kind} for o in self.outputs],
             "annotations": list(self.annotations),
             "seed": self.seed,
+            "scope": self.scope,
         }
 
     @classmethod
@@ -71,6 +76,7 @@ class Descriptor:
             ),
             annotations=tuple(str(a) for a in raw["annotations"]),
             seed=int(raw["seed"]),
+            scope=str(raw.get("scope", "pack")),
         )
 
 
@@ -120,6 +126,8 @@ def check_descriptor(
         problems.append("annotations: must be a list of annotation types")
     if not isinstance(raw["seed"], int) or isinstance(raw["seed"], bool):
         problems.append("seed: must be an integer")
+    if raw.get("scope", "pack") not in SCOPES:
+        problems.append(f"scope: must be one of {', '.join(SCOPES)}")
     if available_inputs is not None:
         have = set(available_inputs)
         absent = [i for i in inputs if i not in have]

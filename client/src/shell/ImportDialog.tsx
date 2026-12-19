@@ -24,25 +24,30 @@ export function ImportDialog() {
   const [busy, setBusy] = useState(false);
   // The analyst may type a path before the first listing arrives; never overwrite it.
   const typed = useRef(false);
+  // Only the latest listing applies: a slower earlier one must not replace a typed path.
+  const latest = useRef(0);
 
   const browse = async (p?: string) => {
     setError(null);
+    const seq = ++latest.current;
     try {
       const l = await fsList(p);
+      if (seq !== latest.current) return;
       setListing(l);
       if (l.path) setPath(l.path);
       if (l.entries.some((e) => e.kind === 'file' && /\.csv$/i.test(e.name)))
-        await loadPreview(l.path!);
+        await loadPreview(l.path!, seq);
       else setPreview(null);
     } catch (e) {
       setError((e as Error).message);
     }
   };
 
-  const loadPreview = async (folder: string) => {
+  const loadPreview = async (folder: string, seq: number) => {
     setBusy(true);
     try {
       const p = await tripPreview(folder);
+      if (seq !== latest.current) return;
       setPreview(p);
       if (!label) setLabel(folder.split('/').filter(Boolean).pop() ?? '');
     } catch (e) {
@@ -106,6 +111,7 @@ export function ImportDialog() {
             value={path}
             onChange={(e) => {
               typed.current = true;
+              latest.current++;
               setPath(e.target.value);
             }}
             placeholder="Paste a folder path, e.g. copied from Explorer"
@@ -156,16 +162,16 @@ export function ImportDialog() {
           <table className="small">
             <thead>
               <tr>
-                <th>Sensor</th>
+                <th>Sensor pack</th>
                 <th>Files (in order)</th>
                 <th>From</th>
                 <th>To</th>
               </tr>
             </thead>
             <tbody>
-              {preview.sensors.map((s) => (
-                <tr key={s.sensor}>
-                  <td>{s.sensor}</td>
+              {preview.packs.map((s) => (
+                <tr key={s.id}>
+                  <td>{s.id}</td>
                   <td>
                     {s.files.length}: {s.files[0]} … {s.files[s.files.length - 1]}
                   </td>

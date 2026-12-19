@@ -148,7 +148,7 @@ export function StatusPanel() {
               : 'no data'}
           </p>
           <p>
-            Files: {summary.files.map((s) => `${s.sensor} ${s.files.length}`).join(', ')} · Exact
+            Files: {summary.files.map((s) => `${s.pack} ${s.files.length}`).join(', ')} · Exact
             repeats dropped: {summary.dropped_repeats.length} · Quarantined rows:{' '}
             {summary.quarantined.length}
           </p>

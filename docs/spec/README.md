@@ -23,7 +23,7 @@ outside it.
 |---|---|
 | [HTTP API basics](api/README.md) | Landing page, conformance, errors, the local-request guard, parameter naming |
 | [Jobs and processes](jobs/README.md) | Processes, the build queue, cancel, failure and recovery |
-| [Import](import/README.md) | Trip files, preview, pairing sensors, quarantine, the build |
+| [Import](import/README.md) | Trip files per sensor pack, preview, quarantine, one row per pack reading |
 | [Catalogue](catalogue/README.md) | The dataset record, statuses, staleness, relabel, delete, re-import |
 | [Overview levels](levels/README.md) | Time buckets and their statistics; choosing a resolution |
 | [Observation queries](observations/README.md) | Reading rows and buckets with windows, parameters and filters |

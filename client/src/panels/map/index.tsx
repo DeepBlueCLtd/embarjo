@@ -21,6 +21,7 @@ import 'ol/ol.css';
 import type { Geometry } from '@embarjo/contracts';
 import { climatologyCube, getBasemap } from '../../api/api';
 import { contiguousRuns, useContextData } from '../../data/dataLayer';
+import { keepPacks, shownPacks, usePacks } from '../common/packs';
 import { annotateSelection } from '../../shell/AnnotateDialog';
 import { usePanelExport } from '../../shell/png';
 import { useStore } from '../../state/store';
@@ -54,6 +55,8 @@ interface MapSettings {
   annotations: boolean;
   climatology: 'off' | 'temperature' | 'salinity';
   colourBy: string | null;
+  /** The sensor pack whose track and values are drawn; null is the first in id order. */
+  pack: string | null;
 }
 const DEFAULTS: MapSettings = {
   projection: null,
@@ -62,6 +65,7 @@ const DEFAULTS: MapSettings = {
   annotations: true,
   climatology: 'off',
   colourBy: null,
+  pack: null,
 };
 
 type Basemap = { land: [number, number][][][]; coast: [number, number][][] };
@@ -149,7 +153,11 @@ function MapPanel({ panelId, contextId }: PanelProps) {
   const [climRange, setClimRange] = useState<[number, number] | null>(null);
   const midLat = dataset?.bbox ? (dataset.bbox[1] + dataset.bbox[3]) / 2 : 0;
   const projection: ProjectionId = settings.projection ?? autoProjection(midLat);
-  const cols = data?.result?.columns ?? null;
+  // Every pack rides on the same vehicle, so the map draws one pack's track (FR-05).
+  const packs = usePacks(contextId);
+  const pack = shownPacks(packs, settings.pack ? [settings.pack] : null)[0] ?? null;
+  const result = data?.result?.columns ?? null;
+  const cols = useMemo(() => (result && pack ? keepPacks(result, [pack]) : result), [result, pack]);
 
   useEffect(() => {
     loadBasemap().then(setBasemap, (e: Error) =>
@@ -600,6 +608,20 @@ function MapPanel({ panelId, contextId }: PanelProps) {
           onChange={(v) => set({ colourBy: v[0] === settings.colourBy ? null : (v[0] ?? null) })}
           testId="map-colour"
         />
+        {packs.length > 1 && (
+          <select
+            value={pack ?? ''}
+            onChange={(e) => set({ pack: e.target.value })}
+            aria-label="Sensor pack"
+            title="The sensor pack whose track and values are drawn"
+          >
+            {packs.map((p) => (
+              <option key={p} value={p}>
+                Pack {p}
+              </option>
+            ))}
+          </select>
+        )}
         <span className="spacer" />
         <button
           className={drawing ? 'active' : ''}

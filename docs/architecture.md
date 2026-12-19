@@ -139,24 +139,25 @@ the climatology therefore changes nothing on the build side.
 ```mermaid
 flowchart LR
   A["Group & order<br/>file sequences"] --> B["Check continuity<br/>quarantine rows"]
-  B --> C["Pair sensors<br/>±0.5 s"]
-  C --> D["Run active models<br/>chunks of ~10 000 rows<br/>dependency order"]
+  B --> C["One row per<br/>pack reading"]
+  C --> D["Run active models<br/>time chunks, ≤10 000 rows per pack<br/>per pack or across packs"]
   D --> E["Climatology<br/>comparison"]
   E --> F["Overview levels<br/>10 s · 1 min · 10 min · 1 h"]
   F --> G["New dataset version<br/>replace, or await keep/discard"]
 ```
 
-(FR-04 to FR-06, FR-12, FR-22, AR-05, FR-10.) **Planned change:** decision record 0007
-replaces the pairing step: each pack's readings are stored as their own rows, models run
-per pack or across packs (aligning with the helper's `align`), and chunks are cut by
-time. This section describes the pipeline as built until that is implemented. Each build writes a **new** dataset file;
+(FR-04 to FR-06, FR-12, FR-22, AR-05, FR-10.) Decision record 0007: packs are never
+paired at import. Each pack's readings are stored as their own rows, keyed by pack and
+time; models run per pack (`scope: pack`) or across packs (`scope: multi`, matching packs
+only through the helper's `align`); chunks are cut by time so all packs' rows for a span
+arrive together; overview levels are built per pack. Each build writes a **new** dataset file;
 the previous version stays until the new one is accepted.
 
 ### 3.3 Stored data
 
 | Store | Holds | Lifetime | Changed by |
 |---|---|---|---|
-| `datasets/{id}.sqlite`, `{id}~{variant}.sqlite`, `{id}.pending.sqlite` | Paired rows with derived columns, overview levels, format version; one file per version, variant and build awaiting keep/discard | Disposable; rebuilt, never migrated; an unknown format shows stale | Builds only |
+| `datasets/{id}.sqlite`, `{id}~{variant}.sqlite`, `{id}.pending.sqlite` | One row per pack reading with derived columns, per-pack overview levels, format version (2); one file per version, variant and build awaiting keep/discard | Disposable; rebuilt, never migrated; an unknown format shows stale | Builds only |
 | `user.sqlite` | Catalogue, manual and model annotations, tags, model registry, jobs, recent folders | Kept; migrated by schema version (`store.py`); the launcher backs it up first | Service; launcher backup |
 | `models/` | Scientists' Python source files | Kept; scientists own them | Scientists |
 | `mapping.csv` | The scientists' editable copy of the mapping, written on first start (FR-17) | Kept; never overwritten by start-up or upgrade | Scientists; installed with `embarjo-model mapping-install` |
@@ -271,7 +272,7 @@ recorded as an ADR in `docs/decisions/`.
 | A panel | `client/` panels, its tour, and its Playwright journey |
 | The stakeholder walkthrough (D-13) | `client/walkthrough.html`, `client/src/walkthrough/` |
 | The query lab, a standalone blog demonstrator of query-builder designs (D-03) | `client/querylab.html`, `client/src/querylab/`, post in `docs/blog/query-builders.md` |
-| Import, pairing, quarantine, overview levels | `service/` build worker |
+| Import, sensor packs, quarantine, overview levels | `service/` build worker |
 | The scientist's model interface | `helper/` (a breaking change is a major version, `CONTRIBUTING.md`) |
 | How models and the build read climatology (FR-27) | `helper/src/embarjo_helper/climatology.py`; the collection itself is `service/src/embarjo_service/routes/reference.py` |
 | Packaging, upgrade, rollback | `launcher/`, `tools/release/` |

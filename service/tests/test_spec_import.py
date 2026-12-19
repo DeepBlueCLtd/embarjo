@@ -12,11 +12,11 @@ import numpy as np
 import pytest
 from embarjo_service.core import dataset_id
 from embarjo_service.ingest import (
+    Pack,
     ParsedTrip,
-    Sensor,
+    combine_packs,
     group_files,
-    pair_sensors,
-    parse_sensor,
+    parse_pack,
     trip_shape_problem,
 )
 from embarjo_service.mapping import MappingEntry
@@ -49,7 +49,7 @@ def test_dataset_id(case: dict[str, Any]) -> None:
 
 @pytest.mark.parametrize("case", cases("import", "tripShape"))
 def test_trip_shape(case: dict[str, Any], tmp_path: Path) -> None:
-    """[FR-05] refusals before reading: sensor count and name clashes (IMP-10)."""
+    """[FR-02] [FR-05] refusals before reading: packs' columns and name clashes (IMP-10)."""
     paths = []
     for f in case["given"]["files"]:
         p = tmp_path / f["name"]
@@ -59,8 +59,8 @@ def test_trip_shape(case: dict[str, Any], tmp_path: Path) -> None:
     assert {"result": problem[0] if problem else None} == case["expect"]
 
 
-@pytest.mark.parametrize("case", cases("import", "parseSensor", DIVERGES))
-def test_parse_sensor(case: dict[str, Any], tmp_path: Path) -> None:
+@pytest.mark.parametrize("case", cases("import", "parsePack", DIVERGES))
+def test_parse_pack(case: dict[str, Any], tmp_path: Path) -> None:
     """[FR-04] [FR-06] reading, quarantine, repeats and boundaries (IMP-04 to IMP-09)."""
     g = case["given"]
     paths = []
@@ -70,7 +70,7 @@ def test_parse_sensor(case: dict[str, Any], tmp_path: Path) -> None:
         paths.append(p)
     mapping = {k: MappingEntry(k, k, "", kind, "", "") for k, kind in g["kinds"].items()}
     trip = ParsedTrip()
-    s = parse_sensor(g["sensor"], paths, mapping, trip)
+    s = parse_pack(g["pack"], paths, mapping, trip)
     got = {
         "times": [to_iso(float(t)) for t in s.time],
         "quarantined": [[q["file"], q["line"]] for q in trip.quarantined],
@@ -85,28 +85,27 @@ def test_parse_sensor(case: dict[str, Any], tmp_path: Path) -> None:
     assert {"result": got} == case["expect"]
 
 
-def _series(sensor: str, times: list[float]) -> Sensor:
+def _series(pack: str, times: list[float]) -> Pack:
     t = np.asarray(times, dtype=np.float64)
     zero = np.zeros(len(t))
-    idx = np.arange(len(t), dtype=np.float64)
-    return Sensor(sensor, [], t, zero, zero, {f"{sensor}_i": idx}, {})
+    return Pack(pack, [], t, zero, zero, {}, {})
 
 
-@pytest.mark.parametrize("case", cases("import", "pairSensors"))
-def test_pair_sensors(case: dict[str, Any]) -> None:
-    """[FR-05] pairing within ±0.5 s and the offset warning (IMP-11, IMP-12)."""
-    g = case["given"]
-    sensors = [_series("a", g["a"])] + ([_series("b", g["b"])] if g["b"] is not None else [])
-    p = pair_sensors(sensors)
-    ia = [_none(float(x)) for x in p.numeric["a_i"]]
-    ib = [_none(float(x)) for x in p.numeric["b_i"]] if "b_i" in p.numeric else [None] * len(ia)
+@pytest.mark.parametrize("case", cases("import", "combinePacks"))
+def test_combine_packs(case: dict[str, Any]) -> None:
+    """[FR-05] one row per pack reading, never matched (IMP-11, IMP-13)."""
+    packs = [_series(k, v) for k, v in sorted(case["given"]["packs"].items())]
+    r = combine_packs(packs)
     got = {
-        "pairs": [
-            [None if a is None else int(a), None if b is None else int(b)]
-            for a, b in zip(ia, ib, strict=True)
+        "rows": [[str(p), float(t)] for p, t in zip(r.pack, r.time, strict=True)],
+        "spans": [
+            {
+                "id": p.pack,
+                "first": float(p.time[0]) if len(p.time) else None,
+                "last": float(p.time[-1]) if len(p.time) else None,
+                "rows": len(p.time),
+            }
+            for p in packs
         ],
-        "offsetStart": p.spans[0]["offset_start"],
-        "offsetEnd": p.spans[0]["offset_end"],
-        "warning": p.offset_warning is not None,
     }
     assert {"result": got} == case["expect"]

@@ -31,9 +31,9 @@ def normalise_name(raw: str) -> str:
     return _NON_ALNUM.sub("_", plain).strip("_")
 
 
-def measured_name(sensor: str, column: str) -> str:
-    """Measured parameter: ``{sensor}_{column}``."""
-    return f"{normalise_name(sensor)}_{normalise_name(column)}"
+def measured_name(column: str) -> str:
+    """Measured parameter: ``{column}``, shared by every sensor pack (decision record 0007)."""
+    return normalise_name(column)
 
 
 def derived_name(model: str, output: str) -> str:

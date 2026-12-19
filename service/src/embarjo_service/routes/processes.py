@@ -17,7 +17,7 @@ from ..build_worker import estimate_size
 from ..climatology import InvalidClimatology, expected_variables, mapping_problems, read_netcdf
 from ..core import Core, dataset_id
 from ..errors import ApiError
-from ..ingest import file_hash, pair_sensors, parse_trip, trip_files, trip_shape_problem
+from ..ingest import combine_packs, file_hash, parse_trip, trip_files, trip_shape_problem
 from ..jobs import JobEngine, job_doc
 from ..mapping import mapping_version, parse_mapping
 from ..timeutil import from_iso, now_iso
@@ -145,23 +145,24 @@ class Processes:
         core = self.core
         self.check_shape(folder)
         parsed = parse_trip(folder, core.mapping())
-        paired = pair_sensors(parsed.sensors)
-        hashes = [f["hash"] for s in parsed.sensors for f in s.files]
+        readings = combine_packs(parsed.packs)
+        hashes = [f["hash"] for p in parsed.packs for f in p.files]
         with core.lock:
             existing = core.datasets.get(dataset_id(hashes))
-        estimated = estimate_size(len(paired.time), len(paired.numeric) + 8)
+        estimated = estimate_size(len(readings.time), len(readings.numeric) + 8)
         free = core.free_disk()
-        spans = {s["sensor"]: s for s in paired.spans}
+        spans = {s["id"]: s for s in readings.spans}
         return {
             "folder": str(folder),
-            "sensors": [
+            "packs": [
                 {
-                    "sensor": s.sensor,
-                    "files": [f["name"] for f in s.files],
-                    "time_start": spans[s.sensor]["time_start"],
-                    "time_end": spans[s.sensor]["time_end"],
+                    "id": p.pack,
+                    "files": [f["name"] for f in p.files],
+                    "time_start": spans[p.pack]["time_start"],
+                    "time_end": spans[p.pack]["time_end"],
+                    "rows": spans[p.pack]["rows"],
                 }
-                for s in parsed.sensors
+                for p in parsed.packs
             ],
             "boundaries": parsed.boundaries,
             "dropped_repeats": parsed.dropped,
@@ -211,7 +212,7 @@ class Processes:
                     "dropped_repeats": [],
                     "time_start": None,
                     "time_end": None,
-                    "sensors": [],
+                    "packs": [],
                     "status": "building",
                     "pending_resolution": False,
                     "models": [],

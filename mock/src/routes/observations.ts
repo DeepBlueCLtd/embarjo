@@ -69,8 +69,8 @@ async function parseQuery(
   if (f !== 'json' && f !== 'arrow')
     throw new HttpError(400, 'InvalidParameter', `f=${f} is not supported; use json or arrow`);
   const sortby = p.get('sortby');
-  if (sortby && sortby !== 'time' && sortby !== '+time')
-    throw new HttpError(400, 'InvalidParameter', 'only sortby=time is supported');
+  if (sortby && !['time', '+time', 'time,pack', '+time,+pack'].includes(sortby))
+    throw new HttpError(400, 'InvalidParameter', 'only sortby=time (then pack) is supported');
   let filter: unknown = null;
   if (req.method === 'POST') {
     const lang = p.get('filter-lang');
@@ -90,7 +90,7 @@ async function parseQuery(
   const record = core.state.datasets[dataset];
   if (!record || record.status === 'deleted_annotations_retained')
     throw new HttpError(404, 'NotFound', `dataset ${dataset} not found`);
-  const known = new Set(['time', 'geometry', ...Object.keys(record.parameters)]);
+  const known = new Set(['time', 'geometry', 'pack', ...Object.keys(record.parameters)]);
   const properties = p.get('properties')?.split(',').filter(Boolean) ?? null;
   for (const prop of properties ?? []) {
     if (!known.has(prop))
@@ -115,11 +115,12 @@ async function parseQuery(
         : validateFilter(filter, {
             temporal: false,
             known,
-            text: new Set(
-              Object.entries(record.parameters)
+            text: new Set([
+              'pack',
+              ...Object.entries(record.parameters)
                 .filter(([, v]) => v.kind === 'categorical' || v.kind === 'text')
                 .map(([k]) => k),
-            ),
+            ]),
           }),
   };
 }
@@ -143,6 +144,7 @@ function rowLookup(data: DatasetData, i: number) {
   const r = data.rows;
   return (name: string): Envelope | undefined => {
     if (name === 'time') return { type: 'time', lo: r.time[i]!, hi: r.time[i]! };
+    if (name === 'pack') return { type: 'set', values: new Set([r.pack[i]!]) };
     if (name === 'geometry') return pos(r.lon[i]!, r.lat[i]!);
     const n = r.numeric[name];
     if (n) return Number.isNaN(n[i]!) ? { type: 'null' } : { type: 'num', lo: n[i]!, hi: n[i]! };
@@ -159,6 +161,7 @@ function bucketLookup(level: Level, g: number) {
   return (name: string): Envelope | undefined => {
     if (name === 'time')
       return { type: 'time', lo: level.start[g]!, hi: level.start[g]! + level.seconds - 1 };
+    if (name === 'pack') return { type: 'set', values: new Set([level.pack[g]!]) };
     if (name === 'geometry') return pos(level.lon[g]!, level.lat[g]!);
     const c = level.columns[name];
     if (!c) return undefined;
@@ -189,7 +192,7 @@ export function registerObservations(router: Router, core: MockCore): void {
 
 function paramNames(core: MockCore, q: Query): string[] {
   const all = Object.keys(core.state.datasets[q.dataset]!.parameters);
-  return (q.properties ?? all).filter((p) => p !== 'time' && p !== 'geometry');
+  return (q.properties ?? all).filter((p) => p !== 'time' && p !== 'geometry' && p !== 'pack');
 }
 
 function nextLink(url: URL, q: Query, matched: number): { href: string; rel: string }[] {
@@ -213,6 +216,7 @@ function rawResponse(core: MockCore, q: Query, data: DatasetData, url: URL): Res
   if (q.format === 'arrow') {
     const cols: ArrowColumn[] = [
       { name: 'time', kind: 'time', values: idx.map((i) => r.time[i]!) },
+      { name: 'pack', kind: 'text', values: idx.map((i) => r.pack[i]!) },
       { name: 'lon', kind: 'number', values: idx.map((i) => r.lon[i]!) },
       { name: 'lat', kind: 'number', values: idx.map((i) => r.lat[i]!) },
       ...names.map((n): ArrowColumn =>
@@ -224,12 +228,16 @@ function rawResponse(core: MockCore, q: Query, data: DatasetData, url: URL): Res
     return arrowResponse(cols, headers);
   }
   const features = idx.map((i) => {
-    const props: Record<string, unknown> = { dataset: q.dataset, time: toIso(r.time[i]!) };
+    const props: Record<string, unknown> = {
+      dataset: q.dataset,
+      pack: r.pack[i],
+      time: toIso(r.time[i]!),
+    };
     for (const n of names)
       props[n] = r.numeric[n] ? nanToNull(r.numeric[n]![i]!) : (r.text[n]![i] ?? null);
     return {
       type: 'Feature',
-      id: `${q.dataset}:${r.time[i]}`,
+      id: `${q.dataset}:${r.pack[i]}:${r.time[i]}`,
       geometry: { type: 'Point', coordinates: [r.lon[i], r.lat[i]] },
       properties: props,
     };
@@ -269,6 +277,7 @@ function levelResponse(q: Query, data: DatasetData, collection: string, url: URL
     const pick = <T>(arr: ArrayLike<T>) => keep.map((i) => arr[i]!);
     const subset = {
       time: Float64Array.from(pick(r.time)),
+      pack: pick(r.pack),
       lat: Float64Array.from(pick(r.lat)),
       lon: Float64Array.from(pick(r.lon)),
       numeric: Object.fromEntries(
@@ -295,6 +304,7 @@ function levelResponse(q: Query, data: DatasetData, collection: string, url: URL
   if (q.format === 'arrow') {
     const cols: ArrowColumn[] = [
       { name: 'bucket_start', kind: 'time', values: idx.map((g) => level.start[g]!) },
+      { name: 'pack', kind: 'text', values: idx.map((g) => level.pack[g]!) },
       { name: 'bucket_seconds', kind: 'int', values: idx.map(() => seconds) },
       { name: 'n', kind: 'int', values: idx.map((g) => level.n[g]!) },
       { name: 'lon', kind: 'number', values: idx.map((g) => level.lon[g]!) },
@@ -323,6 +333,7 @@ function levelResponse(q: Query, data: DatasetData, collection: string, url: URL
   const features = idx.map((g) => {
     const props: Record<string, unknown> = {
       dataset: q.dataset,
+      pack: level.pack[g],
       bucket_start: toIso(level.start[g]!),
       bucket_seconds: seconds,
       n: level.n[g],
@@ -343,7 +354,7 @@ function levelResponse(q: Query, data: DatasetData, collection: string, url: URL
     }
     return {
       type: 'Feature',
-      id: `${q.dataset}:${seconds}:${level.start[g]}`,
+      id: `${q.dataset}:${level.pack[g]}:${seconds}:${level.start[g]}`,
       geometry: { type: 'Point', coordinates: [level.lon[g], level.lat[g]] },
       properties: props,
     };

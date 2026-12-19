@@ -596,7 +596,8 @@ the requirements on testing:
   the pack), and how file sequence numbers are written in the names
   (used to order files within a trip).
 - Sensor packs (decision record 0007): whether a manual annotation can belong to one
-  pack or always to all; whether model annotations from per-pack models carry their pack;
+  pack or always to all (built: manual annotations carry no pack [proposed]); whether
+  model annotations from per-pack models carry their pack (built: they do [proposed]);
   whether a filter may ever compare packs (today a filter tests one row, so it cannot).
 - Climatology variables and definitions, from the scientists, before Spike 8.
 - Whether the three repeated tasks can all be expressed as presets: walkthrough with

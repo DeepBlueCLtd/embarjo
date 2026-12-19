@@ -32,7 +32,7 @@ Settings come from the environment (the launcher sets them):
 | `store.py` | `user.sqlite`: JSON documents, migrated by schema version, never rebuilt |
 | `datafile.py` | Dataset files: one SQLite file per build, disposable, format-versioned |
 | `jobs.py` | One build at a time, queue, cancel, keep/discard, hang restart, crash recovery |
-| `build_worker.py` | One build in its own process: read, quarantine, pair, models, climatology, levels |
+| `build_worker.py` | One build in its own process: read, quarantine, one row per pack reading, models, climatology, levels |
 | `ingest.py`, `levels.py`, `cql2.py`, `mapping.py` | Ports of the mock's trip reading, overview levels, CQL2 evaluation and mapping rules |
 | `climatology.py`, `arrow.py` | Climatology fields (synthetic, or an installed NetCDF read with xarray) and their validation; Arrow IPC writer |
 

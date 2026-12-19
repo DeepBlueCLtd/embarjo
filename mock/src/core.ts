@@ -23,7 +23,7 @@ import { DEFAULT_REGISTERED, MODEL_LIBRARY } from './demo-models';
 import { sha256 } from './ingest';
 import { VirtualFs } from './vfs';
 
-export const FORMAT_VERSION = '1';
+export const FORMAT_VERSION = '2'; // 2: one row per sensor pack reading (decision 0007)
 export const CLIMATOLOGY_VERSION = 'synthetic-clim-1';
 
 export interface ParameterInfo {
@@ -31,7 +31,6 @@ export interface ParameterInfo {
   unit: string;
   title: string;
   group: ParameterGroup;
-  sensor?: string;
   model?: string;
   model_version?: string;
 }
@@ -193,6 +192,7 @@ export class MockCore {
       outputs: m.descriptor.outputs,
       annotations: m.descriptor.annotations,
       seed: m.descriptor.seed,
+      scope: m.descriptor.scope ?? 'pack',
       state: 'active',
       registered: nowIso(),
     };

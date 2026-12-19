@@ -62,7 +62,12 @@ function desired(contextId: string): {
     ),
   ].sort();
   if (params.length === 0) return null;
-  const { collection, bucketSeconds } = chooseCollection(window[1] - window[0]);
+  // Rows are counted across the dataset's packs: every pack has its own rows (contract §6.3).
+  const packs = useStore.getState().session.queryables[ctx.dataset]?.properties.pack?.enum;
+  const { collection, bucketSeconds } = chooseCollection(
+    window[1] - window[0],
+    Math.max(1, packs?.length ?? 1),
+  );
   const filter = contextFilter(view, contextId);
   const rawFilter =
     collection !== 'observations' &&
@@ -163,6 +168,8 @@ useStore.subscribe((s) => {
       c.exactFilter,
     ]),
     s.view.filters,
+    // The pack count (from the queryables) changes the resolution chosen.
+    Object.keys(s.session.queryables),
   ]);
   if (k !== lastViewKey) {
     lastViewKey = k;

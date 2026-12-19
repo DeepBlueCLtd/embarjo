@@ -43,7 +43,7 @@ def test_test_command_runs_models_through_the_chunked_runner(
             "test",
             str(examples / "turn_rate.py"),
             "--kind",
-            "nav_heading=circular",
+            "heading=circular",
             "--rows",
             "12000",
         ]

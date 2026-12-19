@@ -1360,3 +1360,22 @@ input[type='checkbox'] {
   background: color-mix(in srgb, var(--warn) 12%, transparent);
   color: var(--fg);
 }
+
+/* Sensor pack selector (FR-35): one tick box per pack, coloured as the pack's series. */
+.pack-selector {
+  display: inline-flex;
+  gap: 0.4em;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.pack-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  white-space: nowrap;
+}
+.pack-choice .swatch {
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 2px;
+}

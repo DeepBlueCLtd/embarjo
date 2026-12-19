@@ -4,7 +4,7 @@
 
 ## What it is
 
-An **offline, single-user desktop analysis app** for recorded UUV sensor data. Scientists load a **trip** (one outing's recorded data: a sequence of CSV files per sensor, two sensors, 1 Hz, up to ~31.5M rows per sensor per year), then replay it, explore it, filter it and compare it with climatology. Scientists can also add their own Python **models** that produce derived parameters and detections, without the supplier in the loop.
+An **offline, single-user desktop analysis app** for recorded UUV sensor data. Scientists load a **trip** (one outing's recorded data: a sequence of CSV files per sensor pack, two packs today and more expected, every pack carrying the same instruments, 1 Hz, up to ~31.5M rows per pack per year), then replay it, explore it, filter it and compare it with climatology. Scientists can also add their own Python **models** that produce derived parameters and detections, without the supplier in the loop.
 
 Target: one analyst on a Windows 10 lab laptop, offline, Chrome or Edge. No installer: a portable folder with its own Python runtime.
 
@@ -50,7 +50,7 @@ The API follows OGC API standards (Features + CQL2 filtering, Part 4 transaction
 
 ### 4. Derived data is disposable: one SQLite file per dataset
 
-Each imported trip becomes a **dataset**: one SQLite file (`datasets/{id}.sqlite`) holding paired rows, model outputs and overview levels. It is built from the retained source CSVs plus the active models and reference data, and it is **rebuilt, never migrated** (AR-03). Builds write a new file beside the old one: `{id}.pending.sqlite` while it awaits keep or discard, `{id}~{variant}.sqlite` for a cold-start run variant.
+Each imported trip becomes a **dataset**: one SQLite file (`datasets/{id}.sqlite`) holding one row per sensor pack reading, model outputs and per-pack overview levels. It is built from the retained source CSVs plus the active models and reference data, and it is **rebuilt, never migrated** (AR-03). Builds write a new file beside the old one: `{id}.pending.sqlite` while it awaits keep or discard, `{id}~{variant}.sqlite` for a cold-start run variant.
 
 *Why one file per dataset rather than one database:*
 - A rebuild or format change is "write a new file, then swap". The old version stays usable until the analyst accepts the new one, and a crash mid-build leaves nothing half-migrated.
@@ -65,10 +65,10 @@ Import, rebuild and cold start run all active models in **a separate worker proc
 
 ## Getting lots of data into a browser
 
-The build pipeline: group and order files, quarantine unreadable rows (reported, never silently dropped), pair the two sensors within ±0.5 s, run models, compare with climatology, then build **overview levels**.
+The build pipeline: group and order files, quarantine unreadable rows (reported, never silently dropped), keep one row per pack reading (packs are never paired at import), run models (per pack, or across packs aligned by the helper's `align` within ±0.5 s), compare with climatology, then build **overview levels**.
 
 - **Overview levels at 10 s, 1 min, 10 min and 1 h**, built after models, so derived parameters get them too. Per bucket: min/max/mean for continuous values, circular mean and spread for directions, most common value with counts for categories (AR-05).
-- **The 200,000-row rule.** The client uses raw rows if the window holds at most 200,000 paired rows (about 55 hours at 1 Hz), otherwise the finest level whose bucket count is at most 200,000. The limit was set by the "large window into the browser" research spike (Spike 2).
+- **The 200,000-row rule.** The client uses raw rows if the window holds at most 200,000 rows counted across packs (about 55 hours at 1 Hz for one pack, 28 for two), otherwise the finest level whose bucket count across packs is at most 200,000. The limit was set by the "large window into the browser" research spike (Spike 2).
 - **Filtering on levels** over-includes: a bucket is kept if any value in it *could* match. An exact mode (`raw-filter=true`) exists for windows up to about a month (Spike 3 showed exact long filtered views get too slow beyond that; DuckDB was dropped in ADR 0002).
 - **Apache Arrow (`f=arrow`)** is the client's default format, a vendor extension. GeoJSON is still offered, but parsing it is slow above ~50,000 rows, while Arrow IPC is columnar binary that decodes straight into typed arrays for uPlot. There is no ADR for Arrow itself; it is listed as decided in `docs/architecture.md` §7, and `apache-arrow` (JS) for decoding is in ADR 0003.
 - **One query at a time.** The service serialises queries; that is enough for one analyst and avoids Python GIL contention (AR-08).

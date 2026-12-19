@@ -1,7 +1,7 @@
 {
   "$schema": "../../fixture.schema.json",
   "operation": "groupFiles",
-  "description": "groupFiles(names): trip files grouped by sensor id (sensors in alphabetical order), each sequence ordered by its number; other names ignored. expect.result maps sensor id to file names.",
+  "description": "groupFiles(names): trip files grouped by pack id (packs in alphabetical order), each sequence ordered by its number; other names ignored. expect.result maps pack id to file names.",
   "cases": [
     {
       "id": "FN-01",
@@ -10,7 +10,7 @@
         "IMP-02"
       ],
       "status": "required",
-      "title": "Two sensors, numeric order",
+      "title": "Two packs, numeric order",
       "given": {
         "names": [
           "NAV_10.csv",
@@ -61,7 +61,7 @@
         "IMP-01"
       ],
       "status": "required",
-      "title": "Digits in the sensor id",
+      "title": "Digits in the pack id",
       "given": {
         "names": [
           "adcp2_3.csv",

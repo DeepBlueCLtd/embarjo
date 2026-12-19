@@ -9,8 +9,6 @@ are in [panels](../panels/README.md).
 
 Traces to FR-43, FR-44.
 
-> **Pending change.** Sensor pairing is being replaced by one row per sensor pack; the rules below describe today's behaviour until it is built. See [open questions](../open-questions.md#pending-change-sensor-packs-agreed-19-december-2026-not-yet-built).
-
 ## Common rules
 
 - **ENR-01 [Required]** Point budgets **[proposed]**: 50 000 points for k-means and the

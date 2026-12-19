@@ -30,14 +30,18 @@ export const RAW_FILTER_MAX_SECONDS = 31 * 86_400;
  * Contract §6.3: raw rows if the window holds at most ROW_LIMIT paired rows (1 Hz),
  * otherwise the finest overview level whose bucket count is at most ROW_LIMIT.
  */
-export function chooseCollection(windowSeconds: number): {
+export function chooseCollection(
+  windowSeconds: number,
+  packs = 1,
+): {
   collection: ObservationCollection;
   bucketSeconds: number;
 } {
-  if (windowSeconds / RECORDER_INTERVAL_SECONDS <= ROW_LIMIT)
+  // Rows are counted across the packs requested: each pack has its own rows and buckets.
+  if ((windowSeconds / RECORDER_INTERVAL_SECONDS) * packs <= ROW_LIMIT)
     return { collection: 'observations', bucketSeconds: RECORDER_INTERVAL_SECONDS };
   for (const level of LEVELS) {
-    if (Math.ceil(windowSeconds / level.seconds) <= ROW_LIMIT) {
+    if (Math.ceil(windowSeconds / level.seconds) * packs <= ROW_LIMIT) {
       return { collection: level.collection, bucketSeconds: level.seconds };
     }
   }
@@ -73,8 +77,9 @@ export function normaliseName(raw: string): string {
     .replace(/^_+|_+$/g, '');
 }
 
-export function measuredName(sensor: string, column: string): string {
-  return `${normaliseName(sensor)}_${normaliseName(column)}`;
+/** Measured parameter: the column's name, shared by every sensor pack (decision 0007). */
+export function measuredName(column: string): string {
+  return normaliseName(column);
 }
 
 export function derivedName(model: string, output: string): string {

@@ -62,24 +62,43 @@ def test_errors_use_ogc_shape(client: TestClient) -> None:
 
 
 def test_import_and_arrow(client: TestClient, trips: Path) -> None:
-    """[FR-05] [NFR-02] [FR-12] an import pairs sensors, adds climatology and serves Arrow."""
+    """[FR-05] [NFR-02] [FR-12] an import stores one row per pack reading, adds
+    climatology and serves Arrow with a pack column."""
     d = import_trip(client, trips)
     assert d["status"] == "ready"
-    assert [s["sensor"] for s in d["files"]] == ["ctd", "nav"]
+    assert [s["pack"] for s in d["files"]] == ["pack1", "pack2"]
+    assert [(p["id"], p["rows"]) for p in d["packs"]] == [("pack1", 1200), ("pack2", 1200)]
     r = client.get(
         "/collections/observations/items",
         params={
             "dataset": d["id"],
             "f": "arrow",
             "limit": 50,
-            "properties": "ctd_temperature,climatology__ctd_temperature_anomaly,nav_mode",
+            "properties": "temperature,climatology__temperature_anomaly,mode",
         },
     )
     assert r.headers["content-type"] == "application/vnd.apache.arrow.stream"
     table = pa.ipc.open_stream(r.content).read_all()
     assert table.num_rows == 50
     assert table.schema.field("time").type == pa.timestamp("ms", tz="UTC")
-    assert table.column("nav_mode")[0].as_py() == "survey"
+    assert table.column("mode")[0].as_py() == "survey"
+    assert table.column("pack").to_pylist()[:4] == ["pack1", "pack2", "pack1", "pack2"]
+    only = client.post(
+        "/collections/observations/items",
+        params={"dataset": d["id"], "limit": 5, "filter-lang": "cql2-json"},
+        json={"op": "in", "args": [{"property": "pack"}, ["pack2"]]},
+    ).json()
+    assert {f["properties"]["pack"] for f in only["features"]} == {"pack2"}
+    assert only["numberMatched"] == 1200
+    q = client.get("/collections/observations/queryables", params={"dataset": d["id"]}).json()[
+        "properties"
+    ]
+    assert q["pack"]["enum"] == ["pack1", "pack2"]
+    assert "x-uuv-sensor" not in q["temperature"]
+    level = client.get(
+        "/collections/observations-1m/items", params={"dataset": d["id"], "limit": 4}
+    ).json()["features"]
+    assert [f["properties"]["pack"] for f in level] == ["pack1", "pack2", "pack1", "pack2"]
 
 
 def test_hung_model_fails_alone(client: TestClient, trips: Path) -> None:
@@ -93,7 +112,7 @@ def test_hung_model_fails_alone(client: TestClient, trips: Path) -> None:
                 {
                     "name": "bad_hang",
                     "version": "1.0.0",
-                    "inputs": ["ctd_temperature"],
+                    "inputs": ["temperature"],
                     "outputs": [{"name": "value", "unit": "°C", "kind": "continuous"}],
                     "annotations": [],
                     "seed": 0,
@@ -121,7 +140,7 @@ def test_registration_runs_trial_in_worker(client: TestClient) -> None:
             "descriptor": {
                 "name": "bad_hang",
                 "version": "1.0.0",
-                "inputs": ["ctd_temperature"],
+                "inputs": ["temperature"],
                 "outputs": [{"name": "value", "unit": "°C", "kind": "continuous"}],
                 "annotations": [],
                 "seed": 0,
@@ -214,7 +233,7 @@ from embarjo_helper import Chunk, Context, Result
 DESCRIPTOR = {
     "name": "crash_now",
     "version": "1.0.0",
-    "inputs": ["ctd_temperature"],
+    "inputs": ["temperature"],
     "outputs": [{"name": "value", "unit": "°C", "kind": "continuous"}],
     "annotations": [],
     "seed": 0,
@@ -326,7 +345,7 @@ def test_identical_inputs_give_identical_datasets(
             assert r.status_code == 200, r.text
             tables.append(pa.ipc.open_stream(r.content).read_all())
     assert ids[0] == ids[1]
-    assert tables[0].num_rows == 1200
+    assert tables[0].num_rows == 2400  # two packs
     assert tables[0].equals(tables[1])
 
 

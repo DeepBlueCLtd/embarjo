@@ -56,7 +56,7 @@ if (base) {
         descriptor: {
           name: 'turn_rate',
           version: '1.0.0',
-          inputs: ['nav_heading'],
+          inputs: ['heading'],
           outputs: [
             { name: 'rate', unit: '°/s', kind: 'continuous' },
             { name: 'manoeuvre', unit: '', kind: 'categorical' },
@@ -70,7 +70,7 @@ if (base) {
         descriptor: {
           name: 'bad_crash',
           version: '1.0.0',
-          inputs: ['ctd_temperature'],
+          inputs: ['temperature'],
           outputs: [{ name: 'value', unit: '°C', kind: 'continuous' }],
           annotations: [],
           seed: 0,

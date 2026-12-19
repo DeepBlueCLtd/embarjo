@@ -7,7 +7,7 @@ from embarjo_helper import Chunk, Context, Result
 DESCRIPTOR = {
     "name": "bad_hang",
     "version": "1.0.0",
-    "inputs": ["ctd_temperature"],
+    "inputs": ["temperature"],
     "outputs": [{"name": "value", "unit": "°C", "kind": "continuous"}],
     "annotations": [],
     "seed": 0,

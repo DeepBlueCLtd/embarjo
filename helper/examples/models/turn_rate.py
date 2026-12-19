@@ -6,7 +6,7 @@ from embarjo_helper import Chunk, Context, Result
 DESCRIPTOR = {
     "name": "turn_rate",
     "version": "1.0.0",
-    "inputs": ["nav_heading"],
+    "inputs": ["heading"],
     "outputs": [
         {"name": "rate", "unit": "°/s", "kind": "continuous"},
         {"name": "manoeuvre", "unit": "", "kind": "categorical"},
@@ -17,7 +17,7 @@ DESCRIPTOR = {
 
 
 def process(chunk: Chunk, state: dict, ctx: Context) -> Result:
-    h = chunk["nav_heading"]
+    h = chunk["heading"]
     rate = np.full(len(chunk), np.nan)
     manoeuvre = np.full(len(chunk), None, dtype=object)
     for i in range(len(chunk)):

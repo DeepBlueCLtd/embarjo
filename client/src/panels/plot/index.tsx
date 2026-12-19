@@ -8,6 +8,7 @@ import { annotateSelection } from '../../shell/AnnotateDialog';
 import { updateContext } from '../../state/store';
 import { formatDuration } from '../../util/format';
 import { ParameterPicker } from '../common/ParameterPicker';
+import { PackSelector, shownPacks, usePacks } from '../common/packs';
 import { isNumericKind, useParameters } from '../common/params';
 import { resolutionLabel } from '../common/series';
 import { NO_DATASET, setSelection, useContext } from '../common/view';
@@ -30,6 +31,8 @@ function PlotPanel({ panelId, contextId }: PanelProps) {
   const data = useContextData(panelId, contextId, needed);
   const onYRange = useCallback((r: [number, number]) => set({ yRange: r }, false), [set]);
   const sel = ctx?.selection?.time ?? null;
+  const packs = usePacks(contextId);
+  const shown = shownPacks(packs, settings.packs);
   return (
     <div className="plot-panel">
       <div className="panel-toolbar" data-tour="plot-toolbar">
@@ -76,7 +79,7 @@ function PlotPanel({ panelId, contextId }: PanelProps) {
               aria-label="Colour by"
               data-tour="plot-colour"
             >
-              <option value="none">Single colour</option>
+              <option value="none">{packs.length > 1 ? 'Colour by pack' : 'Single colour'}</option>
               <option value="z">Colour by Z</option>
               <option value="cluster">Colour by cluster</option>
             </select>
@@ -107,6 +110,7 @@ function PlotPanel({ panelId, contextId }: PanelProps) {
             )}
           </>
         )}
+        <PackSelector packs={packs} value={shown} onChange={(v) => set({ packs: v })} />
         <span className="spacer" />
         {settings.mode === 'timeseries' && settings.y.length > 0 && (
           <button onClick={() => set({ yRange: null })} title="Fit the y-axis to the data in view">
@@ -169,6 +173,8 @@ function PlotPanel({ panelId, contextId }: PanelProps) {
             data={data}
             settings={settings}
             params={params}
+            packs={packs}
+            shown={shown}
             onYRange={onYRange}
           />
         ) : (
@@ -178,6 +184,8 @@ function PlotPanel({ panelId, contextId }: PanelProps) {
             data={data}
             settings={settings}
             params={params}
+            packs={packs}
+            shown={shown}
             onSettings={set}
           />
         )
@@ -190,7 +198,7 @@ export const panel: PanelDefinition = {
   type: 'plot',
   icon: 'M1.5 1.5v13h13M3 12l3.5-5 3 2.5L14 3',
   title: 'Plot',
-  description: 'Time series or scatter; error bars; colour by Z or cluster',
+  description: 'Time series or scatter; error bars; colour by pack, Z or cluster',
   component: PlotPanel,
   usesContext: true,
   tour: [
@@ -203,6 +211,11 @@ export const panel: PanelDefinition = {
       target: 'param-picker',
       title: 'Parameters',
       body: 'Pick parameters from a searchable list: measured and derived are grouped apart, recently used first. Derived parameters show their model and version.',
+    },
+    {
+      target: 'pack-selector',
+      title: 'Sensor packs',
+      body: 'Tick the sensor packs to show. Each pack has its own colour; with several parameters, the parameters differ by line style. To plot one pack against another, use a model that lines the packs up.',
     },
     {
       target: 'plot-resolution',

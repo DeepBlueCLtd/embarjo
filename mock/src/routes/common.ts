@@ -44,7 +44,12 @@ export const COLLECTIONS: Collection[] = [
     itemType: 'feature',
     links: [],
   },
-  { id: 'observations', title: 'Observations (raw paired rows)', itemType: 'feature', links: [] },
+  {
+    id: 'observations',
+    title: 'Observations (one row per sensor pack reading)',
+    itemType: 'feature',
+    links: [],
+  },
   ...LEVELS.map((l) => ({
     id: l.collection,
     title: `Observations, ${l.seconds} s overview level`,
@@ -140,6 +145,8 @@ function queryables(core: MockCore, id: string, dataset: string | null): Queryab
     );
     if (dataset && records.length === 0)
       throw new HttpError(404, 'NotFound', `dataset ${dataset} not found`);
+    const packs = [...new Set(records.flatMap((d) => (d.packs ?? []).map((p) => p.id)))].sort();
+    props.pack = { type: 'string', title: 'Sensor pack', enum: packs };
     for (const d of records) {
       for (const [name, p] of Object.entries(d.parameters)) {
         props[name] = {
@@ -148,7 +155,6 @@ function queryables(core: MockCore, id: string, dataset: string | null): Queryab
           'x-uuv-unit': p.unit,
           'x-uuv-kind': p.kind,
           'x-uuv-group': p.group,
-          ...(p.sensor ? { 'x-uuv-sensor': p.sensor } : {}),
           ...(p.model ? { 'x-uuv-model': p.model, 'x-uuv-model-version': p.model_version! } : {}),
         };
       }

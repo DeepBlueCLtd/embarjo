@@ -1,14 +1,12 @@
 # Models
 
-Scientists extend the system with *models*: functions that read the paired trip data in
-time-ordered chunks and produce derived parameters and model annotations. Models run only
+Scientists extend the system with *models*: functions that read the trip's rows (one per
+sensor pack reading) in time-ordered chunks and produce derived parameters and model annotations. Models run only
 inside a build (import, rebuild, cold start), never during replay or view-time
 enrichment. This slice covers the model interface, registration, the registry, the
-chunked runner and run variants.
+chunked runner, the pack alignment rule and run variants.
 
 Traces to FR-19 to FR-28, FR-47, AR-04, NFR-06, NFR-07.
-
-> **Pending change.** Sensor pairing is being replaced by one row per sensor pack; the rules below describe today's behaviour until it is built. See [open questions](../open-questions.md#pending-change-sensor-packs-agreed-19-december-2026-not-yet-built).
 
 ```mermaid
 flowchart LR
@@ -17,7 +15,7 @@ flowchart LR
   end
   REG[model-register: checks + trial run] --> R[(Registry)]
   R -->|active models at build start| RUN[Chunked runner in the build worker]
-  T[(Paired rows)] --> RUN
+  T[(One row per pack reading)] --> RUN
   RUN --> D[Derived parameters]
   RUN --> A[Model annotations]
 ```
@@ -29,15 +27,19 @@ flowchart LR
   ([descriptor.schema.json](schemas/descriptor.schema.json)) holds `name`, `version`
   (set by the scientist), `inputs` (parameter names), `outputs` (each `name`, `unit`,
   `kind` of `continuous`, `circular` or `categorical`, default `continuous`), `annotations`
-  (the annotation types it may emit) and `seed` (an integer).
+  (the annotation types it may emit), `seed` (an integer) and `scope` (`pack` or `multi`,
+  default `pack`; MOD-22). Inputs are unprefixed parameter names: a measured parameter is
+  the same name in every pack.
 - **MOD-02 [Required]** `process(chunk, state, context) → result`. The chunk holds `time`
-  (seconds since 1970, UTC, ascending), `lat`, `lon` and one column per requested input
-  (numbers with not-a-number for missing; categorical as text or null), for consecutive
-  rows only (never later rows). `state` is a mutable map kept for the model across chunks
+  (seconds since 1970, UTC, ascending), `pack`, `lat`, `lon` and one column per requested
+  input (numbers with not-a-number for missing; categorical as text or null), for one
+  time span (never later rows). For a per-pack model every row is the same pack's; a
+  multi-pack model also gets `core` (true for rows inside the span, false for overlap
+  rows) and `timeline` (the timeline pack's id; MOD-23). `state` is a mutable map kept for the model across chunks
   of one run. `context` holds the `seed`, a random generator seeded with it, the unit of
   every parameter, and a climatology lookup `climatology(variable, lat, lon, time)`
   (MOD-20). The
-  result holds one value per chunk row for every declared output, and a list of
+  result holds one value per output row (MOD-22) for every declared output, and a list of
   annotations, each with `time_start`, `time_end`, `note`, `type` (one of the declared
   types) and an optional GeoJSON geometry.
 - **MOD-03 [Required]** `finish(state, context) → annotations` runs once after the last
@@ -55,9 +57,13 @@ flowchart LR
   (depth-first); names compare by Unicode code point (so `a0` before `a_b`), never by locale. A
   dependency cycle is an error, and a model that reads its own output is a cycle. Two models producing one output are refused at registration
   (MOD-11), so the runner never sees them.
-- **MOD-07 [Required]** The rows are cut into consecutive chunks of 10 000 rows (the last
-  shorter; an empty trip is one empty chunk). For each chunk in turn, each model in order
-  is given that chunk:
+- **MOD-07 [Required]** The rows are cut **by time** into consecutive chunks: starting at
+  the first row not yet in a chunk, a chunk takes rows until taking the next would give it
+  more than 10 000 rows of any one pack; it is then cut at the first row of that next
+  row's time, so a time is never split and all packs' rows for a span travel together.
+  With one pack this is plain row-count chunking (the last chunk shorter). An empty trip
+  has no chunks. For each chunk in turn, each model in order is given that chunk (once per
+  pack for a per-pack model, MOD-22):
   1. A model that has failed or been skipped is passed over.
   2. If any input is produced by a model that has failed or been skipped, the model is
      *skipped* ("skipped: depends on <model>").
@@ -65,9 +71,10 @@ flowchart LR
      fails.
   4. `process` is called. It fails if it raises, if an output is missing or has the wrong
      length, or if it emits an annotation of a type its descriptor does not declare.
-  5. Its outputs are written into the rows of the chunk; its annotations are kept.
+  5. Its outputs are written into its output rows; its annotations are kept, each with the
+     pack of a per-pack model's call (none for a multi-pack model).
 - **MOD-08 [Required]** After the last chunk, `finish` runs for each model that has not
-  failed or been skipped; raising, or emitting an annotation of an undeclared type, fails
+  failed or been skipped (for a per-pack model, once per pack with that pack's state); raising, or emitting an annotation of an undeclared type, fails
   it.
 - **MOD-09 [Required]** Outcome per model, in run order: `ok`, `failed` (with the error
   message) or `skipped`. The outputs and annotations of a model that did not end `ok` are
@@ -75,6 +82,28 @@ flowchart LR
 - **MOD-10 [Required]** After each chunk of each model, the runner reports progress; the
   hosting worker treats a model that reports nothing for 120 s (proposed) as hung
   (JOB-11). Chunk size 10 000 is **[Incidental]**.
+
+## Sensor packs
+
+- **MOD-22 [Required]** Scope. A **per-pack** model (`pack`) is called once per pack for
+  each chunk, with that pack's rows only and separate state per pack; its outputs have one
+  value per row given and land on those rows. A **multi-pack** model (`multi`) is called
+  once per chunk with every pack's rows (MOD-23); its outputs have one value per
+  timeline-pack row inside the span and land on those rows. Rows of other packs keep a
+  missing value for a multi-pack model's outputs. Descriptors never name a pack: pack ids
+  differ between trips.
+- **MOD-23 [Required]** Multi-pack chunks. The timeline pack is the first pack in id
+  order. A multi-pack model's chunk also holds, as overlap rows, every row of any pack
+  within the alignment tolerance before the span's first time and after its last time;
+  `core` marks the span's own rows. Overlap rows let readings just across a chunk edge be
+  matched, so outputs do not depend on the chunk size (NFR-07).
+- **MOD-24 [Required]** Alignment. Models match packs only through one alignment
+  function, `align(chunk, tolerance)`, tolerance 0.5 s **[proposed]**. For each
+  timeline-pack core row it gives, for every pack, the values (including `lat` and `lon`)
+  of that pack's reading nearest in time within the tolerance; when two readings are
+  equally near, the **earlier** one; where none is within the tolerance, missing values.
+  Matching is on time only (packs share a vehicle); nothing is interpolated. One reading
+  may match more than one timeline row.
 
 ## Registration and the registry
 
@@ -178,9 +207,12 @@ flowchart LR
 | File | Operation |
 |---|---|
 | [order.json](fixtures/order.json) | `orderModels(models)`: each `{name, inputs, outputs}`; `result` is the names in run order, or `error: "cycle"` |
-| [run.json](fixtures/run.json) | `runModels(rows, chunkRows, models)`: each model has a descriptor and a `behaviour` (below); `result` holds `outputs` by derived name, `outcomes` as `[name, outcome]` and `annotations` as the count kept per model |
+| [run.json](fixtures/run.json) | `runModels(rows, chunkRows, models)`: `rows` may give each row's `pack` (default one pack); each model has a descriptor and a `behaviour` (below); `result` holds `outputs` by derived name (`null` for missing), `outcomes` as `[name, outcome]` and `annotations` as the count kept per model |
+| [chunks.json](fixtures/chunks.json) | `chunkSpans(rows, chunkRows)`: `rows` gives `time` and `pack`; `result` is the chunks as `[first, end)` row index pairs (MOD-07) |
+| [align.json](fixtures/align.json) | `nearest(target, source, tolerance)`: the alignment rule for one pack (MOD-24); `result` is one index into `source` or `null` per target |
 
 Fixture behaviours, which a runner implements natively: `scale` (`output = input ×
 factor`), `cumsum` (running sum of `input` across chunks, kept in state), `fail` (raises
 in chunk number `atChunk`, counting from 1, otherwise outputs zeros), `annotate` (outputs
-zeros and emits one annotation of type `type` per chunk).
+zeros and emits one annotation of type `type` per chunk), `packSum` (a multi-pack model:
+for each timeline row, the sum of every pack's aligned `input`, missing values skipped).

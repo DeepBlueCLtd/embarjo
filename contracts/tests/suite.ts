@@ -225,8 +225,9 @@ export function defineContractTests(target: Target): void {
     });
     test('[FR-02] [FR-06] trip preview lists files, boundaries, repeats and quarantined rows', async () => {
       const body = await (await c.exec('trip-preview', { folder: dataset.source_folder })).json();
-      expect(body.sensors.map((s: { sensor: string }) => s.sensor).sort()).toEqual(['ctd', 'nav']);
-      expect(body.sensors[0].files[0]).toMatch(/_0001\.csv$/);
+      expect(body.packs.map((p: { id: string }) => p.id)).toEqual(['pack1', 'pack2', 'pack3']);
+      expect(body.packs[0].files[0]).toMatch(/_0001\.csv$/);
+      expect(body.packs[2].time_start).not.toBe(body.packs[0].time_start); // pack3 starts late
       expect(body.boundaries.some((b: { kind: string }) => b.kind === 'gap')).toBe(true);
       expect(body.dropped_repeats.length).toBeGreaterThan(0);
       expect(body.quarantined.length).toBeGreaterThan(0);
@@ -256,8 +257,9 @@ export function defineContractTests(target: Target): void {
       expect(d.status).toBe('ready');
       expect(d.stale).toBe(false);
       expect(d.sources_present).toBe(true);
-      expect(d.sensors).toHaveLength(2);
-      expect(d.sensors[0].offset_start).not.toBeNull();
+      expect(d.packs.map((p: { id: string }) => p.id)).toEqual(['pack1', 'pack2', 'pack3']);
+      expect(d.packs[0].rows).toBeGreaterThan(0);
+      expect(d.files.map((f: { pack: string }) => f.pack)).toEqual(['pack1', 'pack2', 'pack3']);
       for (const k of ['format_version', 'mapping_version', 'climatology_version'])
         expect(d[k]).toBeTruthy();
       expect(d.models.every((m: { outcome: string }) => m.outcome === 'ok')).toBe(true);
@@ -304,7 +306,7 @@ export function defineContractTests(target: Target): void {
     const q = () => `dataset=${dataset.id}&datetime=${dataset.time_start}/${dataset.time_end}`;
     test('[FR-23] queryables publish units, kinds and groups for measured and derived parameters', async () => {
       const body = await c.getJson(`/collections/observations/queryables?dataset=${dataset.id}`);
-      const t = body.properties.ctd_temperature;
+      const t = body.properties.temperature;
       expect(t['x-uuv-unit']).toBe('°C');
       expect(t['x-uuv-kind']).toBe('continuous');
       expect(t['x-uuv-group']).toBe('measured');
@@ -312,7 +314,7 @@ export function defineContractTests(target: Target): void {
         (p) => (p as Record<string, string>)['x-uuv-group'] === 'derived',
       );
       expect(derived.length).toBeGreaterThan(0);
-      expect(body.properties.nav_heading['x-uuv-kind']).toBe('circular');
+      expect(body.properties.heading['x-uuv-kind']).toBe('circular');
     });
     test('[FR-05] [AR-05] raw rows as GeoJSON, paged with numberMatched', async () => {
       const body = await c.getJson(`/collections/observations/items?${q()}&limit=100`);
@@ -327,17 +329,18 @@ export function defineContractTests(target: Target): void {
     test('[NFR-02] f=arrow returns columnar Arrow IPC', async () => {
       const r = await c.send(
         'GET',
-        `/collections/observations/items?${q()}&limit=5000&f=arrow&properties=ctd_temperature,nav_mode`,
+        `/collections/observations/items?${q()}&limit=5000&f=arrow&properties=temperature,mode`,
       );
       expect(r.status).toBe(200);
       const table = tableFromIPC(new Uint8Array(await r.arrayBuffer()));
       expect(table.numRows).toBe(5000);
       expect(table.schema.fields.map((f) => f.name)).toEqual([
         'time',
+        'pack',
         'lon',
         'lat',
-        'ctd_temperature',
-        'nav_mode',
+        'temperature',
+        'mode',
       ]);
       expect(String(table.schema.fields[0]!.type)).toContain('Timestamp');
     });
@@ -348,7 +351,7 @@ export function defineContractTests(target: Target): void {
       expect((await c.send('GET', `/collections/observations/items?limit=10`)).status).toBe(400);
     });
     test('[FR-32] CQL2-JSON filter by POST; an unsupported operator is 400 naming it', async () => {
-      const filter = { op: '>', args: [{ property: 'ctd_temperature' }, 14] };
+      const filter = { op: '>', args: [{ property: 'temperature' }, 14] };
       const r = await c.send(
         'POST',
         `/collections/observations/items?${q()}&limit=200000&filter-lang=cql2-json`,
@@ -358,13 +361,13 @@ export function defineContractTests(target: Target): void {
       const body = await r.json();
       expect(
         body.features.every(
-          (f: { properties: { ctd_temperature: number } }) => f.properties.ctd_temperature > 14,
+          (f: { properties: { temperature: number } }) => f.properties.temperature > 14,
         ),
       ).toBe(true);
       const bad = await c.send(
         'POST',
         `/collections/observations/items?${q()}&filter-lang=cql2-json`,
-        { op: 'a_contains', args: [{ property: 'nav_mode' }, ['x']] },
+        { op: 'a_contains', args: [{ property: 'mode' }, ['x']] },
       );
       expect(bad.status).toBe(400);
       expect((await bad.json()).description).toContain('a_contains');
@@ -375,19 +378,19 @@ export function defineContractTests(target: Target): void {
       expect(p.bucket_seconds).toBe(60);
       expect(p.n).toBeGreaterThan(0);
       for (const k of [
-        'ctd_temperature_min',
-        'ctd_temperature_max',
-        'ctd_temperature_mean',
-        'nav_heading_cmean',
-        'nav_heading_cspread',
-        'nav_mode_mode',
-        'nav_mode_counts',
+        'temperature_min',
+        'temperature_max',
+        'temperature_mean',
+        'heading_cmean',
+        'heading_cspread',
+        'mode_mode',
+        'mode_counts',
       ]) {
         expect(p).toHaveProperty(k);
       }
     });
     test('[FR-32] [FR-34] bucket filtering over-includes; raw-filter is exact', async () => {
-      const filter = { op: '>', args: [{ property: 'ctd_temperature' }, 14] };
+      const filter = { op: '>', args: [{ property: 'temperature' }, 14] };
       const bucket = await c.send(
         'POST',
         `/collections/observations-10m/items?${q()}&filter-lang=cql2-json`,
@@ -404,8 +407,7 @@ export function defineContractTests(target: Target): void {
       const e = (await exact.json()).features;
       expect(
         e.every(
-          (f: { properties: { ctd_temperature_min: number } }) =>
-            f.properties.ctd_temperature_min > 14,
+          (f: { properties: { temperature_min: number } }) => f.properties.temperature_min > 14,
         ),
       ).toBe(true);
       expect(b.length).toBeGreaterThanOrEqual(e.length);
@@ -483,10 +485,10 @@ export function defineContractTests(target: Target): void {
         imp.status === 200
           ? (await imp.json()).dataset
           : (await c.waitJob(imp.headers.get('location')!)).dataset;
-      target.removeSourceFile(folder, 'NAV_0002.csv');
+      target.removeSourceFile(folder, 'PACK2_0002.csv');
       const r = await c.exec('dataset-rebuild', { dataset: id });
       expect(r.status).toBe(409);
-      expect((await r.json()).description).toContain('NAV_0002.csv');
+      expect((await r.json()).description).toContain('PACK2_0002.csv');
       expect(
         (await c.getJson(`/collections/datasets/items/${id}`)).properties.sources_present,
       ).toBe(false);
@@ -678,7 +680,7 @@ export function defineContractTests(target: Target): void {
       const body = await (
         await c.exec('mapping-update', {
           mapping:
-            'parameter,display_name,unit,kind,climatology_variable,definition\nctd_temperature,T,°C,wobbly,,x\n',
+            'parameter,display_name,unit,kind,climatology_variable,definition\ntemperature,T,°C,wobbly,,x\n',
         })
       ).json();
       expect(body.ok).toBe(false);
@@ -688,7 +690,7 @@ export function defineContractTests(target: Target): void {
       const header = 'parameter,display_name,unit,kind,climatology_variable,definition\n';
       const missing = await (
         await c.exec('mapping-update', {
-          mapping: `${header}ctd_temperature,T,°C,continuous,sea_temp,x\n`,
+          mapping: `${header}temperature,T,°C,continuous,sea_temp,x\n`,
         })
       ).json();
       expect(missing.ok).toBe(false);
@@ -698,7 +700,7 @@ export function defineContractTests(target: Target): void {
       });
       const unit = await (
         await c.exec('mapping-update', {
-          mapping: `${header}ctd_pressure,P,dbar,continuous,,x\nctd_temperature,T,K,continuous,temperature,x\n`,
+          mapping: `${header}pressure,P,dbar,continuous,,x\ntemperature,T,K,continuous,temperature,x\n`,
         })
       ).json();
       expect(unit.ok).toBe(false);

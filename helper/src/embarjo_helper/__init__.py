@@ -8,6 +8,7 @@ so a model behaves identically in both.
 Pure Python plus NumPy, so it also runs under Pyodide (AGENTS.md).
 """
 
+from .align import Aligned, align
 from .chunk import Annotation, Chunk, Context, Result
 from .descriptor import Descriptor, DescriptorError, Output, check_descriptor, order_models
 from .runner import CHUNK_ROWS, ModelOutcome, RunResult, run_models
@@ -16,6 +17,7 @@ __version__ = "0.1.0"
 
 __all__ = [
     "CHUNK_ROWS",
+    "Aligned",
     "Annotation",
     "Chunk",
     "Context",
@@ -26,6 +28,7 @@ __all__ = [
     "Result",
     "RunResult",
     "__version__",
+    "align",
     "check_descriptor",
     "order_models",
     "run_models",

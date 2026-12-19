@@ -53,7 +53,7 @@ test('[D-13] [FR-04] [FR-05] walkthrough: an import, stage by stage, all live on
     'A trip arrives as CSV files',
     'The client asks for an import',
     'Reading and checking the trip files',
-    'Pairing the sensors',
+    'One row per sensor pack reading',
     "Running the scientists' models",
     'Comparing with climatology',
     'Building overview levels',

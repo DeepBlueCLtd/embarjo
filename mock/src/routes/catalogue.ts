@@ -278,6 +278,7 @@ export function registerCatalogue(router: Router, core: MockCore, jobs: JobEngin
       source: 'manual',
       model: null,
       model_version: null,
+      pack: null,
       created: now,
       modified: now,
     };

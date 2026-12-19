@@ -262,6 +262,7 @@ def register(r: Routes, core: Core, jobs: JobEngine) -> None:
                 "source": "manual",
                 "model": None,
                 "model_version": None,
+                "pack": None,
                 "created": now,
                 "modified": now,
             }

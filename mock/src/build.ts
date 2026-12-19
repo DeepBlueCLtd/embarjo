@@ -1,7 +1,7 @@
 /**
  * One build (import, rebuild or cold start) in the mock, mirroring the service's build
- * worker (architecture §3.2): read and quarantine, pair, run models, climatology
- * comparison, overview levels, then a new dataset version.
+ * worker (architecture §3.2): read and quarantine, one row per pack reading, run models,
+ * climatology comparison, overview levels, then a new dataset version.
  */
 import type { ModelRegistryProperties, ParameterKind } from '@embarjo/contracts';
 import { derivedName, toIso } from '@embarjo/contracts';
@@ -10,7 +10,7 @@ import type { DatasetRecord, JobRecord, MockCore, ParameterInfo } from './core';
 import { FORMAT_VERSION } from './core';
 import type { ColumnSet, DatasetData } from './dataset';
 import { buildLevels, lowerBound } from './dataset';
-import { pairSensors, parseTrip, tripShapeProblem } from './ingest';
+import { combinePacks, parseTrip, tripShapeProblem } from './ingest';
 import type { RunResult } from './models';
 import { runModels } from './models';
 
@@ -49,14 +49,15 @@ export async function buildDataset(
   const mapping = core.mapping();
   // Quarantined rows never fail the import (OQ-10): they are set aside and listed.
   const parsed = await parseTrip(files, mapping);
-  await step(15, 'Pairing sensors', 'pair');
-  const paired = pairSensors(parsed.sensors);
+  await step(15, 'Storing one row per pack reading', 'packs');
+  const readings = combinePacks(parsed.packs);
   const rows: ColumnSet = {
-    time: paired.time,
-    lat: paired.lat,
-    lon: paired.lon,
-    numeric: paired.numeric,
-    text: paired.text,
+    time: readings.time,
+    pack: readings.pack,
+    lat: readings.lat,
+    lon: readings.lon,
+    numeric: readings.numeric,
+    text: readings.text,
   };
   checkDisk(core, estimateSize(rows.time.length, Object.keys(rows.numeric).length + 4));
 
@@ -105,12 +106,12 @@ export async function buildDataset(
 
   const bbox = boundingBox(rows);
   const record: Partial<DatasetRecord> = {
-    files: parsed.sensors.map((s) => ({ sensor: s.sensor, files: s.files })),
+    files: parsed.packs.map((p) => ({ pack: p.pack, files: p.files })),
     quarantined: parsed.quarantined,
     dropped_repeats: parsed.dropped,
     time_start: rows.time.length ? toIso(rows.time[0]!) : null,
     time_end: rows.time.length ? toIso(rows.time[rows.time.length - 1]!) : null,
-    sensors: paired.spans,
+    packs: readings.spans,
     models: run.outcomes.map((o) => ({
       name: o.name,
       version: o.version,
@@ -156,7 +157,6 @@ function describeParameters(
         unit: m.unit,
         title: m.display_name,
         group: 'measured',
-        sensor: name.split('_')[0]!,
       };
     } else if (!name.includes('__')) {
       params[name] = {
@@ -164,7 +164,6 @@ function describeParameters(
         unit: '',
         title: name,
         group: 'measured',
-        sensor: name.split('_')[0]!,
       };
     }
   }
@@ -255,6 +254,7 @@ export async function buildVariant(
   const measured = (name: string) => !name.includes('__');
   const rows: ColumnSet = {
     time: base.rows.time.slice(a, b),
+    pack: base.rows.pack.slice(a, b),
     lat: base.rows.lat.slice(a, b),
     lon: base.rows.lon.slice(a, b),
     numeric: Object.fromEntries(
