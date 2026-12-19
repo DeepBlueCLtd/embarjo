@@ -38,9 +38,10 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 <main><h1 id="software-requirements-document">Software Requirements Document</h1>
 <h2 id="uuv-display-retrofit--version-11-draft">UUV Display Retrofit — Version 1.1 (draft)</h2>
 <p><strong>Status:</strong> Founding draft for the repository, 10 December 2026; v1.1, 19 December 2026,
-applies decision record 0007 (one row per sensor pack; models align packs). Pre-contract.
+applies decision record 0007 (one row per sensor pack; models align packs). FR-58 added
+19 December 2026 (decision record 0008, awaiting sign-off). Pre-contract.
 <strong>Owner:</strong> project tech lead.
-<strong>Related documents:</strong> API contract <code>docs/api-contract.md</code> (v0.8);
+<strong>Related documents:</strong> API contract <code>docs/api-contract.md</code> (v0.9);
 decision records <code>docs/decisions/</code>; delivery plan <code>docs/delivery-plan.md</code>;
 verification and validation strategy <code>docs/vv-strategy.md</code>; <code>CONTRIBUTING.md</code>.
 Pre-1.0 history is summarised in <code>docs/history.md</code>; after that, see the git log.</p>
@@ -584,6 +585,20 @@ in.</li>
 model) and, for model annotations, model name and version.</li>
 <li id="FR-57" class="req"><a class="anchor" href="#FR-57" aria-label="Link to FR-57">#</a><strong>FR-57 No observation export.</strong> Export of observation data is not required.</li>
 </ul>
+<h3 id="512-verification-support">5.12 Verification support</h3>
+<ul>
+<li id="FR-58" class="req"><a class="anchor" href="#FR-58" aria-label="Link to FR-58">#</a><strong>FR-58 Trace events and inspect routes.</strong> When, and only when, the service is started
+with its verification setting, it records an ordered stream of <strong>trace events</strong> (each
+request and response, each job state change, each line between the service and the
+build worker, and the worker&#39;s own summaries of what it read, computed and wrote) and
+serves <strong>read-only inspect routes</strong> over the user data folder, the trip folders and
+each trip&#39;s source folder: folder listings, text files, read-only SQL on SQLite files,
+and NetCDF metadata and slices (API contract §9, decision record 0008). The setting is
+<strong>off by default</strong>, cannot be set from the launcher&#39;s settings file, and is never set
+by the product. Events carry summaries, never observation values. The extension is for
+verification with synthetic data: <strong>it is never enabled on a backend that holds real
+data and can be reached from a network.</strong></li>
+</ul>
 <hr>
 <h2 id="6-non-functional-requirements">6. Non-functional requirements</h2>
 <ul>
@@ -715,4 +730,4 @@ sandboxing of scientist models (scientists are trusted); GDAL; DuckDB; segment s
 observation data; IE11 and Edge Legacy; CSV upload or drag-and-drop import; a
 diagnostics-bundle button; capturing browser errors into server logs; analysts editing
 model annotations; automatic backups.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/37a7d70d63bb660ac3add560e21cc046a56f2627/docs/srd.md"><code>docs/srd.md</code></a> at <code>37a7d70</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/docs/srd.md"><code>docs/srd.md</code></a> at <code>aadee31</code></p></main></body></html>

@@ -94,6 +94,16 @@ software bill of materials and licence scan are linked from it, as is
 <code>docs/ai-contributions.md</code>.</li>
 <li id="VV-13" class="req"><a class="anchor" href="#VV-13" aria-label="Link to VV-13">#</a><strong>VV-13 Publication.</strong> This strategy and the latest release report are published on the
 project site, subject to the content check (delivery plan D-02).</li>
+<li id="VV-14" class="req"><a class="anchor" href="#VV-14" aria-label="Link to VV-14">#</a><strong>VV-14 Verification environment.</strong> A page on the project site runs the <strong>real service
+and build worker in the browser</strong> (Pyodide, two interpreters) on synthetic trips, so
+that the owner and stakeholders can walk through each process (first: import a trip;
+then add a model and rebuild; then an analyst query) and open every artefact and
+message on the way, with each step checked live against the system specification&#39;s
+rules. It reads only the trace events and inspect routes of SRD FR-58. The contract
+tests run against this browser build as a third target, beside the mock and the
+service. It verifies the system&#39;s logic on Pyodide&#39;s library versions, not the product
+on Windows; the page says so (decision record 0008). Built in steps: the backend and a
+page that proves it on a device first, then the tour and inspectors.</li>
 </ul>
 <h2 id="verification-methods">Verification methods</h2>
 <p>Each requirement is verified by one method. <strong>Test</strong>: an automated test cites it and
@@ -156,4 +166,4 @@ another way, and its result is shown.</p>
 <td>The release workflow builds <code>app-&lt;version&gt;</code> and smoke-tests it</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/37a7d70d63bb660ac3add560e21cc046a56f2627/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>37a7d70</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>aadee31</code></p></main></body></html>

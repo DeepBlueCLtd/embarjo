@@ -57,7 +57,7 @@ slices specify each collection and process.</p>
 <ul>
 <li><strong>API-01 [Required]</strong> The service listens on <code>127.0.0.1</code> port <code>8743</code> only, and its
 origin is <code>http://127.0.0.1:8743</code>. If the port is taken, see the operations slice.</li>
-<li><strong>API-02 [Required]</strong> The API version is <code>0.4</code>. The landing page reports it as
+<li><strong>API-02 [Required]</strong> The API version is <code>0.9</code>. The landing page reports it as
 <code>x-uuv-api-version</code>. A change to any behaviour in this specification that a client can
 see bumps the version.</li>
 <li><strong>API-03 [Required]</strong> Responses are JSON (<code>application/json</code>) unless a format parameter
@@ -123,7 +123,8 @@ is one (an operator, a property, a file).</p>
 </ul>
 <h2 id="describing-the-api">Describing the API</h2>
 <ul>
-<li><p><strong>API-07 [Required]</strong> <code>GET /</code> returns <code>title</code>, <code>description</code>, <code>x-uuv-api-version</code> and
+<li><p><strong>API-07 [Required]</strong> <code>GET /</code> returns <code>title</code>, <code>description</code>, <code>x-uuv-api-version</code>,
+<code>x-uuv-verification</code> (see the <a href="../verification/README.html">verification extension</a>) and
 <code>links</code> with relations <code>self</code>, <code>conformance</code>, <code>data</code> (to <code>/collections</code>),
 <code>service-desc</code> (to <code>/openapi</code>) and the OGC processes relation (to <code>/processes</code>).</p>
 </li>
@@ -228,4 +229,4 @@ header <code>x-mock-origin</code> as the origin <strong>[Incidental]</strong>.</
 <td><code>httpExchange(method, path, headers, body?)</code> on a service with no datasets. <code>expect.response</code> holds <code>status</code>, and optionally <code>code</code> (the error code) and <code>contains</code> (a JSON value the body must contain: every key of an object, every item of a list, recursively)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/37a7d70d63bb660ac3add560e21cc046a56f2627/docs/spec/api/README.md"><code>docs/spec/api/README.md</code></a> at <code>37a7d70</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/docs/spec/api/README.md"><code>docs/spec/api/README.md</code></a> at <code>aadee31</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

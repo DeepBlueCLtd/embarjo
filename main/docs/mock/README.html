@@ -99,6 +99,10 @@ transport marks its requests with <code>x-mock-origin</code> instead. The guard 
 <li><strong>Reset demo (D-12).</strong> <code>MockBackend.reset()</code> clears the visitor&#39;s state and seeds the
 demo trips again. The client&#39;s &quot;Reset demo&quot; button calls it, then clears its own
 browser data.</li>
+<li><strong>Verification extension (contract §9, FR-58):</strong> <code>createMock({ verification: true })</code>
+serves <code>/_trace</code> and <code>/_inspect/</code> (<code>trace.ts</code>, <code>routes/verification.ts</code>); off by default.
+The mock builds in-process and holds only text files, so it reports the <code>http</code>, <code>job</code>
+and <code>pipe</code> job and progress events, and its SQL and NetCDF routes can only refuse.</li>
 <li><strong>Instrumentation (D-13), for the stakeholder walkthrough only</strong> (<code>client/src/walkthrough/</code>):<ul>
 <li><code>onEvent(listener)</code> receives <code>job</code>, <code>progress</code> and <code>stage</code> events from real jobs.</li>
 <li><code>setStageHook(hook)</code> is awaited each time a build enters a stage (<code>read</code>, <code>packs</code>,
@@ -111,4 +115,4 @@ tests.</li>
 </ul>
 </li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/37a7d70d63bb660ac3add560e21cc046a56f2627/mock/README.md"><code>mock/README.md</code></a> at <code>37a7d70</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/mock/README.md"><code>mock/README.md</code></a> at <code>aadee31</code></p></main></body></html>

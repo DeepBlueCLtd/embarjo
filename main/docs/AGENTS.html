@@ -169,7 +169,12 @@ scientists&#39; model scripts.</li>
 </tr>
 <tr>
 <td>Contract tests on the real service</td>
-<td><code>EMBARJO_SERVICE_URL=http://127.0.0.1:8743 pnpm vitest run --project contracts contracts/tests/service.test.ts</code></td>
+<td><code>EMBARJO_SERVICE_URL=http://127.0.0.1:8743 pnpm vitest run --project contracts contracts/tests/service.test.ts</code> (start the service with <code>EMBARJO_VERIFICATION=1</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>Service in the browser (decision record 0008)</td>
+<td><code>pnpm --filter @embarjo/verify pyodide</code>, <code>bundle</code>, <code>build</code>; then <code>node verify/serve.mjs</code>. Contract tests on it: <code>verify/README.md</code></td>
 <td></td>
 </tr>
 <tr>
@@ -228,4 +233,4 @@ synthetic and labelled as such. The repository will become public with its full 
 <code>CONTRIBUTING.md</code>. Write the PR description so that reviewer can check each item.</li>
 <li>Report progress as PR comments with preview links.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/37a7d70d63bb660ac3add560e21cc046a56f2627/AGENTS.md"><code>AGENTS.md</code></a> at <code>37a7d70</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/AGENTS.md"><code>AGENTS.md</code></a> at <code>aadee31</code></p></main></body></html>

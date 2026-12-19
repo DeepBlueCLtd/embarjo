@@ -73,6 +73,11 @@ EMBARJO_USER_DATA=/tmp/embarjo-user EMBARJO_DATA_ROOTS=/tmp/embarjo-trips uv run
 <td><code>120</code></td>
 </tr>
 <tr>
+<td><code>EMBARJO_VERIFICATION</code></td>
+<td><code>1</code> serves the trace events and read-only inspect routes (FR-58, contract §9). For verification with synthetic data only: never on a service that holds real data and can be reached from a network</td>
+<td><code>0</code></td>
+</tr>
+<tr>
 <td><code>EMBARJO_SEED_MODELS</code></td>
 <td><code>0</code> skips copying and registering the example models on first start</td>
 <td><code>1</code></td>
@@ -92,7 +97,19 @@ EMBARJO_USER_DATA=/tmp/embarjo-user EMBARJO_DATA_ROOTS=/tmp/embarjo-trips uv run
 </tr>
 <tr>
 <td><code>routes/</code></td>
-<td>One module per contract area: <code>common</code>, <code>reference</code>, <code>catalogue</code>, <code>observations</code>, <code>processes</code></td>
+<td>One module per contract area: <code>common</code>, <code>reference</code>, <code>catalogue</code>, <code>observations</code>, <code>processes</code>, and <code>verification</code> (registered only with <code>EMBARJO_VERIFICATION=1</code>)</td>
+</tr>
+<tr>
+<td><code>trace.py</code></td>
+<td>The trace event ring of the verification extension (FR-58)</td>
+</tr>
+<tr>
+<td><code>runner.py</code></td>
+<td>The job runner seam: how the job layer starts a build worker and reads its lines (a child process here)</td>
+</tr>
+<tr>
+<td><code>hosted.py</code>, <code>hosted_worker.py</code></td>
+<td>The service and the build worker for a host without sockets, threads or processes (the browser build, <code>verify/</code>); no browser imports, tested under CPython</td>
 </tr>
 <tr>
 <td><code>core.py</code></td>
@@ -135,4 +152,4 @@ restart recovery, <code>user.sqlite</code> schema versioning, the guard.</li>
 start the service as above, then
 <code>EMBARJO_SERVICE_URL=http://127.0.0.1:8743 pnpm vitest run --project contracts contracts/tests/service.test.ts</code>.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/37a7d70d63bb660ac3add560e21cc046a56f2627/service/README.md"><code>service/README.md</code></a> at <code>37a7d70</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/service/README.md"><code>service/README.md</code></a> at <code>aadee31</code></p></main></body></html>

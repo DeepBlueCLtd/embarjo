@@ -47,7 +47,8 @@ modules; the D-07 path check applies to every path named here.</p>
 <h2 id="1-the-system-in-one-picture">1. The system in one picture</h2>
 <p>Three parts on one PC, one origin (<code>http://127.0.0.1:8743</code>). The browser client talks
 to the service only through the API contract. A browser-only mock implements the same
-contract for previews and tests.</p>
+contract for previews and tests. For verification, the same service and build worker
+also run inside a browser tab (§3.4).</p>
 <pre class="mermaid">flowchart LR
   subgraph Browser
     Client[&quot;client/&lt;br/&gt;React + TS&lt;br/&gt;panels · contexts · replay&quot;]
@@ -144,6 +145,12 @@ models in one worker, in chunks. Replay and view-time enrichment never run model
 <td>—</td>
 </tr>
 <tr>
+<td><code>verify/</code></td>
+<td>The verification environment&#39;s backend (ADR 0008): the real service and build worker in two Pyodide interpreters, offered to a page as a transport; a small page that proves it on a device. Site only, never in the portable app</td>
+<td>TypeScript, Vite; Pyodide vendored at build time by <code>tools/pyodide/</code></td>
+<td>—</td>
+</tr>
+<tr>
 <td><code>synth/</code></td>
 <td>Synthetic trip generator with planted features and ground truth; runs in the browser (mock, stakeholder walkthrough) and from Node (CSV folders for Python tests)</td>
 <td>TypeScript</td>
@@ -168,7 +175,7 @@ models in one worker, in chunks. Replay and view-time enrichment never run model
 <td>—</td>
 </tr>
 </tbody></table>
-<p><strong>Workspaces.</strong> TypeScript packages (<code>client</code>, <code>mock</code>, <code>synth</code>, and any TS parts of <code>contracts</code>,
+<p><strong>Workspaces.</strong> TypeScript packages (<code>client</code>, <code>mock</code>, <code>synth</code>, <code>verify</code>, and any TS parts of <code>contracts</code>,
 <code>e2e</code>, <code>tools</code>) are one <strong>pnpm workspace</strong>. Python packages (<code>service</code>, <code>helper</code>,
 <code>launcher</code>) are one <strong>uv workspace</strong>.</p>
 <p><strong>Dependency rules</strong> (enforced by lint where possible):</p>
@@ -181,6 +188,11 @@ scientist&#39;s command line, FR-26). <code>helper</code> never depends on <code
 <li><code>helper</code> stays pure Python plus Pyodide-available packages, and its tests run under
 both CPython and Pyodide (AR-09).</li>
 <li>Nothing outside <code>service/</code> imports pygeoapi.</li>
+<li><code>verify</code> runs <code>service</code> and <code>helper</code> unchanged. Python written for the browser alone is
+limited to converting values at the JavaScript boundary (<code>verify/src/service.worker.ts</code>,
+<code>verify/src/build.worker.ts</code>); everything else it needs is product code in
+<code>service/src/embarjo_service/hosted.py</code> and <code>hosted_worker.py</code>, which import nothing of
+the browser and are tested under CPython.</li>
 </ul>
 <hr>
 <h2 id="3-service-service">3. Service (<code>service/</code>)</h2>
@@ -247,10 +259,15 @@ both CPython and Pyodide (AR-09).</li>
 <h3 id="32-build-side">3.2 Build side</h3>
 <p>Builds (import, rebuild, cold start) and registration trial runs happen in a <strong>separate
 worker process</strong> (<code>build_worker.py</code>), so a bad model cannot take the service down (FR-25,
-NFR-06). The job thread (<code>jobs.py</code>) starts the worker and reads its JSON lines: progress,
+NFR-06). The job layer (<code>jobs.py</code>) starts the worker and reads its JSON lines: progress,
 and a heartbeat around every model call. When a model makes no progress for the hang
-limit, the job thread kills the worker and restarts the build with that model marked
+limit, the job layer kills the worker and restarts the build with that model marked
 failed (hung); FR-10 keep/discard then applies.</p>
+<p>The job layer reaches the worker only through the <strong>runner seam</strong> (<code>runner.py</code>, ADR 0008):
+start a worker on a job, read its next line, kill it, wait for it. On the PC the runner
+is a child process. The job layer is written as coroutines; on the PC they run on an
+event loop of their own in the job thread, so nothing about the product&#39;s threading
+changed.</p>
 <p>Models and the climatology comparison reach the climatology only through the EDR
 collection (FR-27). The worker is told the service&#39;s own address and, on first use, the
 helper library (<code>helper/src/embarjo_helper/climatology.py</code>) reads the collection over
@@ -321,6 +338,53 @@ the previous version stays until the new one is accepted.</p>
 <p>Dataset ids come from the sorted set of source-file hashes (FR-03); annotations are keyed
 by those hashes and by time/space bounds, never by row (FR-45), so they survive deletion
 and rebuild.</p>
+<h3 id="34-verification-extension-and-the-service-in-the-browser">3.4 Verification extension and the service in the browser</h3>
+<p>ADR 0008, FR-58, VV-14. Two things, the second built on the first.</p>
+<p><strong>The extension</strong> (contract §9) exists only when the service is started with
+<code>EMBARJO_VERIFICATION=1</code> (<code>settings.py</code>); the product never sets it. <code>trace.py</code> keeps an
+ordered ring of event summaries, fed from three places: a middleware in <code>app.py</code> (each
+request and response, the guard&#39;s refusals included), the job layer (job states, and each
+line on the worker pipe) and the build worker, which adds <code>trace</code> lines to its protocol
+when the job asks for them. <code>routes/verification.py</code> serves the events
+(<code>GET /_trace</code>, with a waiting read) and the read-only inspect routes (<code>/_inspect/</code>:
+folders, text, SQL on a file opened read-only, NetCDF metadata and slices), confined to
+the user data folder, the trip folders and each trip&#39;s source folder. The mock implements
+the same section over its own files (<code>mock/src/trace.ts</code>, <code>mock/src/routes/verification.ts</code>).</p>
+<p><strong>The service in the browser</strong> (<code>verify/</code>). The same service and build worker run under
+Pyodide in two Web Workers, so the process boundary of the PC is kept:</p>
+<pre class="mermaid">flowchart LR
+  subgraph Page[&quot;Page thread&quot;]
+    T[&quot;Transport&lt;br/&gt;(verify/src/host.ts)&quot;]
+  end
+  subgraph W1[&quot;Web Worker 1: Pyodide&quot;]
+    S[&quot;The service, called over ASGI&lt;br/&gt;(hosted.py)&quot;]
+    FS1[(&quot;user data, trips&lt;br/&gt;in memory&quot;)]
+  end
+  subgraph W2[&quot;Web Worker 2: Pyodide&quot;]
+    B[&quot;The build worker&lt;br/&gt;(hosted_worker.py)&quot;]
+  end
+  T -- &quot;request / response&quot; --&gt; S
+  S -- &quot;job + the files it reads&quot; --&gt; B
+  B -- &quot;JSON lines, then the dataset file&quot; --&gt; S
+  B -. &quot;blocking climatology read&lt;br/&gt;(SharedArrayBuffer)&quot; .-&gt; S
+  S --- FS1
+  Page -- &quot;ends and restarts on cancel or a hung model&quot; --&gt; W2</pre>
+<ul>
+<li><code>Settings.threads</code> is false there: work the service would hand to a thread pool runs in
+place (<code>Core.offload</code>), and the job layer runs as a task on the service&#39;s event loop.</li>
+<li>The runner is <code>hosted.HostedRunner</code>: it gives the worker&#39;s interpreter the files a job
+reads (each interpreter has its own file system), and takes back its lines and the
+dataset file it wrote. Killing a worker ends its interpreter; the page starts a new one.</li>
+<li>The build worker&#39;s climatology read (FR-27) is unchanged. Its HTTP call blocks on a
+SharedArrayBuffer until the service&#39;s interpreter has answered
+(<code>verify/src/syncHttp.ts</code>), which needs a cross-origin isolated page. Local servers send
+the headers (<code>verify/serve.mjs</code>); on GitHub Pages <code>verify/public/coi.sw.js</code> adds them.</li>
+<li>Pyodide and its packages are pinned by SHA-256 in <code>tools/pyodide/lock.json</code> and
+downloaded at build time (NFR-12); nothing comes from a CDN when the page runs.
+<code>verify/build-bundle.ts</code> writes our Python sources and the synthetic trips beside them.</li>
+<li>Pyodide ships its own library builds, which differ from our locked versions (table in
+ADR 0008). The contract suite on this target (§6) is what shows they behave the same.</li>
+</ul>
 <hr>
 <h2 id="4-client-client">4. Client (<code>client/</code>)</h2>
 <h3 id="41-parts">4.1 Parts</h3>
@@ -363,7 +427,9 @@ and rebuild.</p>
 <p>The data layer sends every request through one <strong>transport</strong> interface. Two
 implementations exist: HTTP <code>fetch</code> to the real service, and the mock&#39;s in-browser
 handler. Which one is used is fixed at start-up (real app: HTTP; site and PR previews:
-mock). Nothing else in the client knows which is in use. The HTTP transport reads each
+mock). Nothing else in the client knows which is in use. The verification environment
+supplies a third (<code>verify/src/host.ts</code>): each request becomes a message to the service
+running in a Web Worker (§3.4), with the Host and Origin a browser would send. The HTTP transport reads each
 request body into bytes before sending it (<code>contracts/src/transport.ts</code>): Chromium will
 not send a streamed body over HTTP/1.1, which is what the service speaks.</p>
 <p>The client build has two pages over this seam: the analyst app (<code>client/index.html</code>) and
@@ -408,7 +474,7 @@ never written directly.</p>
 <tr>
 <td>Contract tests</td>
 <td><code>contracts/</code></td>
-<td>The mock and the real service (both blocking; the real service on Linux in CI, Windows with the off-browser journeys)</td>
+<td>The mock and the real service (both blocking; the real service on Linux in CI, Windows with the off-browser journeys), and the service in two Pyodides inside headless Chromium (<code>contracts/tests/pyodide.test.ts</code>, ADR 0008)</td>
 </tr>
 <tr>
 <td>Playwright journeys</td>
@@ -445,6 +511,10 @@ strict; Vitest for TypeScript unit and contract tests; contract tests in TypeScr
 an in-process mock adapter and an HTTP adapter; <code>[FR-01]</code>-style requirement tags in test
 titles; Zustand for client state; dockview for docking; <code>apache-arrow</code> for Arrow
 decoding; one TypeScript synthetic generator in <code>synth/</code>.</p>
+<p><strong>Proposed</strong> in decision record 0008 (awaiting the owner&#39;s sign-off): the verification
+extension as a vendor section of the contract, off by default; the job runner seam; the
+service and build worker under Pyodide in two interpreters; Pyodide vendored and
+hash-locked for the site.</p>
 <p><strong>Open:</strong> none at present. New open choices are settled in the plan that needs them and
 recorded as an ADR in <code>docs/decisions/</code>.</p>
 <hr>
@@ -505,6 +575,18 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 <td><code>tools/site/build-site.mjs</code>, <code>.github/workflows/pages.yml</code> (called from <code>.github/workflows/ci.yml</code>)</td>
 </tr>
 <tr>
+<td>Trace events or the inspect routes (FR-58)</td>
+<td><code>docs/api-contract.md</code> §9, then <code>service/src/embarjo_service/trace.py</code> and <code>routes/verification.py</code>, <code>mock/src/trace.ts</code> and <code>mock/src/routes/verification.ts</code>, the suite&#39;s <code>verification</code> area, and <code>docs/spec/verification/README.md</code></td>
+</tr>
+<tr>
+<td>How a build worker is started and read</td>
+<td><code>service/src/embarjo_service/runner.py</code> (PC), <code>service/src/embarjo_service/hosted.py</code> (browser)</td>
+</tr>
+<tr>
+<td>The service in the browser, its page, the Pyodide version</td>
+<td><code>verify/README.md</code>, <code>tools/pyodide/lock.json</code></td>
+</tr>
+<tr>
 <td>Why something was decided</td>
 <td><code>docs/decisions/</code>, then <code>docs/history.md</code></td>
 </tr>
@@ -515,4 +597,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/37a7d70d63bb660ac3add560e21cc046a56f2627/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>37a7d70</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>aadee31</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

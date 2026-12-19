@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UUV Display Retrofit — API contract (draft v0.8) · embarjo</title><style>
+<title>UUV Display Retrofit — API contract (draft v0.9) · embarjo</title><style>
 :root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
 --ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
 *{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
@@ -35,7 +35,7 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 </style></head>
 <body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· main</span></b><a href="../../main/">App preview</a><a href="../../main/docs/">Documentation</a><a href="../../main/docs/#blog">Blog</a><a href="../../main/report/">Release report</a></nav></header>
 <div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
-<main><h1 id="uuv-display-retrofit--api-contract-draft-v08">UUV Display Retrofit — API contract (draft v0.8)</h1>
+<main><h1 id="uuv-display-retrofit--api-contract-draft-v09">UUV Display Retrofit — API contract (draft v0.9)</h1>
 <p><strong>Status:</strong> Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
 against both. <strong>The climatology EDR collection keeps the shape of pygeoapi 0.24&#39;s xarray
@@ -45,7 +45,7 @@ our own implementation too.</strong> The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to <code>docs/srd.md</code> v1.1.
 <strong>Base URL:</strong> <code>http://127.0.0.1:8743/</code> (fixed origin). All responses JSON unless stated.
-<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.8</code>.</p>
+<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.9</code>.</p>
 <p>Items marked <strong>[vendor]</strong> are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked <strong>[verify]</strong> are details to confirm in the
 first contract tests.</p>
@@ -60,7 +60,7 @@ first contract tests.</p>
 </thead>
 <tbody><tr>
 <td><code>GET /</code></td>
-<td>Landing page; links; <code>x-uuv-api-version</code></td>
+<td>Landing page; links; <code>x-uuv-api-version</code>; <code>x-uuv-verification</code> <strong>[vendor]</strong> (§9)</td>
 </tr>
 <tr>
 <td><code>GET /conformance</code></td>
@@ -613,9 +613,178 @@ after <code>time</code> / <code>bucket_start</code>. Dataset files move to forma
 datasets are rebuilt (never migrated).</li>
 </ul>
 </li>
+<li><p><strong>v0.9</strong> (19 December 2026). Decision record 0008: the <strong>verification extension</strong>
+(§9, all <strong>[vendor]</strong>): trace events at <code>GET /_trace</code> and read-only inspect routes
+under <code>/_inspect/</code>, present only when the service is started with it. The landing page
+gains <code>x-uuv-verification</code>. Nothing else changes, and a backend started without the
+extension differs from v0.8 only in that landing-page field.</p>
+</li>
 </ul>
 <h2 id="8-open-points">8. Open points</h2>
 <ul>
 <li><code>[verify]</code> items are confirmed by the first contract tests.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/37a7d70d63bb660ac3add560e21cc046a56f2627/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>37a7d70</code></p></main></body></html>
+<h2 id="9-verification-extension-vendor">9. Verification extension [vendor]</h2>
+<p>For verifying the system with synthetic data (SRD FR-58, decision record 0008). The
+analyst client never uses it.</p>
+<p><strong>Off unless started with it.</strong> The service serves this section only when started with
+<code>EMBARJO_VERIFICATION=1</code>; the mock, when created with <code>verification: true</code>. The landing
+page reports <code>x-uuv-verification: true</code> or <code>false</code>. When off, every path below is an
+unknown path (404 <code>NotFound</code>) and nothing is recorded. The local-request guard (§1)
+stands in front of every path here and is the only protection: <strong>the extension must
+never be enabled on a backend that holds real data and can be reached from a network.</strong></p>
+<h3 id="91-get-_trace--trace-events">9.1 <code>GET /_trace</code> — trace events</h3>
+<p>Returns <code>{ &quot;events&quot;: [...], &quot;next&quot;: n, &quot;dropped&quot;: n }</code>, oldest first.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Meaning</th>
+<th>Default</th>
+<th>Range (else 400 <code>InvalidParameter</code>)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>since</code></td>
+<td>Events with a greater <code>seq</code></td>
+<td>0</td>
+<td>whole number ≥ 0</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>Most events returned</td>
+<td>1000</td>
+<td>1–1000</td>
+</tr>
+<tr>
+<td><code>wait</code></td>
+<td>Seconds to wait for a first event when there is none</td>
+<td>0</td>
+<td>0–25</td>
+</tr>
+</tbody></table>
+<ul>
+<li><code>seq</code> starts at 1 when the backend starts and rises by 1. <code>next</code> is the last <code>seq</code>
+returned (or <code>since</code> if none): pass it as the next <code>since</code>.</li>
+<li>The newest 5000 events are kept. <code>dropped</code> counts events after <code>since</code> that are gone.</li>
+<li>A <code>since</code> beyond the newest <code>seq</code> counts as 0 (the reader last read an earlier run).</li>
+<li>With <code>wait</code>, a read with nothing to return answers as soon as an event is recorded.</li>
+</ul>
+<p>Every event has <code>seq</code>, <code>time</code> (UTC), <code>source</code> (<code>service</code> · <code>worker</code>) and <code>kind</code>. Readers
+ignore kinds and fields they do not know. Events are summaries: sizes, counts and
+statistics, never result sets.</p>
+<h3 id="92-event-kinds">9.2 Event kinds</h3>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Source</th>
+<th>When</th>
+<th>Fields</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>http</code></td>
+<td>service</td>
+<td>Each request, once answered; the guard&#39;s refusals included; this section&#39;s own paths excluded</td>
+<td><code>method</code>, <code>path</code>, <code>query</code>, <code>ms</code>; <code>request</code>: <code>headers</code> (those present of <code>host</code>, <code>origin</code>, <code>accept</code>, <code>content-type</code>, <code>prefer</code>), <code>bytes</code>, <code>body</code>; <code>response</code>: <code>status</code>, <code>headers</code> (<code>content-type</code>, <code>location</code>, <code>x-uuv-filter-mode</code>), <code>bytes</code>, <code>body</code>. A <code>body</code> is the text when it is JSON or text of at most 16 384 bytes, else <code>null</code></td>
+</tr>
+<tr>
+<td><code>job</code></td>
+<td>service</td>
+<td>Each job state change and progress report</td>
+<td><code>job</code>, <code>process</code>, <code>dataset</code>, <code>status</code>, <code>progress</code>, <code>message</code>, <code>stage</code> (or <code>null</code>), <code>queue_position</code> (place among jobs not yet started, from 1; 0 once started)</td>
+</tr>
+<tr>
+<td><code>pipe</code></td>
+<td>service</td>
+<td>Each line between the service and a build worker</td>
+<td><code>direction</code> (<code>to-worker</code> · <code>from-worker</code>), <code>line</code></td>
+</tr>
+</tbody></table>
+<p><code>pipe</code> lines:</p>
+<ul>
+<li><code>to-worker</code>: the job handed over: <code>kind</code> (<code>build</code> · <code>variant</code> · <code>trial</code>), <code>folder</code>,
+<code>out</code>, <code>models</code> (names, in run order), <code>exclude</code>, <code>climatology_version</code>.</li>
+<li><code>from-worker</code>: <code>{progress, message, stage}</code> per stage; an import reports <code>read</code>,
+<code>packs</code>, <code>models</code>, <code>climatology</code>, <code>levels</code>, <code>store</code>, in that order.</li>
+<li><strong>Service only</strong> (the mock builds in-process and has no such lines): <code>{beat, phase}</code>
+around each model call, and the final <code>{result: {outcomes, annotations, packs, quarantined}}</code> (counts) or <code>{error}</code>.</li>
+</ul>
+<p><strong>Service only</strong>, source <code>worker</code>, what a build read, computed and wrote:</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Fields</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>file</code></td>
+<td><code>pack</code>, <code>name</code>, <code>sha256</code>, <code>rows</code></td>
+</tr>
+<tr>
+<td><code>quarantine</code></td>
+<td><code>rows</code>, <code>dropped_repeats</code>, <code>first</code> (at most 20 entries)</td>
+</tr>
+<tr>
+<td><code>packs</code></td>
+<td><code>packs</code> (id, time span, rows), <code>rows</code></td>
+</tr>
+<tr>
+<td><code>model-chunk</code></td>
+<td><code>model</code>, <code>rows</code>, <code>time_start</code>, <code>time_end</code>, <code>inputs</code>, <code>outputs</code> (per column <code>{n, nan, min, max}</code> or <code>{n, distinct}</code>), <code>annotations</code></td>
+</tr>
+<tr>
+<td><code>climatology</code></td>
+<td><code>version</code>, <code>url</code></td>
+</tr>
+<tr>
+<td><code>levels</code></td>
+<td><code>levels</code>: per level <code>seconds</code>, <code>buckets</code></td>
+</tr>
+<tr>
+<td><code>stored</code></td>
+<td><code>path</code>, <code>bytes</code>, <code>rows</code></td>
+</tr>
+</tbody></table>
+<h3 id="93-inspect-routes-read-only">9.3 Inspect routes (read-only)</h3>
+<p>Files are addressed by <code>root</code> and a <code>path</code> inside it. No route reaches outside a root:
+unknown root → 404 <code>NoSuchRoot</code>; a path leaving its root → 400 <code>OutsideRoot</code>; a missing
+path → 404 <code>NoSuchFile</code> (checked in that order).</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET /_inspect/files</code></td>
+<td><code>{roots: [{id, label, path}]}</code>: <code>user</code> (the user data folder), <code>trips-1</code>… (configured trip folders), then <code>dataset-{id}</code> per catalogued trip (its source folder)</td>
+</tr>
+<tr>
+<td><code>GET /_inspect/files?root=&amp;path=</code></td>
+<td><code>{root, path, entries: [{name, path, kind, size}]}</code>, folders first, then by name; <code>size</code> in bytes, <code>null</code> for a folder. A file → 400 <code>NotAFolder</code></td>
+</tr>
+<tr>
+<td><code>GET /_inspect/file?root=&amp;path=&amp;offset=&amp;limit=</code></td>
+<td>Part of a UTF-8 text file: <code>{root, path, size, sha256, offset, length, text, eof}</code>. <code>offset</code> and <code>limit</code> are bytes (<code>limit</code> default 65 536, at most 1 048 576); only whole characters are returned, so <code>offset</code> and <code>length</code> say what was. Folder → 400 <code>NotAFile</code>; not text → 400 <code>NotText</code></td>
+</tr>
+<tr>
+<td><code>POST /_inspect/sql</code></td>
+<td>Body <code>{root, path, sql, limit?}</code>: one statement on an SQLite file opened read-only → <code>{columns, rows, truncated}</code>; <code>limit</code> default and at most 1000; a binary value is <code>{&quot;bytes&quot;: n}</code>. Not SQLite → 400 <code>NotSqlite</code>; a failing, changing, multiple or over-long (5 s) statement → 400 <code>InvalidSql</code></td>
+</tr>
+<tr>
+<td><code>GET /_inspect/netcdf?root=&amp;path=</code></td>
+<td><code>{root, path, size, dimensions, variables: [{name, dimensions, shape, dtype, attributes}], attributes}</code>. Not NetCDF → 400 <code>NotNetcdf</code></td>
+</tr>
+<tr>
+<td><code>…&amp;variable=&amp;index=dim:i,…</code></td>
+<td>Adds <code>slice</code>: <code>{variable, index, dimensions, shape, coordinates, values}</code>; at most 2 remaining dimensions and 100 000 cells, else 400 <code>SliceTooLarge</code>; unknown variable → 404 <code>NoSuchVariable</code></td>
+</tr>
+</tbody></table>
+<p>A backend serves the files it has. The mock holds trip files and the mapping file as
+text and no SQLite or NetCDF file, so there <code>sql</code> and <code>netcdf</code> can answer only
+<code>NoSuchFile</code>, <code>NotSqlite</code> or <code>NotNetcdf</code>.</p>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>aadee31</code></p></main></body></html>

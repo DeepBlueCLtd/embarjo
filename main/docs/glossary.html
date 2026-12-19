@@ -54,8 +54,12 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 <li><strong>Preset</strong> — a saved layout, filter or task setup, held in the browser.</li>
 <li><strong>Mock backend</strong> — an in-browser implementation of the API contract used for previews, the site and tests.</li>
 <li><strong>Build worker</strong> — the separate process in which the service runs one build or registration trial run; models run only there.</li>
+<li><strong>Runner</strong> — the part of the job layer that starts a build worker and reads its lines: a child process on the PC, another interpreter in the browser build (decision record 0008).</li>
+<li><strong>Trace event</strong> — one summary of something the service did (a request, a job state change, a line on the worker pipe), recorded only when the verification extension is on (FR-58).</li>
+<li><strong>Inspect routes</strong> — the read-only routes of the verification extension over the service&#39;s files (FR-58).</li>
+<li><strong>Verification environment</strong> — the page that runs the real service and build worker in the browser on synthetic trips, for walking through and checking each process (VV-14).</li>
 <li><strong>Hung model</strong> — a model that makes no progress within the hang limit (FR-25); the build is restarted without it and the model is reported as failed.</li>
 <li><strong>Portable app folder</strong> — <code>app-&lt;version&gt;/</code>: the app with its own Python runtime, copied onto a laptop and started with <code>Embarjo.cmd</code>; no installer (OPS-01).</li>
 <li><strong>Data root</strong> — a folder named in the settings file that the import dialog may browse for trips.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/37a7d70d63bb660ac3add560e21cc046a56f2627/docs/glossary.md"><code>docs/glossary.md</code></a> at <code>37a7d70</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/docs/glossary.md"><code>docs/glossary.md</code></a> at <code>aadee31</code></p></main></body></html>

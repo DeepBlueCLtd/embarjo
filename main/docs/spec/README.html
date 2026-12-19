@@ -138,10 +138,15 @@ has decided every <a href="open-questions.html">open question</a>; the rules rec
 <td><a href="operations/README.html">Operations</a></td>
 <td>Portable install, launcher, settings, user data, upgrade, status, logs</td>
 </tr>
+<tr>
+<td><a href="verification/README.html">Verification extension</a></td>
+<td>Optional: trace events and read-only inspect routes, for verifying a running system</td>
+</tr>
 </tbody></table>
 <p>Suggested order for a reimplementation: HTTP API basics, jobs, import, catalogue,
 overview levels, observation queries, filter builder, models, annotations, reference
-data; then the client slices; then operations.</p>
+data; then the client slices; then operations. The verification extension is optional and
+can come last.</p>
 <h2 id="proving-an-implementation">Proving an implementation</h2>
 <p>Each slice has a <code>fixtures/</code> folder of JSON files: inputs and the outputs a conforming
 implementation must produce. They are language-neutral. Write a small runner in your
@@ -152,4 +157,4 @@ Stateful behaviour is fixed by HTTP scenarios: sequences of requests against a f
 service (<a href="conventions.html#http-scenarios">conventions.md</a>).</p>
 <p>The same fixtures run in this project&#39;s CI against the current implementation, so the
 specification cannot drift from it unnoticed.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/37a7d70d63bb660ac3add560e21cc046a56f2627/docs/spec/README.md"><code>docs/spec/README.md</code></a> at <code>37a7d70</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/docs/spec/README.md"><code>docs/spec/README.md</code></a> at <code>aadee31</code></p></main></body></html>
