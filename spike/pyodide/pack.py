@@ -14,6 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PAGE = Path(__file__).resolve().parent / "page"
 PACKAGES = [ROOT / "service/src/embarjo_service", ROOT / "helper/src/embarjo_helper"]
+#: Resources the service finds beside its code (reference data, example models).
+RESOURCES = [ROOT / "contracts/reference", ROOT / "helper/examples"]
 
 
 def main() -> None:
@@ -31,6 +33,10 @@ def main() -> None:
             for f in sorted(pkg.rglob("*")):
                 if f.is_file() and "__pycache__" not in f.parts:
                     z.write(f, f.relative_to(pkg.parent))
+        for res in RESOURCES:
+            for f in sorted(res.rglob("*")):
+                if f.is_file() and "__pycache__" not in f.parts:
+                    z.write(f, f.relative_to(ROOT))
     files = sorted(p.name for p in a.trip.glob("*.csv"))
     for name in files:
         shutil.copy(a.trip / name, bundle / "trip" / name)
