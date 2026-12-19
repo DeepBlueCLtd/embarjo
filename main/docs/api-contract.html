@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UUV Display Retrofit — API contract (draft v0.7) · embarjo</title><style>
+<title>UUV Display Retrofit — API contract (draft v0.8) · embarjo</title><style>
 :root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
 --ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
 *{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
@@ -35,7 +35,7 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 </style></head>
 <body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· main</span></b><a href="../../main/">App preview</a><a href="../../main/docs/">Documentation</a><a href="../../main/docs/#blog">Blog</a><a href="../../main/report/">Release report</a></nav></header>
 <div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
-<main><h1 id="uuv-display-retrofit--api-contract-draft-v07">UUV Display Retrofit — API contract (draft v0.7)</h1>
+<main><h1 id="uuv-display-retrofit--api-contract-draft-v08">UUV Display Retrofit — API contract (draft v0.8)</h1>
 <p><strong>Status:</strong> Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
 against both. <strong>The climatology EDR collection keeps the shape of pygeoapi 0.24&#39;s xarray
@@ -43,9 +43,9 @@ provider but is served by our own code reading the installed NetCDF with xarray
 (decision record 0006, the fallback decision record 0001 allowed for); all other paths are
 our own implementation too.</strong> The
 contract describes behaviour, not implementation. Any change is a versioned change to
-this document. Requirement IDs refer to <code>docs/srd.md</code> v1.0.
+this document. Requirement IDs refer to <code>docs/srd.md</code> v1.1.
 <strong>Base URL:</strong> <code>http://127.0.0.1:8743/</code> (fixed origin). All responses JSON unless stated.
-<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.7</code>.</p>
+<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.8</code>.</p>
 <p>Items marked <strong>[vendor]</strong> are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked <strong>[verify]</strong> are details to confirm in the
 first contract tests.</p>
@@ -121,7 +121,7 @@ build completes).</p>
 <tr>
 <td><code>files</code></td>
 <td>array</td>
-<td>Per sensor: ordered file names, hashes, row counts</td>
+<td>Per sensor pack, in pack id order: <code>{pack, files: [{name, hash, rows}]}</code>, files in time order</td>
 </tr>
 <tr>
 <td><code>quarantined</code></td>
@@ -131,12 +131,12 @@ build completes).</p>
 <tr>
 <td><code>time_start</code>, <code>time_end</code></td>
 <td>timestamp (UTC)</td>
-<td>Overlap and per-sensor spans in <code>sensors</code></td>
+<td>Earliest start and latest end over all packs</td>
 </tr>
 <tr>
-<td><code>sensors</code></td>
+<td><code>packs</code></td>
 <td>array</td>
-<td>Sensor ids, spans, pairing offset at start and end</td>
+<td>Per pack, in id order: <code>id</code>, <code>time_start</code>, <code>time_end</code>, <code>rows</code></td>
 </tr>
 <tr>
 <td><code>status</code></td>
@@ -191,15 +191,20 @@ build completes).</p>
 </tbody></table>
 <p>Read-only through Features; changed only through processes (§4).</p>
 <h3 id="22-observations--raw-rows">2.2 <code>observations</code> — raw rows</h3>
-<p>One feature per paired row (FR-05). Geometry: Point (WGS84 lon/lat).</p>
+<p>One feature per <strong>sensor pack reading</strong> (FR-05, decision record 0007): rows are unique by
+(<code>pack</code>, <code>time</code>) and ordered by time, then pack id. Geometry: Point (WGS84 lon/lat), the
+pack&#39;s own position. Feature id <code>{dataset}:{pack}:{time}</code>.</p>
 <ul>
-<li>Properties: <code>dataset</code>, <code>time</code> (UTC), then one property per parameter.</li>
+<li>Properties: <code>dataset</code>, <code>time</code> (UTC), <code>pack</code>, then one property per parameter.</li>
+<li>Packs are selected by CQL2 on <code>pack</code> (e.g. <code>pack IN (&#39;pack1&#39;,&#39;pack2&#39;)</code>); without one,
+all packs are returned. Rows of different packs are never joined by the service.</li>
+<li>A pack is identified by the lower-cased file-name prefix before the sequence number
+(<code>PACK1_0001.csv</code> → <code>pack1</code>), assumed until real files arrive.</li>
 <li><strong>Property naming rule:</strong><ul>
-<li>Measured: <code>{sensor}_{column}</code>, where <code>{sensor}</code> is the sensor&#39;s short name and
-<code>{column}</code> is the CSV column name converted to lower case, with letters
+<li>Measured: <code>{column}</code>, the CSV column name converted to lower case, with letters
 transliterated to plain ASCII (accents removed, <code>ß</code>→<code>ss</code> and similar), then any run
 of non-alphanumeric characters replaced by a single underscore. Example:
-<code>Température</code> → <code>ctd_temperature</code>.</li>
+<code>Température</code> → <code>temperature</code>. Every pack shares the same names.</li>
 <li>Derived: <code>{model}__{output}</code> (double underscore), same normalisation.</li>
 <li>Display names, units and kinds come from the <strong>mapping file</strong> and are published
 through queryables, never inferred from the name.</li>
@@ -209,7 +214,8 @@ through queryables, never inferred from the name.</li>
 </li>
 <li>Query parameters: <code>datetime</code> (interval, required in practice), <code>dataset</code> (required),
 <code>variant</code> (optional run variant id; default the full run), <code>properties</code> (column
-selection), <code>limit</code> (≤ 200 000), <code>offset</code>, <code>sortby=time</code>.</li>
+selection), <code>limit</code> (≤ 200 000, counted across packs), <code>offset</code>, <code>sortby=time</code> (then
+<code>pack</code>; <code>sortby=time,pack</code> is accepted).</li>
 <li><strong>Filtering:</strong> <code>POST /collections/observations/items</code> with a CQL2-JSON body
 (<code>filter-lang=cql2-json</code>) <strong>[verify content type]</strong>; GET with CQL2-text <code>filter=</code> is
 accepted for debugging only. Logic is SQL three-valued: a comparison with a missing
@@ -217,21 +223,24 @@ value is unknown, <code>not</code> keeps unknown unknown, and only true rows mat
 need at least two arguments, and <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code> and <code>between</code> apply to numbers and
 times only, never text; otherwise 400 <code>InvalidFilter</code>.</li>
 <li><strong>Formats:</strong> <code>f=json</code> (GeoJSON, slow above ~50k rows); <strong><code>f=arrow</code> [vendor]</strong>
-(Apache Arrow IPC, columnar, the client&#39;s default).</li>
+(Apache Arrow IPC, columnar, the client&#39;s default; columns <code>time</code>, <code>pack</code>, <code>lon</code>,
+<code>lat</code>, then the parameters).</li>
 <li>The server serialises queries: the client sends one at a time.</li>
 </ul>
 <h3 id="23-observations-10s--1m--10m--1h--overview-levels-vendor-semantics">2.3 <code>observations-10s</code>, <code>-1m</code>, <code>-10m</code>, <code>-1h</code> — overview levels [vendor semantics]</h3>
-<p>Same query parameters (including <code>variant</code>) and formats as §2.2. One feature per time
-bucket. Levels cover measured and derived parameters (built after models run).</p>
+<p>Same query parameters (including <code>variant</code>) and formats as §2.2. Built <strong>per pack</strong>: one
+feature per pack per time bucket, ordered by bucket start then pack id; feature id
+<code>{dataset}:{pack}:{seconds}:{bucket_start}</code>. Levels cover measured and derived
+parameters (built after models run).</p>
 <ul>
-<li>Properties: <code>dataset</code>, <code>bucket_start</code>, <code>bucket_seconds</code>, <code>n</code> (rows in bucket), and per
+<li>Properties: <code>dataset</code>, <code>bucket_start</code>, <code>pack</code>, <code>bucket_seconds</code>, <code>n</code> (rows in bucket), and per
 parameter, by kind (AR-05):<ul>
 <li>continuous: <code>{name}_min</code>, <code>{name}_max</code>, <code>{name}_mean</code>;</li>
 <li>circular: <code>{name}_cmean</code> (circular mean), <code>{name}_cspread</code> (circular spread);</li>
 <li>categorical: <code>{name}_mode</code>, <code>{name}_counts</code> (value → count).</li>
 </ul>
 </li>
-<li>Geometry: Point at the bucket&#39;s mean position.</li>
+<li>Geometry: Point at the pack&#39;s mean position in the bucket.</li>
 <li><strong>Filter semantics:</strong> a predicate on parameter <code>p</code> is evaluated against the bucket&#39;s
 envelope (continuous: <code>p_min</code>…<code>p_max</code>; categorical: the values present). A bucket is
 kept if any value in it <strong>could</strong> satisfy the predicate, so results <strong>over-include</strong>.
@@ -300,6 +309,11 @@ windows ≤ 31 days (else 400). Responses carry
 <td>Model annotations only</td>
 </tr>
 <tr>
+<td><code>pack</code></td>
+<td>string or null</td>
+<td>The sensor pack of a per-pack model&#39;s annotation; null for manual and multi-pack model annotations</td>
+</tr>
+<tr>
 <td><code>created</code>, <code>modified</code></td>
 <td>timestamp</td>
 <td></td>
@@ -318,7 +332,9 @@ rename and merge go through processes (§4). Matching is case-insensitive.</p>
 <p>One feature (null geometry) per registered model version: <code>name</code>, <code>version</code>, <code>path</code>
 (relative to the user data folder where possible), <code>code_hash</code> (script plus imported
 local modules plus helper library version), <code>hash_matches</code> (false if any of these changed
-since registration), <code>inputs</code>, <code>outputs</code> (with units), <code>annotations</code>, <code>seed</code>, <code>state</code>
+since registration), <code>inputs</code>, <code>outputs</code> (with units), <code>annotations</code>, <code>seed</code>, <code>scope</code> (<code>pack</code>: run once per
+pack; <code>multi</code>: sees every pack and its outputs follow the first pack in id order),
+<code>state</code>
 (<code>active</code> · <code>disabled</code> · <code>superseded</code>), <code>registered</code>. Read-only; changed through
 processes (§4).</p>
 <h3 id="27-basemap-ne-coastline-ne-land">2.7 Basemap: <code>ne-coastline</code>, <code>ne-land</code></h3>
@@ -342,14 +358,15 @@ it under <code>missing_paths</code> (<code>kind: climatology</code>).</li>
 <h2 id="3-queryables">3. Queryables</h2>
 <p><code>GET /collections/{id}/queryables</code> returns JSON Schema properties. Each parameter
 carries <strong>[vendor]</strong> keywords, filled from the mapping file:</p>
-<pre><code>&quot;ctd_temperature&quot;: {
+<pre><code>&quot;temperature&quot;: {
   &quot;type&quot;: &quot;number&quot;,
-  &quot;title&quot;: &quot;Temperature (CTD)&quot;,
+  &quot;title&quot;: &quot;Temperature&quot;,
   &quot;x-uuv-unit&quot;: &quot;°C&quot;,
   &quot;x-uuv-kind&quot;: &quot;continuous&quot;,
-  &quot;x-uuv-group&quot;: &quot;measured&quot;,
-  &quot;x-uuv-sensor&quot;: &quot;ctd&quot;
+  &quot;x-uuv-group&quot;: &quot;measured&quot;
 }</code></pre>
+<p>Observation collections also list <code>pack</code> (<code>&quot;type&quot;: &quot;string&quot;</code>, title &quot;Sensor pack&quot;) with
+an <code>enum</code> of the dataset&#39;s pack ids in id order.</p>
 <p><code>x-uuv-kind</code> ∈ <code>continuous</code> · <code>categorical</code> · <code>circular</code> · <code>text</code>. Derived parameters
 add <code>x-uuv-group: &quot;derived&quot;</code>, <code>x-uuv-model</code>, <code>x-uuv-model-version</code>.</p>
 <hr>
@@ -379,7 +396,7 @@ never by the analyst client (FR-20).</p>
 <td>client</td>
 <td>sync</td>
 <td><code>folder</code></td>
-<td>Files per sensor, ordering, time span, boundary gaps/overlaps, exact repeats to be dropped, quarantined rows so far, estimated size, free disk space, <code>low_disk_warning</code> (free space after the import would be under 2 GB), existing dataset id (and its status) if the file set is already imported. 400 <code>TooManySensors</code> (more than two sensors, naming the extras) or <code>ParameterNameClash</code>; <code>trip-import</code> refuses the same folders</td>
+<td><code>packs</code>: per pack in id order its <code>id</code>, files in order, <code>time_start</code>, <code>time_end</code> and <code>rows</code>; boundary gaps/overlaps, exact repeats to be dropped, quarantined rows so far, estimated size, free disk space, <code>low_disk_warning</code> (free space after the import would be under 2 GB), existing dataset id (and its status) if the file set is already imported. Any number of packs. 400 <code>PackColumnsDiffer</code> (packs without the same columns, naming both packs and the columns) or <code>ParameterNameClash</code>; <code>trip-import</code> refuses the same folders</td>
 </tr>
 <tr>
 <td><code>trip-import</code></td>
@@ -525,8 +542,9 @@ Property–Property, Arithmetic, Temporal Functions (<code>annotations</code> on
 <ol>
 <li>The client offers only what <code>/conformance</code> and queryables declare.</li>
 <li>The client sends one data query at a time.</li>
-<li>The client uses raw <code>observations</code> if the window holds at most 200 000 paired rows,
-otherwise the finest overview level whose bucket count is at most 200 000.</li>
+<li>The client uses raw <code>observations</code> if the window holds at most 200 000 rows counted
+across the packs requested, otherwise the finest overview level whose bucket count
+across those packs is at most 200 000.</li>
 <li>The mock implements every path, parameter, header and status code above, including
 queued jobs, <code>build-resolve</code>, run variants, quarantine, 400 naming operators, bucket
 filter mode and async progress. Its data is synthetic demo trips, labelled as
@@ -561,9 +579,7 @@ file goes missing; <code>system-status</code> lists a missing installed climatol
 <code>mapping-update</code> also rejects a mapping naming a climatology variable that is not
 served or is in another unit (FR-17).</p>
 </li>
-<li><p><strong>v0.8</strong> (agreed 19 December 2026, <strong>not yet implemented</strong>; the sections above still
-describe v0.7 until the implementation PR folds these changes into them and the service
-and mock report <code>0.8</code>). Decision record 0007, one row per sensor pack (SRD v1.1):</p>
+<li><p><strong>v0.8</strong> (19 December 2026, implemented). Decision record 0007, one row per sensor pack (SRD v1.1):</p>
 <ul>
 <li><strong>Naming rule (§2.2):</strong> measured parameters lose the sensor prefix: <code>{column}</code>
 (normalised as today, e.g. <code>temperature</code>); all packs share them. Derived
@@ -591,6 +607,10 @@ files arrive).</li>
 <li><strong>Client rules (§6 rule 3):</strong> raw rows if the window holds at most 200 000 rows across
 the packs requested, otherwise the finest level whose bucket count across those packs
 is at most 200 000.</li>
+<li><strong>Annotations (§2.4):</strong> gain <code>pack</code> (a per-pack model&#39;s annotations carry their pack;
+manual and multi-pack model annotations carry null). Arrow columns put <code>pack</code> right
+after <code>time</code> / <code>bucket_start</code>. Dataset files move to format version 2, so existing
+datasets are rebuilt (never migrated).</li>
 </ul>
 </li>
 </ul>
@@ -598,4 +618,4 @@ is at most 200 000.</li>
 <ul>
 <li><code>[verify]</code> items are confirmed by the first contract tests.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4ed9e6326c94adf3793f8a99504e4e3190905b51/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>4ed9e63</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/37a7d70d63bb660ac3add560e21cc046a56f2627/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>37a7d70</code></p></main></body></html>

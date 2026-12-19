@@ -41,17 +41,14 @@ levels</em>, summaries in fixed time buckets, and the client asks for raw rows o
 window is short enough. This slice covers how levels are built and which resolution a
 query uses; how they are queried is in <a href="../observations/README.html">observations</a>.</p>
 <p>Traces to AR-05, FR-31, FR-34.</p>
-<blockquote>
-<p><strong>Pending change.</strong> Sensor pairing is being replaced by one row per sensor pack; the rules below describe today&#39;s behaviour until it is built. See <a href="../open-questions.html#pending-change-sensor-packs-agreed-19-december-2026-not-yet-built">open questions</a>.</p>
-</blockquote>
 <pre class="mermaid">flowchart LR
-  W[Window length w seconds] --&gt; A{w ≤ 200 000?}
+  W[Window w seconds, p packs] --&gt; A{w × p ≤ 200 000?}
   A -- yes --&gt; RAW[Raw rows]
-  A -- no --&gt; B{&quot;w / 10 ≤ 200 000?&quot;}
+  A -- no --&gt; B{&quot;⌈w / 10⌉ × p ≤ 200 000?&quot;}
   B -- yes --&gt; L10[10 s level]
-  B -- no --&gt; C{&quot;w / 60 ≤ 200 000?&quot;}
+  B -- no --&gt; C{&quot;⌈w / 60⌉ × p ≤ 200 000?&quot;}
   C -- yes --&gt; L1m[1 min level]
-  C -- no --&gt; D{&quot;w / 600 ≤ 200 000?&quot;}
+  C -- no --&gt; D{&quot;⌈w / 600⌉ × p ≤ 200 000?&quot;}
   D -- yes --&gt; L10m[10 min level]
   D -- no --&gt; L1h[1 h level]</pre>
 <h2 id="levels">Levels</h2>
@@ -61,11 +58,12 @@ query uses; how they are queried is in <a href="../observations/README.html">obs
 They are built after models and the climatology comparison have run, over measured and
 derived parameters alike, and stored with the dataset.</p>
 </li>
-<li><p><strong>LVL-02 [Required]</strong> A row at time <code>t</code> (seconds since 1970-01-01 UTC) belongs to the
-bucket starting at <code>floor(t / s) × s</code>. Only buckets holding at least one row exist;
-buckets are ordered by start.</p>
+<li><p><strong>LVL-02 [Required]</strong> Levels are built <strong>per pack</strong>: a row of pack <code>k</code> at time <code>t</code>
+(seconds since 1970-01-01 UTC) belongs to pack <code>k</code>&#39;s bucket starting at
+<code>floor(t / s) × s</code>. Only buckets holding at least one row exist; buckets are ordered by
+start, then pack id. Packs are never mixed in one bucket.</p>
 </li>
-<li><p><strong>LVL-03 [Required]</strong> Per bucket: <code>bucket_start</code>, <code>bucket_seconds</code>, <code>n</code> (rows in it) and
+<li><p><strong>LVL-03 [Required]</strong> Per bucket: <code>bucket_start</code>, <code>pack</code>, <code>bucket_seconds</code>, <code>n</code> (rows in it) and
 a position: the arithmetic mean of latitudes and the circular mean of longitudes
 (<code>atan2(Σ sin, Σ cos)</code> in degrees, so a track across ±180° does not average to 0).</p>
 </li>
@@ -115,9 +113,11 @@ Filter Builder slice, FB-38.</p>
 </ul>
 <h2 id="choosing-a-resolution">Choosing a resolution</h2>
 <ul>
-<li><strong>LVL-08 [Required]</strong> For a window of <code>w</code> seconds the client uses raw rows if
-<code>w / interval ≤ 200 000</code>, where <code>interval</code> is the recorder interval, 1 s (so about 55
-hours); otherwise the finest level with <code>w / s ≤ 200 000</code>; otherwise the 1 h level.
+<li><strong>LVL-08 [Required]</strong> For a window of <code>w</code> seconds over a dataset of <code>p</code> packs the
+client uses raw rows if <code>w / interval × p ≤ 200 000</code>, where <code>interval</code> is the recorder
+interval, 1 s (so about 55 hours for one pack, 28 hours for two); otherwise the finest
+level with <code>⌈w / s⌉ × p ≤ 200 000</code>; otherwise the 1 h level. Rows and buckets are
+counted across all packs requested.
 Recorders log at 1 Hz; the interval is one named value so faster data can be allowed
 later, but supporting it is not required.</li>
 <li><strong>LVL-09 [Required]</strong> Every panel states its resolution (raw or the level) and keeps its
@@ -136,7 +136,7 @@ of at most 31 days. Longer windows filter the buckets (FB-38) and say so (FB-22)
 </thead>
 <tbody><tr>
 <td><a href="fixtures/resolution.json">resolution.json</a></td>
-<td><code>chooseResolution(windowSeconds)</code>: <code>result</code> is the collection id</td>
+<td><code>chooseResolution(windowSeconds, packs)</code>: <code>packs</code> defaults to 1; <code>result</code> is the collection id</td>
 </tr>
 <tr>
 <td><a href="fixtures/bucket-start.json">bucket-start.json</a></td>
@@ -152,7 +152,7 @@ of at most 31 days. Longer windows filter the buckets (FB-38) and say so (FB-22)
 </tr>
 <tr>
 <td><a href="fixtures/build-level.json">build-level.json</a></td>
-<td><code>buildLevel(seconds, rows, kinds)</code>: <code>rows</code> holds <code>time</code>, <code>lat</code>, <code>lon</code> and named parameter columns (<code>null</code> for missing); <code>result</code> is the list of buckets, each with <code>start</code>, <code>n</code>, <code>lat</code>, <code>lon</code> and per parameter its statistics</td>
+<td><code>buildLevel(seconds, rows, kinds)</code>: <code>rows</code> holds <code>time</code>, <code>lat</code>, <code>lon</code>, optionally <code>pack</code>, and named parameter columns (<code>null</code> for missing); <code>result</code> is the list of buckets, each with <code>start</code>, <code>n</code>, <code>lat</code>, <code>lon</code>, <code>pack</code> (when given) and per parameter its statistics</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4ed9e6326c94adf3793f8a99504e4e3190905b51/docs/spec/levels/README.md"><code>docs/spec/levels/README.md</code></a> at <code>4ed9e63</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/37a7d70d63bb660ac3add560e21cc046a56f2627/docs/spec/levels/README.md"><code>docs/spec/levels/README.md</code></a> at <code>37a7d70</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

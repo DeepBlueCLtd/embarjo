@@ -1,7 +1,7 @@
 {
   "$schema": "../../fixture.schema.json",
   "operation": "parameterName",
-  "description": "parameterName(kind, owner, raw): the parameter name. kind 'normalise' ignores owner. expect.result is the name.",
+  "description": "parameterName(kind, owner, raw): the parameter name. kind 'normalise' and 'measured' ignore owner (a measured name is the column's name, shared by every sensor pack); kind 'derived' uses owner as the model name. expect.result is the name.",
   "cases": [
     {
       "id": "NM-01",
@@ -130,14 +130,13 @@
         "API-12"
       ],
       "status": "required",
-      "title": "Measured name",
+      "title": "Measured name (shared by every pack)",
       "given": {
         "kind": "measured",
-        "owner": "CTD",
         "raw": "Cond. (mS/cm)"
       },
       "expect": {
-        "result": "ctd_cond_ms_cm"
+        "result": "cond_ms_cm"
       }
     },
     {

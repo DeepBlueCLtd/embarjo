@@ -57,8 +57,9 @@ vocabulary and tag rename and merge.</p>
 <li><strong>ANN-01 [Required]</strong> An annotation is a GeoJSON feature: <code>geometry</code> (a GeoJSON
 geometry, or null) and properties <code>id</code>, <code>dataset_key</code>, <code>orphaned</code>, <code>variant</code>,
 <code>time_start</code>, <code>time_end</code> (UTC timestamps or both null), <code>note</code>, <code>tags</code>, <code>source</code>
-(<code>manual</code> or <code>model</code>), <code>model</code>, <code>model_version</code> (null for manual), <code>created</code>,
-<code>modified</code>. <code>GET /collections/annotations/items/{id}</code> returns one; unknown → 404
+(<code>manual</code> or <code>model</code>), <code>model</code>, <code>model_version</code> (null for manual), <code>pack</code> (the sensor
+pack of a per-pack model&#39;s annotation; null for manual and multi-pack model
+annotations, <a href="../open-questions.html">open</a>), <code>created</code>, <code>modified</code>. <code>GET /collections/annotations/items/{id}</code> returns one; unknown → 404
 <code>NotFound</code>.</li>
 <li><strong>ANN-02 [Required]</strong> <code>POST /collections/annotations/items</code> with a feature creates a
 manual annotation: 201, the feature, and <code>Location</code> naming it. The service sets <code>id</code>,
@@ -142,4 +143,4 @@ code point order. <code>from</code> not a list for a merge → 400 <code>Invalid
 <td><code>httpScenario</code> against a fresh service, as defined in <a href="../conventions.html#http-scenarios">conventions</a></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4ed9e6326c94adf3793f8a99504e4e3190905b51/docs/spec/annotations/README.md"><code>docs/spec/annotations/README.md</code></a> at <code>4ed9e63</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/37a7d70d63bb660ac3add560e21cc046a56f2627/docs/spec/annotations/README.md"><code>docs/spec/annotations/README.md</code></a> at <code>37a7d70</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

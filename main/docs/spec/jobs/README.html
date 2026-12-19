@@ -173,7 +173,7 @@ accepted, queued or running, or whose dataset awaits keep/discard (FR-10), start
 dataset is not awaiting a choice; others proceed past it.</li>
 <li><strong>JOB-07 [Required]</strong> A build runs in a worker process separate from the service. It
 reports progress as stages with a percentage and a message: read and check files (≈2),
-pair (≈15), run models (25–70), climatology comparison (≈72), overview levels (≈80),
+store one row per pack reading (≈15), run models (25–70), climatology comparison (≈72), overview levels (≈80),
 write (≈95). The percentages are <strong>[Incidental]</strong>; that progress rises and names the
 stage is required.</li>
 <li><strong>JOB-08 [Required]</strong> <code>DELETE /jobs/{id}</code> cancels: an accepted or queued job becomes
@@ -263,4 +263,4 @@ and every 0.7 s while a job runs or is queued, and at once after starting a job
 <td><code>httpExchange</code> for process and job requests that need no data</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4ed9e6326c94adf3793f8a99504e4e3190905b51/docs/spec/jobs/README.md"><code>docs/spec/jobs/README.md</code></a> at <code>4ed9e63</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/37a7d70d63bb660ac3add560e21cc046a56f2627/docs/spec/jobs/README.md"><code>docs/spec/jobs/README.md</code></a> at <code>37a7d70</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

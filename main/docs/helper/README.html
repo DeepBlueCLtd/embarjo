@@ -56,7 +56,11 @@ runner (FR-26). See <a href="../scientist-guide.html">the scientist guide</a>.</
 </tr>
 <tr>
 <td><code>embarjo_helper/runner.py</code></td>
-<td>The chunked runner: order, state, failure and skip, progress heartbeat (FR-22 to FR-25)</td>
+<td>The chunked runner: time-cut chunks, per-pack and multi-pack scope, order, state, failure and skip, progress heartbeat (FR-22 to FR-25)</td>
+</tr>
+<tr>
+<td><code>embarjo_helper/align.py</code></td>
+<td><code>align(chunk, tolerance=0.5)</code>: the one way multi-pack models match packs (FR-23, decision record 0007)</td>
 </tr>
 <tr>
 <td><code>embarjo_helper/loader.py</code></td>
@@ -79,5 +83,5 @@ runner (FR-26). See <a href="../scientist-guide.html">the scientist guide</a>.</
 enforces this. Example models are in <code>helper/examples/models/</code>.</p>
 <pre><code>uv sync                      # from the repository root
 uv run pytest                # helper tests
-uv run embarjo-model test helper/examples/models/turn_rate.py --kind nav_heading=circular</code></pre>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4ed9e6326c94adf3793f8a99504e4e3190905b51/helper/README.md"><code>helper/README.md</code></a> at <code>4ed9e63</code></p></main></body></html>
+uv run embarjo-model test helper/examples/models/turn_rate.py --kind heading=circular</code></pre>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/37a7d70d63bb660ac3add560e21cc046a56f2627/helper/README.md"><code>helper/README.md</code></a> at <code>37a7d70</code></p></main></body></html>

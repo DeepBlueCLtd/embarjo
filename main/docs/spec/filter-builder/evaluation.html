@@ -75,7 +75,10 @@ whole expression before any property.</p>
 <li><strong>FB-31 [Required]</strong> On a row, a parameter&#39;s value is a number, a string or <em>null</em>. A
 missing value and a numeric not-a-number are <em>null</em>; an empty string is a string. Literals:
 a number is a number, a string is a string. <strong>[Incidental]</strong> A boolean literal is treated
-as the string <code>&quot;true&quot;</code> or <code>&quot;false&quot;</code>.</li>
+as the string <code>&quot;true&quot;</code> or <code>&quot;false&quot;</code>.
+A row is one reading of one sensor pack, and a bucket summarises one pack, so <code>pack</code> is
+a text value like any other and a filter never compares one pack with another: a
+condition on a parameter tests each pack&#39;s rows on their own.</li>
 </ul>
 <h2 id="row-semantics-exact">Row semantics (exact)</h2>
 <p>On raw rows every predicate is true, false or <strong>unknown</strong> (SQL three-valued logic); a row
@@ -195,4 +198,4 @@ other predicate on a null (or empty) envelope is unknown. Logic:</p>
 of a window longer than 31 days is refused with 400.</p>
 </li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4ed9e6326c94adf3793f8a99504e4e3190905b51/docs/spec/filter-builder/evaluation.md"><code>docs/spec/filter-builder/evaluation.md</code></a> at <code>4ed9e63</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/37a7d70d63bb660ac3add560e21cc046a56f2627/docs/spec/filter-builder/evaluation.md"><code>docs/spec/filter-builder/evaluation.md</code></a> at <code>37a7d70</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

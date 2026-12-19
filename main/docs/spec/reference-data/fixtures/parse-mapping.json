@@ -12,14 +12,14 @@
       "status": "required",
       "title": "A valid mapping",
       "given": {
-        "text": "parameter,display_name,unit,kind,climatology_variable,definition\nctd_temperature,Temperature,°C,continuous,temperature,Sea temperature\nnav_heading,Heading,°,circular,,Heading\nnav_mode,Mode,,categorical,,Mode\nnote_text,Note,,text,,Free text\n"
+        "text": "parameter,display_name,unit,kind,climatology_variable,definition\ntemperature,Temperature,°C,continuous,temperature,Sea temperature\nheading,Heading,°,circular,,Heading\nmode,Mode,,categorical,,Mode\nnote_text,Note,,text,,Free text\n"
       },
       "expect": {
         "result": {
           "parameters": [
-            "ctd_temperature",
-            "nav_heading",
-            "nav_mode",
+            "temperature",
+            "heading",
+            "mode",
             "note_text"
           ],
           "errorLines": []
