@@ -151,6 +151,10 @@ jobs:
         env:
           EMBARJO_PYODIDE_DIST: verify/dist
         run: pnpm vitest run --project contracts contracts/tests/pyodide.test.ts --reporter=default --reporter=junit --outputFile.junit=reports/junit-contract-pyodide.xml
+      - name: The verification tour, end to end in the browser (VV-14)
+        env:
+          EMBARJO_PYODIDE_DIST: verify/dist
+        run: pnpm vitest run --project verify --reporter=default --reporter=junit --outputFile.junit=reports/junit-verify-tour.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:

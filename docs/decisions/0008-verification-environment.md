@@ -64,8 +64,9 @@ overview.
    browser environment; inspected).
 
 Delivery is in five pull requests. The first (this one) carries items 1 to 9 and a small
-page that proves the backend on a device. The tour, inspectors and live specification
-checks follow.
+page that proves the backend on a device. The second carries the tour of the import,
+the message log, the placeholder panels and the file and model inspectors. The other
+inspectors and the live specification checks follow.
 
 ## Where the build departs from the deck
 
@@ -81,6 +82,16 @@ checks follow.
   refusal, and reports the events the contract requires (`http`, `job`, and the job and
   progress lines of `pipe`). Heartbeat lines and the worker's own summaries are marked
   as the service's only (contract §9.2, specification VE-12 and VE-13).
+- **The steps of a build are shown, not performed** (second pull request). The deck's
+  mockup stepped through a build as it ran. The real build of a tour-sized trip takes about a second and the
+  product has no way to hold a worker between stages; adding one for the tour would
+  change product code for a viewer. The page therefore lets the build run, and each of
+  steps 4 to 10 shows what the worker reported for that stage. The messages are real
+  and in order; what is lost is watching a stage while it is in progress.
+- **The page imports client source files** (store, filter model, data layer, catalogue
+  refresh, API module) rather than embedding the app. This keeps the placeholder panels
+  honest, at the cost of a second package that breaks when those modules change shape;
+  the tour's browser test in CI is the guard.
 
 ## Consequences and risks
 

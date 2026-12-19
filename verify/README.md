@@ -2,8 +2,9 @@
 
 The backend of the verification environment (decision record 0008, VV-14): the **real**
 service and build worker running under Pyodide in two Web Workers, offered to a page as
-a transport, plus a small page that proves it on a device. All data is synthetic. This
-is for the project site only; it is never part of the portable app.
+a transport, and the page people use: a tour of one process at a time, with a system
+diagram, a message log and inspectors. All data is synthetic. This is for the project
+site only; it is never part of the portable app.
 
 It shows the system's logic on Pyodide's library versions. It does not show Windows,
 packaging, the launcher or the PC's speed.
@@ -19,6 +20,36 @@ node verify/serve.mjs                    # http://127.0.0.1:5183/ with the isola
 
 `pnpm --filter @embarjo/verify dev` serves the sources with the same headers.
 
+## The tour page
+
+`index.html` walks through importing a trip in eleven steps. It can be read, and Next
+pressed, while Python is still loading.
+
+- **Live steps** (choose a folder, preview, start the job, the analyst sees the trip)
+  make real requests with the analyst client's own API module (`client/src/api/api.ts`).
+- **Steps of the build** (4 to 10) are not performed by the page. The real worker runs
+  them, far faster than anyone reads, and each step shows what the worker reported for
+  that stage: the trace events of the import are placed on the step they belong to.
+- **Message log**, four taps: inside the client, client and service (HTTP), service and
+  worker (the JSON lines), inside the worker. Press a line to open it in full.
+- **Placeholder panels** (filter, time controller, plot, table, map) and a data layer
+  view. They run on the client's own state store, filter model and data layer
+  (`client/src/state/store.ts`, `client/src/data/dataLayer.ts`), imported through the
+  `@client` alias; a probe that only listens reports what those do.
+- **Inspectors**: files as the service sees them (quarantined lines marked), the
+  registered models with each chunk's inputs and outputs, and any message in full. They
+  read only the inspect routes and the ordinary API, so they would work against a
+  service on a PC started with `EMBARJO_VERIFICATION=1`.
+
+`check.html` is the plain backend check; the contract tests drive the backend through it.
+
+## Tests
+
+```
+pnpm vitest run --project verify                                   # steps, trace placement, probe
+EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project verify  # and the whole tour in headless Chromium
+```
+
 ## Contract tests on this target
 
 ```
@@ -28,7 +59,7 @@ EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project contracts contracts/t
 ```
 
 The suite drives the page in headless Chromium, so it needs Playwright's Chromium
-(`pnpm --filter @embarjo/e2e exec playwright install chromium`).
+(`pnpm --filter @embarjo/e2e exec playwright install chromium`). It loads `check.html`.
 
 ## Layout
 
@@ -40,7 +71,9 @@ The suite drives the page in headless Chromium, so it needs Playwright's Chromiu
 | `src/syncHttp.ts` | The build worker's blocking climatology read, over a SharedArrayBuffer |
 | `src/python.ts` | Starting one interpreter from the vendored Pyodide with our sources |
 | `src/isolation.ts`, `public/coi.sw.js` | Cross-origin isolation where the server cannot send the headers (GitHub Pages) |
-| `src/main.ts`, `index.html` | The backend check page; the tour and inspectors will replace it |
+| `src/tour/`, `index.html` | The tour page: `steps.ts` (the process), `run.ts` (what each live step does), `trace.ts` (which step and tap an event belongs to), `probe.ts` and `viewProbe.ts` (the client probe), and the React parts |
+| `src/check.ts`, `check.html` | The backend check page, which the contract tests drive |
+| `tests/tour.test.ts` | The whole tour in headless Chromium |
 | `build-bundle.ts` | Writes `public/bundle/`: Python sources, resources, synthetic trips |
 | `serve.mjs` | Static server with the isolation headers (local use and the contract tests) |
 

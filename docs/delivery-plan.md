@@ -114,6 +114,8 @@ follow the SRD's ID rules.
   message log, client placeholder panels, file and model inspectors, import in 11 steps;
   (3) SQLite and NetCDF inspectors, live specification checks, the journey in CI, the
   iPad layout; (4) add a model and rebuild, and the hung model; (5) the analyst query.
+  Steps 1 and 2 are built; step 2 already runs the whole tour in headless Chromium in CI
+  and has a first narrow-screen layout, which step 3 completes.
 
 ## 4. Packaging and release
 

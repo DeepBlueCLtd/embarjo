@@ -234,6 +234,38 @@ flowchart LR
 - Pyodide ships its own library builds, which differ from our locked versions (table in
   ADR 0008). The contract suite on this target (§6) is what shows they behave the same.
 
+**The tour page** (`verify/src/tour/`, VV-14) sits on that transport. It is one more
+consumer of the contract, with two additions of its own:
+
+```mermaid
+flowchart LR
+  subgraph Page["Page thread"]
+    Steps["Tour steps<br/>(steps.ts, run.ts)"]
+    PH["Placeholder panels"]
+    Real["Client's own store, filter model,<br/>data layer and API module"]
+    Probe["Probe (listens only)"]
+    Log["Message log, four taps"]
+    Insp["Inspectors"]
+  end
+  Steps -- "live steps call" --> Real
+  PH -- "declare needs, change the view" --> Real
+  Real -- "transport" --> Svc["Service (Web Worker 1)"]
+  Real -. "state changes" .-> Probe
+  Probe --> Log
+  Svc -- "GET /_trace (waiting read)" --> Log
+  Svc -- "/_inspect/ and the ordinary API" --> Insp
+```
+
+- It imports the analyst client's state store, filter model, data layer, catalogue
+  refresh and API module from `client/src/` (alias `@client` in `verify/vite.config.ts`),
+  so what the placeholder panels show is the client's real logic, not a copy. Nothing in
+  `client/` knows about the tour; the probe subscribes to the two stores from outside.
+- A build finishes long before a reader has read one step, and the product has no way to
+  pause a worker. So the page does not perform the steps of the build: `trace.ts` places
+  each trace event on the step it reports (by the worker's stage name or the event's
+  kind), and the log shows events up to the reader's step.
+- `verify/check.html` is the plain backend check that the contract tests drive.
+
 ---
 
 ## 4. Client (`client/`)

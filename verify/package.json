@@ -14,10 +14,18 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@embarjo/contracts": "workspace:*"
+    "@embarjo/contracts": "workspace:*",
+    "apache-arrow": "21.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zustand": "5.1.0"
   },
   "devDependencies": {
     "@embarjo/synth": "workspace:*",
+    "@playwright/test": "1.63.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
     "vite": "8.4.2"
   }
 }

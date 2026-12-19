@@ -1,0 +1,1080 @@
+{
+  "note": "SYNTHETIC. Trace events of one import of a two-hour synthetic trip, recorded from the service in the browser; long bodies are cut.",
+  "events": [
+    {
+      "seq": 1,
+      "time": "2026-12-19T17:03:24.225Z",
+      "source": "service",
+      "kind": "http",
+      "method": "POST",
+      "path": "/processes/fs-list/execution",
+      "query": "",
+      "request": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "origin": "http://127.0.0.1:8743",
+          "content-type": "application/json"
+        },
+        "bytes": 44,
+        "body": "{\"inputs\":{\"path\":\"/data/trips/demo-trips\"}}"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "bytes": 236,
+        "body": "{\"path\": \"/data/trips/demo-trips\", \"parent\": \"/data/trips\", \"entries\": [{\"name\": \"north-atlantic-short\", \"path\": \"/data/trips/demo-trips/north-atlantic-short\", …"
+      },
+      "ms": 5.9
+    },
+    {
+      "seq": 2,
+      "time": "2026-12-19T17:03:24.537Z",
+      "source": "service",
+      "kind": "http",
+      "method": "POST",
+      "path": "/processes/trip-preview/execution",
+      "query": "",
+      "request": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "origin": "http://127.0.0.1:8743",
+          "content-type": "application/json"
+        },
+        "bytes": 67,
+        "body": "{\"inputs\":{\"folder\":\"/data/trips/demo-trips/north-atlantic-short\"}}"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "bytes": 823,
+        "body": "{\"folder\": \"/data/trips/demo-trips/north-atlantic-short\", \"packs\": [{\"id\": \"pack1\", \"files\": [\"PACK1_0001.csv\", \"PACK1_0002.csv\"], \"time_start\": \"2026-03-02T06:…"
+      },
+      "ms": 309.6
+    },
+    {
+      "seq": 3,
+      "time": "2026-12-19T17:03:24.554Z",
+      "source": "service",
+      "kind": "job",
+      "job": "job-0001",
+      "process": "trip-import",
+      "dataset": "ds-6f4933972efeffa8",
+      "status": "accepted",
+      "progress": 0,
+      "message": "accepted",
+      "stage": null,
+      "queue_position": 1
+    },
+    {
+      "seq": 4,
+      "time": "2026-12-19T17:03:24.555Z",
+      "source": "service",
+      "kind": "job",
+      "job": "job-0001",
+      "process": "trip-import",
+      "dataset": "ds-6f4933972efeffa8",
+      "status": "running",
+      "progress": 0,
+      "message": "starting",
+      "stage": null,
+      "queue_position": 0
+    },
+    {
+      "seq": 5,
+      "time": "2026-12-19T17:03:24.564Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "to-worker",
+      "line": {
+        "kind": "build",
+        "folder": "/data/trips/demo-trips/north-atlantic-short",
+        "out": "/data/user/datasets/ds-6f4933972efeffa8.next.sqlite",
+        "models": ["surface_temp", "front_detector"],
+        "exclude": [],
+        "climatology_version": "synthetic-clim-1"
+      }
+    },
+    {
+      "seq": 6,
+      "time": "2026-12-19T17:03:24.565Z",
+      "source": "service",
+      "kind": "http",
+      "method": "POST",
+      "path": "/processes/trip-import/execution",
+      "query": "",
+      "request": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "origin": "http://127.0.0.1:8743",
+          "content-type": "application/json"
+        },
+        "bytes": 79,
+        "body": "{\"inputs\":{\"folder\":\"/data/trips/demo-trips/north-atlantic-short\",\"label\":\"S\"}}"
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "content-type": "application/json",
+          "location": "/jobs/job-0001"
+        },
+        "bytes": 340,
+        "body": "{\"jobID\": \"job-0001\", \"processID\": \"trip-import\", \"status\": \"accepted\", \"progress\": 0, \"message\": \"accepted\", \"created\": \"2026-12-19T17:03:24Z\", \"started\": null…"
+      },
+      "ms": 23.4
+    },
+    {
+      "seq": 7,
+      "time": "2026-12-19T17:03:24.568Z",
+      "source": "service",
+      "kind": "http",
+      "method": "GET",
+      "path": "/jobs/job-0001",
+      "query": "",
+      "request": {
+        "headers": {
+          "host": "127.0.0.1:8743"
+        },
+        "bytes": 0,
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "bytes": 357,
+        "body": "{\"jobID\": \"job-0001\", \"processID\": \"trip-import\", \"status\": \"running\", \"progress\": 0, \"message\": \"starting\", \"created\": \"2026-12-19T17:03:24Z\", \"started\": \"2026…"
+      },
+      "ms": 0.6
+    },
+    {
+      "seq": 8,
+      "time": "2026-12-19T17:03:24.568Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "progress": 2,
+        "message": "Reading and checking trip files",
+        "stage": "read"
+      }
+    },
+    {
+      "seq": 9,
+      "time": "2026-12-19T17:03:24.568Z",
+      "source": "service",
+      "kind": "job",
+      "job": "job-0001",
+      "process": "trip-import",
+      "dataset": "ds-6f4933972efeffa8",
+      "status": "running",
+      "progress": 2,
+      "message": "Reading and checking trip files",
+      "stage": "read",
+      "queue_position": 0
+    },
+    {
+      "seq": 10,
+      "time": "2026-12-19T17:03:24.770Z",
+      "source": "service",
+      "kind": "http",
+      "method": "GET",
+      "path": "/jobs/job-0001",
+      "query": "",
+      "request": {
+        "headers": {
+          "host": "127.0.0.1:8743"
+        },
+        "bytes": 0,
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "bytes": 380,
+        "body": "{\"jobID\": \"job-0001\", \"processID\": \"trip-import\", \"status\": \"running\", \"progress\": 2, \"message\": \"Reading and checking trip files\", \"created\": \"2026-12-19T17:03…"
+      },
+      "ms": 0.9
+    },
+    {
+      "seq": 11,
+      "time": "2026-12-19T17:03:24.774Z",
+      "source": "worker",
+      "kind": "file",
+      "pack": "pack1",
+      "name": "PACK1_0001.csv",
+      "sha256": "eab3813ebe2f6aab549e1f03e3126ee7d2963eac258b215f32bb175448bbce4c",
+      "rows": 3600
+    },
+    {
+      "seq": 12,
+      "time": "2026-12-19T17:03:24.774Z",
+      "source": "worker",
+      "kind": "file",
+      "pack": "pack1",
+      "name": "PACK1_0002.csv",
+      "sha256": "fe975531efb21e7b6ba860f1d8df6263634808db39c7126ab5df13acf6fd0eea",
+      "rows": 3600
+    },
+    {
+      "seq": 13,
+      "time": "2026-12-19T17:03:24.774Z",
+      "source": "worker",
+      "kind": "file",
+      "pack": "pack2",
+      "name": "PACK2_0001.csv",
+      "sha256": "a70430bf3cc326b303021c6d70e1d714ac9af84e999acd710859278686ee8fc2",
+      "rows": 3600
+    },
+    {
+      "seq": 14,
+      "time": "2026-12-19T17:03:24.774Z",
+      "source": "worker",
+      "kind": "file",
+      "pack": "pack2",
+      "name": "PACK2_0002.csv",
+      "sha256": "4e894c93a690da8d231103493d26f724e6f2afffab219280a2d418827fd55900",
+      "rows": 3600
+    },
+    {
+      "seq": 15,
+      "time": "2026-12-19T17:03:24.774Z",
+      "source": "worker",
+      "kind": "file",
+      "pack": "pack2",
+      "name": "PACK2_0003.csv",
+      "sha256": "dab23452a3991cfb41e36d33b49f8add5dc1cb8f8b1e10061e998c8f4ef5c532",
+      "rows": 1
+    },
+    {
+      "seq": 16,
+      "time": "2026-12-19T17:03:24.775Z",
+      "source": "worker",
+      "kind": "file",
+      "pack": "pack3",
+      "name": "PACK3_0001.csv",
+      "sha256": "0aa6816f99fff22f20911fb9beb46d018292f06fd52041fccb72dc0efb33bb58",
+      "rows": 3600
+    },
+    {
+      "seq": 17,
+      "time": "2026-12-19T17:03:24.775Z",
+      "source": "worker",
+      "kind": "file",
+      "pack": "pack3",
+      "name": "PACK3_0002.csv",
+      "sha256": "242265f658f99eafb08f5baa6434eb8bdbbf52ce3f2c0387698d2d085e748ac1",
+      "rows": 3506
+    },
+    {
+      "seq": 18,
+      "time": "2026-12-19T17:03:24.775Z",
+      "source": "worker",
+      "kind": "quarantine",
+      "rows": 1,
+      "dropped_repeats": 0,
+      "first": [
+        {
+          "file": "PACK3_0002.csv",
+          "line": 502,
+          "reason": "time 2026-03-02T07:09:24Z does not increase"
+        }
+      ]
+    },
+    {
+      "seq": 19,
+      "time": "2026-12-19T17:03:24.775Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "progress": 15,
+        "message": "Storing one row per pack reading",
+        "stage": "packs"
+      }
+    },
+    {
+      "seq": 20,
+      "time": "2026-12-19T17:03:24.775Z",
+      "source": "service",
+      "kind": "job",
+      "job": "job-0001",
+      "process": "trip-import",
+      "dataset": "ds-6f4933972efeffa8",
+      "status": "running",
+      "progress": 15,
+      "message": "Storing one row per pack reading",
+      "stage": "packs",
+      "queue_position": 0
+    },
+    {
+      "seq": 21,
+      "time": "2026-12-19T17:03:24.783Z",
+      "source": "worker",
+      "kind": "packs",
+      "packs": [
+        {
+          "id": "pack1",
+          "time_start": "2026-03-02T06:00:00Z",
+          "time_end": "2026-03-02T07:59:59Z",
+          "rows": 7200
+        },
+        {
+          "id": "pack2",
+          "time_start": "2026-03-02T06:00:00.400Z",
+          "time_end": "2026-03-02T08:00:00.400Z",
+          "rows": 7201
+        },
+        {
+          "id": "pack3",
+          "time_start": "2026-03-02T06:01:35Z",
+          "time_end": "2026-03-02T08:00:00Z",
+          "rows": 7106
+        }
+      ],
+      "rows": 21507
+    },
+    {
+      "seq": 22,
+      "time": "2026-12-19T17:03:24.783Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "progress": 25,
+        "message": "Running models",
+        "stage": "models"
+      }
+    },
+    {
+      "seq": 23,
+      "time": "2026-12-19T17:03:24.784Z",
+      "source": "service",
+      "kind": "job",
+      "job": "job-0001",
+      "process": "trip-import",
+      "dataset": "ds-6f4933972efeffa8",
+      "status": "running",
+      "progress": 25,
+      "message": "Running models",
+      "stage": "models",
+      "queue_position": 0
+    },
+    {
+      "seq": 24,
+      "time": "2026-12-19T17:03:24.829Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "surface_temp",
+        "phase": "start"
+      }
+    },
+    {
+      "seq": 25,
+      "time": "2026-12-19T17:03:24.830Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "surface_temp",
+        "phase": "end"
+      }
+    },
+    {
+      "seq": 26,
+      "time": "2026-12-19T17:03:24.834Z",
+      "source": "worker",
+      "kind": "model-chunk",
+      "model": "surface_temp",
+      "rows": 7200,
+      "time_start": "2026-03-02T06:00:00Z",
+      "time_end": "2026-03-02T07:59:59Z",
+      "inputs": {
+        "temperature": {
+          "n": 7200,
+          "nan": 0,
+          "min": 9.0993,
+          "max": 13.2369
+        },
+        "pressure": {
+          "n": 7200,
+          "nan": 0,
+          "min": 10.05,
+          "max": 191.85
+        }
+      },
+      "outputs": {
+        "temperature": {
+          "n": 7200,
+          "nan": 0,
+          "min": 11.79986969765716,
+          "max": 13.600422048794092
+        }
+      },
+      "annotations": 0
+    },
+    {
+      "seq": 27,
+      "time": "2026-12-19T17:03:24.834Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "surface_temp",
+        "phase": "start"
+      }
+    },
+    {
+      "seq": 28,
+      "time": "2026-12-19T17:03:24.835Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "surface_temp",
+        "phase": "end"
+      }
+    },
+    {
+      "seq": 29,
+      "time": "2026-12-19T17:03:24.835Z",
+      "source": "worker",
+      "kind": "model-chunk",
+      "model": "surface_temp",
+      "rows": 7201,
+      "time_start": "2026-03-02T06:00:00.400Z",
+      "time_end": "2026-03-02T08:00:00.400Z",
+      "inputs": {
+        "temperature": {
+          "n": 7201,
+          "nan": 0,
+          "min": 9.1208,
+          "max": 13.2638
+        },
+        "pressure": {
+          "n": 7201,
+          "nan": 0,
+          "min": 10.06,
+          "max": 191.82
+        }
+      },
+      "outputs": {
+        "temperature": {
+          "n": 7201,
+          "nan": 0,
+          "min": 11.828649766641693,
+          "max": 13.6194850647127
+        }
+      },
+      "annotations": 0
+    },
+    {
+      "seq": 30,
+      "time": "2026-12-19T17:03:24.838Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "surface_temp",
+        "phase": "start"
+      }
+    },
+    {
+      "seq": 31,
+      "time": "2026-12-19T17:03:24.838Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "surface_temp",
+        "phase": "end"
+      }
+    },
+    {
+      "seq": 32,
+      "time": "2026-12-19T17:03:24.838Z",
+      "source": "worker",
+      "kind": "model-chunk",
+      "model": "surface_temp",
+      "rows": 7106,
+      "time_start": "2026-03-02T06:01:35Z",
+      "time_end": "2026-03-02T08:00:00Z",
+      "inputs": {
+        "temperature": {
+          "n": 7106,
+          "nan": 0,
+          "min": 9.145,
+          "max": 13.253
+        },
+        "pressure": {
+          "n": 7106,
+          "nan": 0,
+          "min": 10.06,
+          "max": 191.81
+        }
+      },
+      "outputs": {
+        "temperature": {
+          "n": 7106,
+          "nan": 0,
+          "min": 11.845033519293972,
+          "max": 13.640123636977066
+        }
+      },
+      "annotations": 0
+    },
+    {
+      "seq": 33,
+      "time": "2026-12-19T17:03:24.838Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "progress": 70,
+        "message": "Models: chunk 1 of 1",
+        "stage": "models"
+      }
+    },
+    {
+      "seq": 34,
+      "time": "2026-12-19T17:03:24.838Z",
+      "source": "service",
+      "kind": "job",
+      "job": "job-0001",
+      "process": "trip-import",
+      "dataset": "ds-6f4933972efeffa8",
+      "status": "running",
+      "progress": 70,
+      "message": "Models: chunk 1 of 1",
+      "stage": "models",
+      "queue_position": 0
+    },
+    {
+      "seq": 35,
+      "time": "2026-12-19T17:03:24.839Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "front_detector",
+        "phase": "start"
+      }
+    },
+    {
+      "seq": 36,
+      "time": "2026-12-19T17:03:24.866Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "front_detector",
+        "phase": "end"
+      }
+    },
+    {
+      "seq": 37,
+      "time": "2026-12-19T17:03:24.867Z",
+      "source": "worker",
+      "kind": "model-chunk",
+      "model": "front_detector",
+      "rows": 7200,
+      "time_start": "2026-03-02T06:00:00Z",
+      "time_end": "2026-03-02T07:59:59Z",
+      "inputs": {
+        "surface_temp__temperature": {
+          "n": 7200,
+          "nan": 0,
+          "min": 11.79986969765716,
+          "max": 13.600422048794092
+        }
+      },
+      "outputs": {
+        "gradient": {
+          "n": 7200,
+          "nan": 1,
+          "min": -0.3137566207551568,
+          "max": 0.9799519108239707
+        }
+      },
+      "annotations": 1
+    },
+    {
+      "seq": 38,
+      "time": "2026-12-19T17:03:24.870Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "front_detector",
+        "phase": "start"
+      }
+    },
+    {
+      "seq": 39,
+      "time": "2026-12-19T17:03:24.884Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "front_detector",
+        "phase": "end"
+      }
+    },
+    {
+      "seq": 40,
+      "time": "2026-12-19T17:03:24.885Z",
+      "source": "worker",
+      "kind": "model-chunk",
+      "model": "front_detector",
+      "rows": 7201,
+      "time_start": "2026-03-02T06:00:00.400Z",
+      "time_end": "2026-03-02T08:00:00.400Z",
+      "inputs": {
+        "surface_temp__temperature": {
+          "n": 7201,
+          "nan": 0,
+          "min": 11.828649766641693,
+          "max": 13.6194850647127
+        }
+      },
+      "outputs": {
+        "gradient": {
+          "n": 7201,
+          "nan": 1,
+          "min": -0.5533326268134253,
+          "max": 0.34465551030940844
+        }
+      },
+      "annotations": 1
+    },
+    {
+      "seq": 41,
+      "time": "2026-12-19T17:03:24.886Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "front_detector",
+        "phase": "start"
+      }
+    },
+    {
+      "seq": 42,
+      "time": "2026-12-19T17:03:24.899Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "front_detector",
+        "phase": "end"
+      }
+    },
+    {
+      "seq": 43,
+      "time": "2026-12-19T17:03:24.899Z",
+      "source": "worker",
+      "kind": "model-chunk",
+      "model": "front_detector",
+      "rows": 7106,
+      "time_start": "2026-03-02T06:01:35Z",
+      "time_end": "2026-03-02T08:00:00Z",
+      "inputs": {
+        "surface_temp__temperature": {
+          "n": 7106,
+          "nan": 0,
+          "min": 11.845033519293972,
+          "max": 13.640123636977066
+        }
+      },
+      "outputs": {
+        "gradient": {
+          "n": 7106,
+          "nan": 1,
+          "min": -0.3160844950197859,
+          "max": 0.21741389866276606
+        }
+      },
+      "annotations": 1
+    },
+    {
+      "seq": 44,
+      "time": "2026-12-19T17:03:24.900Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "progress": 70,
+        "message": "Models: chunk 1 of 1",
+        "stage": "models"
+      }
+    },
+    {
+      "seq": 45,
+      "time": "2026-12-19T17:03:24.900Z",
+      "source": "service",
+      "kind": "job",
+      "job": "job-0001",
+      "process": "trip-import",
+      "dataset": "ds-6f4933972efeffa8",
+      "status": "running",
+      "progress": 70,
+      "message": "Models: chunk 1 of 1",
+      "stage": "models",
+      "queue_position": 0
+    },
+    {
+      "seq": 46,
+      "time": "2026-12-19T17:03:24.900Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "front_detector",
+        "phase": "start"
+      }
+    },
+    {
+      "seq": 47,
+      "time": "2026-12-19T17:03:24.900Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "front_detector",
+        "phase": "end"
+      }
+    },
+    {
+      "seq": 48,
+      "time": "2026-12-19T17:03:24.900Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "front_detector",
+        "phase": "start"
+      }
+    },
+    {
+      "seq": 49,
+      "time": "2026-12-19T17:03:24.900Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "front_detector",
+        "phase": "end"
+      }
+    },
+    {
+      "seq": 50,
+      "time": "2026-12-19T17:03:24.900Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "front_detector",
+        "phase": "start"
+      }
+    },
+    {
+      "seq": 51,
+      "time": "2026-12-19T17:03:24.900Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "beat": "front_detector",
+        "phase": "end"
+      }
+    },
+    {
+      "seq": 52,
+      "time": "2026-12-19T17:03:24.902Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "progress": 72,
+        "message": "Comparing with climatology",
+        "stage": "climatology"
+      }
+    },
+    {
+      "seq": 53,
+      "time": "2026-12-19T17:03:24.902Z",
+      "source": "service",
+      "kind": "job",
+      "job": "job-0001",
+      "process": "trip-import",
+      "dataset": "ds-6f4933972efeffa8",
+      "status": "running",
+      "progress": 72,
+      "message": "Comparing with climatology",
+      "stage": "climatology",
+      "queue_position": 0
+    },
+    {
+      "seq": 54,
+      "time": "2026-12-19T17:03:24.907Z",
+      "source": "service",
+      "kind": "http",
+      "method": "GET",
+      "path": "/collections/climatology",
+      "query": "",
+      "request": {
+        "headers": {
+          "host": "127.0.0.1:8743"
+        },
+        "bytes": 0,
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "bytes": 1135,
+        "body": "{\"id\": \"climatology\", \"title\": \"Climatology (synthetic until the scientists' NetCDF is installed)\", \"extent\": {\"spatial\": {\"bbox\": [[-180, -90, 180, 90]]}, \"tem…"
+      },
+      "ms": 0.7
+    },
+    {
+      "seq": 55,
+      "time": "2026-12-19T17:03:24.913Z",
+      "source": "service",
+      "kind": "http",
+      "method": "GET",
+      "path": "/collections/climatology/cube",
+      "query": "bbox=-16.341582%2C48.476074%2C-16.200019%2C48.499997&datetime=2000-03-15T00%3A00%3A00Z&parameter-name=temperature%2Csalinity",
+      "request": {
+        "headers": {
+          "host": "127.0.0.1:8743"
+        },
+        "bytes": 0,
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "bytes": 846,
+        "body": "{\"type\": \"Coverage\", \"domain\": {\"type\": \"Domain\", \"domainType\": \"Grid\", \"axes\": {\"x\": {\"values\": [-16.5]}, \"y\": {\"values\": [48.5]}, \"t\": {\"values\": [\"2000-03-15…"
+      },
+      "ms": 3.9
+    },
+    {
+      "seq": 56,
+      "time": "2026-12-19T17:03:24.918Z",
+      "source": "worker",
+      "kind": "climatology",
+      "version": "synthetic-clim-1",
+      "url": "http://127.0.0.1:8743"
+    },
+    {
+      "seq": 57,
+      "time": "2026-12-19T17:03:24.918Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "progress": 80,
+        "message": "Building overview levels",
+        "stage": "levels"
+      }
+    },
+    {
+      "seq": 58,
+      "time": "2026-12-19T17:03:24.918Z",
+      "source": "service",
+      "kind": "job",
+      "job": "job-0001",
+      "process": "trip-import",
+      "dataset": "ds-6f4933972efeffa8",
+      "status": "running",
+      "progress": 80,
+      "message": "Building overview levels",
+      "stage": "levels",
+      "queue_position": 0
+    },
+    {
+      "seq": 59,
+      "time": "2026-12-19T17:03:24.974Z",
+      "source": "service",
+      "kind": "http",
+      "method": "GET",
+      "path": "/jobs/job-0001",
+      "query": "",
+      "request": {
+        "headers": {
+          "host": "127.0.0.1:8743"
+        },
+        "bytes": 0,
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "bytes": 374,
+        "body": "{\"jobID\": \"job-0001\", \"processID\": \"trip-import\", \"status\": \"running\", \"progress\": 80, \"message\": \"Building overview levels\", \"created\": \"2026-12-19T17:03:24Z\",…"
+      },
+      "ms": 0.5
+    },
+    {
+      "seq": 60,
+      "time": "2026-12-19T17:03:25.053Z",
+      "source": "worker",
+      "kind": "levels",
+      "levels": [
+        {
+          "seconds": 10,
+          "buckets": 2153
+        },
+        {
+          "seconds": 60,
+          "buckets": 361
+        },
+        {
+          "seconds": 600,
+          "buckets": 38
+        },
+        {
+          "seconds": 3600,
+          "buckets": 8
+        }
+      ]
+    },
+    {
+      "seq": 61,
+      "time": "2026-12-19T17:03:25.054Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "progress": 95,
+        "message": "Writing dataset",
+        "stage": "store"
+      }
+    },
+    {
+      "seq": 62,
+      "time": "2026-12-19T17:03:25.054Z",
+      "source": "service",
+      "kind": "job",
+      "job": "job-0001",
+      "process": "trip-import",
+      "dataset": "ds-6f4933972efeffa8",
+      "status": "running",
+      "progress": 95,
+      "message": "Writing dataset",
+      "stage": "store",
+      "queue_position": 0
+    },
+    {
+      "seq": 63,
+      "time": "2026-12-19T17:03:25.167Z",
+      "source": "worker",
+      "kind": "stored",
+      "path": "/data/user/datasets/ds-6f4933972efeffa8.next.sqlite",
+      "bytes": 4341760,
+      "rows": 21507
+    },
+    {
+      "seq": 64,
+      "time": "2026-12-19T17:03:25.176Z",
+      "source": "service",
+      "kind": "pipe",
+      "direction": "from-worker",
+      "line": {
+        "result": {
+          "outcomes": [
+            {
+              "name": "surface_temp",
+              "version": "1.0.0",
+              "outcome": "ok",
+              "message": null
+            },
+            {
+              "name": "front_detector",
+              "version": "1.0.0",
+              "outcome": "ok",
+              "message": null
+            }
+          ],
+          "annotations": 3,
+          "packs": [
+            {
+              "id": "pack1",
+              "time_start": "2026-03-02T06:00:00Z",
+              "time_end": "2026-03-02T07:59:59Z",
+              "rows": 7200
+            },
+            {
+              "id": "pack2",
+              "time_start": "2026-03-02T06:00:00.400Z",
+              "time_end": "2026-03-02T08:00:00.400Z",
+              "rows": 7201
+            },
+            {
+              "id": "pack3",
+              "time_start": "2026-03-02T06:01:35Z",
+              "time_end": "2026-03-02T08:00:00Z",
+              "rows": 7106
+            }
+          ],
+          "quarantined": 1
+        }
+      }
+    },
+    {
+      "seq": 65,
+      "time": "2026-12-19T17:03:25.180Z",
+      "source": "service",
+      "kind": "job",
+      "job": "job-0001",
+      "process": "trip-import",
+      "dataset": "ds-6f4933972efeffa8",
+      "status": "successful",
+      "progress": 100,
+      "message": "dataset ready",
+      "stage": null,
+      "queue_position": 0
+    },
+    {
+      "seq": 66,
+      "time": "2026-12-19T17:03:25.181Z",
+      "source": "service",
+      "kind": "http",
+      "method": "GET",
+      "path": "/jobs/job-0001",
+      "query": "",
+      "request": {
+        "headers": {
+          "host": "127.0.0.1:8743"
+        },
+        "bytes": 0,
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "bytes": 385,
+        "body": "{\"jobID\": \"job-0001\", \"processID\": \"trip-import\", \"status\": \"successful\", \"progress\": 100, \"message\": \"dataset ready\", \"created\": \"2026-12-19T17:03:24Z\", \"start…"
+      },
+      "ms": 0.8
+    }
+  ]
+}

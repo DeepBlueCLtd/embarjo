@@ -1,47 +1,16 @@
 /**
  * The backend check page: start the two interpreters, show the library versions, import
- * the synthetic trip and follow the trace. The tour and inspectors build on the same host.
+ * the synthetic trip and follow the trace. The contract tests drive the backend through
+ * this page; the tour (tour/) is the page people use.
  */
-import { ORIGIN } from '@embarjo/contracts';
 import { startHost, type VerifyHost } from './host';
 import { ensureIsolated } from './isolation';
 import type { PlainRequest } from './protocol';
+import { json } from './tour/backend';
+import { clock, describe, type TraceEvent } from './tour/trace';
 
 const el = (id: string) => document.getElementById(id)!;
 const say = (text: string) => (el('state').textContent = text);
-
-interface TraceEvent {
-  seq: number;
-  time: string;
-  source: string;
-  kind: string;
-  [key: string]: unknown;
-}
-
-function describe(e: TraceEvent): string {
-  const { seq, time, source, kind, ...rest } = e;
-  let text: string;
-  if (kind === 'http') {
-    const r = rest.response as { status: number; bytes: number };
-    text = `${rest.method as string} ${rest.path as string} → ${r.status}, ${r.bytes} bytes, ${rest.ms as number} ms`;
-  } else if (kind === 'job') {
-    text = `${rest.job as string} ${rest.status as string} ${rest.progress as number}% ${rest.message as string}`;
-  } else {
-    text = JSON.stringify(rest).slice(0, 300);
-  }
-  return `${String(seq).padStart(4)} ${time.slice(11, 23)} ${source}/${kind}  ${text}`;
-}
-
-async function json<T>(host: VerifyHost, method: string, path: string, body?: unknown): Promise<T> {
-  const res = await host.transport(
-    new Request(ORIGIN + path, {
-      method,
-      headers: body === undefined ? {} : { 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    }),
-  );
-  return (await res.json()) as T;
-}
 
 /** Follow the trace for as long as the page lives: each read waits for the next event. */
 async function follow(host: VerifyHost): Promise<void> {
@@ -57,7 +26,7 @@ async function follow(host: VerifyHost): Promise<void> {
     for (const e of page.events) {
       const line = document.createElement('div');
       line.className = e.source;
-      line.textContent = describe(e);
+      line.textContent = `${String(e.seq).padStart(4)} ${clock(e)} ${e.source}/${e.kind}  ${describe(e)}`;
       box.append(line);
     }
     if (page.events.length) box.scrollTop = box.scrollHeight;

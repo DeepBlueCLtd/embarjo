@@ -1,0 +1,484 @@
+:root {
+  --ink: #1b2733;
+  --soft: #5b6b7a;
+  --line: #cfd8e1;
+  --paper: #f5f7fa;
+  --lit: #ffb300;
+  --client: #6a3fb5;
+  --http: #0b5cad;
+  --pipe: #0a7d5a;
+  --worker: #8a4a00;
+  --bad: #b3261e;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    14px/1.4 system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+button,
+select {
+  font: inherit;
+  color: inherit;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+p {
+  margin: 0;
+}
+small {
+  font-weight: 400;
+  color: var(--soft);
+  margin-left: 0.4rem;
+}
+code {
+  font:
+    12px ui-monospace,
+    monospace;
+  overflow-wrap: anywhere;
+}
+.ve-page {
+  display: grid;
+  height: 100vh;
+  grid-template:
+    'bar bar bar' auto
+    'narration client inspector' auto
+    'diagram client inspector' minmax(0, 1fr)
+    'log log log' 13rem / minmax(18rem, 1.1fr) minmax(18rem, 1fr) minmax(20rem, 1.2fr);
+  gap: 0.5rem;
+  padding: 0.5rem;
+}
+.ve-page > section {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.6rem 0.7rem;
+  overflow: auto;
+  min-height: 0;
+}
+.ve-bar {
+  grid-area: bar;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 8px;
+  padding: 0.45rem 0.7rem;
+}
+.ve-bar h1 {
+  font-size: 1.05rem;
+}
+.ve-where {
+  flex: 1 1 12rem;
+  color: #d5dee7;
+}
+.ve-bar button {
+  border: 1px solid #6f8194;
+  background: transparent;
+  color: #fff;
+  border-radius: 6px;
+  padding: 0.35rem 0.7rem;
+  cursor: pointer;
+}
+.ve-bar .ve-next {
+  background: var(--lit);
+  border-color: var(--lit);
+  color: #1b1300;
+  font-weight: 600;
+  min-width: 7rem;
+}
+.ve-bar button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.ve-synthetic {
+  border: 1px solid var(--lit);
+  color: var(--lit);
+  border-radius: 999px;
+  padding: 0.05rem 0.55rem;
+  font-size: 0.78rem;
+}
+.ve-boot {
+  font-size: 0.8rem;
+  color: #d5dee7;
+}
+.ve-boot-starting::before {
+  content: '◌ ';
+}
+.ve-boot-ready::before {
+  content: '● ';
+  color: #5fd08a;
+}
+.ve-boot-failed {
+  color: #ffb4ab;
+}
+.ve-panes {
+  display: none;
+  grid-area: panes;
+  gap: 0.25rem;
+}
+.ve-panes button,
+.ve-inspector nav button,
+.ve-crumbs button {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 6px;
+  padding: 0.3rem 0.6rem;
+  cursor: pointer;
+}
+.ve-selected {
+  background: #e3ecf7 !important;
+  border-color: var(--http) !important;
+}
+.ve-narration {
+  grid-area: narration;
+}
+.ve-narration h2 {
+  font-size: 1rem;
+  margin-bottom: 0.3rem;
+}
+.ve-narration p {
+  margin-bottom: 0.4rem;
+}
+.ve-hint,
+.ve-empty,
+.ve-meta {
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+.ve-bad {
+  color: var(--bad);
+}
+.ve-open {
+  border: 0;
+  background: none;
+  color: var(--http);
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+.ve-facts {
+  border-collapse: collapse;
+  margin: 0.3rem 0;
+  font-size: 0.8rem;
+}
+.ve-facts th,
+.ve-facts td {
+  border: 1px solid var(--line);
+  padding: 0.15rem 0.45rem;
+  text-align: left;
+  vertical-align: top;
+}
+.ve-diagram {
+  grid-area: diagram;
+}
+.ve-group {
+  border: 1px solid #3c9a5f;
+  border-radius: 8px;
+  padding: 0.4rem 0.5rem;
+  margin-bottom: 0.2rem;
+}
+.ve-group h3 {
+  font-size: 0.82rem;
+  margin-bottom: 0.3rem;
+}
+.ve-loading {
+  border-style: dashed;
+  opacity: 0.6;
+}
+.ve-boxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.ve-box {
+  flex: 1 1 7.2rem;
+  text-align: left;
+  border: 1px solid var(--http);
+  background: #fff;
+  border-radius: 6px;
+  padding: 0.25rem 0.4rem;
+  cursor: pointer;
+  transition:
+    box-shadow 0.3s,
+    background 0.3s;
+}
+.ve-box:disabled {
+  border-color: var(--line);
+  cursor: default;
+  color: var(--ink);
+}
+.ve-box strong,
+.ve-box span {
+  display: block;
+}
+.ve-box span {
+  font-size: 0.72rem;
+  color: var(--soft);
+}
+.ve-lit {
+  background: #fff6dd;
+  box-shadow:
+    0 0 0 2px var(--lit),
+    0 0 12px 2px rgba(255, 179, 0, 0.55);
+}
+.ve-working {
+  animation: ve-pulse 0.9s ease-in-out infinite;
+}
+@keyframes ve-pulse {
+  50% {
+    box-shadow:
+      0 0 0 2px var(--lit),
+      0 0 20px 6px rgba(255, 179, 0, 0.8);
+  }
+}
+.ve-link {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--soft);
+  margin-top: 0.3rem;
+}
+.ve-client {
+  grid-area: client;
+}
+.ve-client > h3,
+.ve-log h3 {
+  font-size: 0.9rem;
+}
+.ve-panel {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--client);
+  border-radius: 6px;
+  padding: 0.35rem 0.5rem;
+  margin-top: 0.4rem;
+  font-size: 0.82rem;
+}
+.ve-panel h4 {
+  font-size: 0.85rem;
+}
+.ve-panel b {
+  color: var(--client);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  margin-right: 0.25rem;
+}
+.ve-panel button:not(.ve-open) {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 6px;
+  padding: 0.2rem 0.5rem;
+  margin: 0.25rem 0.3rem 0 0;
+  cursor: pointer;
+}
+.ve-panel label {
+  display: block;
+  margin-top: 0.2rem;
+}
+.ve-chain {
+  border-left-color: var(--http);
+}
+.ve-chain ol {
+  margin: 0.2rem 0 0;
+  padding-left: 1.1rem;
+}
+.ve-spark {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin-top: 0.25rem;
+  background: var(--paper);
+}
+.ve-spark path {
+  fill: rgba(11, 92, 173, 0.35);
+  stroke: var(--http);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+.ve-track path {
+  fill: none;
+  stroke-width: 1.5;
+}
+.ve-inspector {
+  grid-area: inspector;
+  display: flex;
+  flex-direction: column;
+}
+.ve-inspector nav,
+.ve-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.4rem;
+}
+.ve-inspect-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.ve-entries {
+  list-style: none;
+  margin: 0 0 0.4rem;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.ve-entries button {
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 6px;
+  padding: 0.15rem 0.45rem;
+  cursor: pointer;
+  font:
+    12px ui-monospace,
+    monospace;
+}
+.ve-text,
+.ve-source {
+  font:
+    12px/1.45 ui-monospace,
+    monospace;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 0.3rem 0;
+  padding: 0.3rem;
+  overflow: auto;
+  white-space: pre;
+}
+.ve-source {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ve-text {
+  max-height: 60vh;
+}
+.ve-text i {
+  display: inline-block;
+  width: 3.2rem;
+  padding-right: 0.6rem;
+  text-align: right;
+  color: var(--soft);
+  font-style: normal;
+  user-select: none;
+}
+.ve-text .ve-bad {
+  background: #fde7e4;
+}
+.ve-text .ve-here {
+  background: #fff6dd;
+}
+.ve-text b {
+  display: block;
+  position: sticky;
+  left: 0;
+  width: max-content;
+}
+.ve-inspector h5 {
+  font-size: 0.8rem;
+  margin-top: 0.4rem;
+}
+.ve-log {
+  grid-area: log;
+  display: flex;
+  flex-direction: column;
+}
+.ve-log header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.8rem;
+  margin-bottom: 0.3rem;
+}
+.ve-count {
+  margin-left: auto;
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+.ve-lines {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+}
+.ve-line {
+  display: flex;
+  gap: 0.6rem;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-left: 3px solid currentColor;
+  background: none;
+  padding: 0 0.4rem;
+  cursor: pointer;
+  font: inherit;
+}
+.ve-line:hover {
+  background: var(--paper);
+}
+.ve-line time,
+.ve-line em {
+  color: var(--soft);
+  font-style: normal;
+  white-space: nowrap;
+}
+.ve-line span {
+  overflow-wrap: anywhere;
+}
+.ve-tap-client {
+  color: var(--client);
+}
+.ve-tap-http {
+  color: var(--http);
+}
+.ve-tap-pipe {
+  color: var(--pipe);
+}
+.ve-tap-worker {
+  color: var(--worker);
+}
+
+/* A tablet or a narrow window: one part at a time, chosen by tabs. */
+@media (max-width: 1100px) {
+  .ve-page {
+    grid-template:
+      'bar' auto
+      'narration' auto
+      'panes' auto
+      'main' minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .ve-panes {
+    display: flex;
+  }
+  .ve-narration {
+    max-height: 38vh;
+  }
+  .ve-diagram,
+  .ve-client,
+  .ve-inspector,
+  .ve-log {
+    grid-area: main;
+    display: none;
+  }
+  [data-pane='system'] .ve-diagram,
+  [data-pane='client'] .ve-client {
+    display: block;
+  }
+  [data-pane='inspect'] .ve-inspector,
+  [data-pane='messages'] .ve-log {
+    display: flex;
+  }
+}

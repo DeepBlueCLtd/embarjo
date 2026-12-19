@@ -7,6 +7,7 @@ export default defineConfig({
       'synth',
       'mock',
       'client',
+      'verify',
       { test: { name: 'tools', include: ['tools/tests/**/*.test.mjs'] } },
     ],
   },
