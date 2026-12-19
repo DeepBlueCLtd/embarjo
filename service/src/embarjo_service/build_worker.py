@@ -22,11 +22,12 @@ from typing import Any
 
 import numpy as np
 from embarjo_helper.chunk import Chunk, Context, Result
+from embarjo_helper.climatology import BuildClimatology, ClimatologyError
 from embarjo_helper.loader import Model, load_model
 from embarjo_helper.naming import derived_name
 from embarjo_helper.runner import RunResult, Table, run_models
 
-from . import climatology, datafile
+from . import datafile
 from .datafile import DatasetData, Rows
 from .ingest import pair_sensors, parse_trip, trip_files, trip_shape_problem
 from .mapping import MappingEntry, parse_mapping
@@ -116,11 +117,26 @@ def _watched(m: Model, excluded: str | None) -> Model:
     return Model(m.descriptor, proc, wrapped_finish, m.path)
 
 
-def run(rows: Rows, models: list[Model], units: dict[str, str], lo: int, span: int) -> RunResult:
-    table = Table(rows.time, rows.lat, rows.lon, {**rows.numeric, **rows.text})
+def reference(job: Doc, rows: Rows) -> BuildClimatology:
+    """FR-27: climatology through the service's EDR collection, read once for this build."""
+    return BuildClimatology(
+        job["edr_url"],
+        rows.lat,
+        rows.lon,
+        rows.time,
+        expect_version=job["climatology_version"],
+    )
 
-    def clim(variable: str, lat: Any, lon: Any, time: Any) -> Any:
-        return climatology.value(variable, lat, lon, climatology.months_of(time))
+
+def run(
+    rows: Rows,
+    models: list[Model],
+    units: dict[str, str],
+    lo: int,
+    span: int,
+    clim: BuildClimatology,
+) -> RunResult:
+    table = Table(rows.time, rows.lat, rows.lon, {**rows.numeric, **rows.text})
 
     def on_progress(model: str, done: int, total: int) -> None:
         step(lo + round(span * done / max(total, 1)), f"Models: chunk {done} of {total}", "models")
@@ -177,12 +193,13 @@ def build(job: Doc) -> Doc:
 
     step(25, "Running models", "models")
     models = load_models(job)
-    result = run(rows, models, {k: v.unit for k, v in mapping.items()}, 25, 45)
+    clim = reference(job, rows)
+    result = run(rows, models, {k: v.unit for k, v in mapping.items()}, 25, 45, clim)
     _merge_outputs(rows, result)
 
     step(72, "Comparing with climatology", "climatology")
     parameters = describe_parameters(mapping, rows, job["models"], result)
-    add_climatology(mapping, rows, parameters, job["climatology_version"])
+    add_climatology(mapping, rows, parameters, job["climatology_version"], clim)
 
     step(80, "Building overview levels", "levels")
     kinds = {k: v["kind"] for k, v in parameters.items()}
@@ -276,15 +293,21 @@ def describe_parameters(
 
 
 def add_climatology(
-    mapping: dict[str, MappingEntry], rows: Rows, params: dict[str, Doc], version: str
+    mapping: dict[str, MappingEntry],
+    rows: Rows,
+    params: dict[str, Doc],
+    version: str,
+    clim_source: BuildClimatology,
 ) -> None:
-    """FR-12: climatology value and anomaly along the track."""
-    months = climatology.months_of(rows.time)
+    """FR-12: climatology value and anomaly along the track, from the same EDR read (§2.8)."""
     for entry in mapping.values():
         values = rows.numeric.get(entry.parameter)
         if not entry.climatology_variable or values is None:
             continue
-        clim = climatology.value(entry.climatology_variable, rows.lat, rows.lon, months)
+        try:
+            clim = clim_source(entry.climatology_variable, rows.lat, rows.lon, rows.time)
+        except ClimatologyError as e:
+            raise BuildFailed(f"climatology unavailable: {e}") from e
         base = {
             "kind": "continuous",
             "unit": entry.unit,
@@ -317,7 +340,7 @@ def variant(job: Doc) -> Doc:
         {k: v for k, v in full.text.items() if "__" not in k},
     )  # fmt: skip
     step(20, "Running models from a cold start", "models")
-    result = run(rows, load_models(job), {}, 20, 60)
+    result = run(rows, load_models(job), {}, 20, 60, reference(job, rows))
     _merge_outputs(rows, result)
     # Climatology comparison is not model output; carry it over from the full run.
     for k, v in full.numeric.items():
@@ -349,7 +372,7 @@ def trial(job: Doc) -> Doc:
         if m.kind in ("categorical", "text")
     }
     rows = Rows(1.7e9 + idx, np.full(n, 50.0), np.full(n, -10.0), numeric, text)
-    result = run(rows, load_models(job), {}, 0, 100)
+    result = run(rows, load_models(job), {}, 0, 100, reference(job, rows))
     return {"outcomes": _outcomes(result)}
 
 

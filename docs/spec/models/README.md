@@ -33,7 +33,8 @@ flowchart LR
   (numbers with not-a-number for missing; categorical as text or null), for consecutive
   rows only (never later rows). `state` is a mutable map kept for the model across chunks
   of one run. `context` holds the `seed`, a random generator seeded with it, the unit of
-  every parameter, and a climatology lookup `climatology(variable, lat, lon, time)`. The
+  every parameter, and a climatology lookup `climatology(variable, lat, lon, time)`
+  (MOD-20). The
   result holds one value per chunk row for every declared output, and a list of
   annotations, each with `time_start`, `time_end`, `note`, `type` (one of the declared
   types) and an optional GeoJSON geometry.
@@ -142,6 +143,30 @@ flowchart LR
   disable/enable/remove/revert, climatology install and mapping update on the running
   service, without an `Origin` header. It is pure Python plus packages also available in
   a browser Python (Pyodide).
+
+## Reference data for models
+
+- **MOD-20 [Required]** Models reach the climatology only through the climatology EDR
+  collection of the running service (REF-07 to REF-09), never by reading a climatology
+  file. The lookup is built once per build, worker run or command-line test: on its
+  first use it reads the collection description, then one `cube` query per calendar
+  month that the run's times cover (`datetime` set to that month's time from the
+  description, `bbox` the west, south, east and north of the run's finite positions,
+  `parameter-name` every listed parameter), keeps the answers, and serves every later
+  lookup from them. A run in which nothing asks for climatology still reads it for the
+  climatology comparison of a build ([import](../import/README.md), IMP-18), from the
+  same copy.
+  `climatology(variable, lat, lon, time)` returns, for each row, the value of the grid
+  cell whose centre is nearest to the position (a position exactly between two centres
+  takes the larger coordinate) for the UTC calendar month of the time; positions more
+  than half a cell outside the grid, months not read, unknown variables and missing
+  values answer not-a-number. Values are never filled or interpolated.
+- **MOD-21 [Required]** If the description's `x-uuv-climatology-version` is not the
+  version the build started with, or the collection cannot be read, the read fails and
+  is not retried within the run. A model whose lookup fails fails alone (MOD-07, MOD-09);
+  a build whose climatology comparison cannot be read fails with a message
+  starting "climatology unavailable" that names the address. No stand-in values are
+  used.
 
 ## Fixtures
 

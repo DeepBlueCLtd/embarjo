@@ -37,9 +37,3 @@ def value(variable: str, lat: F64, lon: F64, month: F64) -> F64:
     if variable == "salinity":
         return _round(34.5 + 0.6 * np.cos(la * np.pi / 90) + 0.1 * season)
     return np.full(np.shape(lat), np.nan)
-
-
-def months_of(times: F64) -> F64:
-    """UTC month (1-12) of each epoch-seconds time."""
-    t = np.asarray(np.asarray(times, dtype=np.float64).astype("int64"), dtype="datetime64[s]")
-    return (t.astype("datetime64[M]").astype(np.int64) % 12 + 1).astype(np.float64)

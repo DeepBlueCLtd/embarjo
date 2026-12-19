@@ -135,7 +135,9 @@ flowchart TD
   `climatology__<parameter>` (the climatology value at each row's position and UTC month)
   and `climatology__<parameter>_anomaly` (measured − climatology), both continuous, in the
   parameter's unit, titled "<display name>: climatology" and "<display name>: anomaly",
-  with model `climatology` and the climatology version. How the value is looked up is in
+  with model `climatology` and the climatology version. The values come from the same
+  read of the climatology EDR collection that the build's models use
+  ([models](../models/README.md), MOD-20, MOD-21); the field itself is in
   [reference data](../reference-data/README.md). No unit conversion is applied: the
   climatology is in the parameter's unit.
 

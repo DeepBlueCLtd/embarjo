@@ -41,8 +41,14 @@ def process(chunk: Chunk, state: dict, ctx: Context) -> Result:
   `Result.annotations` for detected features, using a type listed in the descriptor.
   Define `finish(state, ctx)` to close a feature still open at the end of the trip.
   Model annotations carry the model's name and version and are regenerated on rebuild.
-- **Reference data**: `ctx.units` gives units from the mapping; `ctx.climatology`, when
-  set, gives climatology values (fetched once per build).
+- **Reference data**: `ctx.units` gives units from the mapping.
+  `ctx.climatology(variable, lat, lon, time)` gives climatology values at each row's
+  position and UTC month (nearest grid cell; NaN where the climatology has no value).
+  It reads the app's climatology EDR collection (`/collections/climatology`) once per
+  build and keeps it in memory, so call it as often as you like. Never open a
+  climatology file yourself (FR-27). `embarjo-model test` reads it from the running app
+  (`--service`); with the app closed, a model that asks for climatology fails and says
+  so.
 
 ## 2. Test it from the command line
 

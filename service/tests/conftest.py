@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import math
+import socket
+import threading
+import time
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+import uvicorn
 from embarjo_service.app import create_app
 from embarjo_service.settings import Settings
 from fastapi.testclient import TestClient
@@ -43,9 +47,42 @@ def trips(tmp_path: Path) -> Path:
     return root
 
 
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return int(s.getsockname()[1])
+
+
+@pytest.fixture(scope="session")
+def edr_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
+    """A real service on a loopback socket, for the build worker's climatology reads (FR-27).
+
+    The services under test run inside TestClient and listen on no socket, so their builds
+    read the EDR collection from this one instead. It runs no jobs.
+    """
+    port = free_port()
+    s = Settings(user_data=tmp_path_factory.mktemp("edr"), port=port, seed_models=False)
+    config = uvicorn.Config(
+        create_app(s, start_jobs=False), host="127.0.0.1", port=port, log_level="warning"
+    )
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+    for _ in range(200):
+        if server.started:
+            break
+        time.sleep(0.05)
+    assert server.started, "loopback EDR server did not start"
+    yield s.origin
+    server.should_exit = True
+    thread.join(timeout=10)
+
+
 @pytest.fixture
-def settings(tmp_path: Path, trips: Path) -> Settings:
-    return Settings(user_data=tmp_path / "user", data_roots=[trips], hang_seconds=3)
+def settings(tmp_path: Path, trips: Path, edr_url: str) -> Settings:
+    return Settings(
+        user_data=tmp_path / "user", data_roots=[trips], hang_seconds=3, edr_url=edr_url
+    )
 
 
 @pytest.fixture

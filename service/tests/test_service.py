@@ -303,13 +303,17 @@ def test_build_uses_registry_as_it_stood_at_start(
     assert after["stale"] is True
 
 
-def test_identical_inputs_give_identical_datasets(tmp_path: Path, trips: Path) -> None:
+def test_identical_inputs_give_identical_datasets(
+    tmp_path: Path, trips: Path, edr_url: str
+) -> None:
     """[NFR-07] the same trip, models and code, imported on two installations, give the
     same dataset: same identity, parameters and values, model outputs included."""
     tables = []
     ids = []
     for n in (1, 2):
-        s = Settings(user_data=tmp_path / f"user{n}", data_roots=[trips], hang_seconds=3)
+        s = Settings(
+            user_data=tmp_path / f"user{n}", data_roots=[trips], hang_seconds=3, edr_url=edr_url
+        )
         with TestClient(create_app(s), base_url="http://127.0.0.1:8743") as c:
             d = import_trip(c, trips)
             ids.append((d["id"], d["models"]))

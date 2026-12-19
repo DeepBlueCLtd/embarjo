@@ -260,6 +260,8 @@ class JobEngine:
                 "exclude": {},
                 "mapping_text": core.mapping_doc["text"],
                 "climatology_version": core.climatology["version"],
+                # FR-27: models read climatology through this service's EDR collection.
+                "edr_url": core.settings.climatology_url,
                 "min_free_disk": core.settings.min_free_disk,
                 **extra,
             }
@@ -463,6 +465,8 @@ class JobEngine:
             "models": [{**e, "abs_path": str(core.model_path(e["path"]))} for e in models],
             "exclude": {},
             "mapping_text": core.mapping_doc["text"],
+            "climatology_version": core.climatology["version"],
+            "edr_url": core.settings.climatology_url,
         }
         try:
             return list(self._worker(None, spec)["outcomes"])

@@ -83,6 +83,9 @@ The default mapping, for the synthetic demo sensors:
   `{ok: false, reasons}` today for every file: a non-NetCDF name or a missing file says
   so, and a real NetCDF is refused until the scientists' variable list is agreed. The
   synthetic climatology stays in use.
+- **REF-12 [Required]** This collection is the only way models and the build's
+  climatology comparison get climatology values; how a build reads it is in
+  [models](../models/README.md) (MOD-20, MOD-21).
 
 ## Basemap
 

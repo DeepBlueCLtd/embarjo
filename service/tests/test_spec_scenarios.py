@@ -89,7 +89,7 @@ def wait(c: TestClient, location: str, headers: dict[str, str]) -> Any:
 
 
 @pytest.mark.parametrize("case", _all())
-def test_http_scenario(case: dict[str, Any], tmp_path: Path) -> None:
+def test_http_scenario(case: dict[str, Any], tmp_path: Path, edr_url: str) -> None:
     """[AR-01] [FR-03] catalogue, annotation and tag flows over the HTTP API."""
     g = case["given"]
     trips = tmp_path / "trips"
@@ -99,7 +99,11 @@ def test_http_scenario(case: dict[str, Any], tmp_path: Path) -> None:
             (trips / folder / f["name"]).write_text(f["text"], encoding="utf-8")
     trips.mkdir(exist_ok=True)
     settings = Settings(
-        user_data=tmp_path / "user", data_roots=[trips], hang_seconds=3, seed_models=False
+        user_data=tmp_path / "user",
+        data_roots=[trips],
+        hang_seconds=3,
+        seed_models=False,
+        edr_url=edr_url,
     )
     saved: dict[str, Any] = {"trips": str(trips)}
     headers = g.get("headers", {})

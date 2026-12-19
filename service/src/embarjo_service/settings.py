@@ -23,10 +23,18 @@ class Settings:
     seed_models: bool = True
     #: Built client (``client/dist``), served at ``/app/`` on the same origin (AR-10).
     client_dir: Path | None = None
+    #: Where the build worker reads the climatology EDR collection (FR-27). None: this
+    #: service's own origin, which is always the case in the app; tests point builds at a
+    #: separate loopback server because their service is not listening on a socket.
+    edr_url: str | None = None
 
     @property
     def origin(self) -> str:
         return f"http://{self.host}:{self.port}"
+
+    @property
+    def climatology_url(self) -> str:
+        return self.edr_url or self.origin
 
     @classmethod
     def from_env(cls) -> Settings:
