@@ -28,9 +28,13 @@ Traces to FR-12, FR-16 to FR-18.
 - **REF-04 [Required]** The mapping version is `"map-"` followed by the first 12
   hexadecimal digits of the SHA-256 of the file's text (UTF-8).
 - **REF-05 [Required]** `mapping-update` (command line only, JOB-03) with `mapping` (the
-  file's text) answers `{ok: false, errors}` and changes nothing if any row is refused,
-  otherwise installs it and answers `{ok: true, version}`. Installing a new version
+  file's text) answers `{ok: false, errors}` and changes nothing if any row is refused
+  or the mapping fails REF-15, otherwise installs it and answers `{ok: true, version}`. Installing a new version
   makes every built dataset stale (CAT-11); nothing is rebuilt by itself.
+- **REF-17 [Required]** On every start, if the user data folder has no `mapping.csv`,
+  the text of the mapping in force is written there for scientists to edit. An existing
+  `mapping.csv` is never overwritten. Editing it changes nothing until it is installed
+  with `mapping-update` (REF-05).
 
 The default mapping, for the synthetic demo sensors:
 
@@ -79,13 +83,65 @@ The default mapping, for the synthetic demo sensors:
   an interval `a/b`, the months from a's to b's, wrapping past December, at most 12; an
   open start (`..` or empty) is January and an open end December. A value that is not a
   time → 400 `InvalidParameter`.
-- **REF-10 [Required]** `climatology-install` (command line only) with `path` answers
-  `{ok: false, reasons}` today for every file: a non-NetCDF name or a missing file says
-  so, and a real NetCDF is refused until the scientists' variable list is agreed. The
-  synthetic climatology stays in use.
+- **REF-10 [Required]** `climatology-install` (command line only, JOB-03) with `path`
+  (a NetCDF file; a relative path is inside the user data folder) answers
+  `{ok: false, reasons}` and changes nothing when the name does not end `.nc` (any
+  case), there is no file there, or the file fails REF-13; otherwise it installs the
+  file (REF-14) and answers `{ok: true, version, variables}` (the served variable names,
+  sorted). Installing a new version makes every built dataset stale (CAT-11); nothing is
+  rebuilt by itself.
 - **REF-12 [Required]** This collection is the only way models and the build's
   climatology comparison get climatology values; how a build reads it is in
   [models](../models/README.md) (MOD-20, MOD-21).
+- **REF-13 [Required]** A climatology file is valid when all of these hold; every
+  failure found is listed as a reason:
+  - it opens as NetCDF;
+  - it has a latitude coordinate (named `lat`, `latitude` or `nav_lat`, any case, or with
+    units `degrees_north`) and a longitude coordinate (`lon`, `longitude`, `nav_lon`, or
+    units `degrees_east`), one-dimensional, without missing values, latitudes within
+    −90 to 90 and longitudes within −180 to 360;
+  - after longitudes of 180 or more are moved down by 360 and both axes are sorted, each
+    axis is evenly spaced with distinct values (a regular grid);
+  - it has a `time` coordinate whose values decode to dates, or an integer `month`
+    coordinate, holding the 12 calendar months once each (in any order, any year);
+  - every climatology variable the mapping in force names is a numeric variable on
+    exactly time (or month) × latitude × longitude, with a `units` attribute equal to the
+    unit of each parameter naming it, where spellings in this table count as the same
+    unit:
+
+    | Unit | Also written |
+    |---|---|
+    | `°C` | `degC`, `deg_C`, `deg C`, `degree_C`, `degrees_C`, `degree_Celsius`, `degrees_Celsius`, `Celsius`, `celsius` |
+    | `1` | `PSU`, `psu`, `PSS-78`, `pss-78`, `PSS78` |
+  - it serves at least one variable, and its served variables hold at most 20 000 000
+    values in all **[Open]** (OQ-24).
+
+  Variables with other dimensions are not served; a file whose mapped variable has a
+  depth dimension is refused **[Open]** (OQ-23). The wording of reasons is
+  **[Incidental]**.
+- **REF-14 [Required]** The version of an installed file is its name without extension,
+  lower-cased with each run of characters other than `a`–`z` and `0`–`9` replaced by one
+  `-` (trimmed; `climatology` if nothing is left), then `-` and the first 12 hexadecimal
+  digits of the SHA-256 of its bytes. The same bytes under the same name install as the
+  same version. The file is copied into the user data folder and served from the next
+  request on, without a restart; the previous installed copy is removed. Served values
+  are the file's own, at the stored cell centres, ordered as in REF-13 (months 1–12, axes
+  ascending): a lookup takes the nearest cell centre (a position exactly between two
+  centres takes the larger coordinate), not-a-number (JSON `null`) where the file has no
+  value or the position is more than half a cell beyond the grid. The collection's
+  extent is the grid's outer cell edges; its title names the version; each parameter's
+  unit symbol is the file's `units` attribute and its title the `long_name` (else
+  `standard_name`, else the name). A `cube` or `area` box takes every cell whose centre
+  lies within half a cell beyond the box (centre > west − half, ≤ east + half; likewise
+  south and north).
+- **REF-15 [Required]** A mapping is refused, with the line of the parameter, when a
+  `climatology_variable` it names is not served by the climatology in force, or is
+  served in a unit that is not the parameter's (REF-13 table).
+- **REF-16 [Required]** If the installed file is missing, unreadable, or no longer has
+  the content its version names when the service starts, the collection answers every
+  request with 503 `ClimatologyUnavailable` (naming the file) and `system-status` lists
+  it under `missing_paths` with `kind: climatology` and the version as `owner`. No other
+  climatology is served in its place; installing a file again clears it.
 
 ## Basemap
 

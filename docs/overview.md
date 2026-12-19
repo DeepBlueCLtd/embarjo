@@ -44,9 +44,9 @@ flowchart LR
 
 The **whole UI is built first against the mock, to production standard**, and the real service follows, held to the same contract (delivery plan D-10). An independent review recommended a thin real-backend slice on Windows first; the owner rejected that (ADR 0002, item 1). The accepted risk is that real-service performance, packaging and Windows behaviour show up later. It is contained by the shared contract tests and by re-running the research spikes against the real service (AR-02). The real service now exists (`service/README.md`).
 
-### 3. Our own thin OGC-shaped service, pygeoapi only for climatology
+### 3. Our own thin OGC-shaped service
 
-The API follows OGC API standards (Features + CQL2 filtering, Part 4 transactions for annotations, Processes-style async jobs, EDR for climatology), with a few **[vendor]** extensions. The research spikes showed pygeoapi only worked with our own CQL2 translator, columnar fast path and job layer bolted onto its internals. So we wrote a thin FastAPI service ourselves and kept pygeoapi **only** for the climatology EDR collection, through public configuration (ADR 0001).
+The API follows OGC API standards (Features + CQL2 filtering, Part 4 transactions for annotations, Processes-style async jobs, EDR for climatology), with a few **[vendor]** extensions. The research spikes showed pygeoapi only worked with our own CQL2 translator, columnar fast path and job layer bolted onto its internals. So we wrote a thin FastAPI service ourselves (ADR 0001). pygeoapi was kept for the climatology EDR collection on probation; its stock provider could not serve our queries, so that collection is our own code over xarray too (ADR 0006, proposed).
 
 ### 4. Derived data is disposable: one SQLite file per dataset
 

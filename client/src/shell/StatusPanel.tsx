@@ -13,6 +13,12 @@ import { openDataset } from './actions';
 import { PRESETS, applyPreset } from './presets';
 import { useUi } from './ui';
 
+const MISSING_KIND = {
+  script: 'Model script',
+  trip_folder: 'Trip folder',
+  climatology: 'Installed climatology',
+} as const;
+
 export function StatusPanel() {
   const open = useUi((s) => s.statusOpen);
   const summaryFor = useUi((s) => s.summaryFor);
@@ -98,7 +104,7 @@ export function StatusPanel() {
               <ul>
                 {st.missing_paths.map((m) => (
                   <li key={m.path}>
-                    {m.kind === 'script' ? 'Model script' : 'Trip folder'} {m.path} ({m.owner})
+                    {MISSING_KIND[m.kind]} {m.path} ({m.owner})
                   </li>
                 ))}
               </ul>

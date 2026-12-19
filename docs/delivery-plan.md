@@ -145,6 +145,9 @@ with synthetic data on an assumed layout.
 
 - **R-01** Spike 8 (climatology via EDR) is blocked on the scientists' variable list;
   SRD FR-12, FR-16 and FR-17 rest on it. Mitigation: time-box and xarray fallback.
+  Spike 8 ran on synthetic data on 19 December 2026 and took the fallback (ADR 0006):
+  install and validation work today against the mapping's variables; what remains is
+  checking the scientists' real file (depth levels, size: spec OQ-23, OQ-24).
 - **R-02** No representative target hardware yet; NFR-02/03 and Windows behaviour are
   unproven (NFR-14). Mitigation: weekly Windows runs (V-11), laptop check before release.
 - **R-03** Backend spike results were measured on pygeoapi-hosted code (SRD AR-02).

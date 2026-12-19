@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +14,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from ..build_worker import estimate_size
+from ..climatology import InvalidClimatology, expected_variables, mapping_problems, read_netcdf
 from ..core import Core, dataset_id
 from ..errors import ApiError
 from ..ingest import file_hash, pair_sensors, parse_trip, trip_files, trip_shape_problem
@@ -364,6 +366,11 @@ class Processes:
                 for e in core.registry
                 if e["state"] != "superseded" and not core.model_path(e["path"]).is_file()
             ]
+            clim = core.climatology_path()
+            if clim is not None and not clim.is_file():
+                missing.append(
+                    {"kind": "climatology", "path": str(clim), "owner": core.climatology["version"]}
+                )
             return {
                 "server_up": True,
                 "running_job": job_doc(running) if running else None,
@@ -375,27 +382,59 @@ class Processes:
         if pid in ("model-disable", "model-enable", "model-remove", "model-revert"):
             return self.change_model(pid, inputs)
         if pid == "climatology-install":
-            path = _string(inputs, "path")
-            if not path.lower().endswith(".nc"):
-                return {"ok": False, "reasons": [f"{path} is not a NetCDF file"]}
-            if not Path(path).is_file():
-                return {"ok": False, "reasons": [f"no file at {path}"]}
-            return {
-                "ok": False,
-                "reasons": [
-                    "installing a NetCDF climatology waits for the scientists' variable list "
-                    "(R-01); the synthetic climatology stays in use"
-                ],
-            }
+            return self.install_climatology(_string(inputs, "path"))
         if pid == "mapping-update":
             text = _string(inputs, "mapping")
-            _, errors = parse_mapping(text)
+            entries, errors = parse_mapping(text)
+            if errors:
+                return {"ok": False, "errors": errors}
+            field = core.field
+            if field is None:
+                return {"ok": False, "errors": [{"line": 0, "reason": core.field_error}]}
+            errors = mapping_problems(entries, text, field)
             if errors:
                 return {"ok": False, "errors": errors}
             core.mapping_doc = {"version": mapping_version(text), "text": text}
             core.save()
             return {"ok": True, "version": core.mapping_doc["version"]}
         raise ApiError(400, "NotSync", f"{pid} runs asynchronously")
+
+    # Reference data (FR-16, FR-17) -----------------------------------------------------
+
+    def install_climatology(self, path: str) -> Doc:
+        """FR-16: validate a NetCDF against the mapping, keep a copy in the user data folder
+        and serve it from now on. A rejected file changes nothing."""
+        core = self.core
+        if not path.lower().endswith(".nc"):
+            return {"ok": False, "reasons": [f"{path} is not a NetCDF file"]}
+        src = core.model_path(path)  # relative paths are in the user data folder
+        if not src.is_file():
+            return {"ok": False, "reasons": [f"no file at {path}"]}
+        try:
+            field = read_netcdf(src, expected_variables(core.mapping()))
+        except InvalidClimatology as e:
+            return {"ok": False, "reasons": e.reasons}
+        folder = core.settings.user_data / "climatology"
+        folder.mkdir(exist_ok=True)
+        rel = f"climatology/{field.version}.nc"
+        dest = core.settings.user_data / rel
+        if not dest.is_file():
+            part = dest.with_suffix(".part")
+            shutil.copyfile(src, part)
+            os.replace(part, dest)
+        with core.lock:
+            previous = core.climatology_path()
+            core.climatology = {
+                "version": field.version,
+                "file": rel,
+                "source": str(src),
+                "installed": now_iso(),
+            }
+            core.field, core.field_error = field, None
+            core.save()
+        if previous is not None and previous != dest:
+            previous.unlink(missing_ok=True)
+        return {"ok": True, "version": field.version, "variables": sorted(field.variables)}
 
     # Registry (FR-19 to FR-21) ----------------------------------------------------------
 

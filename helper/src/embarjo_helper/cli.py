@@ -6,9 +6,13 @@
     embarjo-model disable|enable|remove front_detector
     embarjo-model revert front_detector 1.0.0
     embarjo-model list
+    embarjo-model climatology-install climatology/new.nc
+    embarjo-model mapping-install [mapping.csv]
 
-Registry changes go only through the running service on this PC (127.0.0.1); the tool
-sends no Origin header, as the contract requires for command-line processes.
+Registry and reference-data changes go only through the running service on this PC
+(127.0.0.1); the tool sends no Origin header, as the contract requires for command-line
+processes. ``mapping-install`` defaults to the editable copy ``mapping.csv`` in the user
+data folder (FR-17).
 """
 
 from __future__ import annotations
@@ -142,6 +146,39 @@ def cmd_list(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_climatology_install(args: argparse.Namespace) -> int:
+    """FR-16: the service validates the NetCDF and, if it passes, serves it from now on."""
+    path = Path(args.path)
+    if not path.is_absolute() and not args.in_user_data:
+        path = path.resolve()
+    return _execute(args, "climatology-install", {"path": str(path)})
+
+
+def cmd_mapping_install(args: argparse.Namespace) -> int:
+    """FR-17: send the edited mapping; the service validates it before it takes effect."""
+    if args.path:
+        path = Path(args.path)
+    else:
+        user_data = args.user_data or os.environ.get("EMBARJO_USER_DATA")
+        if not user_data:
+            print(
+                "error: give the mapping file, or --user-data / $EMBARJO_USER_DATA", file=sys.stderr
+            )
+            return 2
+        path = Path(user_data) / "mapping.csv"
+    text = path.read_text(encoding="utf-8")
+    status, body = _call(
+        _service(args), "POST", "/processes/mapping-update/execution", {"inputs": {"mapping": text}}
+    )
+    if isinstance(body, dict) and body.get("ok") is False and body.get("errors"):
+        print(f"{path} was not installed; the previous mapping stays in force:")
+        for e in body["errors"]:
+            print(f"  line {e.get('line')}: {e.get('reason')}")
+        return 1
+    print(json.dumps(body, indent=2, ensure_ascii=False))
+    return 0 if status < 400 and not (isinstance(body, dict) and body.get("ok") is False) else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="embarjo-model", description=__doc__.split("\n\n")[0])
     ap.add_argument("--service", help=f"service URL (default {DEFAULT_SERVICE})")
@@ -173,6 +210,20 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("version")
     v.set_defaults(fn=lambda a: _execute(a, "model-revert", {"name": a.name, "version": a.version}))
     sub.add_parser("list", help="list the registry").set_defaults(fn=cmd_list)
+    ci = sub.add_parser(
+        "climatology-install", help="validate and install a NetCDF climatology (FR-16)"
+    )
+    ci.add_argument("path", help="the NetCDF file")
+    ci.add_argument(
+        "--in-user-data",
+        action="store_true",
+        help="the path is relative to the user data folder, not the current folder",
+    )
+    ci.set_defaults(fn=cmd_climatology_install)
+    mi = sub.add_parser("mapping-install", help="validate and install an edited mapping (FR-17)")
+    mi.add_argument("path", nargs="?", help="mapping file (default <user data>/mapping.csv)")
+    mi.add_argument("--user-data", help="user data folder (default $EMBARJO_USER_DATA)")
+    mi.set_defaults(fn=cmd_mapping_install)
     args = ap.parse_args(argv)
     try:
         return int(args.fn(args))
