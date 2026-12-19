@@ -35,11 +35,16 @@
   }
 
   async function memory() {
-    if (!self.crossOriginIsolated || !performance.measureUserAgentSpecificMemory) return null;
-    try {
-      const m = await performance.measureUserAgentSpecificMemory();
-      return Math.round(m.bytes / 1e6);
-    } catch { return null; }
+    const out = {};
+    if (performance.memory) out.mainJsHeapMB = Math.round(performance.memory.usedJSHeapSize / 1e6);
+    if (self.crossOriginIsolated && performance.measureUserAgentSpecificMemory) {
+      try {
+        const m = await Promise.race([performance.measureUserAgentSpecificMemory(), new Promise((r) => setTimeout(() => r(null), 30000))]);
+        if (m) out.allMB = Math.round(m.bytes / 1e6);
+        else out.allMB = 'timed out';
+      } catch (e) { out.allMB = String(e); }
+    }
+    return out;
   }
 
   async function run() {
@@ -92,10 +97,13 @@
       const cols = JSON.parse(r4.body).collections.map((c) => c.id);
       mark('GET /collections', { status: r4.status, collections: cols.length });
       const created = JSON.parse(r3.body).dataset;
-      const ds = cols.find((c) => c.includes(created)) || created;
       results.collections = cols;
-      const r5 = await callSvc('request', { method: 'GET', target: `/collections/${ds}/items?limit=1000&f=arrow` });
-      mark(`GET ${ds} items as Arrow`, { status: r5.status, bytes: r5.bytes, error: r5.status >= 400 ? r5.body : undefined });
+      const span = 'datetime=1970-01-01T00:00:00Z/2100-01-01T00:00:00Z';
+      for (const c of ['observations', 'observations-1m']) {
+        const t = performance.now();
+        const r5 = await callSvc('request', { method: 'GET', target: `/collections/${c}/items?dataset=${created}&${span}&limit=200000&f=arrow` });
+        mark(`GET ${c} items as Arrow (one day)`, { status: r5.status, bytes: r5.bytes, ms: Math.round(performance.now() - t), error: r5.status >= 400 ? r5.body : undefined });
+      }
       const nc = await callSvc('netcdf');
       mark('NetCDF write and read with xarray', nc);
 
