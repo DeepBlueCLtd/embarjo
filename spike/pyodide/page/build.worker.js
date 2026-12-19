@@ -1,6 +1,6 @@
 // SPIKE CODE. Web Worker 2: the real build worker. Its climatology reads (urllib) become
 // synchronous calls to Web Worker 1 over a SharedArrayBuffer.
-importScripts('common.js');
+import { bootPyodide, stats } from './common.js';
 let py, W, port;
 
 function syncGet(target) {

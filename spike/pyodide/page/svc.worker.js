@@ -1,5 +1,5 @@
 // SPIKE CODE. Web Worker 1: the real FastAPI service, called through ASGI.
-importScripts('common.js');
+import { bootPyodide, stats } from './common.js';
 let py, H, app, port;
 const builds = new Map();
 let nextKey = 0;

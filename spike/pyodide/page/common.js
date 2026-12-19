@@ -1,7 +1,7 @@
 // SPIKE CODE shared by both workers: boot Pyodide, unpack our Python code, report sizes.
-async function bootPyodide(indexURL, manifest, packages) {
+export async function bootPyodide(indexURL, manifest, packages) {
   const t = performance.now();
-  importScripts(indexURL + 'pyodide.js');
+  const { loadPyodide } = await import(indexURL + 'pyodide.mjs');
   const py = await loadPyodide({ indexURL });
   const tCore = performance.now() - t;
   await py.loadPackage(packages, { messageCallback: () => {} });
@@ -15,7 +15,7 @@ async function bootPyodide(indexURL, manifest, packages) {
   return { py, coreMs: Math.round(tCore), packagesMs: Math.round(tPkgs) };
 }
 
-function stats(py) {
+export function stats(py) {
   const res = performance.getEntriesByType('resource');
   const sum = (k) => res.reduce((a, r) => a + (r[k] || 0), 0);
   return {

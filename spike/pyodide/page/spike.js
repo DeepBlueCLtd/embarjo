@@ -47,8 +47,8 @@
     stateEl.textContent = 'Running…';
     try {
       const manifest = await (await fetch('bundle/manifest.json')).json();
-      const svc = new Worker('svc.worker.js');
-      const bld = new Worker('build.worker.js');
+      const svc = new Worker('svc.worker.js', { type: 'module' });
+      const bld = new Worker('build.worker.js', { type: 'module' });
       const callSvc = rpc(svc);
       const callBld = rpc(bld);
       const ch = new MessageChannel();
