@@ -9,8 +9,6 @@ is in [jobs](../jobs/README.md).
 
 Traces to FR-03, FR-07, FR-10, FR-11, FR-14, FR-28, FR-47.
 
-> **Pending change.** Sensor pairing is being replaced by one row per sensor pack; the rules below describe today's behaviour until it is built. See [open questions](../open-questions.md#pending-change-sensor-packs-agreed-19-december-2026-not-yet-built).
-
 ```mermaid
 stateDiagram-v2
   [*] --> building: trip-import
@@ -34,10 +32,10 @@ stateDiagram-v2
   rectangle of the track's longitude and latitude range (a closed five-point polygon,
   west-south first, anticlockwise), or null before the first build completes.
 - **CAT-02 [Required]** Properties: `id`, `label`, `source_folder`, `sources_present`,
-  `files` (per sensor in sensor order, `{sensor, files: [{name, hash, rows}]}`, files in
-  time order), `quarantined` and `dropped_repeats` (IMP-09, IMP-11), `time_start` and
-  `time_end` (the paired span), `sensors` (`{sensor, time_start, time_end, offset_start,
-  offset_end}`), `status`, `stale`, `job`, `build_kind`, `pending_resolution`, `models`
+  `files` (per pack in id order, `{pack, files: [{name, hash, rows}]}`, files in
+  time order), `quarantined` and `dropped_repeats` (IMP-06, IMP-07), `time_start` and
+  `time_end` (the span of all packs together), `packs` (`{id, time_start, time_end,
+  rows}` per pack in id order, IMP-13), `status`, `stale`, `job`, `build_kind`, `pending_resolution`, `models`
   (`{name, version, code_hash, outcome}` per model of the last build), `variants`,
   `format_version`, `climatology_version`, `mapping_version`, `size_bytes`. The
   catalogue never shows anything else.

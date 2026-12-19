@@ -3,8 +3,7 @@
 **Status:** Accepted by the owner, 17 December 2026 (written by the owner as their own
 record, then numbered 0003; renumbered here because 0003 was already taken). Applied to
 the requirements and contract on 19 December 2026 (SRD v1.1, API contract v0.8).
-**Not yet implemented:** the service, mock, client and system specification still pair
-two sensors until the follow-up implementation PR.
+**Implemented** 19 December 2026 (service, helper, mock, client, system specification).
 **Supersedes:** sensor pairing at import (SRD FR-05 v1.0), the `{sensor}_{column}` naming
 rule (API contract v0.7) and the "more than two sensors is refused" decision (system
 specification open question OQ-07).

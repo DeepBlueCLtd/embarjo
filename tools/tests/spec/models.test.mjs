@@ -1,7 +1,8 @@
 // Model runner conformance fixtures (docs/spec/models/fixtures/) against the mock's
 // JavaScript model runner. The service's Python runner runs them in
 // service/tests/test_spec_models.py. Fixture behaviours are implemented here natively.
-import { orderModels, runModels } from '../../../mock/src/models.ts';
+import { align, nearest } from '../../../mock/src/align.ts';
+import { chunkSpans, orderModels, runModels } from '../../../mock/src/models.ts';
 import { runSlice } from '../../spec/run.mjs';
 
 const zeros = (n) => new Float64Array(n);
@@ -27,6 +28,16 @@ function fixtureModel({ behaviour = { kind: 'scale', factor: 1 }, ...descriptor 
       case 'fail':
         if (chunkNo === behaviour.atChunk) throw new Error('fixture failure');
         return { outputs: { [out]: zeros(n) } };
+      case 'packSum': {
+        // A multi-pack model: the sum of every pack's aligned input, missing ones skipped.
+        const al = align(chunk);
+        const o = new Float64Array(al.time.length);
+        for (const p of Object.keys(al.values))
+          al.values[p][input].forEach((v, i) => {
+            if (Number.isFinite(v)) o[i] += v;
+          });
+        return { outputs: { [out]: o } };
+      }
       case 'annotate':
         return {
           outputs: { [out]: zeros(n) },
@@ -78,6 +89,10 @@ runSlice(
         throw e;
       }
     },
+    nearest: ({ target, source, tolerance }) =>
+      [...nearest(target, source, tolerance)].map((i) => (i < 0 ? null : i)),
+    chunkSpans: ({ rows, chunkRows }) =>
+      chunkSpans(columnSet({ ...rows, lat: [], lon: [], columns: {} }), chunkRows),
     runModels: async ({ rows, chunkRows, models }) => {
       const r = await runModels(
         columnSet(rows),
@@ -91,7 +106,12 @@ runSlice(
       const annotations = {};
       for (const a of r.annotations) annotations[a.model] = (annotations[a.model] ?? 0) + 1;
       return {
-        outputs: Object.fromEntries(Object.entries(r.derived).map(([k, v]) => [k, [...v]])),
+        outputs: Object.fromEntries(
+          Object.entries(r.derived).map(([k, v]) => [
+            k,
+            [...v].map((x) => (Number.isFinite(x) ? x : null)),
+          ]),
+        ),
         outcomes: r.outcomes.map((o) => [o.name, o.outcome]),
         annotations,
       };

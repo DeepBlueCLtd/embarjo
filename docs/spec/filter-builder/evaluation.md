@@ -44,6 +44,9 @@ flowchart TD
   missing value and a numeric not-a-number are *null*; an empty string is a string. Literals:
   a number is a number, a string is a string. **[Incidental]** A boolean literal is treated
   as the string `"true"` or `"false"`.
+  A row is one reading of one sensor pack, and a bucket summarises one pack, so `pack` is
+  a text value like any other and a filter never compares one pack with another: a
+  condition on a parameter tests each pack's rows on their own.
 
 ## Row semantics (exact)
 

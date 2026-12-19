@@ -36,17 +36,17 @@ Traces to FR-12, FR-16 to FR-18.
   `mapping.csv` is never overwritten. Editing it changes nothing until it is installed
   with `mapping-update` (REF-05).
 
-The default mapping, for the synthetic demo sensors:
+The default mapping, for the synthetic demo sensor packs (every pack carries these):
 
 | parameter | display_name | unit | kind | climatology_variable | definition |
 |---|---|---|---|---|---|
-| `ctd_temperature` | Temperature (CTD) | °C | continuous | temperature | In-situ sea water temperature measured by the CTD |
-| `ctd_conductivity` | Conductivity (CTD) | mS/cm | continuous | | Electrical conductivity of sea water |
-| `ctd_pressure` | Pressure (CTD) | dbar | continuous | | Sea water pressure |
-| `nav_heading` | Heading | ° | circular | | Vehicle heading relative to true north |
-| `nav_speed` | Speed | m/s | continuous | | Speed over ground |
-| `nav_depth` | Depth | m | continuous | | Vehicle depth below the surface |
-| `nav_mode` | Mode | | categorical | | Vehicle operating mode |
+| `temperature` | Temperature | °C | continuous | temperature | In-situ sea water temperature measured by each sensor pack |
+| `conductivity` | Conductivity | mS/cm | continuous | | Electrical conductivity of sea water |
+| `pressure` | Pressure | dbar | continuous | | Sea water pressure |
+| `heading` | Heading | ° | circular | | Vehicle heading relative to true north |
+| `speed` | Speed | m/s | continuous | | Speed over ground |
+| `depth` | Depth | m | continuous | | Vehicle depth below the surface |
+| `mode` | Mode | | categorical | | Vehicle operating mode |
 
 ## Climatology
 

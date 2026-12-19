@@ -6,8 +6,9 @@ types in [data.md](data.md).
 ## What the builder offers
 
 - **FB-01 [Required]** The parameters offered are the queryables of the context's trip,
-  except `time` and `geometry`, in the order the service lists them. With none (no trip
-  open), the builder says so and cannot add conditions.
+  except `time` and `geometry`, in the order the service lists them. `pack` is offered
+  as a text parameter, so a filter can keep some packs (`pack = "pack2"`, `pack in …`).
+  With none (no trip open), the builder says so and cannot add conditions.
 - **FB-02 [Required]** A parameter is *numeric* when its queryable `type` is `number` or
   `integer`; every other parameter is *text*.
 - **FB-03 [Required]** Operators offered (`operatorsFor`):

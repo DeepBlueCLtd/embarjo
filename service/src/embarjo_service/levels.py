@@ -8,6 +8,7 @@ Mirrors mock/src/dataset.ts.
 
 from __future__ import annotations
 
+import math
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
@@ -33,7 +34,7 @@ def choose_collection(window_seconds: float, packs: int = 1) -> tuple[str, int]:
     if window_seconds / RECORDER_INTERVAL_SECONDS * packs <= ROW_LIMIT:
         return "observations", RECORDER_INTERVAL_SECONDS
     for seconds, name in LEVELS:
-        if window_seconds / seconds * packs <= ROW_LIMIT:
+        if math.ceil(window_seconds / seconds) * packs <= ROW_LIMIT:
             return name, seconds
     return LEVELS[-1][1], LEVELS[-1][0]
 

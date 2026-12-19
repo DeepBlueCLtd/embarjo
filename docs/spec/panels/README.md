@@ -8,8 +8,6 @@ are in [enrichments](../enrichments/README.md).
 
 Traces to FR-13, FR-14, FR-28, FR-29, FR-31 to FR-37, FR-40, FR-42 to FR-46, FR-55, FR-56.
 
-> **Pending change.** Sensor pairing is being replaced by one row per sensor pack; the rules below describe today's behaviour until it is built. See [open questions](../open-questions.md#pending-change-sensor-packs-agreed-19-december-2026-not-yet-built).
-
 ```mermaid
 flowchart LR
   subgraph Context
@@ -67,7 +65,8 @@ flowchart LR
   in the zone in force (UTC by default).
 - **PAN-10 [Required]** Every panel can be saved as a PNG image with the status footer
   burned in (FR-55), and has its own short tour from its help button (WSP-12).
-- **PAN-11 [Required]** Parameter pickers are searchable pop-ups, grouped into measured
+- **PAN-11 [Required]** Parameter pickers never offer `pack`; packs are chosen with the
+  panel's pack selector. Parameter pickers are searchable pop-ups, grouped into measured
   and derived (derived ones labelled with model and version), with the eight most
   recently used parameters first. Labels read "<title> [<unit>]".
 
@@ -81,14 +80,22 @@ flowchart LR
   (REF-11). The track can be coloured by a parameter, breaks at gaps, and draws with
   hardware acceleration where available, falling back to plain drawing. The climatology
   heatmap draws one polygon per 1° cell. Drawing an area selects it; the replay cursor
-  is a ring at the cursor position.
+  is a ring at the cursor position. Every pack rides on the same vehicle, so the map
+  draws one pack's rows: a pack chooser (shown when the trip has more than one pack)
+  picks it, the first in id order by default.
 - **PAN-13 [Required]** **Plot**: a time series (one or more y parameters) or a scatter
   (x, y, optional z). Time series of overview levels show error bars (min to max, or
   mean ± spread for circular) unless turned off. A scatter can be coloured by z or by
   k-means cluster (ENR-07, default k = 3, centroids saved). The y-axis range, once set,
-  is kept when the resolution changes (FR-31). Settings live in the view, so undo and
-  presets carry them.
-- **PAN-14 [Required]** **Data table**: time and position always, plus chosen
+  is kept when the resolution changes (FR-31). A **pack selector** (tick boxes, shown
+  when the trip has more than one pack) chooses the packs drawn, all by default, and at
+  least one; **colour by pack** is the default when more than one pack is drawn (a time
+  series then tells parameters apart by line style; a scatter offers colour by pack in
+  place of a single colour). Each pack's line breaks only at that pack's own gaps.
+  Plotting one pack against another needs a multi-pack model's outputs. Settings live in
+  the view, so undo and presets carry them.
+- **PAN-14 [Required]** **Data table**: time, pack (when the trip has packs) and
+  position always, a pack selector as on the plot, plus chosen
   parameters, values exactly as stored; rows in the selection highlighted; the cursor
   row marked; clicking a row selects its time. It scrolls smoothly through 200 000 rows
   and states the row or bucket count.
@@ -109,8 +116,9 @@ flowchart LR
   dragging updates that chip in place. Sliders combine with AND.
 - **PAN-17 [Required]** **Statistics**: one enrichment at a time (descriptive, rolling
   mean with a window of 600 s by default, regression, correlation matrix, k-means with
-  k = 3 by default) over chosen parameters of the context's data in view, recomputed when
-  the view changes; settings saved, results not; "n of N points" when down-sampled.
+  k = 3 by default) over chosen parameters of the context's data in view, for one chosen
+  pack (the first in id order by default; mixing packs would count each moment once per
+  pack), recomputed when the view changes; settings saved, results not; "n of N points" when down-sampled.
 - **PAN-18 [Required]** **Datasets**: the catalogue with each trip's label, span,
   status, stale flag and running job; actions open (in a context, with the whole trip as
   the window), import, relabel, delete (asks first), rebuild now (or later, for a stale

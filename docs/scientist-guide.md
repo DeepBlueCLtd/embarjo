@@ -24,12 +24,24 @@ def process(chunk: Chunk, state: dict, ctx: Context) -> Result:
     return Result(outputs={"temperature": t + 3 * (1 - np.exp(-p / 1.0094 / 80))})
 ```
 
-- **Inputs** are parameter names. Measured ones are `{sensor}_{column}` (for example
-  `temperature`); another model's output is `{model}__{output}` (for example
+- **Inputs** are parameter names. Measured ones are the normalised column name, the same
+  in every sensor pack (for example `temperature`); another model's output is `{model}__{output}` (for example
   `surface_temp__temperature`). Models run in dependency order.
-- **Chunks** arrive in time order, about 10 000 rows each. `chunk.time` is seconds since
-  the epoch, UTC; `chunk.lat`, `chunk.lon` and each input are NumPy arrays. Use
-  `chunk.frame()` for a pandas DataFrame.
+- **Chunks** arrive in time order, cut by time, at most 10 000 rows of any one pack.
+  `chunk.time` is seconds since the epoch, UTC; `chunk.pack` names each row's pack;
+  `chunk.lat`, `chunk.lon` and each input are NumPy arrays. Use `chunk.frame()` for a
+  pandas DataFrame.
+- **Scope** (descriptor `"scope"`): `"pack"` (the default) runs your model once per
+  sensor pack, with separate state per pack, so a chunk holds one pack's rows and your
+  outputs land on them. `"multi"` gives you every pack's rows for the span, plus a few
+  rows either side (`chunk.core` marks the span's own rows); call `align(chunk)` to line
+  the packs up and return one value per row of the result. Outputs land on the rows of
+  the first pack in id order. Pack ids differ between trips, so never write one into a
+  model.
+- **`align(chunk, tolerance=0.5)`** is the only way to match packs: for each reading of
+  the first pack it gives every pack's nearest reading within the tolerance (the earlier
+  one on a tie), with NaN or None where a pack has no reading near enough. Read values
+  as `aligned[pack, name]`, packs from `aligned.packs`. Nothing is interpolated.
 - **State** is your own dict, kept between chunks. Keep anything you need from earlier
   rows there. You never see later rows, so results must not depend on where chunks
   split; `embarjo-model test` checks this.
@@ -40,7 +52,8 @@ def process(chunk: Chunk, state: dict, ctx: Context) -> Result:
 - **Annotations**: return `Annotation(time_start, time_end, note, type, geometry)` in
   `Result.annotations` for detected features, using a type listed in the descriptor.
   Define `finish(state, ctx)` to close a feature still open at the end of the trip.
-  Model annotations carry the model's name and version and are regenerated on rebuild.
+  Model annotations carry the model's name and version (and, for a per-pack model, the
+  pack) and are regenerated on rebuild.
 - **Reference data**: `ctx.units` gives units from the mapping.
   `ctx.climatology(variable, lat, lon, time)` gives climatology values at each row's
   position and UTC month (nearest grid cell; NaN where the climatology has no value).

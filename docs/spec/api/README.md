@@ -94,11 +94,12 @@ flowchart LR
 - **API-11 [Required]** `GET /collections/{id}/queryables[?dataset=…]` returns a JSON
   Schema object whose `properties` name every filterable property:
   - For observation collections: `time` (`type: string`, `format: date-time`),
-    `geometry` (`format: geometry-point`), then every parameter of the named dataset (or
-    of all datasets that are not deleted), each with `type` (`number` for continuous and
-    circular kinds, `string` for categorical and text), `title`, `x-uuv-unit`,
-    `x-uuv-kind`, `x-uuv-group` (`measured` or `derived`), and `x-uuv-sensor` for
-    measured or `x-uuv-model` and `x-uuv-model-version` for derived parameters. An
+    `geometry` (`format: geometry-point`), `pack` (`type: string`, title "Sensor pack",
+    `enum` listing the pack ids in id order), then every parameter of the named dataset
+    (or of all datasets that are not deleted), each with `type` (`number` for continuous
+    and circular kinds, `string` for categorical and text), `title`, `x-uuv-unit`,
+    `x-uuv-kind`, `x-uuv-group` (`measured` or `derived`), and `x-uuv-model` and
+    `x-uuv-model-version` for derived parameters. An
     unknown dataset is 404.
   - For `annotations`: `time_start`, `time_end`, `note`, `tags`, `source`, `model`,
     `geometry`.

@@ -26,6 +26,8 @@ test('first run: empty catalogue, the app tour leads into importing a trip [V-06
   await page.locator('.app-header').getByRole('button', { name: 'Import trip…' }).click();
   const dialog = page.getByTestId('import-dialog');
   await expect(dialog.getByText('Data folders:')).toBeVisible();
+  // The picker opens on a folder by itself; wait for it before typing a path over it.
+  await expect(dialog.getByRole('list', { name: 'Folder contents' })).toBeVisible();
   await dialog.getByLabel('Folder path').fill('/data/demo-trips/north-atlantic-short');
   await dialog.getByRole('button', { name: 'Go' }).click();
   const preview = dialog.getByTestId('trip-preview');
@@ -52,6 +54,8 @@ test('importing the same file set again offers to open the existing dataset [V-0
   await page.locator('.app-header').getByRole('button', { name: 'Import trip…' }).click();
   const dialog = page.getByTestId('import-dialog');
   await expect(dialog.getByText('Data folders:')).toBeVisible();
+  // The picker opens on a folder by itself; wait for it before typing a path over it.
+  await expect(dialog.getByRole('list', { name: 'Folder contents' })).toBeVisible();
   await dialog.getByLabel('Folder path').fill('/data/demo-trips/far-north');
   await dialog.getByRole('button', { name: 'Go' }).click();
   await expect(dialog.getByTestId('trip-preview')).toContainText('already imported');

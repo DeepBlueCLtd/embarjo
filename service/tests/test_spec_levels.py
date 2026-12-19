@@ -8,7 +8,13 @@ from typing import Any
 
 import numpy as np
 import pytest
-from embarjo_service.levels import build_level, choose_collection, circular_stats, mode_with_counts
+from embarjo_service.levels import (
+    build_level,
+    build_pack_level,
+    choose_collection,
+    circular_stats,
+    mode_with_counts,
+)
 
 from .spec_fixtures import cases, rounded
 
@@ -20,7 +26,11 @@ def _num(v: float) -> float | None:
 @pytest.mark.parametrize("case", cases("levels", "chooseResolution"))
 def test_choose_resolution(case: dict[str, Any]) -> None:
     """[FR-31] raw rows or the finest level within 200 000 buckets (LVL-08)."""
-    assert {"result": choose_collection(case["given"]["windowSeconds"])[0]} == case["expect"]
+    assert {
+        "result": choose_collection(case["given"]["windowSeconds"], case["given"].get("packs", 1))[
+            0
+        ]
+    } == case["expect"]
 
 
 @pytest.mark.parametrize("case", cases("levels", "circularStats"))
@@ -44,6 +54,7 @@ def test_build_level(case: dict[str, Any]) -> None:
     g = case["given"]
     rows, kinds = dict(g["rows"]), g["kinds"]
     time, lat, lon = (np.array(rows.pop(k), dtype=float) for k in ("time", "lat", "lon"))
+    pack = rows.pop("pack", None)
     numeric = {
         k: np.array([np.nan if x is None else x for x in v], dtype=float)
         for k, v in rows.items()
@@ -54,7 +65,13 @@ def test_build_level(case: dict[str, Any]) -> None:
         for k, v in rows.items()
         if kinds.get(k) in ("categorical", "text")
     }
-    lv = build_level(time, lat, lon, numeric, text, kinds, g["seconds"])
+    lv = (
+        build_level(time, lat, lon, numeric, text, kinds, g["seconds"])
+        if pack is None
+        else build_pack_level(
+            time, np.array(pack, dtype=object), lat, lon, numeric, text, kinds, g["seconds"]
+        )
+    )
     out = []
     for i in range(len(lv.start)):
         b: dict[str, Any] = {
@@ -63,6 +80,8 @@ def test_build_level(case: dict[str, Any]) -> None:
             "lat": float(lv.lat[i]),
             "lon": float(lv.lon[i]),
         }
+        if pack is not None:
+            b["pack"] = str(lv.pack[i])
         for name, c in lv.columns.items():
             if c["kind"] == "continuous":
                 b[name] = {k: _num(c[k][i]) for k in ("min", "max", "mean")}

@@ -13,7 +13,7 @@ import { runSlice } from '../../spec/run.mjs';
 const num = (v) => (v === null ? null : Number.isNaN(v) ? null : v);
 
 function levelRows(rows, kinds) {
-  const { time, lat, lon, ...params } = rows;
+  const { time, lat, lon, pack, ...params } = rows;
   const numeric = {};
   const text = {};
   for (const [k, v] of Object.entries(params)) {
@@ -22,6 +22,7 @@ function levelRows(rows, kinds) {
   }
   return {
     time: Float64Array.from(time),
+    pack: pack ?? time.map(() => ''),
     lat: Float64Array.from(lat),
     lon: Float64Array.from(lon),
     numeric,
@@ -30,7 +31,7 @@ function levelRows(rows, kinds) {
 }
 
 runSlice('levels', '[FR-31] [FR-34]', {
-  chooseResolution: ({ windowSeconds }) => chooseCollection(windowSeconds).collection,
+  chooseResolution: ({ windowSeconds, packs }) => chooseCollection(windowSeconds, packs).collection,
   bucketStart: ({ t, seconds }) => bucketStart(t, seconds),
   circularStats: ({ degrees }) => circularStats(degrees.map((d) => (d === null ? NaN : d))),
   modeWithCounts: ({ values }) => modeWithCounts(values),
@@ -38,6 +39,7 @@ runSlice('levels', '[FR-31] [FR-34]', {
     const lv = buildLevel(levelRows(rows, kinds), kinds, seconds);
     return [...lv.start].map((start, g) => {
       const b = { start, n: lv.n[g], lat: lv.lat[g], lon: lv.lon[g] };
+      if (rows.pack) b.pack = lv.pack[g];
       for (const [name, c] of Object.entries(lv.columns)) {
         if (c.kind === 'continuous')
           b[name] = { min: num(c.min[g]), max: num(c.max[g]), mean: num(c.mean[g]) };

@@ -8,7 +8,8 @@ runner (FR-26). See [the scientist guide](../docs/scientist-guide.md).
 |---|---|
 | `embarjo_helper/descriptor.py` | Descriptor, registration checks with reasons, dependency order (FR-19, FR-20, FR-22) |
 | `embarjo_helper/chunk.py` | `Chunk`, `Result`, `Annotation`, `Context` (FR-22, FR-23) |
-| `embarjo_helper/runner.py` | The chunked runner: order, state, failure and skip, progress heartbeat (FR-22 to FR-25) |
+| `embarjo_helper/runner.py` | The chunked runner: time-cut chunks, per-pack and multi-pack scope, order, state, failure and skip, progress heartbeat (FR-22 to FR-25) |
+| `embarjo_helper/align.py` | `align(chunk, tolerance=0.5)`: the one way multi-pack models match packs (FR-23, decision record 0007) |
 | `embarjo_helper/loader.py` | Loads a script's `DESCRIPTOR`, `process` and `finish` |
 | `embarjo_helper/hashing.py` | Code hash over the script, its local imports and the helper version (FR-19) |
 | `embarjo_helper/testing.py` | Synthetic data and the chunk-size check (VV-03) |
