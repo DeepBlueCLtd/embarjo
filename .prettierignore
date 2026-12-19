@@ -8,3 +8,5 @@ coverage/
 reports/
 .venv/
 .claude/
+verify/public/pyodide/
+verify/public/bundle/

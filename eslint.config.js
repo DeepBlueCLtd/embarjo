@@ -9,6 +9,8 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/dist/**',
       '**/vendor/**',
+      'verify/public/pyodide/**',
+      'verify/public/bundle/**',
       '**/.venv/**',
       'reports/**',
       'test-results/**',

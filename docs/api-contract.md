@@ -1,4 +1,4 @@
-# UUV Display Retrofit — API contract (draft v0.8)
+# UUV Display Retrofit — API contract (draft v0.9)
 
 **Status:** Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
@@ -9,7 +9,7 @@ our own implementation too.** The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to `docs/srd.md` v1.1.
 **Base URL:** `http://127.0.0.1:8743/` (fixed origin). All responses JSON unless stated.
-**API version:** reported in the landing page as `x-uuv-api-version: 0.8`.
+**API version:** reported in the landing page as `x-uuv-api-version: 0.9`.
 
 Items marked **[vendor]** are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked **[verify]** are details to confirm in the
@@ -21,7 +21,7 @@ first contract tests.
 
 | Path | Purpose |
 |---|---|
-| `GET /` | Landing page; links; `x-uuv-api-version` |
+| `GET /` | Landing page; links; `x-uuv-api-version`; `x-uuv-verification` **[vendor]** (§9) |
 | `GET /conformance` | Declared conformance classes (the Filter Builder reads this, §6) |
 | `GET /openapi` | OpenAPI document |
 | `GET /collections` | All collections below |
@@ -333,6 +333,93 @@ Not declared: case/accent-insensitive comparison, array functions, functions.
     after `time` / `bucket_start`. Dataset files move to format version 2, so existing
     datasets are rebuilt (never migrated).
 
+- **v0.9** (19 December 2026). Decision record 0008: the **verification extension**
+  (§9, all **[vendor]**): trace events at `GET /_trace` and read-only inspect routes
+  under `/_inspect/`, present only when the service is started with it. The landing page
+  gains `x-uuv-verification`. Nothing else changes, and a backend started without the
+  extension differs from v0.8 only in that landing-page field.
+
 ## 8. Open points
 
 - `[verify]` items are confirmed by the first contract tests.
+
+## 9. Verification extension [vendor]
+
+For verifying the system with synthetic data (SRD FR-58, decision record 0008). The
+analyst client never uses it.
+
+**Off unless started with it.** The service serves this section only when started with
+`EMBARJO_VERIFICATION=1`; the mock, when created with `verification: true`. The landing
+page reports `x-uuv-verification: true` or `false`. When off, every path below is an
+unknown path (404 `NotFound`) and nothing is recorded. The local-request guard (§1)
+stands in front of every path here and is the only protection: **the extension must
+never be enabled on a backend that holds real data and can be reached from a network.**
+
+### 9.1 `GET /_trace` — trace events
+
+Returns `{ "events": [...], "next": n, "dropped": n }`, oldest first.
+
+| Parameter | Meaning | Default | Range (else 400 `InvalidParameter`) |
+|---|---|---|---|
+| `since` | Events with a greater `seq` | 0 | whole number ≥ 0 |
+| `limit` | Most events returned | 1000 | 1–1000 |
+| `wait` | Seconds to wait for a first event when there is none | 0 | 0–25 |
+
+- `seq` starts at 1 when the backend starts and rises by 1. `next` is the last `seq`
+  returned (or `since` if none): pass it as the next `since`.
+- The newest 5000 events are kept. `dropped` counts events after `since` that are gone.
+- A `since` beyond the newest `seq` counts as 0 (the reader last read an earlier run).
+- With `wait`, a read with nothing to return answers as soon as an event is recorded.
+
+Every event has `seq`, `time` (UTC), `source` (`service` · `worker`) and `kind`. Readers
+ignore kinds and fields they do not know. Events are summaries: sizes, counts and
+statistics, never result sets.
+
+### 9.2 Event kinds
+
+| Kind | Source | When | Fields |
+|---|---|---|---|
+| `http` | service | Each request, once answered; the guard's refusals included; this section's own paths excluded | `method`, `path`, `query`, `ms`; `request`: `headers` (those present of `host`, `origin`, `accept`, `content-type`, `prefer`), `bytes`, `body`; `response`: `status`, `headers` (`content-type`, `location`, `x-uuv-filter-mode`), `bytes`, `body`. A `body` is the text when it is JSON or text of at most 16 384 bytes, else `null` |
+| `job` | service | Each job state change and progress report | `job`, `process`, `dataset`, `status`, `progress`, `message`, `stage` (or `null`), `queue_position` (place among jobs not yet started, from 1; 0 once started) |
+| `pipe` | service | Each line between the service and a build worker | `direction` (`to-worker` · `from-worker`), `line` |
+
+`pipe` lines:
+
+- `to-worker`: the job handed over: `kind` (`build` · `variant` · `trial`), `folder`,
+  `out`, `models` (names, in run order), `exclude`, `climatology_version`.
+- `from-worker`: `{progress, message, stage}` per stage; an import reports `read`,
+  `packs`, `models`, `climatology`, `levels`, `store`, in that order.
+- **Service only** (the mock builds in-process and has no such lines): `{beat, phase}`
+  around each model call, and the final `{result: {outcomes, annotations, packs,
+  quarantined}}` (counts) or `{error}`.
+
+**Service only**, source `worker`, what a build read, computed and wrote:
+
+| Kind | Fields |
+|---|---|
+| `file` | `pack`, `name`, `sha256`, `rows` |
+| `quarantine` | `rows`, `dropped_repeats`, `first` (at most 20 entries) |
+| `packs` | `packs` (id, time span, rows), `rows` |
+| `model-chunk` | `model`, `rows`, `time_start`, `time_end`, `inputs`, `outputs` (per column `{n, nan, min, max}` or `{n, distinct}`), `annotations` |
+| `climatology` | `version`, `url` |
+| `levels` | `levels`: per level `seconds`, `buckets` |
+| `stored` | `path`, `bytes`, `rows` |
+
+### 9.3 Inspect routes (read-only)
+
+Files are addressed by `root` and a `path` inside it. No route reaches outside a root:
+unknown root → 404 `NoSuchRoot`; a path leaving its root → 400 `OutsideRoot`; a missing
+path → 404 `NoSuchFile` (checked in that order).
+
+| Route | Answer |
+|---|---|
+| `GET /_inspect/files` | `{roots: [{id, label, path}]}`: `user` (the user data folder), `trips-1`… (configured trip folders), then `dataset-{id}` per catalogued trip (its source folder) |
+| `GET /_inspect/files?root=&path=` | `{root, path, entries: [{name, path, kind, size}]}`, folders first, then by name; `size` in bytes, `null` for a folder. A file → 400 `NotAFolder` |
+| `GET /_inspect/file?root=&path=&offset=&limit=` | Part of a UTF-8 text file: `{root, path, size, sha256, offset, length, text, eof}`. `offset` and `limit` are bytes (`limit` default 65 536, at most 1 048 576); only whole characters are returned, so `offset` and `length` say what was. Folder → 400 `NotAFile`; not text → 400 `NotText` |
+| `POST /_inspect/sql` | Body `{root, path, sql, limit?}`: one statement on an SQLite file opened read-only → `{columns, rows, truncated}`; `limit` default and at most 1000; a binary value is `{"bytes": n}`. Not SQLite → 400 `NotSqlite`; a failing, changing, multiple or over-long (5 s) statement → 400 `InvalidSql` |
+| `GET /_inspect/netcdf?root=&path=` | `{root, path, size, dimensions, variables: [{name, dimensions, shape, dtype, attributes}], attributes}`. Not NetCDF → 400 `NotNetcdf` |
+| `…&variable=&index=dim:i,…` | Adds `slice`: `{variable, index, dimensions, shape, coordinates, values}`; at most 2 remaining dimensions and 100 000 cells, else 400 `SliceTooLarge`; unknown variable → 404 `NoSuchVariable` |
+
+A backend serves the files it has. The mock holds trip files and the mapping file as
+text and no SQLite or NetCDF file, so there `sql` and `netcdf` can answer only
+`NoSuchFile`, `NotSqlite` or `NotNetcdf`.

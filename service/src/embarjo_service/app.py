@@ -8,6 +8,7 @@ foreign Origin with 403.
 from __future__ import annotations
 
 import logging
+import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -21,8 +22,10 @@ from starlette.staticfiles import StaticFiles
 from .core import Core, resource_root
 from .errors import ApiError
 from .jobs import JobEngine
-from .routes import catalogue, common, observations, processes, reference
+from .routes import catalogue, common, observations, processes, reference, verification
+from .runner import Runner
 from .settings import Settings
+from .trace import body_text
 from .web import Routes, error_response
 
 log = logging.getLogger("embarjo")
@@ -30,9 +33,12 @@ log = logging.getLogger("embarjo")
 STATUS_CODES = {404: "NotFound", 405: "MethodNotAllowed"}
 
 
-def create_app(settings: Settings, *, start_jobs: bool = True) -> FastAPI:
+def create_app(
+    settings: Settings, *, start_jobs: bool = True, runner: Runner | None = None
+) -> FastAPI:
+    """The service. ``runner`` starts build workers (default: a child process)."""
     core = Core(settings)
-    jobs = JobEngine(core)
+    jobs = JobEngine(core, runner)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
@@ -58,8 +64,49 @@ def create_app(settings: Settings, *, start_jobs: bool = True) -> FastAPI:
     allowed_host = f"{settings.host}:{settings.port}"
     client_dir = settings.client_dir or _bundled_client()
 
-    @app.middleware("http")
-    async def guard(
+    async def traced(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        """FR-58: record the request and its response, whatever the guard decided. The
+        extension's own routes are left out, or reading the trace would fill it."""
+        if not core.trace.enabled or request.url.path.startswith(("/_trace", "/_inspect")):
+            return await guarded(request, call_next)
+        started = time.perf_counter()
+        sent = await request.body()
+        response = await guarded(request, call_next)
+        # A response that came through the routes is a stream; the guard's own is whole.
+        stream = getattr(response, "body_iterator", None)
+        body = (
+            b"".join([bytes(c) async for c in stream])
+            if stream is not None
+            else bytes(getattr(response, "body", b""))
+        )
+        seen = ("host", "origin", "accept", "content-type", "prefer")
+        told = ("content-type", "location", "x-uuv-filter-mode")
+        core.trace.add(
+            "service",
+            "http",
+            method=request.method,
+            path=request.url.path,
+            query=request.url.query,
+            request={
+                "headers": {k: request.headers[k] for k in seen if k in request.headers},
+                "bytes": len(sent),
+                "body": body_text(sent, request.headers.get("content-type", "")),
+            },
+            response={
+                "status": response.status_code,
+                "headers": {k: response.headers[k] for k in told if k in response.headers},
+                "bytes": len(body),
+                "body": body_text(body, response.headers.get("content-type", "")),
+            },
+            ms=round((time.perf_counter() - started) * 1000, 1),
+        )
+        headers = dict(response.headers)
+        headers.pop("content-length", None)
+        return Response(body, response.status_code, headers)
+
+    async def guarded(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         host = request.headers.get("host", "")
@@ -77,6 +124,8 @@ def create_app(settings: Settings, *, start_jobs: bool = True) -> FastAPI:
         if request.url.path == "/" and client_dir and "text/html" in accept:
             return RedirectResponse("/app/", 302)
         return await call_next(request)
+
+    app.middleware("http")(traced)
 
     @app.exception_handler(ApiError)
     async def api_error(_request: Request, exc: ApiError) -> Response:
@@ -105,6 +154,8 @@ def create_app(settings: Settings, *, start_jobs: bool = True) -> FastAPI:
     observations.register(routes, core)
     processes.register(routes, core, jobs)
     common.register(routes, core)
+    if settings.verification:
+        verification.register(routes, core)
     for method, path, handler in routes.items:
         app.add_route(path, handler, methods=[method])
     if client_dir:

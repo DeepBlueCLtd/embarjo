@@ -35,10 +35,12 @@ outside it.
 | [Panels](panels/README.md) | What every panel shares, and each panel type |
 | [Browser enrichments](enrichments/README.md) | Statistics computed in the browser |
 | [Operations](operations/README.md) | Portable install, launcher, settings, user data, upgrade, status, logs |
+| [Verification extension](verification/README.md) | Optional: trace events and read-only inspect routes, for verifying a running system |
 
 Suggested order for a reimplementation: HTTP API basics, jobs, import, catalogue,
 overview levels, observation queries, filter builder, models, annotations, reference
-data; then the client slices; then operations.
+data; then the client slices; then operations. The verification extension is optional and
+can come last.
 
 ## Proving an implementation
 

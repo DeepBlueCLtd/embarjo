@@ -105,6 +105,15 @@ follow the SRD's ID rules.
   - It is removed when [the real service is accepted, proposed]. Acceptance: Playwright
     tests step through every scenario on the mock and check the step order, that each
     step has working components with labels, and that the build stages are live.
+- **D-16 Verification environment** (owner's direction, 19 December 2026; decision record
+  0008, VV-14): the real service and build worker in the browser on synthetic trips,
+  published per target on the project site under `verify/`, beside the stakeholder
+  walkthrough, which stays. Built in five pull requests: (1) trace events and inspect
+  routes (FR-58), the job runner seam, the Pyodide transport, contract tests on that
+  target and the site build with vendored Pyodide; (2) the page: process bar, diagram,
+  message log, client placeholder panels, file and model inspectors, import in 11 steps;
+  (3) SQLite and NetCDF inspectors, live specification checks, the journey in CI, the
+  iPad layout; (4) add a model and rebuild, and the hung model; (5) the analyst query.
 
 ## 4. Packaging and release
 

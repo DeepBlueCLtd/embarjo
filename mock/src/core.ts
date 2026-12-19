@@ -21,6 +21,7 @@ import type { KeyValueStore } from './kv';
 import type { JsModel } from './models';
 import { DEFAULT_REGISTERED, MODEL_LIBRARY } from './demo-models';
 import { sha256 } from './ingest';
+import { Trace } from './trace';
 import { VirtualFs } from './vfs';
 
 export const FORMAT_VERSION = '2'; // 2: one row per sensor pack reading (decision 0007)
@@ -109,6 +110,8 @@ export interface MockOptions {
   demoDurationSeconds?: number;
   /** Which demo trips to include, by index. */
   demoTrips?: number[];
+  /** FR-58: serve the trace events and inspect routes (contract §9). Default off. */
+  verification?: boolean;
 }
 
 export const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -125,7 +128,10 @@ export class MockCore {
     (event: { type: string; job?: JobRecord; stage?: string }) => void
   >();
 
+  readonly trace: Trace;
+
   constructor(readonly opts: MockOptions) {
+    this.trace = new Trace(opts.verification === true);
     this.vfs = new VirtualFs(opts.demoDurationSeconds, opts.demoTrips);
     this.freeDiskBytes = opts.freeDiskBytes ?? 250e9;
   }

@@ -27,6 +27,12 @@ class Settings:
     #: service's own origin, which is always the case in the app; tests point builds at a
     #: separate loopback server because their service is not listening on a socket.
     edr_url: str | None = None
+    #: FR-58: serve the trace events and the read-only inspect routes (contract §9). Off
+    #: unless the service is started with it; the product never sets it.
+    verification: bool = False
+    #: False where the host has no threads or processes (the browser build, decision
+    #: record 0008): work the service would hand to a thread runs on the event loop.
+    threads: bool = True
 
     @property
     def origin(self) -> str:
@@ -46,6 +52,7 @@ class Settings:
             port=int(os.environ.get("EMBARJO_PORT", "8743")),
             hang_seconds=float(os.environ.get("EMBARJO_HANG_SECONDS", "120")),
             seed_models=os.environ.get("EMBARJO_SEED_MODELS", "1") != "0",
+            verification=os.environ.get("EMBARJO_VERIFICATION", "0") == "1",
             client_dir=Path(os.environ["EMBARJO_CLIENT_DIR"])
             if os.environ.get("EMBARJO_CLIENT_DIR")
             else None,

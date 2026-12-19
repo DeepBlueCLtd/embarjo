@@ -15,9 +15,10 @@ import sqlite3
 import threading
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeVar
 
 from embarjo_helper.hashing import code_hash
+from starlette.concurrency import run_in_threadpool
 
 from . import datafile
 from .climatology import (
@@ -32,6 +33,7 @@ from .mapping import MappingEntry, mapping_version, parse_mapping
 from .settings import Settings
 from .store import Store
 from .timeutil import now_iso
+from .trace import Trace
 
 CLIMATOLOGY_VERSION = SYNTHETIC_VERSION
 #: The scientists' editable mapping copy in the user data folder (FR-17).
@@ -94,12 +96,17 @@ def stale_for(
     return any(k not in built and all(i in have for i in inputs) for k, inputs in active)
 
 
+T = TypeVar("T")
+
+
 class Core:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self.lock = threading.RLock()
         self.cache = datafile.Cache()
         self.listeners: list[Callable[[Doc], None]] = []
+        self.trace = Trace(settings.verification)
+        self.listeners.append(self._trace_job)
         settings.user_data.mkdir(parents=True, exist_ok=True)
         (settings.user_data / "datasets").mkdir(exist_ok=True)
         self.store = Store(settings.user_data / "user.sqlite")
@@ -157,6 +164,32 @@ class Core:
     def emit(self, event: Doc) -> None:
         for listener in list(self.listeners):
             listener(event)
+
+    async def offload(self, func: Callable[..., T], *args: Any) -> T:
+        """Run blocking work off the event loop: in a thread on the PC, in place where the
+        host has no threads (``Settings.threads``)."""
+        if self.settings.threads:
+            return await run_in_threadpool(func, *args)
+        return func(*args)
+
+    def _trace_job(self, event: Doc) -> None:
+        """Job state changes for the trace (FR-58): status, progress and queue position."""
+        if not self.trace.enabled:
+            return
+        job = event["job"]
+        waiting = [j["jobID"] for j in self.jobs if j["status"] in ("accepted", "queued")]
+        self.trace.add(
+            "service",
+            "job",
+            job=job["jobID"],
+            process=job["processID"],
+            dataset=job.get("dataset"),
+            status=job["status"],
+            progress=job["progress"],
+            message=job["message"],
+            stage=event.get("stage"),
+            queue_position=waiting.index(job["jobID"]) + 1 if job["jobID"] in waiting else 0,
+        )
 
     # First start ------------------------------------------------------------------------
 

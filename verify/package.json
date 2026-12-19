@@ -1,0 +1,23 @@
+{
+  "name": "@embarjo/verify",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "pyodide": "node ../tools/pyodide/fetch.mjs",
+    "bundle": "tsx build-bundle.ts",
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@embarjo/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@embarjo/synth": "workspace:*",
+    "vite": "8.4.2"
+  }
+}

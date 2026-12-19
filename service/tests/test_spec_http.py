@@ -32,9 +32,8 @@ def _all() -> list[Any]:
     return out
 
 
-@pytest.mark.parametrize("case", _all())
-def test_http_exchange(case: dict[str, Any], client: TestClient) -> None:
-    """[NFR-11] guard, errors, API description and parameter checks (API, OBS slices)."""
+def run_exchange(case: dict[str, Any], client: TestClient) -> None:
+    """Send one httpExchange-shaped case and compare the response with its expectation."""
     g, want = case["given"], case["expect"]["response"]
     body = g.get("body")
     content = body if isinstance(body, str) else None if body is None else json.dumps(body)
@@ -50,3 +49,9 @@ def test_http_exchange(case: dict[str, Any], client: TestClient) -> None:
     if "contains" in want:
         got["contains"] = want["contains"] if contains(data, want["contains"]) else data
     assert got == want
+
+
+@pytest.mark.parametrize("case", _all())
+def test_http_exchange(case: dict[str, Any], client: TestClient) -> None:
+    """[NFR-11] guard, errors, API description and parameter checks (API, OBS slices)."""
+    run_exchange(case, client)

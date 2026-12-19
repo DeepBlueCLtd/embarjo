@@ -66,4 +66,17 @@ describe('pinned dependencies [NFR-12]', () => {
       expect(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })).not.toContain('uplot');
     }
   });
+
+  test('Pyodide for the site is pinned by SHA-256 and never loaded from a CDN [NFR-12]', () => {
+    const lock = JSON.parse(read('tools/pyodide/lock.json'));
+    expect(lock.version).toMatch(/^\d+\.\d+\.\d+$/);
+    for (const name of lock.core) expect(Object.keys(lock.files)).toContain(name);
+    const wheels = Object.keys(lock.files).filter((f) => !lock.core.includes(f));
+    expect(wheels.length).toBeGreaterThan(lock.packages.service.length);
+    for (const [name, hash] of Object.entries(lock.files))
+      expect([name, /^[0-9a-f]{64}$/.test(hash)]).toEqual([name, true]);
+    // The page takes Pyodide from beside itself; only the build-time fetch names a host.
+    for (const f of tracked('verify/*').filter((f) => /\.(ts|js|mjs|html)$/.test(f)))
+      expect([f, /https?:\/\/(?!127\.0\.0\.1)[a-z]/.test(read(f))]).toEqual([f, false]);
+  });
 });

@@ -109,6 +109,7 @@ def register(r: Routes, core: Core) -> None:
                 "title": "UUV Display Retrofit",
                 "description": "Local analysis service for recorded trip data",
                 "x-uuv-api-version": API_VERSION,
+                "x-uuv-verification": core.settings.verification,
                 "links": [
                     link("/", "self"),
                     link("/conformance", "conformance"),

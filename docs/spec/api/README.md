@@ -26,7 +26,7 @@ flowchart LR
 
 - **API-01 [Required]** The service listens on `127.0.0.1` port `8743` only, and its
   origin is `http://127.0.0.1:8743`. If the port is taken, see the operations slice.
-- **API-02 [Required]** The API version is `0.4`. The landing page reports it as
+- **API-02 [Required]** The API version is `0.9`. The landing page reports it as
   `x-uuv-api-version`. A change to any behaviour in this specification that a client can
   see bumps the version.
 - **API-03 [Required]** Responses are JSON (`application/json`) unless a format parameter
@@ -64,7 +64,8 @@ flowchart LR
 
 ## Describing the API
 
-- **API-07 [Required]** `GET /` returns `title`, `description`, `x-uuv-api-version` and
+- **API-07 [Required]** `GET /` returns `title`, `description`, `x-uuv-api-version`,
+  `x-uuv-verification` (see the [verification extension](../verification/README.md)) and
   `links` with relations `self`, `conformance`, `data` (to `/collections`),
   `service-desc` (to `/openapi`) and the OGC processes relation (to `/processes`).
 - **API-08 [Required]** `GET /conformance` returns `{"conformsTo": [...]}` with exactly

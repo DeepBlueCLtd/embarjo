@@ -5,6 +5,8 @@
 //
 //   node tools/site/build-site.mjs --site site --target local [--reports reports]
 //
+// The workflow also copies the verification environment's page to <site>/<target>/verify/
+// and one copy of Pyodide to <site>/pyodide/<version>/ (decision record 0008).
 // Writes <site>/<target>/docs/, <site>/<target>/report/, <site>/<target>/meta.json,
 // <site>/vendor/ and <site>/index.html. GitHub context comes from the usual Actions
 // environment variables (GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_RUN_ID), SITE_SHA and PR_TITLE.
@@ -489,14 +491,16 @@ function buildLanding() {
         app: has('index.html'),
         docs: has('docs/index.html'),
         report: has('report/index.html'),
+        verify: has('verify/index.html'),
       };
     })
     .sort((a, b) => rank(a.d) - rank(b.d));
-  const card = ({ d, meta, app, docs, report }) => {
+  const card = ({ d, meta, app, docs, report, verify }) => {
     const links = [
       app && `<a href="${d}/">App preview</a>`,
       docs && `<a href="${d}/docs/">Documentation</a>`,
       report && `<a href="${d}/report/">Release report</a>`,
+      verify && `<a href="${d}/verify/">Service in the browser</a>`,
     ].filter(Boolean);
     const pr = /^pr-(\d+)$/.exec(d)?.[1];
     const heading = d === 'main' ? 'main' : pr ? `PR ${pr}` : d;

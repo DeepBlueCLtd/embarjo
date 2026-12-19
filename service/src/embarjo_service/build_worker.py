@@ -53,6 +53,33 @@ def emit(line: Doc) -> None:
     _OUT.flush()
 
 
+#: FR-58: set from the job. When on, the worker adds ``trace`` lines to its protocol: what
+#: it read, what each model was given and returned, and what it wrote, as summaries.
+_TRACE = False
+
+
+def trace(kind: str, **data: Any) -> None:
+    if _TRACE:
+        emit({"trace": {"kind": kind, **data}})
+
+
+def _stats(values: Any) -> Doc:
+    """Summary of one column for the trace: never the values themselves."""
+    arr = np.asarray(values)
+    if arr.dtype.kind in "fiu":
+        nums = arr.astype("float64")
+        nans = int(np.isnan(nums).sum())
+        if nans == len(nums):
+            return {"n": len(nums), "nan": nans}
+        return {
+            "n": len(nums),
+            "nan": nans,
+            "min": float(np.nanmin(nums)),
+            "max": float(np.nanmax(nums)),
+        }
+    return {"n": len(arr), "distinct": len({str(v) for v in arr})}
+
+
 def step(progress: int, message: str, stage: str) -> None:
     emit({"progress": progress, "message": message, "stage": stage})
 
@@ -98,9 +125,21 @@ def _watched(m: Model, excluded: str | None) -> Model:
             raise _Excluded(excluded)
         emit({"beat": name, "phase": "start"})
         try:
-            return process(chunk, state, ctx)
+            result = process(chunk, state, ctx)
         finally:
             emit({"beat": name, "phase": "end"})
+        if _TRACE:
+            trace(
+                "model-chunk",
+                model=name,
+                rows=len(chunk.time),
+                time_start=to_iso(float(chunk.time[0])) if len(chunk.time) else None,
+                time_end=to_iso(float(chunk.time[-1])) if len(chunk.time) else None,
+                inputs={k: _stats(v) for k, v in chunk.columns.items()},
+                outputs={k: _stats(v) for k, v in result.outputs.items()},
+                annotations=len(result.annotations),
+            )
+        return result
 
     wrapped_finish: Callable[..., Any] | None = None
     if finish is not None:
@@ -187,8 +226,18 @@ def build(job: Doc) -> Doc:
     parsed = parse_trip(folder, mapping)
     if not parsed.packs:
         raise BuildFailed(f"no trip files found in {job['folder']}")
+    for p in parsed.packs:
+        for f in p.files:
+            trace("file", pack=p.pack, name=f["name"], sha256=f["hash"], rows=f["rows"])
+    trace(
+        "quarantine",
+        rows=len(parsed.quarantined),
+        dropped_repeats=len(parsed.dropped),
+        first=parsed.quarantined[:20],
+    )
     step(15, "Storing one row per pack reading", "packs")
     readings = combine_packs(parsed.packs)
+    trace("packs", packs=readings.spans, rows=len(readings.time))
     rows = Rows(
         readings.time,
         readings.lat,
@@ -208,13 +257,20 @@ def build(job: Doc) -> Doc:
     step(72, "Comparing with climatology", "climatology")
     parameters = describe_parameters(mapping, rows, job["models"], result)
     add_climatology(mapping, rows, parameters, job["climatology_version"], clim)
+    trace(
+        "climatology",
+        version=job["climatology_version"],
+        url=job["edr_url"],
+    )
 
     step(80, "Building overview levels", "levels")
     kinds = {k: v["kind"] for k, v in parameters.items()}
     levels = datafile.build_levels(rows, kinds)
+    trace("levels", levels=[{"seconds": lv.seconds, "buckets": len(lv.start)} for lv in levels])
     step(95, "Writing dataset", "store")
     check_disk(out, 0, job["min_free_disk"])
     datafile.write(out, DatasetData(rows, levels, kinds))
+    trace("stored", path=str(out), bytes=out.stat().st_size, rows=len(rows))
     n = len(rows)
     return {
         "record": {
@@ -393,6 +449,13 @@ def main() -> int:
     _OUT = sys.stdout
     sys.stdout = sys.stderr
     job = json.loads(sys.stdin.read())
+    return run_job(job)
+
+
+def run_job(job: Doc) -> int:
+    """Run one job, writing its JSON lines to the protocol stream."""
+    global _TRACE
+    _TRACE = bool(job.get("trace"))
     try:
         emit({"result": KINDS[job["kind"]](job)})
     except BuildFailed as e:

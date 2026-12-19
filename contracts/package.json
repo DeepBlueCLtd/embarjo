@@ -13,6 +13,7 @@
   },
   "devDependencies": {
     "@embarjo/mock": "workspace:*",
+    "@playwright/test": "1.63.0",
     "apache-arrow": "21.2.0"
   }
 }

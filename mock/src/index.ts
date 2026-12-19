@@ -15,6 +15,8 @@ import { registerCommon } from './routes/common';
 import { registerObservations } from './routes/observations';
 import { registerProcesses } from './routes/processes';
 import { registerReference } from './routes/reference';
+import { registerVerification } from './routes/verification';
+import { traceHttp, traceJobs } from './trace';
 
 export { IndexedDbStore, MemoryStore };
 export type { KeyValueStore, MockOptions, JobRecord };
@@ -66,16 +68,18 @@ export async function createMock(opts: Partial<MockOptions> = {}): Promise<MockB
   registerObservations(router, core);
   registerProcesses(router, core, jobs);
   registerCommon(router, core);
+  if (options.verification) registerVerification(router, core);
+  traceJobs(core);
   await jobs.recover();
 
-  const handle: Transport = (req) => router.handle(req);
+  const handle: Transport = (req) => traceHttp(core.trace, req, (r) => router.handle(r));
   const withHeader = (req: Request): Request => {
     const headers = new Headers(req.headers);
     if (!headers.has('origin')) headers.set('x-mock-origin', ORIGIN);
     return new Request(req, { headers });
   };
   const mock: MockBackend = {
-    transport: (req) => router.handle(withHeader(req)),
+    transport: (req) => handle(withHeader(req)),
     cliTransport: handle,
     handle,
     idle: () => jobs.idle(),

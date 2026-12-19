@@ -20,6 +20,7 @@ Settings come from the environment (the launcher sets them):
 | `EMBARJO_DATA_ROOTS` | Data folders the trip picker starts from (path-separator list); any folder on the PC can still be browsed or pasted (FR-01) | `<user data>/trips` |
 | `EMBARJO_PORT` | Port (the guard accepts only `127.0.0.1:<port>`) | `8743` |
 | `EMBARJO_HANG_SECONDS` | FR-25 hang limit [proposed] | `120` |
+| `EMBARJO_VERIFICATION` | `1` serves the trace events and read-only inspect routes (FR-58, contract §9). For verification with synthetic data only: never on a service that holds real data and can be reached from a network | `0` |
 | `EMBARJO_SEED_MODELS` | `0` skips copying and registering the example models on first start | `1` |
 
 ## Layout (`src/embarjo_service/`)
@@ -27,7 +28,10 @@ Settings come from the environment (the launcher sets them):
 | Module | Role |
 |---|---|
 | `app.py` | FastAPI app: local-request guard (NFR-11), OGC error shape, route registration |
-| `routes/` | One module per contract area: `common`, `reference`, `catalogue`, `observations`, `processes` |
+| `routes/` | One module per contract area: `common`, `reference`, `catalogue`, `observations`, `processes`, and `verification` (registered only with `EMBARJO_VERIFICATION=1`) |
+| `trace.py` | The trace event ring of the verification extension (FR-58) |
+| `runner.py` | The job runner seam: how the job layer starts a build worker and reads its lines (a child process here) |
+| `hosted.py`, `hosted_worker.py` | The service and the build worker for a host without sockets, threads or processes (the browser build, `verify/`); no browser imports, tested under CPython |
 | `core.py` | Durable state, build fingerprint (stale check), orphan check, dataset file paths |
 | `store.py` | `user.sqlite`: JSON documents, migrated by schema version, never rebuilt |
 | `datafile.py` | Dataset files: one SQLite file per build, disposable, format-versioned |

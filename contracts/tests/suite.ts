@@ -6,6 +6,7 @@
  * Tests are grouped by contract AREA. Against the real service, areas not yet implemented
  * are skipped and reported; the list only shrinks (SRD V-01).
  */
+import { createHash } from 'node:crypto';
 import { describe, expect, test, beforeAll } from 'vitest';
 import { tableFromIPC } from 'apache-arrow';
 import type { Transport } from '../src/transport';
@@ -19,6 +20,7 @@ export const AREAS = [
   'annotations',
   'registry',
   'reference',
+  'verification',
 ] as const;
 export type Area = (typeof AREAS)[number];
 
@@ -42,7 +44,7 @@ export interface Target {
   areas: Set<Area>;
   fixtures: { goodModel: ModelFixture; crashingModel: ModelFixture };
   /** Optional: remove a source file of a trip folder, for FR-07. */
-  removeSourceFile?: (folder: string, name: string) => void;
+  removeSourceFile?: (folder: string, name: string) => void | Promise<void>;
 }
 
 const url = (path: string) => `${ORIGIN}${path}`;
@@ -485,7 +487,7 @@ export function defineContractTests(target: Target): void {
         imp.status === 200
           ? (await imp.json()).dataset
           : (await c.waitJob(imp.headers.get('location')!)).dataset;
-      target.removeSourceFile(folder, 'PACK2_0002.csv');
+      await target.removeSourceFile(folder, 'PACK2_0002.csv');
       const r = await c.exec('dataset-rebuild', { dataset: id });
       expect(r.status).toBe(409);
       expect((await r.json()).description).toContain('PACK2_0002.csv');
@@ -721,6 +723,320 @@ export function defineContractTests(target: Target): void {
       );
       expect(cov.type).toBe('Coverage');
       expect(cov.ranges.temperature.values).toHaveLength(12);
+    });
+  });
+  // The verification extension (contract §9). The target is started with it enabled; that
+  // it is off by default is tested per implementation.
+  area('verification', () => {
+    interface TraceEvent {
+      seq: number;
+      time: string;
+      source: string;
+      kind: string;
+      [key: string]: unknown;
+    }
+    const readAll = async (since = 0): Promise<TraceEvent[]> => {
+      const out: TraceEvent[] = [];
+      for (;;) {
+        const page = await c.getJson(`/_trace?since=${since}`);
+        if (!page.events.length) return out;
+        out.push(...page.events);
+        since = page.next;
+      }
+    };
+    const head = async () => (await readAll()).at(-1)?.seq ?? 0;
+    const code = async (r: Response, status: number) => {
+      expect(r.status).toBe(status);
+      return (await r.json()).code as string;
+    };
+
+    test('[FR-58] the landing page says the verification extension is on', async () => {
+      expect((await c.getJson('/'))['x-uuv-verification']).toBe(true);
+    });
+
+    test('[FR-58] each request and response is one http event, in order, refusals included', async () => {
+      const start = await head();
+      await c.getJson('/conformance');
+      await c.send('GET', '/collections/nothing-here/items?limit=1');
+      await target.raw(new Request('http://localhost:8743/'));
+      await c.exec('fs-list', {}, { origin: 'http://evil.example' });
+      await c.getJson('/_inspect/files');
+      const events = (await readAll(start)).filter((e) => e.kind === 'http');
+      expect(events.map((e) => e.seq)).toEqual(events.map((e) => e.seq).sort((a, b) => a - b));
+      expect(
+        events.map((e) => [e.method, e.path, (e.response as { status: number }).status]),
+      ).toEqual([
+        ['GET', '/conformance', 200],
+        ['GET', '/collections/nothing-here/items', 404],
+        ['GET', '/', 421],
+        ['POST', '/processes/fs-list/execution', 403],
+      ]);
+      const [ok, missing, , refused] = events as unknown as {
+        source: string;
+        time: string;
+        query: string;
+        ms: number;
+        request: { headers: Record<string, string>; bytes: number; body: string | null };
+        response: { headers: Record<string, string>; bytes: number; body: string | null };
+      }[];
+      expect(ok!.source).toBe('service');
+      expect(ok!.time).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/);
+      expect(ok!.ms).toBeGreaterThanOrEqual(0);
+      expect(ok!.request.headers.host).toBe('127.0.0.1:8743');
+      expect(JSON.parse(ok!.response.body!).conformsTo.length).toBeGreaterThan(0);
+      expect(ok!.response.bytes).toBe(new TextEncoder().encode(ok!.response.body!).length);
+      expect(ok!.response.headers['content-type']).toContain('application/json');
+      expect(missing!.query).toBe('limit=1');
+      expect(refused!.request.headers.origin).toBe('http://evil.example');
+      expect(JSON.parse(refused!.request.body!)).toEqual({ inputs: {} });
+      expect(refused!.request.bytes).toBe(refused!.request.body!.length);
+    });
+
+    test('[FR-58] a large or binary body is reported by size only', async () => {
+      const start = await head();
+      const r = await c.send(
+        'GET',
+        `/collections/observations/items?dataset=${dataset.id}&f=arrow&datetime=${dataset.time_start}/${dataset.time_end}&limit=20000`,
+      );
+      const size = (await r.arrayBuffer()).byteLength;
+      const event = (await readAll(start)).find((e) => e.kind === 'http')!;
+      expect(event.response).toMatchObject({ status: 200, bytes: size, body: null });
+    });
+
+    test('[FR-58] trace reads page with since, next and limit, and report nothing dropped', async () => {
+      const first = await c.getJson('/_trace?limit=2');
+      expect(first.events.map((e: TraceEvent) => e.seq)).toEqual([1, 2]);
+      expect(first).toMatchObject({ next: 2, dropped: 0 });
+      const second = await c.getJson('/_trace?since=2&limit=1');
+      expect(second.events.map((e: TraceEvent) => e.seq)).toEqual([3]);
+      const top = await head();
+      expect(await c.getJson(`/_trace?since=${top}`)).toEqual({
+        events: [],
+        next: top,
+        dropped: 0,
+      });
+      // A reader from an earlier run of the backend (its number is beyond the newest event).
+      expect((await c.getJson(`/_trace?since=${top + 1000}&limit=1`)).events[0].seq).toBe(1);
+      for (const q of ['since=x', 'since=-1', 'limit=0', 'limit=1001', 'wait=26', 'wait=soon'])
+        expect(await code(await c.send('GET', `/_trace?${q}`), 400), q).toBe('InvalidParameter');
+    });
+
+    test('[FR-58] a trace read waits for the next event when asked to', async () => {
+      const top = await head();
+      const started = Date.now();
+      expect((await c.getJson(`/_trace?since=${top}&wait=0.3`)).events).toEqual([]);
+      expect(Date.now() - started).toBeGreaterThanOrEqual(250);
+      const waiting = c.getJson(`/_trace?since=${top}&wait=20`);
+      await new Promise((r) => setTimeout(r, 100));
+      await c.getJson('/conformance');
+      const woken = await waiting;
+      expect(woken.events[0]).toMatchObject({ kind: 'http', path: '/conformance' });
+      expect(Date.now() - started).toBeLessThan(10_000);
+    });
+
+    test('[FR-58] a build shows its job states and the lines on the worker pipe', async () => {
+      const events = await readAll();
+      const jobs = events.filter((e) => e.kind === 'job');
+      const mine = jobs.filter((e) => e.job === jobs[0]!.job);
+      expect(mine[0]).toMatchObject({
+        source: 'service',
+        process: 'trip-import',
+        dataset: dataset.id,
+        status: 'accepted',
+        progress: 0,
+        queue_position: 1,
+      });
+      const states = mine.map((e) => e.status);
+      expect(states[1]).toBe('running');
+      expect(states.at(-1)).toBe('successful');
+      expect(mine.at(-1)).toMatchObject({ progress: 100, queue_position: 0 });
+      const progress = mine.map((e) => e.progress as number);
+      expect(progress).toEqual([...progress].sort((a, b) => a - b));
+
+      const pipe = events.filter((e) => e.kind === 'pipe');
+      expect(pipe[0]).toMatchObject({
+        source: 'service',
+        direction: 'to-worker',
+        line: { kind: 'build', folder: dataset.source_folder },
+      });
+      expect((pipe[0]!.line as { models: string[] }).models.length).toBeGreaterThan(0);
+      const stages = pipe
+        .filter((e) => e.direction === 'from-worker')
+        .map((e) => (e.line as { stage?: string }).stage)
+        .filter((s): s is string => typeof s === 'string');
+      expect([...new Set(stages)]).toEqual([
+        'read',
+        'packs',
+        'models',
+        'climatology',
+        'levels',
+        'store',
+      ]);
+      expect(pipe[0]!.seq).toBeLessThan(pipe.find((e) => e.direction === 'from-worker')!.seq);
+    });
+
+    test('[FR-58] inspect lists the roots and folders, and never leaves a root', async () => {
+      const roots: { id: string; label: string; path: string }[] = (
+        await c.getJson('/_inspect/files')
+      ).roots;
+      const ids = roots.map((r) => r.id);
+      expect(ids.slice(0, 2)).toEqual(['user', 'trips-1']);
+      expect(ids).toContain(`dataset-${dataset.id}`);
+      expect(roots.find((r) => r.id === `dataset-${dataset.id}`)!.path).toBe(dataset.source_folder);
+
+      const user = await c.getJson('/_inspect/files?root=user');
+      expect(user).toMatchObject({ root: 'user', path: '' });
+      const mapping = user.entries.find((e: { name: string }) => e.name === 'mapping.csv');
+      expect(mapping).toMatchObject({ path: 'mapping.csv', kind: 'file' });
+      expect(mapping.size).toBeGreaterThan(0);
+      const kinds: string[] = user.entries.map((e: { kind: string }) => e.kind);
+      expect(kinds).toEqual(
+        [...kinds].sort((a, b) => Number(a !== 'folder') - Number(b !== 'folder')),
+      );
+
+      const source = await c.getJson(`/_inspect/files?root=dataset-${dataset.id}`);
+      const names: string[] = source.entries.map((e: { name: string }) => e.name);
+      for (const f of dataset.files.flatMap((p) => p.files)) expect(names).toContain(f.name);
+      expect(names).toEqual([...names].sort());
+
+      const get = (q: string) => c.send('GET', `/_inspect/files?${q}`);
+      expect(await code(await get('root=nowhere'), 404)).toBe('NoSuchRoot');
+      expect(await code(await get('root=user&path=../x'), 400)).toBe('OutsideRoot');
+      expect(await code(await get('root=user&path=/etc'), 400)).toBe('OutsideRoot');
+      expect(await code(await get('root=user&path=no-such-folder'), 404)).toBe('NoSuchFile');
+      expect(await code(await get('root=user&path=mapping.csv'), 400)).toBe('NotAFolder');
+    });
+
+    test('[FR-58] inspect reads a text file in whole characters, with its SHA-256', async () => {
+      const file = dataset.files[0]!.files[0]!;
+      const at = `root=dataset-${dataset.id}&path=${file.name}`;
+      const whole = await c.getJson(`/_inspect/file?${at}&limit=1048576`);
+      const bytes = new TextEncoder().encode(whole.text);
+      expect(whole).toMatchObject({
+        root: `dataset-${dataset.id}`,
+        path: file.name,
+        offset: 0,
+        length: bytes.length,
+      });
+      expect(whole.eof).toBe(whole.size === bytes.length);
+      expect(whole.text.split('\n')[0]).toContain('Time');
+      if (whole.eof) {
+        expect(whole.sha256).toBe(createHash('sha256').update(bytes).digest('hex'));
+        expect(file.hash).toContain(whole.sha256);
+      }
+      const part = await c.getJson(`/_inspect/file?${at}&offset=5&limit=10`);
+      expect(part).toMatchObject({
+        text: whole.text.slice(5, 15),
+        offset: 5,
+        length: 10,
+        eof: false,
+        size: whole.size,
+        sha256: whole.sha256,
+      });
+      // The default read is the first 65 536 bytes.
+      const first = await c.getJson(`/_inspect/file?${at}`);
+      expect(first.length).toBe(Math.min(whole.size, 65_536));
+
+      // mapping.csv holds "°C": a read that would cut the two-byte character gives whole ones.
+      const mapping = await c.getJson('/_inspect/file?root=user&path=mapping.csv&limit=1048576');
+      const raw = new TextEncoder().encode(mapping.text);
+      const cut = raw.indexOf(0xc2);
+      expect(cut).toBeGreaterThan(0);
+      const before = await c.getJson(`/_inspect/file?root=user&path=mapping.csv&limit=${cut + 1}`);
+      expect(before).toMatchObject({
+        length: cut,
+        text: mapping.text.slice(0, before.text.length),
+      });
+      const after = await c.getJson(
+        `/_inspect/file?root=user&path=mapping.csv&offset=${cut + 1}&limit=3`,
+      );
+      expect(after.offset).toBe(cut + 2);
+      expect(new TextDecoder().decode(raw.subarray(cut + 2, cut + 2 + after.length))).toBe(
+        after.text,
+      );
+
+      const get = (q: string) => c.send('GET', `/_inspect/file?${q}`);
+      expect(await code(await get('root=user&path=missing.txt'), 404)).toBe('NoSuchFile');
+      expect(await code(await get('root=user'), 400)).toBe('NotAFile');
+      expect(await code(await get(`${at}&limit=0`), 400)).toBe('InvalidParameter');
+      expect(await code(await get(`${at}&limit=1048577`), 400)).toBe('InvalidParameter');
+      expect(await code(await get(`${at}&offset=-1`), 400)).toBe('InvalidParameter');
+    });
+
+    test('[FR-58] inspect SQL is read-only, and SQL and NetCDF refuse other files', async () => {
+      const sql = (body: unknown, headers: Record<string, string> = {}) =>
+        c.send('POST', '/_inspect/sql', body, headers);
+      const csv = { root: `dataset-${dataset.id}`, path: dataset.files[0]!.files[0]!.name };
+      expect(await code(await sql({ ...csv, sql: 'SELECT 1' }), 400)).toBe('NotSqlite');
+      expect(
+        await code(await sql({ root: 'user', path: 'none.sqlite', sql: 'SELECT 1' }), 404),
+      ).toBe('NoSuchFile');
+      expect(await code(await sql({ root: 'nowhere', path: 'x', sql: 'SELECT 1' }), 404)).toBe(
+        'NoSuchRoot',
+      );
+      expect(await code(await sql({ ...csv }), 400)).toBe('InvalidParameter');
+      expect(await code(await sql({ ...csv, sql: 'SELECT 1', limit: 1001 }), 400)).toBe(
+        'InvalidParameter',
+      );
+      expect(
+        await code(await sql({ ...csv, sql: 'SELECT 1' }, { origin: 'http://evil.example' }), 403),
+      ).toBe('ForbiddenOrigin');
+      const netcdf = (q: string) => c.send('GET', `/_inspect/netcdf?${q}`);
+      expect(await code(await netcdf(`root=${csv.root}&path=${csv.path}`), 400)).toBe('NotNetcdf');
+      expect(await code(await netcdf('root=user&path=none.nc'), 404)).toBe('NoSuchFile');
+
+      // Where the backend holds a NetCDF file (the browser build ships a synthetic one).
+      const user = await c.getJson('/_inspect/files?root=user');
+      const nc = user.entries.find((e: { name: string }) => e.name.endsWith('.nc'));
+      if (nc) {
+        const meta = await c.getJson(`/_inspect/netcdf?root=user&path=${nc.name}`);
+        expect(meta.dimensions).toMatchObject({ time: 12 });
+        const temp = meta.variables.find((v: { name: string }) => v.name === 'temperature');
+        expect(temp.dimensions).toEqual(['time', 'lat', 'lon']);
+        const cut = (
+          await c.getJson(
+            `/_inspect/netcdf?root=user&path=${nc.name}&variable=temperature&index=time:0`,
+          )
+        ).slice;
+        expect(cut.shape).toEqual([meta.dimensions.lat, meta.dimensions.lon]);
+        expect(cut.values.length).toBe(meta.dimensions.lat);
+        expect(cut.coordinates.lat.length).toBe(meta.dimensions.lat);
+        expect(
+          await code(await netcdf(`root=user&path=${nc.name}&variable=temperature`), 400),
+        ).toBe('SliceTooLarge');
+      }
+
+      // Where the backend keeps SQLite files (the service), query one and try to change it.
+      const db = user.entries.find((e: { name: string }) => e.name === 'user.sqlite');
+      if (!db) return;
+      const at = { root: 'user', path: 'user.sqlite' };
+      const one = await (
+        await sql({ ...at, sql: "SELECT 1 AS a, x'0102' AS b, NULL AS c, 'é' AS d" })
+      ).json();
+      expect(one).toEqual({
+        columns: ['a', 'b', 'c', 'd'],
+        rows: [[1, { bytes: 2 }, null, 'é']],
+        truncated: false,
+      });
+      const many = await (
+        await sql({
+          ...at,
+          sql: 'WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<50) SELECT i FROM n',
+          limit: 7,
+        })
+      ).json();
+      expect(many.rows.length).toBe(7);
+      expect(many.truncated).toBe(true);
+      for (const bad of ['CREATE TABLE x(a)', 'DELETE FROM meta', 'SELECT 1; SELECT 2', 'not sql'])
+        expect(await code(await sql({ ...at, sql: bad }), 400), bad).toBe('InvalidSql');
+      const data = await (
+        await sql({
+          root: 'user',
+          path: `datasets/${dataset.id}.sqlite`,
+          sql: "SELECT count(*) FROM sqlite_master WHERE type = 'table'",
+        })
+      ).json();
+      expect(data.rows[0][0]).toBeGreaterThan(0);
     });
   });
 }
