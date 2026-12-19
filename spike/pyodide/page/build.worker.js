@@ -1,11 +1,22 @@
 // SPIKE CODE. Web Worker 2: the real build worker. Its climatology reads (urllib) become
 // synchronous calls to Web Worker 1 over a SharedArrayBuffer.
-import { bootPyodide, get, say, stats } from './common.js';
+import { bootPyodide, say, stats } from './common.js';
 
 self.addEventListener('unhandledrejection', (e) =>
   say('unhandled: ' + (e.reason && e.reason.message)),
 );
 let py, W, port;
+
+// Without isolation: JS Promise integration lets synchronous Python wait on a promise.
+let nextId = 0;
+const pending = new Map();
+function asyncGet(target) {
+  const id = ++nextId;
+  return new Promise((resolve) => {
+    pending.set(id, resolve);
+    port.postMessage({ id, target });
+  });
+}
 
 function syncGet(target) {
   if (!self.crossOriginIsolated) throw new Error('not cross-origin isolated: no SharedArrayBuffer');
@@ -22,14 +33,22 @@ async function boot({ indexURL, manifest }) {
   const b = await bootPyodide(indexURL, manifest, ['numpy', 'pandas']);
   py = b.py;
   self.spikeSyncGet = syncGet;
+  self.spikeAsyncGet = asyncGet;
   py.runPython(`
 import io, urllib.request, urllib.response
-from js import spikeSyncGet
+from js import spikeAsyncGet, spikeSyncGet
+from pyodide.ffi import can_run_sync, run_sync
+BRIDGE = []
 class _Bridge(urllib.request.BaseHandler):
     handler_order = 100
     def http_open(self, req):
         target = req.full_url.split("8743", 1)[1]
-        status, body = spikeSyncGet(target).to_py()
+        if can_run_sync():
+            BRIDGE.append("JS Promise integration")
+            status, body = run_sync(spikeAsyncGet(target)).to_py()
+        else:
+            BRIDGE.append("SharedArrayBuffer")
+            status, body = spikeSyncGet(target).to_py()
         if status >= 400:
             raise urllib.error.HTTPError(req.full_url, status, "error", {}, io.BytesIO(body.encode()))
         r = urllib.response.addinfourl(io.BytesIO(body.encode()), {}, req.full_url, status)
@@ -57,24 +76,34 @@ self.onmessage = (e) => {
       return;
     }
     if (m.op === 'build') {
-      for (const [p, data] of Object.entries(m.files)) {
-        py.FS.mkdirTree(p.slice(0, p.lastIndexOf('/')));
-        py.FS.writeFile(p, data);
-      }
-      py.FS.mkdirTree(m.spec.out.slice(0, m.spec.out.lastIndexOf('/')));
-      const t = performance.now();
-      const lines = W.run(JSON.stringify(m.spec));
-      const files = {};
-      const out = m.spec.out;
-      try {
-        files[out] = py.FS.readFile(out);
-      } catch {
-        /* failed build: no file */
-      }
-      value = { lines, files, ms: Math.round(performance.now() - t) };
-    } else if (m.op === 'stats') value = stats(py);
+      build(m).then(
+        (v) => postMessage({ id: m.id, value: v }),
+        (err) => postMessage({ id: m.id, error: String(err) }),
+      );
+      return;
+    }
+    if (m.op === 'stats') value = stats(py);
     postMessage({ id: m.id, value });
   } catch (err) {
     postMessage({ id: m.id, error: String((err && err.message) || err) });
   }
 };
+
+async function build(m) {
+  for (const [p, data] of Object.entries(m.files)) {
+    py.FS.mkdirTree(p.slice(0, p.lastIndexOf('/')));
+    py.FS.writeFile(p, data);
+  }
+  py.FS.mkdirTree(m.spec.out.slice(0, m.spec.out.lastIndexOf('/')));
+  const t = performance.now();
+  // callPromising lets the build's synchronous Python wait on promises (run_sync).
+  const lines = await W.run.callPromising(JSON.stringify(m.spec));
+  const files = {};
+  try {
+    files[m.spec.out] = py.FS.readFile(m.spec.out);
+  } catch {
+    /* failed build: no file */
+  }
+  const bridge = [...new Set(py.globals.get('BRIDGE').toJs())];
+  return { lines, files, ms: Math.round(performance.now() - t), bridge };
+}

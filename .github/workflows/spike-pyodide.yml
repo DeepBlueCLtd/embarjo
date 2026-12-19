@@ -35,7 +35,7 @@ jobs:
           nohup python3 spike/pyodide/serve.py /tmp/spike 8801 --no-isolation > /tmp/serve2.out 2>&1 &
           sleep 1
           cd e2e
-          node ../spike/pyodide/run.mjs http://127.0.0.1:8801/ /tmp/spike-results-noiso.json || true
+          node ../spike/pyodide/run.mjs "http://127.0.0.1:8801/?nosw" /tmp/spike-results-noiso.json || true
           node ../spike/pyodide/run.mjs http://127.0.0.1:8800/ /tmp/spike-results.json
       - name: Results
         if: always()

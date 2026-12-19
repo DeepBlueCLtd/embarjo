@@ -9,7 +9,7 @@ export async function get(url) {
   try {
     res = await fetch(url);
   } catch (e) {
-    throw new Error(`fetch ${url} failed: ${e.message}`);
+    throw new Error(`fetch ${url} failed: ${e.message}`, { cause: e });
   }
   if (!res.ok) throw new Error(`fetch ${url} answered ${res.status}`);
   return res;
@@ -19,7 +19,7 @@ export async function bootPyodide(indexURL, manifest, packages) {
   const t = performance.now();
   say(`loading Pyodide from ${indexURL}`);
   const { loadPyodide } = await import(indexURL + 'pyodide.mjs').catch((e) => {
-    throw new Error(`import ${indexURL}pyodide.mjs failed: ${e.message}`);
+    throw new Error(`import ${indexURL}pyodide.mjs failed: ${e.message}`, { cause: e });
   });
   const py = await loadPyodide({ indexURL });
   const tCore = performance.now() - t;
