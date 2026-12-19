@@ -265,7 +265,10 @@ the climatology therefore changes nothing on the build side.</p>
   D --&gt; E[&quot;Climatology&lt;br/&gt;comparison&quot;]
   E --&gt; F[&quot;Overview levels&lt;br/&gt;10 s · 1 min · 10 min · 1 h&quot;]
   F --&gt; G[&quot;New dataset version&lt;br/&gt;replace, or await keep/discard&quot;]</pre>
-<p>(FR-04 to FR-06, FR-12, FR-22, AR-05, FR-10.) Each build writes a <strong>new</strong> dataset file;
+<p>(FR-04 to FR-06, FR-12, FR-22, AR-05, FR-10.) <strong>Planned change:</strong> decision record 0007
+replaces the pairing step: each pack&#39;s readings are stored as their own rows, models run
+per pack or across packs (aligning with the helper&#39;s <code>align</code>), and chunks are cut by
+time. This section describes the pipeline as built until that is implemented. Each build writes a <strong>new</strong> dataset file;
 the previous version stays until the new one is accepted.</p>
 <h3 id="33-stored-data">3.3 Stored data</h3>
 <table>
@@ -511,4 +514,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/53f63e648c81d82686fed6e4efeaadabcadb517f/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>53f63e6</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4ed9e6326c94adf3793f8a99504e4e3190905b51/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>4ed9e63</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

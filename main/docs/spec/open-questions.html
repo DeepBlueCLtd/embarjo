@@ -153,6 +153,39 @@ marked <code>open</code> until they are settled.</p>
 <td>Another limit, once the scientists&#39; grid is known.</td>
 </tr>
 </tbody></table>
+<h2 id="pending-change-sensor-packs-agreed-19-december-2026-not-yet-built">Pending change: sensor packs (agreed 19 December 2026, not yet built)</h2>
+<p>The owner has replaced sensor pairing with <strong>one row per sensor pack</strong>. Until it is
+built, the slices keep describing today&#39;s behaviour, and each affected slice points here.
+When it is built, these become rules in the slices and the conformance fixtures change
+with them.</p>
+<ul>
+<li><strong>PK-01</strong> A trip has any number of sensor packs; every pack carries the same columns.
+A pack is identified by the file-name prefix before the sequence number (assumed until
+real files arrive). A folder whose packs do not share the same columns is refused.
+This supersedes OQ-07.</li>
+<li><strong>PK-02</strong> Import does not pair packs. Each reading is stored as its own row, keyed by
+pack and time, with the pack&#39;s own position. Measured parameter names lose the sensor
+prefix; all packs share them.</li>
+<li><strong>PK-03</strong> Overview levels are built per pack and per bucket. The 200 000-row raw limit
+counts rows across the packs requested.</li>
+<li><strong>PK-04</strong> Observations and levels carry a <code>pack</code> property; packs are selected by a
+filter on <code>pack</code>; without one, all packs are returned. Rows of different packs are
+never joined.</li>
+<li><strong>PK-05</strong> The catalogue lists each pack with its time span and row count; the pairing
+offset goes.</li>
+<li><strong>PK-06</strong> A model declares a scope: <code>pack</code> (run once per pack, separate state, outputs
+on that pack&#39;s rows) or <code>multi</code> (sees every pack&#39;s rows for the same time span). A
+multi-pack model&#39;s outputs follow the timeline of the first pack in id order. Chunks
+are cut by time, so all packs&#39; rows for a span arrive together; multi-pack models get
+an overlap of the alignment tolerance at each chunk edge.</li>
+<li><strong>PK-07</strong> Multi-pack models match packs only through the helper library&#39;s alignment
+function: nearest reading in time within ±0.5 s, gaps left empty; when two readings are
+equally near, the earlier one is used.</li>
+<li><strong>PK-08</strong> Plots and the data table gain a pack selector; colour by pack is the default.
+A filter tests one row, so it cannot compare packs.</li>
+<li>Still open: whether annotations carry a pack, and whether filters may ever compare
+packs.</li>
+</ul>
 <h2 id="as-asked">As asked</h2>
 <p>The questions as they were put, with the behaviour at the time, for the record.</p>
 <h3 id="filter-builder">Filter Builder</h3>
@@ -386,4 +419,4 @@ marked <code>open</code> until they are settled.</p>
 <td>Accept both in the service too (recommended), or refuse both.</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/53f63e648c81d82686fed6e4efeaadabcadb517f/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>53f63e6</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4ed9e6326c94adf3793f8a99504e4e3190905b51/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>4ed9e63</code></p></main></body></html>

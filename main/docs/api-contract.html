@@ -561,9 +561,41 @@ file goes missing; <code>system-status</code> lists a missing installed climatol
 <code>mapping-update</code> also rejects a mapping naming a climatology variable that is not
 served or is in another unit (FR-17).</p>
 </li>
+<li><p><strong>v0.8</strong> (agreed 19 December 2026, <strong>not yet implemented</strong>; the sections above still
+describe v0.7 until the implementation PR folds these changes into them and the service
+and mock report <code>0.8</code>). Decision record 0007, one row per sensor pack (SRD v1.1):</p>
+<ul>
+<li><strong>Naming rule (§2.2):</strong> measured parameters lose the sensor prefix: <code>{column}</code>
+(normalised as today, e.g. <code>temperature</code>); all packs share them. Derived
+<code>{model}__{output}</code> is unchanged. Queryables drop <code>x-uuv-sensor</code>.</li>
+<li><strong><code>observations</code> (§2.2):</strong> one feature per pack reading, geometry the pack&#39;s own
+position; properties gain <code>pack</code>; rows are unique by (<code>pack</code>, <code>time</code>); <code>limit</code>
+(≤ 200 000) counts across packs; <code>sortby=time</code> then <code>pack</code>. Packs are selected by
+CQL2 on <code>pack</code> (e.g. <code>pack IN (&#39;A&#39;,&#39;B&#39;)</code>); without one, all packs are returned. Rows
+of different packs are never joined by the service (a later <code>align=</code> option is
+foreseen).</li>
+<li><strong>Overview levels (§2.3):</strong> built per pack: one feature per pack per bucket, with
+<code>pack</code>; geometry the pack&#39;s mean position in the bucket.</li>
+<li><strong>Catalogue (§2.1):</strong> <code>files</code> are per pack; <code>sensors</code> is replaced by <code>packs</code> (per
+pack: <code>id</code>, <code>time_start</code>, <code>time_end</code>, <code>rows</code>); <code>time_start</code>/<code>time_end</code> are the
+earliest start and latest end over all packs. The pairing offset goes.</li>
+<li><strong>Queryables (§3):</strong> <code>pack</code> is a string queryable whose <code>enum</code> lists the dataset&#39;s
+pack ids.</li>
+<li><strong>Models (§2.5):</strong> gain <code>scope</code> (<code>pack</code> · <code>multi</code>); a multi-pack model&#39;s outputs follow
+the first pack in id order.</li>
+<li><strong>Processes (§4):</strong> <code>trip-preview</code> reports packs found, files per pack and spans per
+pack; any number of packs is accepted (<code>TooManySensors</code> withdrawn); a folder whose
+packs do not share the same columns is refused (<code>PackColumnsDiffer</code>). A pack is
+identified by the file-name prefix before the sequence number (assumed until real
+files arrive).</li>
+<li><strong>Client rules (§6 rule 3):</strong> raw rows if the window holds at most 200 000 rows across
+the packs requested, otherwise the finest level whose bucket count across those packs
+is at most 200 000.</li>
+</ul>
+</li>
 </ul>
 <h2 id="8-open-points">8. Open points</h2>
 <ul>
 <li><code>[verify]</code> items are confirmed by the first contract tests.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/53f63e648c81d82686fed6e4efeaadabcadb517f/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>53f63e6</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4ed9e6326c94adf3793f8a99504e4e3190905b51/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>4ed9e63</code></p></main></body></html>

@@ -43,6 +43,9 @@ dataset (relabel, delete, rebuild, re-import). How a build computes the data is 
 <a href="../import/README.html">import</a> and <a href="../models/README.html">models</a>; how builds are queued
 is in <a href="../jobs/README.html">jobs</a>.</p>
 <p>Traces to FR-03, FR-07, FR-10, FR-11, FR-14, FR-28, FR-47.</p>
+<blockquote>
+<p><strong>Pending change.</strong> Sensor pairing is being replaced by one row per sensor pack; the rules below describe today&#39;s behaviour until it is built. See <a href="../open-questions.html#pending-change-sensor-packs-agreed-19-december-2026-not-yet-built">open questions</a>.</p>
+</blockquote>
 <pre class="mermaid">stateDiagram-v2
   [*] --&gt; building: trip-import
   building --&gt; ready: all models ok
@@ -139,4 +142,4 @@ answering <code>{dataset, variants}</code>; an unknown variant → 404 <code>Not
 <td><code>isStale(builtWith, parameters, active, current)</code>: whether a built dataset is stale (MOD-17)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/53f63e648c81d82686fed6e4efeaadabcadb517f/docs/spec/catalogue/README.md"><code>docs/spec/catalogue/README.md</code></a> at <code>53f63e6</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4ed9e6326c94adf3793f8a99504e4e3190905b51/docs/spec/catalogue/README.md"><code>docs/spec/catalogue/README.md</code></a> at <code>4ed9e63</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
