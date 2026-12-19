@@ -1,8 +1,11 @@
 # Glossary
 
-- **Trip** — one outing's recorded data: a sequence of CSV files per sensor. This is the only term used for it.
+- **Trip** — one outing's recorded data: a sequence of CSV files per sensor pack. This is the only term used for it.
 - **Dataset** — one imported trip as stored by the service: a disposable SQLite file rebuilt from the retained source CSVs.
-- **Paired row** — one row joining both sensors' readings, matched to the nearest reading within ±0.5 s.
+- **Paired row** — one row joining both sensors' readings, matched to the nearest reading within ±0.5 s. Being replaced by one row per pack reading (decision record 0007); used until that is implemented.
+- **Sensor pack** — one set of instruments on the vehicle; all packs carry the same instruments. Each reading is stored as one row keyed by pack and time (decision record 0007).
+- **Alignment** — matching readings from different packs to the nearest reading in time (within ±0.5 s), done only by multi-pack models through the helper library's `align` function.
+- **Model scope** — `pack` (run once per pack) or `multi` (sees all packs and aligns them).
 - **Quarantine** — rows that fail checks at import are set aside and reported, not loaded; import fails only above a threshold.
 - **Overview level** — a pre-computed summary of the data at 10 s, 1 min, 10 min or 1 h: min/max/mean for continuous values, circular mean and spread for directions, most common value with counts for categories.
 - **Context** — a shared selection (trip, time window, filters) that linked panels follow.

@@ -7,6 +7,8 @@ the query parameters, paging, output formats and run variants. Filters are in th
 
 Traces to FR-05, FR-28, FR-31, FR-34, AR-05, AR-08.
 
+> **Pending change.** Sensor pairing is being replaced by one row per sensor pack; the rules below describe today's behaviour until it is built. See [open questions](../open-questions.md#pending-change-sensor-packs-agreed-19-december-2026-not-yet-built).
+
 ```mermaid
 sequenceDiagram
   participant C as Client data layer

@@ -8,6 +8,8 @@ runs it is in [jobs](../jobs/README.md), and what is stored in [catalogue](../ca
 
 Traces to CON-03, AR-10, FR-01 to FR-06, FR-12.
 
+> **Pending change.** Sensor pairing is being replaced by one row per sensor pack; the rules below describe today's behaviour until it is built. See [open questions](../open-questions.md#pending-change-sensor-packs-agreed-19-december-2026-not-yet-built).
+
 ```mermaid
 flowchart TD
   F[Trip folder] --> G[Find and group files per sensor, order by number]

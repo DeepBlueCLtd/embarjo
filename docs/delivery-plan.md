@@ -1,7 +1,7 @@
 # Delivery plan
 
 **Status:** Draft, 10 December 2026; work breakdown (§8) and parallel delivery (§9)
-added. Companion to `docs/srd.md` v1.0. This document holds how the work is delivered;
+added. Companion to `docs/srd.md` v1.1. This document holds how the work is delivered;
 requirements live in the SRD. IDs (including milestone `M` and work package `WP` IDs)
 follow the SRD's ID rules.
 
@@ -69,7 +69,7 @@ follow the SRD's ID rules.
   alongside the panels because the first V-06 journey needs them.
 - **D-12 Demo data for the mock:** several small trips (hours to a few days), including a
   mid-latitude and a far-north one; **planted features with ground truth**, plus awkward
-  cases (a sensor starting late, a gap between files, an overlap at a file boundary,
+  cases (three packs, one starting late, a gap between files, an overlap at a file boundary,
   quarantinable rows). Demo annotations and a cold-start variant are produced through the
   mock's own import and model paths, not written directly. Visitor state is kept in the
   browser, **separately per PR preview**, with a visible **reset demo** button.
@@ -116,7 +116,7 @@ follow the SRD's ID rules.
 
 | Item | From | Needed for |
 |---|---|---|
-| Real CSV headers per sensor and file numbering format | Customer | Synthetic generator fidelity; property naming; ordering files in a trip |
+| Real CSV headers per pack, pack identification and file numbering format | Customer | Synthetic generator fidelity; property naming; ordering files in a trip |
 | Climatology variables and definitions | Scientists | Spike 8; SRD FR-12, FR-16, FR-17 |
 | Model definition documents with reference inputs, outputs and tolerances | Scientists | Model verification (`docs/vv-strategy.md`) |
 | A representative laptop | Customer | Reference configuration (SRD NFR-01) |
@@ -129,12 +129,12 @@ with synthetic data on an assumed layout.
 
 | Spike | Result | Underwrites (SRD) | Conditions carried forward |
 |---|---|---|---|
-| 0 Synthetic data | Pass | V-04, D-12 | Regenerate for per-sensor file sequences and quarantinable rows |
+| 0 Synthetic data | Pass | V-04, D-12 | Regenerate for N packs with the same columns, per-pack file sequences and quarantinable rows |
 | 1 CQL2 + SQLite | Pass, 3 conditions | FR-32, FR-34, FR-45, NFR-02 | Own CQL2→SQL; POST CQL2-JSON; re-run on our service (AR-02) |
-| 2 Large window into browser | Pass, 3 conditions | NFR-02, AR-05, AR-08 | 200 000 paired rows per context; columnar format; one query at a time |
+| 2 Large window into browser | Pass, 3 conditions | NFR-02, AR-05, AR-08 | 200 000 rows per context across packs; columnar format; one query at a time |
 | 3 SQLite at year scale | Pass with conditions | AR-03, AR-05, NFR-03 | Overview levels; exact long filtered views too slow beyond about a month |
 | 4 Jobs | Pass only with own job layer | FR-04, FR-09, FR-10, FR-28 | Job layer re-hosted in our service (decision 0001) |
-| 5 Chunked runner | Pass with conditions | FR-05, FR-22, FR-25, NFR-03 | Re-run on the paired, multi-file layout |
+| 5 Chunked runner | Pass with conditions | FR-05, FR-22, FR-23, FR-25, NFR-03 | Re-run on the one-row-per-pack layout with time-based chunks, per-pack and multi-pack models (decision 0007) |
 | 6 Plot rendering | Pass (uPlot + own code) | FR-31, FR-35, FR-55 | Vendor uPlot; keep y-range on level switch |
 | 7 OpenLayers projections | Pass with conditions | FR-35 Map, C-09 | Own clipping and graticule; canvas fallback |
 | 8 Climatology via EDR | Not started | FR-12, FR-16, FR-17 | Waits for the scientists' variable list; time-boxed (decision 0001) |

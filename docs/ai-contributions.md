@@ -21,3 +21,4 @@ checklist (`CONTRIBUTING.md`) and linked from every release report.
 |---|---|---|---|
 | 2026-12-09 – 2026-12-10 | All decisions recorded in the SRD v1.0 draft, decision records 0001 and 0002, the delivery plan and this strategy were made by the owner in discussion; AI drafted the text | Project tech lead | `docs/history.md`; decision records |
 | 2026-12-10 | Two independent AI document reviews and one AI strategy review were read; each finding was accepted or rejected by the owner | Project tech lead | Decision record 0002 |
+| 2026-12-17 – 2026-12-19 | Decision record 0007 (one row per sensor pack) was decided and drafted by the owner; AI merged it onto the current documents, and the owner chose each open point (pack identification, multi-pack timeline, `align` ties: the earlier reading) | Project tech lead | Decision record 0007 |

@@ -21,3 +21,7 @@ onwards, see the git log.
 - **v1.0 draft.** Second independent review and the strategy review applied (decision
   record 0002); document split for the repository; IDs renumbered once and frozen; names
   and internal paths removed.
+- **v1.1 draft (19 December).** The owner's decision record 0007 (written 17 December):
+  one row per sensor pack, import no longer pairs sensors, models declare per-pack or
+  multi-pack scope and align packs with one helper-library function. API contract v0.8
+  agreed, implementation to follow.

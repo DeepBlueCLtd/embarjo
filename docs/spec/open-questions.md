@@ -38,6 +38,40 @@ marked `open` until they are settled.
 | **OQ-23** | May a climatology have depth levels? | Refused: only monthly surface means on time × latitude × longitude are accepted (REF-13). | Accept a depth axis and look up the level nearest each row's depth (needs the scientists' file, R-01). |
 | **OQ-24** | How large may a climatology be? | At most 20 000 000 values across served variables (about 160 MB in memory) [proposed] (REF-13). | Another limit, once the scientists' grid is known. |
 
+## Pending change: sensor packs (agreed 19 December 2026, not yet built)
+
+The owner has replaced sensor pairing with **one row per sensor pack**. Until it is
+built, the slices keep describing today's behaviour, and each affected slice points here.
+When it is built, these become rules in the slices and the conformance fixtures change
+with them.
+
+- **PK-01** A trip has any number of sensor packs; every pack carries the same columns.
+  A pack is identified by the file-name prefix before the sequence number (assumed until
+  real files arrive). A folder whose packs do not share the same columns is refused.
+  This supersedes OQ-07.
+- **PK-02** Import does not pair packs. Each reading is stored as its own row, keyed by
+  pack and time, with the pack's own position. Measured parameter names lose the sensor
+  prefix; all packs share them.
+- **PK-03** Overview levels are built per pack and per bucket. The 200 000-row raw limit
+  counts rows across the packs requested.
+- **PK-04** Observations and levels carry a `pack` property; packs are selected by a
+  filter on `pack`; without one, all packs are returned. Rows of different packs are
+  never joined.
+- **PK-05** The catalogue lists each pack with its time span and row count; the pairing
+  offset goes.
+- **PK-06** A model declares a scope: `pack` (run once per pack, separate state, outputs
+  on that pack's rows) or `multi` (sees every pack's rows for the same time span). A
+  multi-pack model's outputs follow the timeline of the first pack in id order. Chunks
+  are cut by time, so all packs' rows for a span arrive together; multi-pack models get
+  an overlap of the alignment tolerance at each chunk edge.
+- **PK-07** Multi-pack models match packs only through the helper library's alignment
+  function: nearest reading in time within ±0.5 s, gaps left empty; when two readings are
+  equally near, the earlier one is used.
+- **PK-08** Plots and the data table gain a pack selector; colour by pack is the default.
+  A filter tests one row, so it cannot compare packs.
+- Still open: whether annotations carry a pack, and whether filters may ever compare
+  packs.
+
 ## As asked
 
 The questions as they were put, with the behaviour at the time, for the record.

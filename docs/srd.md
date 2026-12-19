@@ -1,9 +1,10 @@
 # Software Requirements Document
-## UUV Display Retrofit — Version 1.0 (draft)
+## UUV Display Retrofit — Version 1.1 (draft)
 
-**Status:** Founding draft for the repository, 10 December 2026. Pre-contract.
+**Status:** Founding draft for the repository, 10 December 2026; v1.1, 19 December 2026,
+applies decision record 0007 (one row per sensor pack; models align packs). Pre-contract.
 **Owner:** project tech lead.
-**Related documents:** API contract `docs/api-contract.md` (v0.4);
+**Related documents:** API contract `docs/api-contract.md` (v0.8);
 decision records `docs/decisions/`; delivery plan `docs/delivery-plan.md`;
 verification and validation strategy `docs/vv-strategy.md`; `CONTRIBUTING.md`.
 Pre-1.0 history is summarised in `docs/history.md`; after that, see the git log.
@@ -54,18 +55,19 @@ may never override purposes 1 and 2.
   models; trusted). Handover is to these users; the supplier maintains platform,
   runtime, packaging and display under a support contract; scientists maintain their
   models.
-- **CON-03** Input: **per sensor, a sequence of CSV files** (two sensors). The recorder
-  closes a file at a maximum size, opens the next, repeats the header and carries on, so
-  files are sequentially numbered. A **trip** is the set of file sequences for both
-  sensors from one outing. **File names do not identify the trip**: a trip is identified
+- **CON-03** Input: **per sensor pack, a sequence of CSV files** (currently two packs;
+  more are expected). Every pack carries the **same instruments** (the same columns), and
+  all packs are mounted on the **same vehicle**. The recorder closes a file at a maximum
+  size, opens the next, repeats the header and carries on, so files are sequentially
+  numbered. A **trip** is the set of file sequences for all packs from one outing. **File names do not identify the trip**: a trip is identified
   by the folder the analyst picks at import and the label they give it. Each row holds
-  time, WGS84 lat/lon and all of that sensor's measurements at 1 Hz (fixed for this
+  time, WGS84 lat/lon and all of that pack's measurements at 1 Hz (fixed for this
   system; faster recorders may come later and the design should not rule them out, but
   need not support them). **Recorder
-  timestamps are UTC.** The sensors' clocks **do not drift** but may **start at different
-  times**. A year is ~31.5M rows per sensor. The data is computer-generated and expected
-  to be clean; rows that cannot be read are quarantined (FR-06). Real headers and the file
-  numbering format are still to be confirmed. A **dataset** is the processed, queryable
+  timestamps are UTC.** The packs' clocks **do not drift** but may **start at different
+  times**. A year is ~31.5M rows per pack. The data is computer-generated and expected
+  to be clean; rows that cannot be read are quarantined (FR-06). Real headers, the file
+  numbering format and how a pack is identified are still to be confirmed (§9). A **dataset** is the processed, queryable
   form of one imported trip (one catalogue entry).
 - **CON-04** Reference data: climatology NetCDF, ~1°/½°, monthly means; temperature,
   salinity and other variables. Natural Earth (low detail) as basemap.
@@ -117,9 +119,10 @@ Three parts on one PC, one origin:
   1 h** are built after models run, for measured and derived parameters alike. Per bucket
   they hold **min, max and mean** for continuous parameters; **circular mean and spread**
   for circular parameters (e.g. direction); and **most common value with counts** for
-  categorical parameters. Raw rows are used if the window holds at most **200 000 paired
-  rows per context** (about 55 h at 1 Hz); otherwise the finest overview level whose
-  bucket count is at most 200 000. **[S 3]**
+  categorical parameters, **per pack and per bucket**. Raw rows are used if the window
+  holds at most **200 000 rows per context, counted across all packs requested** (about
+  55 h at 1 Hz for one pack, 28 h for two); otherwise the finest overview level whose
+  bucket count (across packs) is at most 200 000. **[S 3]**
 - **AR-06 Storage split.** Server (user data folder): dataset files; `user.sqlite`
   holding the **dataset catalogue**, manual annotations, tags and the model registry;
   scientists' model scripts; the editable parameter mapping; installed climatology;
@@ -159,8 +162,8 @@ Three parts on one PC, one origin:
 | C-08 | Climatology EDR | pygeoapi (stock xarray provider) mounted in C-06; xarray fallback | 8 |
 | C-09 | Basemap | Natural Earth shipped with the app; own clipping, densifying and graticule | 7 |
 | C-10 | Job layer | Folder listing, trip preview, import, rebuild, build resolution, delete, cold start, model registry changes, reference-data install, tag rename/merge, system status | 4 |
-| C-11 | Worker / model runner | File sequencing, row quarantine, sensor pairing, chunked streaming models, overview levels, isolation | 3, 5 |
-| C-12 | Model helper library and command-line tool | Scientist API for Python model source files; registration and registry changes; same runner as ingest | 5 |
+| C-11 | Worker / model runner | File sequencing per pack, row quarantine, time-based chunking, chunked streaming models, overview levels, isolation | 3, 5 |
+| C-12 | Model helper library and command-line tool | Scientist API for Python model source files, including the pack alignment function (FR-23); registration and registry changes; same runner as ingest | 5 |
 | C-13 | Portable app folder + launcher | Embedded Python and dependencies, launcher, user-data migration, rotating logs | 10 |
 | C-14 | Mock backend | Browser implementation of the whole API contract over synthetic demo trips | — |
 
@@ -175,13 +178,13 @@ Three parts on one PC, one origin:
   anywhere on the PC), or by **pasting a path** copied from Windows Explorer, and gives
   the trip a label. The picker opens on the most recently used folder. No upload or
   drag-and-drop.
-- **FR-02 Trip preview.** Before import the app shows: files found per sensor and their
-  order, time span per sensor, gaps or overlaps at file boundaries (including exact
+- **FR-02 Trip preview.** Before import the app shows: packs found, files per pack and
+  their order, time span per pack, gaps or overlaps at file boundaries (including exact
   repeats that will be dropped), rows that will be quarantined so far, estimated dataset
   size and free disk space, with a **warning if free space after the import would be below
-  2 GB**. The analyst confirms before the import starts. A folder holding files from more
-  than two sensors, or with two columns that get the same parameter name, is refused at
-  preview and import with a message naming the cause.
+  2 GB**. The analyst confirms before the import starts. Any number of packs is accepted. A
+  folder whose packs do not all have the same columns, or with two columns that get the
+  same parameter name, is refused at preview and import with a message naming the cause.
 - **FR-03 Trip identity and duplicates.** A dataset's id is derived from the sorted set
   of its source file hashes. Importing a file set already in the catalogue offers "open
   existing" or "rebuild" instead of creating a duplicate, whatever the folder or label. If
@@ -190,19 +193,20 @@ Three parts on one PC, one origin:
   (files added or removed) creates a new dataset. Retained manual annotations reattach
   when every hash in their dataset key is present in the new dataset; otherwise they are
   listed as orphaned, with their source folder and label.
-- **FR-04 Import pipeline.** Import groups and orders each sensor's file sequence, checks
-  time continuity across file boundaries, quarantines unreadable rows (FR-06), pairs the
-  sensors (FR-05), runs all **active** registered models (generating derived values and
+- **FR-04 Import pipeline.** Import groups and orders each pack's file sequence, checks
+  time continuity across file boundaries, quarantines unreadable rows (FR-06), stores one
+  row per pack reading (FR-05), runs all **active** registered models (generating derived values and
   model annotations), then builds overview levels (AR-05). One build at a time, as a
   background job with progress. **[S 4]**
-- **FR-05 Sensor pairing.** Each row is matched to the other sensor's nearest reading
-  within ±0.5 s; where only one sensor has data, the other's values are empty and models
-  needing both skip those stretches. At most two sensors are paired (FR-02). The offset is
-  measured at the start and end of the overlap, with a warning if it changes by more than
-  [0.2 s, proposed]. **[S 5]**
+- **FR-05 Sensor packs** (decision record 0007; replaces sensor pairing). Each dataset
+  stores **one row per pack reading**, keyed by pack id and time, with the pack's own
+  position and the shared instrument columns; derived values are keyed the same way.
+  Import does **not** match packs to each other: matching is done by models that need it
+  (FR-23). Adding a pack adds rows, never columns. The catalogue lists each pack with its
+  time span. **[S 5]**
 - **FR-06 Row quarantine.** A row that cannot be parsed, or that breaks time order, is
   **quarantined**: skipped, recorded with file name and line number, and listed in the
-  trip preview and the import summary. Within a sensor's sequence, time must strictly
+  trip preview and the import summary. Within a pack's sequence, time must strictly
   increase. At a file boundary, rows that exactly repeat the previous file's last rows are
   dropped and reported, not quarantined. An empty latitude or longitude quarantines the
   row. Quarantined rows never fail the import, however many there are. Nothing is
@@ -240,7 +244,7 @@ Three parts on one PC, one origin:
 ### 5.2 Data management
 
 - **FR-13 Dataset catalogue.** Lists each imported trip: label, source folder, files,
-  time span, models (name, version and code hash) and reference-data versions, state
+  packs and their time spans, models (name, version and code hash) and reference-data versions, state
   (ready, partial, stale, building, failed, deleted with annotations retained) and disk
   usage. Analysts can view one dataset or several at once (one per context).
 - **FR-14 Relabel and delete.** Analysts can relabel and delete datasets. Deleting removes
@@ -279,14 +283,14 @@ source files**, in their own editor, and manage them with the helper library's
 **command-line tool**. Models run **only when a dataset is built**: at import, at rebuild
 and for a cold-start variant; **never during replay** (replay shows stored results) and
 never for view-time enrichment (AR-04). All models for a build run together in one worker
-process, fed time-ordered chunks of the paired sensor data; their outputs become derived
+process, fed time-ordered chunks of the pack readings; their outputs become derived
 parameters and model annotations in the dataset. The mock reproduces the same lifecycle
 in the browser (AR-09). Model changes are **never triggered from the analyst client**;
 the client only shows their consequences.
 
 - **FR-19 Model descriptor and provenance.** A model is a Python function plus a
-  descriptor (name, manual version, inputs, outputs with units, annotations produced,
-  seed). A **code hash** is recorded over the script and every local module it imports,
+  descriptor (name, manual version, **scope** (FR-22), inputs, outputs with units,
+  annotations produced, seed). A **code hash** is recorded over the script and every local module it imports,
   together with the helper library version. While a registered model's hash does not
   match, builds that need it do not start: the job fails with "model X changed since
   registration; re-register or revert", shown in the status panel. Each dataset records,
@@ -306,12 +310,25 @@ the client only shows their consequences.
   and does not affect the service. A running build uses the registry as it stood when the
   build started; a registry change during it marks the dataset stale afterwards. Queued
   builds use the registry as it stands when they start.
-- **FR-22 Chunked execution.** Models receive time-ordered chunks of the paired data,
-  keep their own state, never see the future, may consume other models' outputs, and are
-  ordered by dependency (cycles and duplicate outputs rejected).
-- **FR-23 Data passing.** The runner passes each model chunks of about 10 000 rows as
-  NumPy/pandas columns. Models request inputs by parameter name, using the API contract's
-  naming rule (measured `{sensor}_{column}`, derived `{model}__{output}`). Numeric outputs
+- **FR-22 Chunked execution and scope.** Models receive time-ordered chunks, keep their
+  own state, never see the future, may consume other models' outputs, and are ordered by
+  dependency (cycles and duplicate outputs rejected). A model declares its **scope**:
+  - `pack` (default): the runner calls it once per pack stream, with separate state per
+    pack; its outputs land on that pack's rows.
+  - `multi`: it receives every pack's rows for the same time span and aligns them itself
+    (FR-23). Its outputs follow the timeline of the **first pack in id order** (owner's
+    choice; pack ids differ between trips, so descriptors never name one).
+  The runner cuts chunks **by time**, not row count, so all packs' rows for a span arrive
+  together; multi-pack models also get an overlap of ±the alignment tolerance at each
+  chunk edge.
+- **FR-23 Data passing and alignment.** The runner passes each model chunks of about
+  10 000 rows per pack as NumPy/pandas columns, with `pack` and `time` columns. Models
+  request inputs by parameter name, using the API contract's naming rule (measured
+  `{column}`, derived `{model}__{output}`). Multi-pack models match packs only with the
+  helper library's **`align(chunk, tolerance)`**: nearest reading within [±0.5 s,
+  proposed], on time only (packs share a vehicle), leaving gaps empty; where two readings
+  are equally near, the earlier one is used (owner's choice). Models do not write their own
+  alignment. Numeric outputs
   are written to the dataset's derived tables; detected features become model annotations
   carrying model name and version (FR-47). Units and parameter metadata come from the
   mapping, passed to models by the runner.
@@ -365,12 +382,14 @@ the client only shows their consequences.
 - **FR-35 Panels.** Any number of panels of each type, linked selection by default.
   - **Plot:** scatter, time series, error bars, colour by Z or cluster. Parameter
     selectors are inside each plot, as a **searchable pop-up** grouped into measured and
-    derived, with recently used parameters first.
+    derived, with recently used parameters first. A **pack selector** chooses which packs
+    are shown; colour by pack is the default. Plotting one pack against another uses a
+    multi-pack model's outputs.
   - **Map:** a **small always-visible toolbar** (projection, overlays); runtime-switchable
     projections incl. polar; track; climatology heatmap as polygons; annotations;
     basemap; canvas fallback without WebGL. **[S 7]**
   - **Annotations Gantt** with a list for non-temporal annotations.
-  - **Data table:** exact values, linked selection.
+  - **Data table:** exact values, linked selection, a pack column and pack selector.
 - **FR-36 Derived parameters.** Derived parameters appear automatically, grouped apart
   from measured ones and labelled with model and version.
 - **FR-37 Display conventions.**
@@ -470,8 +489,8 @@ the client only shows their consequences.
   reference model set = the example models shipped with the scientist guide.
 - **NFR-02 Window performance.** With up to [4] contexts of [4] panels each, every panel
   shows its data **within 5 s** of a window change on the reference configuration: raw
-  rows up to 200 000 per context, overview levels beyond. **[S 1, 2, 3, 6]**
-- **NFR-03 Import performance.** Import of one year of data (both sensors) with the
+  rows up to 200 000 per context (across packs), overview levels beyond. **[S 1, 2, 3, 6]**
+- **NFR-03 Import performance.** Import of one year of data ([two] packs) with the
   reference model set completes in **under 30 min** on the reference configuration.
   **[S 3, 5]**
 - **NFR-04 Offline portable install.** Runs **fully offline** on Windows 10 from a
@@ -538,9 +557,10 @@ the requirements on testing:
 - **V-02 Coverage** is reported, not enforced; the trend per PR is watched.
 - **V-03 Enrichment correctness.** JS enrichments are tested against golden datasets
   with Python reference results.
-- **V-04 Ingest.** A synthetic generator matching the real layout (per-sensor file
+- **V-04 Ingest.** A synthetic generator matching the real layout ([N] packs with per-pack file
   sequences, offset starts, file boundaries, UTC timestamps, quarantinable rows) drives
-  ingest tests, rebuild determinism (NFR-07) and the pairing offset check.
+  ingest tests and rebuild determinism (NFR-07). The `align` function is tested as a
+  component, including readings at chunk edges, ties and packs starting late.
 - **V-05 Model resilience.** Deliberately bad models (hang, crash, leak, wrong shape,
   cycle and the other behaviours from Spike 5).
 - **V-06 End-to-end journeys** include: first run with an empty catalogue, the first-run
@@ -571,8 +591,13 @@ the requirements on testing:
 
 ## 9. Open questions
 
-- Real CSV headers per sensor, and how file sequence numbers are written in the names
+- Real CSV headers per pack, how a pack is identified in its files or folder (assumed
+  for now, by the owner's choice: the file-name prefix before the sequence number names
+  the pack), and how file sequence numbers are written in the names
   (used to order files within a trip).
+- Sensor packs (decision record 0007): whether a manual annotation can belong to one
+  pack or always to all; whether model annotations from per-pack models carry their pack;
+  whether a filter may ever compare packs (today a filter tests one row, so it cannot).
 - Climatology variables and definitions, from the scientists, before Spike 8.
 - Whether the three repeated tasks can all be expressed as presets: walkthrough with
   analysts.
