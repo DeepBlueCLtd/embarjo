@@ -52,10 +52,28 @@ code needed no change for that.
 **Memory is the item to watch.** 717 MB worked, but it is far above the CI figure and
 iPadOS ends tabs that use too much. A tour on an iPad should use trips of a few hours.
 
-A Chromebox (Chrome 160 on ChromeOS) booted both interpreters in about 20 s and passed the
-guard check. Its earlier runs failed for reasons in the spike page, not in the design, and
-they shaped the notes below. A full pass on that device was not yet reported when this was
-written.
+A Chromebox (Chrome 160 on ChromeOS) also **passed** the whole run, isolated by the
+service worker, with the same three-pack one-day trip. It is about five times slower than
+the iPad:
+
+| Chromebox | |
+|---|---|
+| Both interpreters ready | 17 s (first request answered at 32 s) |
+| Import one day, three packs | 24.9 s |
+| Query one day of raw rows as Arrow | 11.0 s |
+| Query the same day at the 1 min level | 93 ms |
+| NetCDF write and read | 2.7 s |
+| Whole run | 99 s |
+| Memory of the whole tab, measured by the browser | 273 MB after boot, 412 MB at the end |
+
+The browser's own measurement (412 MB) is lower than the sum of the WebAssembly memory
+sizes (717 MB, the same as on the iPad), because memory that is reserved but never touched
+is not counted. The real figure on the iPad is therefore probably nearer 400 MB than
+700 MB, but Safari offers no measurement to confirm it. Its earlier failed runs were caused
+by the spike page, not the design, and they shaped the notes below.
+
+**Slow devices set the pace of a tour.** A tour should import a trip of an hour or two and
+query the 1 min level, so that a step takes seconds on the slowest device.
 
 ### What the device runs taught us
 
