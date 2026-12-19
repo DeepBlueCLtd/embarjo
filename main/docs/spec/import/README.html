@@ -177,7 +177,9 @@ climatology variable and a numeric measured column, two derived parameters are a
 <code>climatology__&lt;parameter&gt;</code> (the climatology value at each row&#39;s position and UTC month)
 and <code>climatology__&lt;parameter&gt;_anomaly</code> (measured − climatology), both continuous, in the
 parameter&#39;s unit, titled &quot;<display name>: climatology&quot; and &quot;<display name>: anomaly&quot;,
-with model <code>climatology</code> and the climatology version. How the value is looked up is in
+with model <code>climatology</code> and the climatology version. The values come from the same
+read of the climatology EDR collection that the build&#39;s models use
+(<a href="../models/README.html">models</a>, MOD-20, MOD-21); the field itself is in
 <a href="../reference-data/README.html">reference data</a>. No unit conversion is applied: the
 climatology is in the parameter&#39;s unit.</li>
 </ul>
@@ -210,4 +212,4 @@ climatology is in the parameter&#39;s unit.</li>
 <td><code>tripShape(files)</code>: <code>files</code> is a list of <code>{name, text}</code>; <code>result</code> is <code>null</code> or the refusal code (IMP-10)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/56ca7047a992fed40c2f37976bfeca8ad393745c/docs/spec/import/README.md"><code>docs/spec/import/README.md</code></a> at <code>56ca704</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b7751ce9a1fdebde2ca8ae4bf5c95629113bbeee/docs/spec/import/README.md"><code>docs/spec/import/README.md</code></a> at <code>b7751ce</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

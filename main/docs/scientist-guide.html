@@ -73,8 +73,14 @@ fill them.</li>
 <code>Result.annotations</code> for detected features, using a type listed in the descriptor.
 Define <code>finish(state, ctx)</code> to close a feature still open at the end of the trip.
 Model annotations carry the model&#39;s name and version and are regenerated on rebuild.</li>
-<li><strong>Reference data</strong>: <code>ctx.units</code> gives units from the mapping; <code>ctx.climatology</code>, when
-set, gives climatology values (fetched once per build).</li>
+<li><strong>Reference data</strong>: <code>ctx.units</code> gives units from the mapping.
+<code>ctx.climatology(variable, lat, lon, time)</code> gives climatology values at each row&#39;s
+position and UTC month (nearest grid cell; NaN where the climatology has no value).
+It reads the app&#39;s climatology EDR collection (<code>/collections/climatology</code>) once per
+build and keeps it in memory, so call it as often as you like. Never open a
+climatology file yourself (FR-27). <code>embarjo-model test</code> reads it from the running app
+(<code>--service</code>); with the app closed, a model that asks for climatology fails and says
+so.</li>
 </ul>
 <h2 id="2-test-it-from-the-command-line">2. Test it from the command line</h2>
 <pre><code>uv run embarjo-model test models/front_detector.py --with models/surface_temp.py</code></pre>
@@ -103,4 +109,4 @@ partial build. A model that makes no progress for 120 s [proposed] is treated as
 <p><code>helper/examples/models/</code> holds the demo models: <code>surface_temp.py</code>,
 <code>front_detector.py</code>, <code>turn_rate.py</code>, and two deliberately bad ones, <code>bad_crash.py</code> and
 <code>bad_hang.py</code>.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/56ca7047a992fed40c2f37976bfeca8ad393745c/docs/scientist-guide.md"><code>docs/scientist-guide.md</code></a> at <code>56ca704</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b7751ce9a1fdebde2ca8ae4bf5c95629113bbeee/docs/scientist-guide.md"><code>docs/scientist-guide.md</code></a> at <code>b7751ce</code></p></main></body></html>

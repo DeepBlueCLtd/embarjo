@@ -78,10 +78,12 @@ contract for previews and tests.</p>
   Worker --&gt; DS
   Worker --&gt; CSV
   Worker --&gt; Models
+  Worker -- &quot;climatology: EDR cube (HTTP, once per build)&quot; --&gt; EDR
   API --- UserDB
   API --- DS
   EDR --- Ref
-  CLI -- &quot;API contract (HTTP, no Origin)&quot; --&gt; API</pre>
+  CLI -- &quot;API contract (HTTP, no Origin)&quot; --&gt; API
+  CLI -- &quot;climatology for model tests&quot; --&gt; EDR</pre>
 <p>The three ideas that shape everything else:</p>
 <ol>
 <li><strong>One contract, two implementations.</strong> <code>docs/api-contract.md</code> is the seam. The real
@@ -249,6 +251,13 @@ NFR-06). The job thread (<code>jobs.py</code>) starts the worker and reads its J
 and a heartbeat around every model call. When a model makes no progress for the hang
 limit, the job thread kills the worker and restarts the build with that model marked
 failed (hung); FR-10 keep/discard then applies.</p>
+<p>Models and the climatology comparison reach the climatology only through the EDR
+collection (FR-27). The worker is told the service&#39;s own address and, on first use, the
+helper library (<code>helper/src/embarjo_helper/climatology.py</code>) reads the collection over
+loopback HTTP with one <code>cube</code> query per month the trip covers, over the trip&#39;s bounding
+box, and keeps it for the rest of the run. A changed climatology version or an unreadable
+collection fails the read; no stand-in values are used. Swapping our synthetic field for
+pygeoapi therefore changes nothing on the build side.</p>
 <pre class="mermaid">flowchart LR
   A[&quot;Group &amp; order&lt;br/&gt;file sequences&quot;] --&gt; B[&quot;Check continuity&lt;br/&gt;quarantine rows&quot;]
   B --&gt; C[&quot;Pair sensors&lt;br/&gt;±0.5 s&quot;]
@@ -474,6 +483,10 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 <td><code>helper/</code> (a breaking change is a major version, <code>CONTRIBUTING.md</code>)</td>
 </tr>
 <tr>
+<td>How models and the build read climatology (FR-27)</td>
+<td><code>helper/src/embarjo_helper/climatology.py</code>; the collection itself is <code>service/src/embarjo_service/routes/reference.py</code></td>
+</tr>
+<tr>
 <td>Packaging, upgrade, rollback</td>
 <td><code>launcher/</code>, <code>tools/release/</code></td>
 </tr>
@@ -492,4 +505,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/56ca7047a992fed40c2f37976bfeca8ad393745c/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>56ca704</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b7751ce9a1fdebde2ca8ae4bf5c95629113bbeee/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>b7751ce</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

@@ -64,7 +64,8 @@ function and optionally a <code>finish</code> function. The descriptor
 (numbers with not-a-number for missing; categorical as text or null), for consecutive
 rows only (never later rows). <code>state</code> is a mutable map kept for the model across chunks
 of one run. <code>context</code> holds the <code>seed</code>, a random generator seeded with it, the unit of
-every parameter, and a climatology lookup <code>climatology(variable, lat, lon, time)</code>. The
+every parameter, and a climatology lookup <code>climatology(variable, lat, lon, time)</code>
+(MOD-20). The
 result holds one value per chunk row for every declared output, and a list of
 annotations, each with <code>time_start</code>, <code>time_end</code>, <code>note</code>, <code>type</code> (one of the declared
 types) and an optional GeoJSON geometry.</li>
@@ -180,6 +181,30 @@ disable/enable/remove/revert, climatology install and mapping update on the runn
 service, without an <code>Origin</code> header. It is pure Python plus packages also available in
 a browser Python (Pyodide).</li>
 </ul>
+<h2 id="reference-data-for-models">Reference data for models</h2>
+<ul>
+<li><strong>MOD-20 [Required]</strong> Models reach the climatology only through the climatology EDR
+collection of the running service (REF-07 to REF-09), never by reading a climatology
+file. The lookup is built once per build, worker run or command-line test: on its
+first use it reads the collection description, then one <code>cube</code> query per calendar
+month that the run&#39;s times cover (<code>datetime</code> set to that month&#39;s time from the
+description, <code>bbox</code> the west, south, east and north of the run&#39;s finite positions,
+<code>parameter-name</code> every listed parameter), keeps the answers, and serves every later
+lookup from them. A run in which nothing asks for climatology still reads it for the
+climatology comparison of a build (<a href="../import/README.html">import</a>, IMP-18), from the
+same copy.
+<code>climatology(variable, lat, lon, time)</code> returns, for each row, the value of the grid
+cell whose centre is nearest to the position (a position exactly between two centres
+takes the larger coordinate) for the UTC calendar month of the time; positions more
+than half a cell outside the grid, months not read, unknown variables and missing
+values answer not-a-number. Values are never filled or interpolated.</li>
+<li><strong>MOD-21 [Required]</strong> If the description&#39;s <code>x-uuv-climatology-version</code> is not the
+version the build started with, or the collection cannot be read, the read fails and
+is not retried within the run. A model whose lookup fails fails alone (MOD-07, MOD-09);
+a build whose climatology comparison cannot be read fails with a message
+starting &quot;climatology unavailable&quot; that names the address. No stand-in values are
+used.</li>
+</ul>
 <h2 id="fixtures">Fixtures</h2>
 <table>
 <thead>
@@ -200,4 +225,4 @@ a browser Python (Pyodide).</li>
 <p>Fixture behaviours, which a runner implements natively: <code>scale</code> (<code>output = input × factor</code>), <code>cumsum</code> (running sum of <code>input</code> across chunks, kept in state), <code>fail</code> (raises
 in chunk number <code>atChunk</code>, counting from 1, otherwise outputs zeros), <code>annotate</code> (outputs
 zeros and emits one annotation of type <code>type</code> per chunk).</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/56ca7047a992fed40c2f37976bfeca8ad393745c/docs/spec/models/README.md"><code>docs/spec/models/README.md</code></a> at <code>56ca704</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b7751ce9a1fdebde2ca8ae4bf5c95629113bbeee/docs/spec/models/README.md"><code>docs/spec/models/README.md</code></a> at <code>b7751ce</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
