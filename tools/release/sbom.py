@@ -116,7 +116,13 @@ def _licence(c: dict[str, Any]) -> str:
 def needs_review(c: dict[str, Any]) -> bool:
     if c["name"].startswith("embarjo"):
         return False  # our own packages
-    parts = [p.strip("() ") for p in _licence(c).replace(" AND ", " OR ").split(" OR ")]
+    lic = _licence(c).strip()
+    if lic in ALLOWED:  # as written, e.g. "Mozilla Public License 2.0 (MPL 2.0)"
+        return False
+    # An SPDX expression: drop only the grouping brackets around the whole expression.
+    if lic.startswith("(") and lic.endswith(")"):
+        lic = lic[1:-1]
+    parts = [p.strip() for p in lic.replace(" AND ", " OR ").split(" OR ")]
     return not any(p in ALLOWED for p in parts)
 
 
