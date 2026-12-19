@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { addPanel, openWithDemo } from './fixtures';
+import { addPanel, openTrip, openWithDemo } from './fixtures';
 
 const PANELS = ['Plot', 'Map', 'Data table', 'Annotations', 'Sliders', 'Statistics'];
 
 test('every panel tour step points at something on screen [V-06] [FR-40]', async ({ page }) => {
   await openWithDemo(page);
+  // Some targets exist only with a trip open: the pack tick boxes need a trip's packs.
+  await openTrip(page, 'mid-latitude, 6 h');
   for (const p of PANELS) await addPanel(page, p);
   const panels = page.locator('.panel');
   const n = await panels.count();
