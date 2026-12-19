@@ -51,6 +51,7 @@ self.onmessage = (e) => {
         py.FS.mkdirTree(p.slice(0, p.lastIndexOf('/')));
         py.FS.writeFile(p, data);
       }
+      py.FS.mkdirTree(m.spec.out.slice(0, m.spec.out.lastIndexOf('/')));
       const t = performance.now();
       const lines = W.run(JSON.stringify(m.spec));
       const files = {};

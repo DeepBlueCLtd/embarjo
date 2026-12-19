@@ -59,7 +59,7 @@
         callSvc('boot', { indexURL: PYODIDE, manifest }),
         callBld('boot', { indexURL: PYODIDE, manifest }),
       ]);
-      mark('both interpreters booted', { service: a, worker: b });
+      mark('both interpreters booted', { service: a, worker: b, isolated: self.crossOriginIsolated, measureMemory: !!performance.measureUserAgentSpecificMemory });
       results.memoryAfterBootMB = await memory();
 
       const r1 = await callSvc('request', { method: 'GET', target: '/conformance' });
@@ -91,9 +91,11 @@
       const r4 = await callSvc('request', { method: 'GET', target: '/collections' });
       const cols = JSON.parse(r4.body).collections.map((c) => c.id);
       mark('GET /collections', { status: r4.status, collections: cols.length });
-      const ds = cols.find((c) => c.startsWith('observations') || c.startsWith('ds-')) || cols[0];
+      const created = JSON.parse(r3.body).dataset;
+      const ds = cols.find((c) => c.includes(created)) || created;
+      results.collections = cols;
       const r5 = await callSvc('request', { method: 'GET', target: `/collections/${ds}/items?limit=1000&f=arrow` });
-      mark(`GET ${ds} items as Arrow`, { status: r5.status, bytes: r5.bytes });
+      mark(`GET ${ds} items as Arrow`, { status: r5.status, bytes: r5.bytes, error: r5.status >= 400 ? r5.body : undefined });
       const nc = await callSvc('netcdf');
       mark('NetCDF write and read with xarray', nc);
 
