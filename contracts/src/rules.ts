@@ -73,8 +73,9 @@ export function normaliseName(raw: string): string {
     .replace(/^_+|_+$/g, '');
 }
 
-export function measuredName(sensor: string, column: string): string {
-  return `${normaliseName(sensor)}_${normaliseName(column)}`;
+/** Measured parameter: the column's name, shared by every sensor pack (decision 0007). */
+export function measuredName(column: string): string {
+  return normaliseName(column);
 }
 
 export function derivedName(model: string, output: string): string {

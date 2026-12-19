@@ -504,6 +504,8 @@ def replace_model_annotations(
             "source": "model",
             "model": a["model"],
             "model_version": a["model_version"],
+            # The pack a per-pack model saw; None for a multi-pack model (FR-47).
+            "pack": a.get("pack"),
             "created": now,
             "modified": now,
         }

@@ -19,7 +19,8 @@ export function useParameters(contextId: string | null): Parameter[] {
   return useMemo(
     () =>
       Object.entries(q?.properties ?? {})
-        .filter(([k]) => k !== 'time' && k !== 'geometry')
+        // The pack is chosen with each panel's pack selector, not as a parameter.
+        .filter(([k]) => k !== 'time' && k !== 'geometry' && k !== 'pack')
         .map(([name, p]) => ({
           name,
           title: p.title,

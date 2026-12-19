@@ -9,12 +9,14 @@ import { textCanvas, usePanelExport } from '../../shell/png';
 import { panelSetting, setPanelSetting, useStore } from '../../state/store';
 import { formatTime } from '../../util/format';
 import { ParameterPicker } from '../common/ParameterPicker';
+import { keepPacks, PackSelector, shownPacks, usePacks } from '../common/packs';
 import { useParameters } from '../common/params';
 import { resolutionLabel } from '../common/series';
 import { NO_DATASET, setSelection, useContext, useCursor, useElementSize } from '../common/view';
 import type { PanelDefinition, PanelProps } from '../registry';
 
 const NO_COLUMNS: string[] = [];
+const ALL_PACKS = null as string[] | null;
 
 const ROW = 22;
 /** Exact stored value; missing values show as a dash (never 0). */
@@ -30,7 +32,11 @@ function TablePanel({ panelId, contextId }: PanelProps) {
   const box = useRef<HTMLDivElement>(null);
   const size = useElementSize(box);
   const [scroll, setScroll] = useState(0);
-  const cols = data?.result?.columns ?? null;
+  const packs = usePacks(contextId);
+  const chosenPacks = useStore((s) => panelSetting(s.view, panelId, 'packs', ALL_PACKS));
+  const shown = shownPacks(packs, chosenPacks);
+  const result = data?.result?.columns ?? null;
+  const cols = useMemo(() => (result ? keepPacks(result, shown) : null), [result, shown]);
   const columns = useMemo(() => {
     if (!cols) return [] as { name: string; get: (i: number) => string }[];
     const out: { name: string; get: (i: number) => string }[] = [
@@ -38,6 +44,7 @@ function TablePanel({ panelId, contextId }: PanelProps) {
         name: data?.collection === 'observations' ? 'time' : 'bucket_start',
         get: (i) => formatTime(cols.time[i]!, tz),
       },
+      ...(cols.text.pack ? [{ name: 'pack', get: (i: number) => cols.text.pack![i] ?? '' }] : []),
       { name: 'lat', get: (i) => exact(cols.lat[i]!) },
       { name: 'lon', get: (i) => exact(cols.lon[i]!) },
     ];
@@ -45,7 +52,8 @@ function TablePanel({ panelId, contextId }: PanelProps) {
       for (const [k, v] of Object.entries(cols.numeric))
         if (k === p || k.startsWith(`${p}_`)) out.push({ name: k, get: (i) => exact(v[i]!) });
       for (const [k, v] of Object.entries(cols.text))
-        if (k === p || k.startsWith(`${p}_`)) out.push({ name: k, get: (i) => v[i] ?? '' });
+        if (k !== 'pack' && (k === p || k.startsWith(`${p}_`)))
+          out.push({ name: k, get: (i) => v[i] ?? '' });
     }
     return out;
   }, [cols, chosen, tz, data?.collection]);
@@ -88,6 +96,11 @@ function TablePanel({ panelId, contextId }: PanelProps) {
           value={chosen}
           onChange={(v) => setPanelSetting(panelId, 'columns', v)}
           testId="table-columns"
+        />
+        <PackSelector
+          packs={packs}
+          value={shown}
+          onChange={(v) => setPanelSetting(panelId, 'packs', v)}
         />
         <span className="spacer" />
         {cursorRow >= 0 && <button onClick={() => jump(cursorRow)}>Go to cursor</button>}
@@ -181,14 +194,19 @@ export const panel: PanelDefinition = {
   type: 'table',
   icon: 'M1.5 2.5h13v11h-13zM1.5 6h13M1.5 9.5h13M6 2.5v11',
   title: 'Data table',
-  description: 'Exact values; linked selection',
+  description: 'Exact values; pack column; linked selection',
   component: TablePanel,
   usesContext: true,
   tour: [
     {
       target: 'table-toolbar',
       title: 'Columns',
-      body: 'Choose which parameters to show. Time and position are always shown.',
+      body: 'Choose which parameters to show. Time, sensor pack and position are always shown.',
+    },
+    {
+      target: 'pack-selector',
+      title: 'Sensor packs',
+      body: 'Each row is one reading of one sensor pack. Tick the packs to show.',
     },
     {
       target: 'table-grid',

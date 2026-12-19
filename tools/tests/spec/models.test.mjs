@@ -41,11 +41,12 @@ function fixtureModel({ behaviour = { kind: 'scale', factor: 1 }, ...descriptor 
   return { descriptor, path: '', source: '', process };
 }
 
-function columnSet({ time, lat, lon, columns }) {
+function columnSet({ time, lat, lon, columns, pack }) {
   const numeric = {};
   for (const [k, v] of Object.entries(columns)) numeric[k] = Float64Array.from(v);
   return {
     time: Float64Array.from(time),
+    pack: pack ?? time.map(() => 'pack1'),
     lat: Float64Array.from(lat),
     lon: Float64Array.from(lon),
     numeric,

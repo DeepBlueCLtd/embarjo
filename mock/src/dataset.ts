@@ -1,12 +1,15 @@
 /**
  * In-memory form of one built dataset (the mock's equivalent of a dataset SQLite file).
- * Rebuilt from the trip files, never migrated (AR-03).
+ * Rebuilt from the trip files, never migrated (AR-03). One row per sensor pack reading,
+ * ordered by time then pack; overview levels are built per pack (decision record 0007).
  */
 import type { ParameterKind } from '@embarjo/contracts';
 import { LEVELS, bucketStart, circularStats, modeWithCounts } from '@embarjo/contracts';
 
 export interface ColumnSet {
   time: Float64Array;
+  /** Each row's sensor pack. */
+  pack: string[];
   lat: Float64Array;
   lon: Float64Array;
   numeric: Record<string, Float64Array>;
@@ -24,6 +27,8 @@ export interface Level {
   n: Int32Array;
   lat: Float64Array;
   lon: Float64Array;
+  /** Each bucket row's sensor pack. */
+  pack: string[];
   columns: Record<string, LevelColumn>;
 }
 
@@ -37,10 +42,91 @@ export function buildLevels(rows: ColumnSet, kinds: Record<string, ParameterKind
   return LEVELS.map(({ seconds }) => buildLevel(rows, kinds, seconds));
 }
 
+/** The rows of one pack (or any index list), in order. */
+export function takeRows(rows: ColumnSet, idx: number[]): ColumnSet {
+  return {
+    time: Float64Array.from(idx, (i) => rows.time[i]!),
+    pack: idx.map((i) => rows.pack[i]!),
+    lat: Float64Array.from(idx, (i) => rows.lat[i]!),
+    lon: Float64Array.from(idx, (i) => rows.lon[i]!),
+    numeric: Object.fromEntries(
+      Object.entries(rows.numeric).map(([k, v]) => [k, Float64Array.from(idx, (i) => v[i]!)]),
+    ),
+    text: Object.fromEntries(
+      Object.entries(rows.text).map(([k, v]) => [k, idx.map((i) => v[i] ?? null)]),
+    ),
+  };
+}
+
+/** Pack ids present, in code point order. */
+export function packIds(pack: string[]): string[] {
+  return [...new Set(pack)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
+/** One level built separately for each pack, then ordered by bucket start and pack. */
 export function buildLevel(
   rows: ColumnSet,
   kinds: Record<string, ParameterKind>,
   seconds: number,
+): Level {
+  const ids = packIds(rows.pack);
+  if (ids.length <= 1) return buildPackLevel(rows, kinds, seconds, ids[0] ?? '');
+  const parts = ids.map((id) =>
+    buildPackLevel(
+      takeRows(
+        rows,
+        rows.pack.flatMap((p, i) => (p === id ? [i] : [])),
+      ),
+      kinds,
+      seconds,
+      id,
+    ),
+  );
+  const order: [number, number][] = [];
+  parts.forEach((lv, k) => lv.start.forEach((_s, g) => order.push([k, g])));
+  order.sort(
+    ([ka, ga], [kb, gb]) =>
+      parts[ka]!.start[ga]! - parts[kb]!.start[gb]! ||
+      (ids[ka]! < ids[kb]! ? -1 : ids[ka]! > ids[kb]! ? 1 : 0),
+  );
+  const f64 = (get: (lv: Level) => ArrayLike<number>) =>
+    Float64Array.from(order, ([k, g]) => get(parts[k]!)[g]!);
+  const out: Level = {
+    seconds,
+    start: f64((lv) => lv.start),
+    n: Int32Array.from(order, ([k, g]) => parts[k]!.n[g]!),
+    lat: f64((lv) => lv.lat),
+    lon: f64((lv) => lv.lon),
+    pack: order.map(([k]) => ids[k]!),
+    columns: {},
+  };
+  for (const [name, c] of Object.entries(parts[0]!.columns)) {
+    const at = <T>(get: (col: LevelColumn) => ArrayLike<T>) =>
+      order.map(([k, g]) => get(parts[k]!.columns[name]!)[g]!);
+    if (c.kind === 'continuous') {
+      const pick = (key: 'min' | 'max' | 'mean') =>
+        Float64Array.from(at((col) => (col as typeof c)[key]));
+      out.columns[name] = { kind: c.kind, min: pick('min'), max: pick('max'), mean: pick('mean') };
+    } else if (c.kind === 'circular') {
+      const pick = (key: 'cmean' | 'cspread') =>
+        Float64Array.from(at((col) => (col as typeof c)[key]));
+      out.columns[name] = { kind: c.kind, cmean: pick('cmean'), cspread: pick('cspread') };
+    } else {
+      out.columns[name] = {
+        kind: c.kind,
+        mode: at((col) => (col as typeof c).mode),
+        counts: at((col) => (col as typeof c).counts),
+      };
+    }
+  }
+  return out;
+}
+
+function buildPackLevel(
+  rows: ColumnSet,
+  kinds: Record<string, ParameterKind>,
+  seconds: number,
+  pack: string,
 ): Level {
   const n = rows.time.length;
   const groups: [number, number][] = []; // [startIndex, endIndex)
@@ -60,6 +146,7 @@ export function buildLevel(
     n: Int32Array.from(groups.map(([a, b]) => b - a)),
     lat: new Float64Array(m),
     lon: new Float64Array(m),
+    pack: new Array<string>(m).fill(pack),
     columns: {},
   };
   groups.forEach(([a, b], g) => {

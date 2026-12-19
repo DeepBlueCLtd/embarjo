@@ -13,6 +13,7 @@ import type { Clusters } from '../common/enrich';
 import { enrich } from '../common/enrichClient';
 import type { Parameter } from '../common/params';
 import { label } from '../common/params';
+import { keepPacks, packColour } from '../common/packs';
 import { numericSeries } from '../common/series';
 import { setSelection, useContext, useCursor, useElementSize } from '../common/view';
 import type { PlotSettings } from './settings';
@@ -25,6 +26,8 @@ export function Scatter({
   data,
   settings,
   params,
+  packs,
+  shown,
   onSettings,
 }: {
   panelId: string;
@@ -32,6 +35,9 @@ export function Scatter({
   data: ContextData;
   settings: PlotSettings;
   params: Parameter[];
+  /** Every pack of the dataset, in id order, and the ones to draw. */
+  packs: string[];
+  shown: string[];
   onSettings: (p: Partial<PlotSettings>, undoable?: boolean) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -44,7 +50,11 @@ export function Scatter({
   const [picked, setPicked] = useState<Uint8Array | null>(null);
   const [clusters, setClusters] = useState<Clusters | null>(null);
   const yName = settings.y[0] ?? null;
-  const cols = data.result?.columns ?? null;
+  const result = data.result?.columns ?? null;
+  const cols = useMemo(() => (result ? keepPacks(result, shown) : null), [result, shown]);
+  // Colour by pack is the default when several packs are drawn (FR-35).
+  const packOf =
+    settings.colourBy === 'none' && shown.length > 1 ? (cols?.text.pack ?? null) : null;
   const xs = cols && settings.x ? (numericSeries(cols, settings.x)?.value ?? null) : null;
   const ys = cols && yName ? (numericSeries(cols, yName)?.value ?? null) : null;
   const zs =
@@ -136,7 +146,7 @@ export function Scatter({
       const x = xs[i]!;
       const y = ys[i]!;
       if (!Number.isFinite(x) || !Number.isFinite(y) || time[i]! > upTo) continue;
-      let colour = categorical(0);
+      let colour = packOf ? packColour(packs, packOf[i] ?? '') : categorical(0);
       if (zs && ez) colour = viridis((zs[i]! - ez[0]) / (ez[1] - ez[0] || 1));
       else if (clusters)
         colour = clusters.labels[i]! < 0 ? '#888888' : categorical(clusters.labels[i]!);
@@ -176,6 +186,7 @@ export function Scatter({
     lasso,
     picked,
     params,
+    packOf,
   ]);
 
   const finishLasso = (poly: [number, number][]) => {

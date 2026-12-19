@@ -91,11 +91,7 @@ export const PRESETS: Preset[] = [
         context: 0,
         settings: {
           mode: 'timeseries',
-          y: [
-            'temperature',
-            'climatology__temperature',
-            'climatology__temperature_anomaly',
-          ],
+          y: ['temperature', 'climatology__temperature', 'climatology__temperature_anomaly'],
         },
       },
       {
@@ -119,11 +115,7 @@ export const PRESETS: Preset[] = [
         type: 'table',
         context: 0,
         settings: {
-          columns: [
-            'temperature',
-            'climatology__temperature',
-            'climatology__temperature_anomaly',
-          ],
+          columns: ['temperature', 'climatology__temperature', 'climatology__temperature_anomaly'],
         },
         direction: 'right',
       },

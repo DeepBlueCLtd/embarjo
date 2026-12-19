@@ -111,7 +111,7 @@ function Row({ d }: { d: DatasetProperties }) {
           ? `${formatTime(Date.parse(d.time_start) / 1000)} – ${formatTime(Date.parse(d.time_end!) / 1000)}`
           : 'not built'}{' '}
         · {d.source_folder} · {formatBytes(d.size_bytes)} ·{' '}
-        {d.files.map((s) => `${s.sensor} ${s.files.length} files`).join(', ')}
+        {d.files.map((s) => `${s.pack} ${s.files.length} files`).join(', ')}
       </div>
       {d.models.length > 0 && (
         <div className="muted small">

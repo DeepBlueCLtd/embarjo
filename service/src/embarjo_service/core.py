@@ -233,6 +233,7 @@ class Core:
             "outputs": descriptor["outputs"],
             "annotations": descriptor["annotations"],
             "seed": descriptor["seed"],
+            "scope": descriptor.get("scope", "pack"),
             "state": "active",
             "registered": now_iso(),
         }

@@ -30,7 +30,8 @@ export const SCENARIOS: { id: ScenarioId; title: string; summary: string }[] = [
   {
     id: 'import',
     title: 'A trip is imported',
-    summary: 'CSV files to a ready dataset: checking, pairing, models, overview levels.',
+    summary:
+      'CSV files to a ready dataset: checking, tagging sensor packs, models, overview levels.',
   },
   {
     id: 'explore',
@@ -203,6 +204,7 @@ function demoSpec(run: string, seed: number) {
     heading: 200,
     speed: 1.4,
     rowsPerFile: 1800,
+    packs: 2,
     seed,
     fronts: [{ kind: 'front', at: 2700, deltaT: -1.4, width: 240 }],
     awkward: {},
@@ -215,13 +217,13 @@ async function* importScenario(backend: Backend): Scenario {
     const run = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
     const folder = await backend.mock.addTrip(demoSpec(run, Date.now() % 1000));
     const preview = await tripPreview(folder);
-    const files = preview.sensors.reduce((n, s) => n + s.files.length, 0);
+    const files = preview.packs.reduce((n, s) => n + s.files.length, 0);
     yield {
       title: 'A trip arrives as CSV files',
       source: 'live',
-      narration: `A synthetic trip has just been generated in this browser: ${files} CSV files from ${preview.sensors.length} sensors, in the folder "${folder}". The service previews the folder before anything is imported: which files belong to which sensor, gaps, overlaps and rows it will quarantine.`,
+      narration: `A synthetic trip has just been generated in this browser: ${files} CSV files from ${preview.packs.length} sensor packs, in the folder "${folder}". The service previews the folder before anything is imported: which files belong to which sensor pack, gaps, overlaps and rows it will quarantine.`,
       active: {
-        csv: `${files} files · ${preview.sensors.map((s) => s.sensor).join(', ')}`,
+        csv: `${files} files · ${preview.packs.map((s) => s.id).join(', ')}`,
         api: 'Previews the folder',
       },
       messages: [

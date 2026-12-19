@@ -5,8 +5,9 @@
  * not. Point budgets apply and "n of N points" is shown when down-sampled. Rolling
  * statistics restart at every gap (contiguous runs).
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { contiguousRuns, useContextData } from '../../data/dataLayer';
+import { keepPacks, shownPacks, usePacks } from '../common/packs';
 import { textCanvas, usePanelExport } from '../../shell/png';
 import { panelSetting, setPanelSetting, useStore } from '../../state/store';
 import { formatNumber } from '../../util/format';
@@ -30,6 +31,8 @@ interface StatsSettings {
   rollingSeconds: number;
   k: number;
   centroids: number[][] | null;
+  /** The sensor pack the statistics are computed over; null is the first in id order. */
+  pack: string | null;
 }
 const DEFAULTS: StatsSettings = {
   kind: 'descriptive',
@@ -37,6 +40,7 @@ const DEFAULTS: StatsSettings = {
   rollingSeconds: 600,
   k: 3,
   centroids: null,
+  pack: null,
 };
 
 type Result =
@@ -112,7 +116,11 @@ function StatisticsPanel({ panelId, contextId }: PanelProps) {
   const data = useContextData(panelId, contextId, settings.params);
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
-  const cols = data?.result?.columns ?? null;
+  // One pack at a time: mixing packs' readings would double-count every moment (FR-05).
+  const packs = usePacks(contextId);
+  const pack = shownPacks(packs, settings.pack ? [settings.pack] : null)[0] ?? null;
+  const rows = data?.result?.columns ?? null;
+  const cols = useMemo(() => (rows && pack ? keepPacks(rows, [pack]) : rows), [rows, pack]);
   const key = JSON.stringify([
     settings.kind,
     settings.params,
@@ -211,6 +219,20 @@ function StatisticsPanel({ panelId, contextId }: PanelProps) {
           onChange={(v) => set({ params: v, centroids: null })}
           testId="stats-params"
         />
+        {packs.length > 1 && (
+          <select
+            value={pack ?? ''}
+            onChange={(e) => set({ pack: e.target.value, centroids: null })}
+            aria-label="Sensor pack"
+            title="The sensor pack the statistics are computed over"
+          >
+            {packs.map((p) => (
+              <option key={p} value={p}>
+                Pack {p}
+              </option>
+            ))}
+          </select>
+        )}
         {settings.kind === 'rolling' && (
           <label>
             Window{' '}

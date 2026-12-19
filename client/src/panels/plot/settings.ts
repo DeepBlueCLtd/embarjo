@@ -16,6 +16,8 @@ export interface PlotSettings {
   errorBars: boolean;
   /** Kept y-axis range (FR-31); null means fit to the data. */
   yRange: [number, number] | null;
+  /** Sensor packs shown (FR-35); null shows every pack. */
+  packs: string[] | null;
 }
 
 export const DEFAULT_PLOT: PlotSettings = {
@@ -28,6 +30,7 @@ export const DEFAULT_PLOT: PlotSettings = {
   centroids: null,
   errorBars: true,
   yRange: null,
+  packs: null,
 };
 
 export function usePlotSettings(

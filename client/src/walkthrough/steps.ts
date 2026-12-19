@@ -30,7 +30,7 @@ export interface Step {
 }
 
 /** Build stages: the names the build reports (contract §4 job message) and what they show. */
-export type Stage = 'read' | 'pair' | 'models' | 'climatology' | 'levels' | 'store';
+export type Stage = 'read' | 'packs' | 'models' | 'climatology' | 'levels' | 'store';
 
 /**
  * The stage a job's progress message belongs to. Both the service and the mock send these
@@ -39,7 +39,7 @@ export type Stage = 'read' | 'pair' | 'models' | 'climatology' | 'levels' | 'sto
 export function stageFromMessage(message: string): Stage | null {
   const m = message.toLowerCase();
   if (m.startsWith('reading') || m.startsWith('selecting window')) return 'read';
-  if (m.startsWith('pairing')) return 'pair';
+  if (m.startsWith('storing one row per pack')) return 'packs';
   if (m.startsWith('running models') || m.startsWith('models:')) return 'models';
   if (m.startsWith('comparing with climatology')) return 'climatology';
   if (m.startsWith('building overview levels')) return 'levels';
@@ -50,7 +50,7 @@ export function stageFromMessage(message: string): Stage | null {
 /** The stages of an import or rebuild in order, with the message and progress each reports. */
 export const BUILD_STAGES: { stage: Stage; message: string; progress: number }[] = [
   { stage: 'read', message: 'Reading and checking trip files', progress: 2 },
-  { stage: 'pair', message: 'Pairing sensors', progress: 15 },
+  { stage: 'packs', message: 'Storing one row per pack reading', progress: 15 },
   { stage: 'models', message: 'Running models', progress: 25 },
   { stage: 'climatology', message: 'Comparing with climatology', progress: 72 },
   { stage: 'levels', message: 'Building overview levels', progress: 80 },
@@ -61,7 +61,7 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
 
 export const STAGE_TITLES: Record<Stage, string> = {
   read: 'Reading and checking the trip files',
-  pair: 'Pairing the sensors',
+  packs: 'One row per sensor pack reading',
   models: "Running the scientists' models",
   climatology: 'Comparing with climatology',
   levels: 'Building overview levels',
@@ -91,12 +91,12 @@ export function stageStep(
           { from: 'csv', to: 'import', label: 'CSV rows, file by file' },
         ],
       };
-    case 'pair':
+    case 'packs':
       return {
         title,
         source,
         narration:
-          'Each reading of one sensor is matched to the nearest reading of the other sensor within half a second, giving one row per moment.',
+          'Every sensor pack carries the same instruments. Each pack reading is kept as its own row, tagged with its pack, ordered by time and then pack. Nothing is matched or paired at import: a model that needs several packs lines them up itself.',
         active: { import: doing },
         messages: [],
       };
@@ -105,7 +105,7 @@ export function stageStep(
         title,
         source,
         narration:
-          'Every active model from the registry runs over the paired rows, 10 000 rows at a time, in dependency order. A failing model fails alone; the rest of the build carries on. Models run only here, during a build, never while the analyst is looking at data.',
+          'Every active model from the registry runs over the rows, a time span at a time (at most 10 000 rows of any one pack), once per pack unless it asks for all packs, in dependency order. A failing model fails alone; the rest of the build carries on. Models run only here, during a build, never while the analyst is looking at data.',
         active: { catalogue: `Active models: ${models.join(', ') || 'none'}`, runner: doing },
         messages: [
           {
@@ -113,7 +113,7 @@ export function stageStep(
             to: 'runner',
             label: plural(models.length, 'active model'),
           },
-          { from: 'import', to: 'runner', label: 'Paired rows, in chunks' },
+          { from: 'import', to: 'runner', label: 'Pack rows, in time chunks' },
         ],
       };
     case 'climatology':

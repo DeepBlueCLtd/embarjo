@@ -53,7 +53,7 @@ export const NODES: NodeDef[] = [
   {
     id: 'import',
     title: 'Import and verification',
-    detail: 'Order · check · quarantine · pair',
+    detail: 'Order · check · quarantine · tag pack',
     group: 'service',
   },
   { id: 'runner', title: 'Model runner', detail: 'Chunks of 10 000 rows', group: 'service' },

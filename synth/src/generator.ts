@@ -1,15 +1,18 @@
 /**
- * Synthetic trip generator (V-04, D-12, decision record 0003). Produces, per sensor, a
+ * Synthetic trip generator (V-04, D-12, decision record 0007). Produces, per sensor pack, a
  * sequence of CSV files as the recorder writes them (CON-03): a header repeated in every
  * file, files closed at a maximum row count and numbered in sequence, 1 Hz rows of UTC
- * time, WGS84 lat/lon and the sensor's measurements.
+ * time, WGS84 lat/lon and the pack's measurements. Every pack carries the same
+ * instruments (the same columns) on the same vehicle; packs may start at different times
+ * and their clocks may be offset by a fraction of a second.
  *
  * Every trip is SYNTHETIC. Planted features and awkward cases are listed in a ground-truth
  * record so tests and the demo can check they are found. Output is deterministic for a
  * given spec (seeded).
  */
 
-export type SensorId = 'ctd' | 'nav';
+/** Pack ids are the lower-cased file-name prefix: PACK1_0001.csv is pack1. */
+export type PackId = string;
 
 export interface PlantedFront {
   kind: 'front';
@@ -21,17 +24,18 @@ export interface PlantedFront {
   width: number;
 }
 
+/** Awkward cases. "First pack" is pack1; "last pack" is the highest-numbered pack. */
 export interface AwkwardCases {
-  /** Seconds the nav sensor starts after the ctd sensor (sensor starting late). */
-  navLateStart?: number;
-  /** A gap of this many seconds after ctd file N (1-based). */
-  ctdGapAfterFile?: { file: number; seconds: number };
-  /** ctd file N+1 starts by repeating the last K rows of file N exactly. */
-  ctdExactRepeatsAfterFile?: { file: number; rows: number };
-  /** Lines in a ctd file that cannot be read (quarantined). */
-  ctdBadLines?: { file: number; afterRow: number; text: string }[];
-  /** A nav row whose time goes backwards (quarantined). */
-  navOutOfOrder?: { file: number; afterRow: number };
+  /** Seconds the last pack starts after the others (a pack starting late). */
+  lateStart?: number;
+  /** A gap of this many seconds after the first pack's file N (1-based). */
+  gapAfterFile?: { file: number; seconds: number };
+  /** The first pack's file N+1 starts by repeating the last K rows of file N exactly. */
+  exactRepeatsAfterFile?: { file: number; rows: number };
+  /** Lines in a first-pack file that cannot be read (quarantined). */
+  badLines?: { file: number; afterRow: number; text: string }[];
+  /** A last-pack row whose time goes backwards (quarantined). */
+  outOfOrder?: { file: number; afterRow: number };
 }
 
 export interface TripSpec {
@@ -48,14 +52,18 @@ export interface TripSpec {
   speed: number;
   /** Rows per file before the recorder opens the next. */
   rowsPerFile: number;
+  /** Number of sensor packs (2 or more expected). */
+  packs: number;
+  /** Clock offset of each pack after the first, seconds (e.g. 0.4); default 0. */
+  packOffsets?: number[];
   seed: number;
   fronts: PlantedFront[];
   awkward: AwkwardCases;
 }
 
 export interface SynthFile {
-  sensor: SensorId;
-  /** File name, e.g. CTD_0001.csv. */
+  pack: PackId;
+  /** File name, e.g. PACK1_0001.csv. */
   name: string;
   text: string;
 }
@@ -67,18 +75,28 @@ export interface GroundTruth {
   start: string;
   end: string;
   fronts: { time_start: string; time_end: string; lat: number; lon: number; deltaT: number }[];
+  packs: PackId[];
   awkward: {
-    navLateStartSeconds: number;
-    gaps: { sensor: SensorId; after_file: string; seconds: number }[];
-    exactRepeats: { sensor: SensorId; file: string; rows: number }[];
-    quarantined: { sensor: SensorId; file: string; line: number }[];
+    lateStart: { pack: PackId; seconds: number } | null;
+    gaps: { pack: PackId; after_file: string; seconds: number }[];
+    exactRepeats: { pack: PackId; file: string; rows: number }[];
+    quarantined: { pack: PackId; file: string; line: number }[];
   };
 }
 
-export const HEADERS: Record<SensorId, string[]> = {
-  ctd: ['Time', 'Latitude', 'Longitude', 'Temperature', 'Conductivity', 'Pressure'],
-  nav: ['Time', 'Latitude', 'Longitude', 'Heading', 'Speed', 'Depth', 'Mode'],
-};
+/** The one header every pack writes (all packs carry the same instruments, CON-03). */
+export const HEADER = [
+  'Time',
+  'Latitude',
+  'Longitude',
+  'Temperature',
+  'Conductivity',
+  'Pressure',
+  'Heading',
+  'Speed',
+  'Depth',
+  'Mode',
+];
 
 const MODES = ['survey', 'transit', 'loiter'] as const;
 
@@ -100,7 +118,8 @@ export function rng(seed: number): { uniform: () => number; normal: () => number
   return { uniform, normal };
 }
 
-const iso = (epoch: number) => new Date(epoch * 1000).toISOString().replace('.000Z', 'Z');
+const iso = (epoch: number) =>
+  new Date(Math.round(epoch * 1000)).toISOString().replace('.000Z', 'Z');
 
 /** The physical state of the vehicle and water at a second after trip start. */
 export interface TrackState {
@@ -176,21 +195,35 @@ export function stateAt(
 
 const f = (x: number, d: number) => x.toFixed(d);
 
-function rowText(sensor: SensorId, epoch: number, s: TrackState): string {
-  const common = `${iso(epoch)},${f(s.lat, 6)},${f(s.lon, 6)}`;
-  return sensor === 'ctd'
-    ? `${common},${f(s.temperature, 4)},${f(s.conductivity, 4)},${f(s.pressure, 2)}`
-    : `${common},${f(s.heading, 2)},${f(s.speed, 3)},${f(s.depth, 2)},${s.mode}`;
+/** A pack's reading: the shared state with the pack's own small bias and position offset. */
+function rowText(k: number, epoch: number, s: TrackState): string {
+  const lat = s.lat + k * 2e-6; // packs a fraction of a metre apart on one vehicle
+  const lon = s.lon - k * 2e-6;
+  const temperature = s.temperature + 0.02 * k;
+  return [
+    iso(epoch),
+    f(lat, 6),
+    f(lon, 6),
+    f(temperature, 4),
+    f(s.conductivity, 4),
+    f(s.pressure, 2),
+    f(s.heading, 2),
+    f(s.speed, 3),
+    f(s.depth, 2),
+    s.mode,
+  ].join(',');
 }
 
-const fileName = (sensor: SensorId, n: number) =>
-  `${sensor.toUpperCase()}_${String(n).padStart(4, '0')}.csv`;
+export const packId = (k: number): PackId => `pack${k + 1}`;
 
-/** Generate a trip: its files (per sensor, in order) and its ground truth. */
+const fileName = (k: number, n: number) => `PACK${k + 1}_${String(n).padStart(4, '0')}.csv`;
+
+/** Generate a trip: its files (per pack, in order) and its ground truth. */
 export function generateTrip(spec: TripSpec): { files: SynthFile[]; truth: GroundTruth } {
   const start = Date.parse(spec.start) / 1000;
   const track = buildTrack(spec);
   const aw = spec.awkward;
+  const last = spec.packs - 1;
   const truth: GroundTruth = {
     synthetic: true,
     folder: spec.folder,
@@ -206,74 +239,63 @@ export function generateTrip(spec: TripSpec): { files: SynthFile[]; truth: Groun
         lon: Number(track.lon[fr.at]!.toFixed(5)),
         deltaT: fr.deltaT,
       })),
+    packs: Array.from({ length: spec.packs }, (_v, k) => packId(k)),
     awkward: {
-      navLateStartSeconds: aw.navLateStart ?? 0,
+      lateStart: aw.lateStart ? { pack: packId(last), seconds: aw.lateStart } : null,
       gaps: [],
       exactRepeats: [],
       quarantined: [],
     },
   };
   const files: SynthFile[] = [];
-  for (const sensor of ['ctd', 'nav'] as const) {
-    const noise = rng(spec.seed + (sensor === 'ctd' ? 1 : 2)).normal;
-    const header = HEADERS[sensor].join(',');
-    let t = sensor === 'nav' ? (aw.navLateStart ?? 0) : 0;
+  for (let k = 0; k < spec.packs; k++) {
+    const pack = packId(k);
+    const first = k === 0;
+    const isLast = k === last && k > 0;
+    const offset = k === 0 ? 0 : (spec.packOffsets?.[k - 1] ?? 0);
+    const noise = rng(spec.seed + k + 1).normal;
+    const header = HEADER.join(',');
+    let t = isLast ? (aw.lateStart ?? 0) : 0;
     let fileNo = 1;
     let lines: string[] = [header];
     let rows: string[] = [];
     const flush = () => {
-      files.push({ sensor, name: fileName(sensor, fileNo), text: lines.join('\n') + '\n' });
+      files.push({ pack, name: fileName(k, fileNo), text: lines.join('\n') + '\n' });
       fileNo++;
       lines = [header];
     };
     while (t <= spec.durationSeconds) {
-      const text = rowText(sensor, start + t, stateAt(spec, track, t, noise));
+      const text = rowText(k, start + t + offset, stateAt(spec, track, t, noise));
       lines.push(text);
       rows.push(text);
       const rowInFile = lines.length - 1;
-      if (sensor === 'ctd') {
-        for (const bad of aw.ctdBadLines ?? []) {
+      if (first) {
+        for (const bad of aw.badLines ?? []) {
           if (bad.file === fileNo && bad.afterRow === rowInFile) {
             lines.push(bad.text);
-            truth.awkward.quarantined.push({
-              sensor,
-              file: fileName(sensor, fileNo),
-              line: lines.length,
-            });
+            truth.awkward.quarantined.push({ pack, file: fileName(k, fileNo), line: lines.length });
           }
         }
       }
-      if (
-        sensor === 'nav' &&
-        aw.navOutOfOrder?.file === fileNo &&
-        aw.navOutOfOrder.afterRow === rowInFile
-      ) {
+      if (isLast && aw.outOfOrder?.file === fileNo && aw.outOfOrder.afterRow === rowInFile) {
         lines.push(
-          rowText(sensor, start + t - 30, stateAt(spec, track, Math.max(t - 30, 0), noise)),
+          rowText(k, start + t - 30 + offset, stateAt(spec, track, Math.max(t - 30, 0), noise)),
         );
-        truth.awkward.quarantined.push({
-          sensor,
-          file: fileName(sensor, fileNo),
-          line: lines.length,
-        });
+        truth.awkward.quarantined.push({ pack, file: fileName(k, fileNo), line: lines.length });
       }
       t++;
       if (rowInFile >= spec.rowsPerFile && t <= spec.durationSeconds) {
-        const closed = fileName(sensor, fileNo);
+        const closed = fileName(k, fileNo);
         const closedNo = fileNo;
         flush();
-        if (sensor === 'ctd' && aw.ctdGapAfterFile?.file === closedNo) {
-          t += aw.ctdGapAfterFile.seconds;
-          truth.awkward.gaps.push({
-            sensor,
-            after_file: closed,
-            seconds: aw.ctdGapAfterFile.seconds,
-          });
+        if (first && aw.gapAfterFile?.file === closedNo) {
+          t += aw.gapAfterFile.seconds;
+          truth.awkward.gaps.push({ pack, after_file: closed, seconds: aw.gapAfterFile.seconds });
         }
-        if (sensor === 'ctd' && aw.ctdExactRepeatsAfterFile?.file === closedNo) {
-          const k = aw.ctdExactRepeatsAfterFile.rows;
-          lines.push(...rows.slice(-k));
-          truth.awkward.exactRepeats.push({ sensor, file: fileName(sensor, fileNo), rows: k });
+        if (first && aw.exactRepeatsAfterFile?.file === closedNo) {
+          const n = aw.exactRepeatsAfterFile.rows;
+          lines.push(...rows.slice(-n));
+          truth.awkward.exactRepeats.push({ pack, file: fileName(k, fileNo), rows: n });
         }
         rows = [];
       }

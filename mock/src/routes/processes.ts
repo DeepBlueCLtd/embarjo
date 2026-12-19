@@ -20,7 +20,7 @@ import type { DatasetRecord, JobRecord, MockCore } from '../core';
 import { datasetId, mappingVersion, nowIso } from '../core';
 import type { Router } from '../http';
 import { HttpError, json, readJson } from '../http';
-import { pairSensors, parseTrip, sha256, tripShapeProblem, type TripFile } from '../ingest';
+import { combinePacks, parseTrip, sha256, tripShapeProblem, type TripFile } from '../ingest';
 import type { JobEngine } from '../jobs';
 import { runModels, orderModels } from '../models';
 import { ROOT } from '../vfs';
@@ -166,7 +166,7 @@ async function startAsync(
       dropped_repeats: [],
       time_start: null,
       time_end: null,
-      sensors: [],
+      packs: [],
       status: 'building',
       pending_resolution: false,
       models: [],
@@ -409,17 +409,18 @@ async function preview(core: MockCore, folder: string): Promise<TripPreview> {
   const files = core.vfs.files(folder);
   checkShape(files);
   const parsed = await parseTrip(files, core.mapping());
-  const paired = pairSensors(parsed.sensors);
-  const hashes = parsed.sensors.flatMap((s) => s.files.map((f) => f.hash));
+  const readings = combinePacks(parsed.packs);
+  const hashes = parsed.packs.flatMap((p) => p.files.map((f) => f.hash));
   const existing = core.state.datasets[await datasetId(hashes)];
-  const estimated = estimateSize(paired.time.length, Object.keys(paired.numeric).length + 8);
+  const estimated = estimateSize(readings.time.length, Object.keys(readings.numeric).length + 8);
   return {
     folder,
-    sensors: parsed.sensors.map((s) => ({
-      sensor: s.sensor,
-      files: s.files.map((f) => f.name),
-      time_start: paired.spans.find((x) => x.sensor === s.sensor)?.time_start ?? null,
-      time_end: paired.spans.find((x) => x.sensor === s.sensor)?.time_end ?? null,
+    packs: readings.spans.map((s) => ({
+      id: s.id,
+      files: parsed.packs.find((p) => p.pack === s.id)!.files.map((f) => f.name),
+      time_start: s.time_start,
+      time_end: s.time_end,
+      rows: s.rows,
     })),
     boundaries: parsed.boundaries,
     dropped_repeats: parsed.dropped,
@@ -506,6 +507,7 @@ async function registerModel(core: MockCore, inputs: Inputs) {
   const n = 10_000;
   const rows = {
     time: Float64Array.from({ length: n }, (_v, i) => 1.7e9 + i),
+    pack: new Array<string>(n).fill('pack1'),
     lat: new Float64Array(n).fill(50),
     lon: new Float64Array(n).fill(-10),
     numeric: Object.fromEntries(

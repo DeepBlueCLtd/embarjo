@@ -12,7 +12,7 @@ runSlice(
       kind === 'normalise'
         ? normaliseName(raw)
         : kind === 'measured'
-          ? measuredName(owner, raw)
+          ? measuredName(raw)
           : derivedName(owner, raw),
     httpExchange,
   },

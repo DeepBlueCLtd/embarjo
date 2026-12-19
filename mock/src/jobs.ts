@@ -341,6 +341,8 @@ function replaceModelAnnotations(
       source: 'model',
       model: a.model,
       model_version: a.model_version,
+      // The pack a per-pack model saw; null for a multi-pack model (FR-47).
+      pack: a.pack,
       created: now,
       modified: now,
     };
