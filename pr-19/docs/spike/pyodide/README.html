@@ -140,10 +140,52 @@ code needed no change for that.</p>
 </tbody></table>
 <p><strong>Memory is the item to watch.</strong> 717 MB worked, but it is far above the CI figure and
 iPadOS ends tabs that use too much. A tour on an iPad should use trips of a few hours.</p>
-<p>A Chromebox (Chrome 160 on ChromeOS) booted both interpreters in about 20 s and passed the
-guard check. Its earlier runs failed for reasons in the spike page, not in the design, and
-they shaped the notes below. A full pass on that device was not yet reported when this was
-written.</p>
+<p>A Chromebox (Chrome 160 on ChromeOS) also <strong>passed</strong> the whole run, isolated by the
+service worker, with the same three-pack one-day trip. It is about five times slower than
+the iPad:</p>
+<table>
+<thead>
+<tr>
+<th>Chromebox</th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Both interpreters ready</td>
+<td>17 s (first request answered at 32 s)</td>
+</tr>
+<tr>
+<td>Import one day, three packs</td>
+<td>24.9 s</td>
+</tr>
+<tr>
+<td>Query one day of raw rows as Arrow</td>
+<td>11.0 s</td>
+</tr>
+<tr>
+<td>Query the same day at the 1 min level</td>
+<td>93 ms</td>
+</tr>
+<tr>
+<td>NetCDF write and read</td>
+<td>2.7 s</td>
+</tr>
+<tr>
+<td>Whole run</td>
+<td>99 s</td>
+</tr>
+<tr>
+<td>Memory of the whole tab, measured by the browser</td>
+<td>273 MB after boot, 412 MB at the end</td>
+</tr>
+</tbody></table>
+<p>The browser&#39;s own measurement (412 MB) is lower than the sum of the WebAssembly memory
+sizes (717 MB, the same as on the iPad), because memory that is reserved but never touched
+is not counted. The real figure on the iPad is therefore probably nearer 400 MB than
+700 MB, but Safari offers no measurement to confirm it. Its earlier failed runs were caused
+by the spike page, not the design, and they shaped the notes below.</p>
+<p><strong>Slow devices set the pace of a tour.</strong> A tour should import a trip of an hour or two and
+query the 1 min level, so that a step takes seconds on the slowest device.</p>
 <h3 id="what-the-device-runs-taught-us">What the device runs taught us</h3>
 <ul>
 <li><strong>A service worker that passes every request through is fragile.</strong> On the Chromebox, one
@@ -257,4 +299,4 @@ vendors and hash-locks it (NFR-12).</li>
 <li>Locally: <code>python3 spike/pyodide/pack.py --trip &lt;synthetic trip folder&gt; --out /tmp/spike</code>,
 then <code>python3 spike/pyodide/serve.py /tmp/spike 8800</code> and open <code>http://127.0.0.1:8800/</code>.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/f558331624be01e2dc1816fa5a6fdd86912c7931/spike/pyodide/README.md"><code>spike/pyodide/README.md</code></a> at <code>f558331</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/bb3349e32fae8db33584d4b6a4ff8e0614e625f4/spike/pyodide/README.md"><code>spike/pyodide/README.md</code></a> at <code>bb3349e</code></p></main></body></html>
