@@ -120,6 +120,7 @@ export function defineContractTests(target: Target): void {
     time_start: string;
     time_end: string;
     files: { files: { hash: string; name: string }[] }[];
+    packs: { rows: number }[];
     source_folder: string;
   };
 
@@ -317,6 +318,17 @@ export function defineContractTests(target: Target): void {
       );
       expect(derived.length).toBeGreaterThan(0);
       expect(body.properties.heading['x-uuv-kind']).toBe('circular');
+    });
+    test('[FR-05] a window includes its last instant: the whole trip returns every stored row', async () => {
+      // The window is closed at both ends, so the trip's own span matches all its rows.
+      const stored = dataset.packs.reduce((n, p) => n + p.rows, 0);
+      const body = await c.getJson(`/collections/observations/items?${q()}&limit=1`);
+      expect(body.numberMatched).toBe(stored);
+      // Narrowed to the last instant alone, the rows recorded at it are still returned.
+      const last = await c.getJson(
+        `/collections/observations/items?dataset=${dataset.id}&datetime=${dataset.time_end}/${dataset.time_end}&limit=10`,
+      );
+      expect(last.numberMatched).toBeGreaterThan(0);
     });
     test('[FR-05] [AR-05] raw rows as GeoJSON, paged with numberMatched', async () => {
       const body = await c.getJson(`/collections/observations/items?${q()}&limit=100`);

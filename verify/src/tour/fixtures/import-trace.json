@@ -1,5 +1,5 @@
 {
-  "note": "SYNTHETIC. Trace events of one import of a two-hour synthetic trip, recorded from the service in the browser; long bodies are cut.",
+  "note": "SYNTHETIC. Trace events of one import of a two-hour synthetic trip, recorded from the service in the browser; bodies over 600 characters are cut.",
   "events": [
     {
       "seq": 1,
@@ -24,7 +24,7 @@
           "content-type": "application/json"
         },
         "bytes": 236,
-        "body": "{\"path\": \"/data/trips/demo-trips\", \"parent\": \"/data/trips\", \"entries\": [{\"name\": \"north-atlantic-short\", \"path\": \"/data/trips/demo-trips/north-atlantic-short\", …"
+        "body": "{\"path\": \"/data/trips/demo-trips\", \"parent\": \"/data/trips\", \"entries\": [{\"name\": \"north-atlantic-short\", \"path\": \"/data/trips/demo-trips/north-atlantic-short\", \"kind\": \"folder\"}], \"roots\": [\"/data/trips\"], \"drives\": [\"/\"], \"recent\": []}"
       },
       "ms": 5.9
     },
@@ -122,7 +122,7 @@
           "location": "/jobs/job-0001"
         },
         "bytes": 340,
-        "body": "{\"jobID\": \"job-0001\", \"processID\": \"trip-import\", \"status\": \"accepted\", \"progress\": 0, \"message\": \"accepted\", \"created\": \"2026-12-19T17:03:24Z\", \"started\": null…"
+        "body": "{\"jobID\": \"job-0001\", \"processID\": \"trip-import\", \"status\": \"accepted\", \"progress\": 0, \"message\": \"accepted\", \"created\": \"2026-12-19T17:03:24Z\", \"started\": null, \"finished\": null, \"dataset\": \"ds-6f4933972efeffa8\", \"type\": \"process\", \"links\": [{\"href\": \"/jobs/job-0001\", \"rel\": \"self\"}, {\"href\": \"/jobs/job-0001/results\", \"rel\": \"results\"}]}"
       },
       "ms": 23.4
     },
@@ -147,7 +147,7 @@
           "content-type": "application/json"
         },
         "bytes": 357,
-        "body": "{\"jobID\": \"job-0001\", \"processID\": \"trip-import\", \"status\": \"running\", \"progress\": 0, \"message\": \"starting\", \"created\": \"2026-12-19T17:03:24Z\", \"started\": \"2026…"
+        "body": "{\"jobID\": \"job-0001\", \"processID\": \"trip-import\", \"status\": \"running\", \"progress\": 0, \"message\": \"starting\", \"created\": \"2026-12-19T17:03:24Z\", \"started\": \"2026-12-19T17:03:24Z\", \"finished\": null, \"dataset\": \"ds-6f4933972efeffa8\", \"type\": \"process\", \"links\": [{\"href\": \"/jobs/job-0001\", \"rel\": \"self\"}, {\"href\": \"/jobs/job-0001/results\", \"rel\": \"results\"}]}"
       },
       "ms": 0.6
     },
@@ -198,7 +198,7 @@
           "content-type": "application/json"
         },
         "bytes": 380,
-        "body": "{\"jobID\": \"job-0001\", \"processID\": \"trip-import\", \"status\": \"running\", \"progress\": 2, \"message\": \"Reading and checking trip files\", \"created\": \"2026-12-19T17:03…"
+        "body": "{\"jobID\": \"job-0001\", \"processID\": \"trip-import\", \"status\": \"running\", \"progress\": 2, \"message\": \"Reading and checking trip files\", \"created\": \"2026-12-19T17:03:24Z\", \"started\": \"2026-12-19T17:03:24Z\", \"finished\": null, \"dataset\": \"ds-6f4933972efeffa8\", \"type\": \"process\", \"links\": [{\"href\": \"/jobs/job-0001\", \"rel\": \"self\"}, {\"href\": \"/jobs/job-0001/results\", \"rel\": \"results\"}]}"
       },
       "ms": 0.9
     },
@@ -927,7 +927,7 @@
           "content-type": "application/json"
         },
         "bytes": 374,
-        "body": "{\"jobID\": \"job-0001\", \"processID\": \"trip-import\", \"status\": \"running\", \"progress\": 80, \"message\": \"Building overview levels\", \"created\": \"2026-12-19T17:03:24Z\",…"
+        "body": "{\"jobID\": \"job-0001\", \"processID\": \"trip-import\", \"status\": \"running\", \"progress\": 80, \"message\": \"Building overview levels\", \"created\": \"2026-12-19T17:03:24Z\", \"started\": \"2026-12-19T17:03:24Z\", \"finished\": null, \"dataset\": \"ds-6f4933972efeffa8\", \"type\": \"process\", \"links\": [{\"href\": \"/jobs/job-0001\", \"rel\": \"self\"}, {\"href\": \"/jobs/job-0001/results\", \"rel\": \"results\"}]}"
       },
       "ms": 0.5
     },
@@ -1072,7 +1072,7 @@
           "content-type": "application/json"
         },
         "bytes": 385,
-        "body": "{\"jobID\": \"job-0001\", \"processID\": \"trip-import\", \"status\": \"successful\", \"progress\": 100, \"message\": \"dataset ready\", \"created\": \"2026-12-19T17:03:24Z\", \"start…"
+        "body": "{\"jobID\": \"job-0001\", \"processID\": \"trip-import\", \"status\": \"successful\", \"progress\": 100, \"message\": \"dataset ready\", \"created\": \"2026-12-19T17:03:24Z\", \"started\": \"2026-12-19T17:03:24Z\", \"finished\": \"2026-12-19T17:03:25Z\", \"dataset\": \"ds-6f4933972efeffa8\", \"type\": \"process\", \"links\": [{\"href\": \"/jobs/job-0001\", \"rel\": \"self\"}, {\"href\": \"/jobs/job-0001/results\", \"rel\": \"results\"}]}"
       },
       "ms": 0.8
     }

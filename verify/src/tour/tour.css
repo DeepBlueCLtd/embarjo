@@ -525,3 +525,74 @@ code {
     height: 1.2rem;
   }
 }
+.ve-grid {
+  overflow: auto;
+  max-height: 45vh;
+}
+.ve-sql {
+  display: flex;
+  gap: 0.3rem;
+  margin: 0.3rem 0;
+}
+.ve-sql textarea {
+  flex: 1;
+  font:
+    12px ui-monospace,
+    monospace;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.3rem;
+}
+.ve-sql button {
+  border: 1px solid var(--http);
+  background: #e3ecf7;
+  border-radius: 6px;
+  padding: 0 0.8rem;
+  cursor: pointer;
+}
+.ve-heat {
+  display: block;
+  width: 100%;
+  max-height: 50vh;
+  image-rendering: pixelated;
+  border: 1px solid var(--line);
+  cursor: crosshair;
+}
+.ve-checks {
+  list-style: none;
+  margin: 0.4rem 0;
+  padding: 0;
+  font-size: 0.82rem;
+}
+.ve-checks li {
+  border-left: 3px solid var(--line);
+  padding: 0.15rem 0.5rem;
+  margin-bottom: 0.25rem;
+}
+.ve-checks span {
+  color: var(--soft);
+}
+.ve-checks .ve-pass {
+  border-color: #2e9e5b;
+}
+.ve-checks .ve-pass b {
+  color: #1f7a43;
+}
+.ve-checks .ve-fail {
+  border-color: var(--bad);
+  background: #fde7e4;
+}
+.ve-checks .ve-fail b,
+.ve-checks .ve-fail span {
+  color: var(--bad);
+}
+.ve-bar .ve-badge {
+  border-color: #5fd08a;
+  color: #5fd08a;
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+}
+.ve-bar .ve-badge-fail {
+  border-color: #ffb4ab;
+  color: #ffb4ab;
+}

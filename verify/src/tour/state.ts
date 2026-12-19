@@ -2,6 +2,7 @@
 import type { JobInfo, TripPreview } from '@embarjo/contracts';
 import { create } from 'zustand';
 import type { VerifyHost } from '../host';
+import type { Result } from './checks';
 import { LAST } from './steps';
 import type { Tap, TraceEvent } from './trace';
 
@@ -14,7 +15,8 @@ export interface LogEvent extends TraceEvent {
 export type Inspector =
   | { tab: 'files'; root: string; path: string; file: string | null; line: number | null }
   | { tab: 'model'; name: string | null }
-  | { tab: 'message'; id: string | null };
+  | { tab: 'message'; id: string | null }
+  | { tab: 'checks' };
 
 export interface Facts {
   folder: string | null;
@@ -36,6 +38,8 @@ interface TourState {
   taps: Record<Tap, boolean>;
   inspector: Inspector;
   facts: Facts;
+  /** The live specification checks reached so far, with their outcomes. */
+  checks: Result[];
   /** Which part a narrow screen shows. */
   pane: 'system' | 'client' | 'inspect' | 'messages';
 }
@@ -51,6 +55,7 @@ export const useTour = create<TourState>(() => ({
   taps: { client: true, http: true, pipe: true, worker: true },
   inspector: { tab: 'files', root: '', path: '', file: null, line: null },
   facts: { folder: null, files: [], preview: null, job: null, dataset: null },
+  checks: [],
   pane: 'system',
 }));
 

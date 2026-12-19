@@ -1,4 +1,5 @@
 /** The verification page: process bar, system diagram, client flows, inspector, messages. */
+import { CheckBadge, StepChecks, useChecks } from './Checks';
 import { Diagram } from './Diagram';
 import { Facts } from './Facts';
 import { InspectorPane } from './Inspector';
@@ -28,6 +29,7 @@ export function Tour() {
   const touring = useTour((s) => s.touring);
   const error = useTour((s) => s.error);
   const pane = useTour((s) => s.pane);
+  useChecks();
   const current = STEPS[step]!;
   const waiting = busy && boot.state === 'starting';
   return (
@@ -61,6 +63,7 @@ export function Tour() {
         <button type="button" onClick={() => setTour({ touring: !touring })}>
           {touring ? 'Exit tour ✕' : 'Resume tour'}
         </button>
+        <CheckBadge />
         <span className="ve-synthetic">Synthetic data</span>
         <span className={`ve-boot ve-boot-${boot.state}`} data-testid="boot">
           {boot.text}
@@ -85,6 +88,7 @@ export function Tour() {
         <p>{current.narration}</p>
         {error && <p className="ve-bad">This step failed: {error}</p>}
         <Facts />
+        <StepChecks />
         {!touring && (
           <p className="ve-hint">
             You have left the tour: the log shows everything observed so far.

@@ -264,6 +264,9 @@ flowchart LR
   pause a worker. So the page does not perform the steps of the build: `trace.ts` places
   each trace event on the step it reports (by the worker's stage name or the event's
   kind), and the log shows events up to the reader's step.
+- Live specification checks (`verify/src/tour/checks.ts`) are predicates over what the
+  page has observed. Each cites one rule ID of `docs/spec/` and links to it; none changes
+  the run. The site gives every rule an anchor (`tools/site/build-site.mjs`).
 - `verify/check.html` is the plain backend check that the contract tests drive.
 
 ---

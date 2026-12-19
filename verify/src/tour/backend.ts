@@ -60,3 +60,53 @@ export const listFolder = (host: VerifyHost, root: string, path: string) =>
   json<{ path: string; entries: Entry[] }>(host, 'GET', `/_inspect/files?${q({ root, path })}`);
 export const readText = (host: VerifyHost, root: string, path: string, offset = 0) =>
   json<TextRead>(host, 'GET', `/_inspect/file?${q({ root, path, offset, limit: 262144 })}`);
+
+export interface SqlResult {
+  columns: string[];
+  rows: unknown[][];
+  truncated: boolean;
+}
+export const sql = (host: VerifyHost, root: string, path: string, statement: string, limit = 200) =>
+  json<SqlResult>(host, 'POST', '/_inspect/sql', { root, path, sql: statement, limit });
+
+export interface NetcdfVariable {
+  name: string;
+  dimensions: string[];
+  shape: number[];
+  dtype: string;
+  attributes: Record<string, unknown>;
+}
+export interface NetcdfDoc {
+  size: number;
+  dimensions: Record<string, number>;
+  variables: NetcdfVariable[];
+  attributes: Record<string, unknown>;
+  slice?: {
+    variable: string;
+    index: Record<string, number>;
+    dimensions: string[];
+    shape: number[];
+    coordinates: Record<string, number[]>;
+    values: (number | null)[][] | (number | null)[];
+  };
+}
+export const netcdf = (
+  host: VerifyHost,
+  root: string,
+  path: string,
+  variable?: string,
+  index: Record<string, number> = {},
+) =>
+  json<NetcdfDoc>(
+    host,
+    'GET',
+    `/_inspect/netcdf?${q({ root, path })}` +
+      (variable
+        ? `&${q({
+            variable,
+            index: Object.entries(index)
+              .map(([d, i]) => `${d}:${i}`)
+              .join(','),
+          })}`
+        : ''),
+  );

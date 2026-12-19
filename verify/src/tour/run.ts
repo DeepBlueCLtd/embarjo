@@ -114,15 +114,26 @@ const ACTIONS: Record<number, (host: VerifyHost) => Promise<void>> = {
         await new Promise((r) => setTimeout(r, 400));
       }
     })();
+    openInspector({ tab: 'files', root: 'user', path: '', file: 'user.sqlite', line: null });
   },
   5: async (host) => {
     const bad = tour().facts.preview?.quarantined[0];
     if (bad) await openTripFile(host, bad.file, bad.line);
   },
   7: async () => openInspector({ tab: 'model', name: null }),
+  8: async (host) => {
+    const file = host.manifest.userFiles.find((f) => f.endsWith('.nc'));
+    if (file) openInspector({ tab: 'files', root: 'user', path: '', file, line: null });
+  },
   10: async () => {
     await finished;
-    openInspector({ tab: 'files', root: 'user', path: 'datasets', file: null, line: null });
+    openInspector({
+      tab: 'files',
+      root: 'user',
+      path: 'datasets',
+      file: `${tour().facts.dataset}.sqlite`,
+      line: null,
+    });
   },
   11: async () => {
     await finished;

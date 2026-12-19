@@ -60,7 +60,7 @@ export const STEPS: Step[] = [
     mode: 'live',
     lights: ['panels', 'api', 'jobs', 'user-db'],
     narration:
-      'The client posts to the import process and gets 201 with a job. The job is queued (one build at a time) and the client polls it. The catalogue row is written to user.sqlite straight away, marked as building.',
+      'The client posts to the import process and gets 201 with a job. The job is queued (one build at a time) and the client polls it. The catalogue row is written to user.sqlite straight away, marked as building; the file is open in the inspector.',
   },
   {
     n: 4,
@@ -100,7 +100,7 @@ export const STEPS: Step[] = [
     mode: 'reveal',
     lights: ['w-climatology', 'api', 'climatology'],
     narration:
-      'The worker reads the climatology collection from the service over HTTP, as a model would, and stores the difference beside each mapped parameter. Here that read crosses from one interpreter to the other.',
+      'The worker reads the climatology collection from the service over HTTP, as a model would, and stores the difference beside each mapped parameter. Here that read crosses from one interpreter to the other. The inspector shows the climatology file, with the cell the worker read marked.',
   },
   {
     n: 9,
@@ -116,7 +116,7 @@ export const STEPS: Step[] = [
     mode: 'reveal',
     lights: ['w-store', 'datasets', 'jobs', 'user-db'],
     narration:
-      'The dataset is written to a new file, the worker returns its result, and the service swaps the file into place and completes the catalogue row. The job is now successful.',
+      'The dataset is written to a new file, the worker returns its result, and the service swaps the file into place and completes the catalogue row. The job is now successful, and the dataset file is open in the inspector.',
   },
   {
     n: 11,

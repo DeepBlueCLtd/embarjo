@@ -1,5 +1,5 @@
 /** The system in this tab: three threads and the files they share. Lit by the current step. */
-import { openInspector, setTour, useTour } from './state';
+import { openInspector, setTour, tour, useTour } from './state';
 import { STEPS, type NodeId } from './steps';
 
 interface Box {
@@ -9,8 +9,14 @@ interface Box {
   open?: () => void;
 }
 
-const files = (root: string, path: string) => () =>
-  openInspector({ tab: 'files', root, path, file: null, line: null });
+const files =
+  (root: string, path: string, file: string | null = null) =>
+  () =>
+    openInspector({ tab: 'files', root, path, file, line: null });
+
+/** The NetCDF file placed in the user data folder for the tour, if there is one. */
+export const climatologyFile = () =>
+  tour().host?.manifest.userFiles.find((f) => f.endsWith('.nc')) ?? null;
 
 const GROUPS: { title: string; note: string; boxes: Box[] }[] = [
   {
@@ -41,7 +47,7 @@ const GROUPS: { title: string; note: string; boxes: Box[] }[] = [
         id: 'user-db',
         title: 'user.sqlite',
         detail: 'catalogue · jobs · models',
-        open: files('user', ''),
+        open: files('user', '', 'user.sqlite'),
       },
       {
         id: 'datasets',
@@ -59,7 +65,7 @@ const GROUPS: { title: string; note: string; boxes: Box[] }[] = [
         id: 'climatology',
         title: 'Climatology',
         detail: 'synthetic NetCDF',
-        open: files('user', ''),
+        open: () => files('user', '', climatologyFile())(),
       },
       {
         id: 'trips',

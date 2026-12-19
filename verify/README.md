@@ -36,10 +36,21 @@ pressed, while Python is still loading.
   view. They run on the client's own state store, filter model and data layer
   (`client/src/state/store.ts`, `client/src/data/dataLayer.ts`), imported through the
   `@client` alias; a probe that only listens reports what those do.
-- **Inspectors**: files as the service sees them (quarantined lines marked), the
-  registered models with each chunk's inputs and outputs, and any message in full. They
+- **Inspectors**: files as the service sees them (quarantined lines marked); an SQLite
+  file's tables, row counts and schema, with a read-only SQL box; a NetCDF file's
+  dimensions and variables, with one plane as a heat map and the cell the build read
+  marked; the registered models with each chunk's inputs and outputs; and any message
+  in full. They
   read only the inspect routes and the ordinary API, so they would work against a
   service on a PC started with `EMBARJO_VERIFICATION=1`.
+
+- **Live specification checks** (`src/tour/checks.ts`): each is a small predicate over
+  what the tour has observed, cites one rule of `docs/spec/` by ID and links to its text
+  on the project site. A check is judged only once its step is reached and its evidence
+  shown; a failure is shown in red with what was seen, and the tour goes on. To add one,
+  add an entry to `CHECKS`; a unit test confirms that the rule exists in the slice named.
+- **Layout**: three columns on a wide screen; up to 1400 px wide (an iPad) the narration
+  sits beside one part at a time, chosen by tabs, and stacks above it in portrait.
 
 `check.html` is the plain backend check; the contract tests drive the backend through it.
 
@@ -71,7 +82,7 @@ The suite drives the page in headless Chromium, so it needs Playwright's Chromiu
 | `src/syncHttp.ts` | The build worker's blocking climatology read, over a SharedArrayBuffer |
 | `src/python.ts` | Starting one interpreter from the vendored Pyodide with our sources |
 | `src/isolation.ts`, `public/coi.sw.js` | Cross-origin isolation where the server cannot send the headers (GitHub Pages) |
-| `src/tour/`, `index.html` | The tour page: `steps.ts` (the process), `run.ts` (what each live step does), `trace.ts` (which step and tap an event belongs to), `probe.ts` and `viewProbe.ts` (the client probe), and the React parts |
+| `src/tour/`, `index.html` | The tour page: `steps.ts` (the process), `run.ts` (what each live step does), `trace.ts` (which step and tap an event belongs to), `checks.ts` (the live specification checks), `probe.ts` and `viewProbe.ts` (the client probe), and the React parts |
 | `src/check.ts`, `check.html` | The backend check page, which the contract tests drive |
 | `tests/tour.test.ts` | The whole tour in headless Chromium |
 | `build-bundle.ts` | Writes `public/bundle/`: Python sources, resources, synthetic trips |

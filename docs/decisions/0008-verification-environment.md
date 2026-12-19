@@ -65,8 +65,8 @@ overview.
 
 Delivery is in five pull requests. The first (this one) carries items 1 to 9 and a small
 page that proves the backend on a device. The second carries the tour of the import,
-the message log, the placeholder panels and the file and model inspectors. The other
-inspectors and the live specification checks follow.
+the message log, the placeholder panels, the inspectors (files, SQLite, NetCDF, models,
+messages), the live specification checks and the tablet layout.
 
 ## Where the build departs from the deck
 
@@ -92,6 +92,14 @@ inspectors and the live specification checks follow.
   refresh, API module) rather than embedding the app. This keeps the placeholder panels
   honest, at the cost of a second package that breaks when those modules change shape;
   the tour's browser test in CI is the guard.
+
+- **A check has to say what it expects.** The owner's rule is that checks cite the
+  specification and never restate it. A predicate cannot be empty, so each check holds
+  the smallest expectation that judges the observation (for example, that the dataset id
+  equals the one made from the file hashes), shows only the rule's ID and what was seen,
+  and links to the rule's text. The specification stays the one place a rule is worded;
+  the expectation in code is a second place it is encoded, as its conformance fixtures
+  already are.
 
 ## Consequences and risks
 

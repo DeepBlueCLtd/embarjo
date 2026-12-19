@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
+import { CHECKS, judge, ruleLink, type Observed } from './checks';
 import { whyCollection } from './probe';
 import { horizon, visible, type LogEvent } from './state';
 import { LAST, STEPS } from './steps';
+import { existsSync } from 'node:fs';
 import { describe as line, stepOf, tapOf, TAPS, type TraceEvent } from './trace';
 
 const recorded = (
@@ -84,5 +86,97 @@ describe('verification tour', () => {
       '86,400 s × 3 packs = 259,200 rows, more than 200,000: the 10 s level is read (25,920 buckets)',
     );
     expect(whyCollection(200000, 1)).toContain('raw rows');
+  });
+});
+
+describe('live specification checks', () => {
+  const events: LogEvent[] = recorded.map((e) => ({ ...e, id: `t${e.seq}`, step: stepOf(e, 3) }));
+  const packs = recorded.find((e) => e.kind === 'packs')!;
+  const job = recorded.find((e) => e.kind === 'job' && e.status === 'successful')!;
+  const observed = (matched: number): Observed => ({
+    events,
+    preview: {
+      folder: '/data/trips/demo-trips/north-atlantic-short',
+      packs: (
+        packs.packs as { id: string; time_start: string; time_end: string; rows: number }[]
+      ).map((p) => ({ ...p, files: [`${p.id.toUpperCase()}_0001.csv`] })),
+      boundaries: [],
+      dropped_repeats: [],
+      quarantined: [{ file: 'PACK3_0002.csv', line: 502, reason: 'time does not increase' }],
+      estimated_size_bytes: 4_094_933,
+      free_disk_bytes: 2_048_000_000,
+      low_disk_warning: false,
+      existing_dataset: null,
+    } as Observed['preview'],
+    job: {
+      jobID: job.job as string,
+      processID: 'trip-import',
+      status: 'successful',
+      progress: 100,
+      message: 'dataset ready',
+      created: '',
+      started: '',
+      finished: '',
+      dataset: job.dataset as string,
+    },
+    client: {
+      queryables: {
+        properties: {
+          pack: { enum: ['pack1', 'pack2', 'pack3'] },
+          climatology__temperature: {},
+          climatology__temperature_anomaly: {},
+        },
+      } as unknown as Observed['client']['queryables'],
+      datasetStatus: 'ready',
+      window: [1772431200, 1772438400.4],
+      span: [1772431200, 1772438400.4],
+      filtered: false,
+      needs: ['temperature', 'depth', 'speed'],
+      matched,
+    },
+  });
+
+  test('[VV-14] every check cites one rule of a specification slice that states it', () => {
+    expect(new Set(CHECKS.map((c) => c.rule)).size).toBe(CHECKS.length);
+    for (const c of CHECKS) {
+      const slice = new URL(`../../../docs/spec/${c.slice}/README.md`, import.meta.url);
+      expect(existsSync(slice), c.slice).toBe(true);
+      // The rule is defined in that slice: a list item that starts with its ID in bold.
+      expect(readFileSync(slice, 'utf8'), c.rule).toContain(`- **${c.rule} [`);
+      expect(ruleLink(c)).toBe(`../docs/spec/${c.slice}/README.html#${c.rule}`);
+      expect(c.step).toBeGreaterThan(0);
+      expect(c.step).toBeLessThanOrEqual(LAST);
+    }
+  });
+
+  test('[VV-14] a check is not judged before its step, nor before its evidence is shown', async () => {
+    expect(await judge(observed(21507), 0)).toHaveLength(0);
+    const early = await judge({ ...observed(21507), events: [] }, 5);
+    expect(early.map((r) => r.check.rule)).toContain('IMP-03');
+    expect(early.find((r) => r.check.rule === 'IMP-03')!.outcome).toBeNull();
+    expect(early.every((r) => r.check.step <= 5)).toBe(true);
+  });
+
+  test('[VV-14] the checks pass on the recorded import, except those needing the first query', async () => {
+    const results = await judge(observed(21507), LAST);
+    expect(results).toHaveLength(CHECKS.length);
+    // The recording stops when the build ends, before the client's first data request.
+    const unjudged = results.filter((r) => r.outcome === null).map((r) => r.check.rule);
+    expect(unjudged.sort()).toEqual(['LVL-08', 'OBS-08', 'OBS-10']);
+    const failed = results.filter((r) => r.outcome && !r.outcome.pass);
+    expect(failed.map((r) => `${r.check.rule}: ${r.outcome!.seen}`)).toEqual([]);
+  });
+
+  test('[VV-14] a failure is reported with what was seen, and the other checks still run', async () => {
+    const results = await judge(observed(21506), LAST);
+    const lost = results.find((r) => r.check.rule === 'OBS-04')!;
+    expect(lost.outcome).toEqual({ pass: false, seen: '21,506 returned, 21,507 stored' });
+    expect(results.filter((r) => r.outcome?.pass).length).toBeGreaterThan(10);
+    // A filtered or narrowed window says nothing about the whole trip: not judged.
+    const narrowed = observed(500);
+    narrowed.client.window = [1772431200, 1772431800];
+    expect(
+      (await judge(narrowed, LAST)).find((r) => r.check.rule === 'OBS-04')!.outcome,
+    ).toBeNull();
   });
 });

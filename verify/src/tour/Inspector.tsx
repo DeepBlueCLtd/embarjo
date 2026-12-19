@@ -3,37 +3,17 @@
  * in full. Everything is read through the service's read-only inspect routes or its
  * ordinary API, so the same views work against a service on a PC.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { ModelRegistryProperties } from '@embarjo/contracts';
 import { listModels } from '@client/api/api';
 import { listFolder, readText, roots, type Entry, type Root, type TextRead } from './backend';
+import { AllChecks } from './Checks';
+import { NetcdfView, SqliteView } from './Data';
 import { openInspector, useTour, visible, type Inspector as Open } from './state';
 import { clock, describe, tapOf, TAPS } from './trace';
+import { useLoad } from './useLoad';
 
 type FilesOpen = Extract<Open, { tab: 'files' }>;
-
-function useLoad<T>(
-  load: (() => Promise<T>) | null,
-  key: string,
-): { value: T | null; error: string | null } {
-  const [state, setState] = useState<{ key: string; value: T | null; error: string | null }>({
-    key: '',
-    value: null,
-    error: null,
-  });
-  useEffect(() => {
-    if (!load) return;
-    let live = true;
-    load().then(
-      (value) => live && setState({ key, value, error: null }),
-      (e: unknown) =>
-        live && setState({ key, value: null, error: e instanceof Error ? e.message : String(e) }),
-    );
-    return () => void (live = false);
-    // The key names everything the load depends on.
-  }, [key]);
-  return state.key === key ? state : { value: null, error: null };
-}
 
 function FileText({ open, text }: { open: FilesOpen; text: TextRead }) {
   const quarantined = useTour((s) => s.facts.preview?.quarantined) ?? [];
@@ -85,15 +65,21 @@ function Files({ open }: { open: FilesOpen }) {
   const host = useTour((s) => s.host);
   // A dataset's source root appears once it is imported: ask again as the tour moves on.
   const step = useTour((s) => s.step);
-  const all = useLoad<Root[]>(host ? () => roots(host) : null, `roots:${step}:${!!host}`);
+  const all = useLoad<Root[]>(host ? () => roots(host) : null, `roots:${step}:${!!host}`, 'roots');
   const root = open.root || all.value?.[0]?.id || '';
   const listing = useLoad<{ entries: Entry[] }>(
     host && root ? () => listFolder(host, root, open.path) : null,
     `list:${root}:${open.path}:${step}`,
+    `${root}:${open.path}`,
   );
   const filePath = open.file ? (open.path ? `${open.path}/${open.file}` : open.file) : '';
+  const kind = /\.sqlite$/i.test(open.file ?? '')
+    ? 'sqlite'
+    : /\.nc$/i.test(open.file ?? '')
+      ? 'netcdf'
+      : 'text';
   const text = useLoad<TextRead>(
-    host && root && open.file ? () => readText(host, root, filePath) : null,
+    host && root && open.file && kind === 'text' ? () => readText(host, root, filePath) : null,
     `text:${root}:${filePath}`,
   );
   if (!host) return <p className="ve-empty">Files can be opened once the service has started.</p>;
@@ -145,6 +131,8 @@ function Files({ open }: { open: FilesOpen }) {
         </p>
       )}
       {text.value && <FileText open={open} text={text.value} />}
+      {kind === 'sqlite' && <SqliteView host={host} root={root} path={filePath} />}
+      {kind === 'netcdf' && <NetcdfView host={host} root={root} path={filePath} />}
     </>
   );
 }
@@ -306,6 +294,7 @@ const TABS = [
   ['files', 'Files'],
   ['model', 'Models'],
   ['message', 'Message'],
+  ['checks', 'Checks'],
 ] as const;
 
 export function InspectorPane() {
@@ -316,7 +305,9 @@ export function InspectorPane() {
         ? { tab, root: '', path: '', file: null, line: null }
         : tab === 'model'
           ? { tab, name: null }
-          : { tab, id: null },
+          : tab === 'message'
+            ? { tab, id: null }
+            : { tab },
     );
   return (
     <section className="ve-inspector" aria-label="Inspector">
@@ -336,6 +327,7 @@ export function InspectorPane() {
         {open.tab === 'files' && <Files open={open} />}
         {open.tab === 'model' && <Models name={open.name} />}
         {open.tab === 'message' && <Message id={open.id} />}
+        {open.tab === 'checks' && <AllChecks />}
       </div>
     </section>
   );

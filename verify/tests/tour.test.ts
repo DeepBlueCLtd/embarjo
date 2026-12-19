@@ -43,6 +43,10 @@ describe('verification tour in the browser', () => {
           expect(await page.textContent('[data-testid=where]')).toContain(`Step ${n} of 11`);
           expect(await page.locator('.ve-narration .ve-bad').count(), `step ${n} failed`).toBe(0);
           if (n === 1) await page.waitForSelector('[data-testid=file-text]');
+          // The catalogue file, the climatology file and the dataset file open as the
+          // steps that concern them are reached.
+          if (n === 3 || n === 10) await page.waitForSelector('[data-testid=sqlite] .ve-open');
+          if (n === 8) await page.waitForSelector('[data-testid=heat-map]');
           if (n === 7) {
             await page.waitForSelector('[data-testid=model-source]');
             await page.waitForSelector('[data-testid=chunks]');
@@ -67,6 +71,28 @@ describe('verification tour in the browser', () => {
           { timeout: 120_000 },
         );
         await page.waitForSelector('[data-testid=plot]');
+        // Every live specification check was judged, and none failed.
+        await page.waitForFunction(
+          () => {
+            const badge = document.querySelector<HTMLElement>('[data-testid=checks]')!;
+            return Number(badge.dataset.passed) >= 17 || Number(badge.dataset.failed) > 0;
+          },
+          null,
+          { timeout: 60_000 },
+        );
+        await page.click('[data-testid=checks]');
+        const failed = await page.locator('.ve-inspect-body .ve-fail').allTextContents();
+        expect(failed, 'failed specification checks').toEqual([]);
+        // A read-only SQL statement runs against the dataset file; a write is refused.
+        await page.click('[data-node=datasets]');
+        await page.click('.ve-entries button:has-text(".sqlite")');
+        await page.fill('.ve-sql textarea', 'SELECT count(*) AS n FROM obs');
+        await page.click('.ve-sql button');
+        await page.waitForSelector('[data-testid=sql-result] td');
+        expect(Number(await page.textContent('[data-testid=sql-result] td'))).toBeGreaterThan(1000);
+        await page.fill('.ve-sql textarea', 'DELETE FROM obs');
+        await page.click('.ve-sql button');
+        await page.waitForSelector('.ve-inspect-body .ve-bad:has-text("Refused")');
         // A filter chip changes the view; the data layer asks again, with CQL2.
         const rows = () => page.textContent('[data-testid=result]');
         const unfiltered = await rows();
