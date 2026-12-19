@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Catalogue and dataset lifecycle · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· pr-20</span></b><a href="../../../../pr-20/">App preview</a><a href="../../../../pr-20/docs/">Documentation</a><a href="../../../../pr-20/docs/#blog">Blog</a><a href="../../../../pr-20/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="catalogue-and-dataset-lifecycle">Catalogue and dataset lifecycle</h1>
+<p>The catalogue lists one <em>dataset</em> per imported trip. A dataset is identified by its file
+set, not by its folder, and lives through import, rebuilds, deletion and re-import. This
+slice covers the dataset record, its statuses, staleness and the processes that change a
+dataset (relabel, delete, rebuild, re-import). How a build computes the data is in
+<a href="../import/README.html">import</a> and <a href="../models/README.html">models</a>; how builds are queued
+is in <a href="../jobs/README.html">jobs</a>.</p>
+<p>Traces to FR-03, FR-07, FR-10, FR-11, FR-14, FR-28, FR-47.</p>
+<pre class="mermaid">stateDiagram-v2
+  [*] --&gt; building: trip-import
+  building --&gt; ready: all models ok
+  building --&gt; failed: build failed (first import)
+  building --&gt; pending: models failed
+  pending --&gt; partial: build-resolve keep
+  pending --&gt; [*]: build-resolve discard (first import)
+  ready --&gt; deleted_annotations_retained: dataset-delete
+  partial --&gt; deleted_annotations_retained: dataset-delete
+  deleted_annotations_retained --&gt; building: trip-import of the same files
+  ready --&gt; ready: rebuild ok
+  note right of pending: status unchanged, pending_resolution true</pre>
+<h2 id="the-dataset-record">The dataset record</h2>
+<ul>
+<li><strong>CAT-01 [Required]</strong> <code>GET /collections/datasets/items</code> lists every dataset (deleted
+ones included) as GeoJSON features in order of first import; <code>GET /collections/datasets/items/{id}</code> returns one, or 404 <code>NotFound</code>. The geometry is the
+rectangle of the track&#39;s longitude and latitude range (a closed five-point polygon,
+west-south first, anticlockwise), or null before the first build completes.</li>
+<li><strong>CAT-02 [Required]</strong> Properties: <code>id</code>, <code>label</code>, <code>source_folder</code>, <code>sources_present</code>,
+<code>files</code> (per pack in id order, <code>{pack, files: [{name, hash, rows}]}</code>, files in
+time order), <code>quarantined</code> and <code>dropped_repeats</code> (IMP-06, IMP-07), <code>time_start</code> and
+<code>time_end</code> (the span of all packs together), <code>packs</code> (<code>{id, time_start, time_end, rows}</code> per pack in id order, IMP-13), <code>status</code>, <code>stale</code>, <code>job</code>, <code>build_kind</code>, <code>pending_resolution</code>, <code>models</code>
+(<code>{name, version, code_hash, outcome}</code> per model of the last build), <code>variants</code>,
+<code>format_version</code>, <code>climatology_version</code>, <code>mapping_version</code>, <code>size_bytes</code>. The
+catalogue never shows anything else.</li>
+<li><strong>CAT-03 [Required]</strong> <code>status</code> is one of <code>building</code> (first build not yet complete),
+<code>ready</code>, <code>partial</code> (kept with model failures, JOB-09), <code>failed</code> (the first build
+failed) and <code>deleted_annotations_retained</code>. While a rebuild runs, <code>status</code> stays that
+of the current version; <code>job</code> holds the running or queued job&#39;s id and <code>build_kind</code>
+its kind (<code>import</code>, <code>rebuild</code> or <code>cold-start</code>), both null otherwise.</li>
+<li><strong>CAT-04 [Required]</strong> The id is <code>datasetId</code> of the sorted source file hashes (IMP-04),
+so the same files give the same dataset whatever their folder. The <em>dataset key</em>
+(the sorted list of source file hashes) links annotations to it (ANN-03).</li>
+</ul>
+<h2 id="import-of-a-known-file-set">Import of a known file set</h2>
+<ul>
+<li><strong>CAT-05 [Required]</strong> <code>trip-import</code> of a file set already imported (and not deleted)
+needs <code>on_existing</code>: <code>open</code> answers <code>{dataset, existing: true}</code> at once and changes
+nothing (not even the label); <code>rebuild</code> queues a rebuild; anything else → 409
+<code>AlreadyImported</code>.</li>
+</ul>
+<h2 id="relabel-delete-re-import">Relabel, delete, re-import</h2>
+<ul>
+<li><strong>CAT-06 [Required]</strong> <code>dataset-relabel</code> with <code>dataset</code> and <code>label</code> sets the label and
+answers <code>{dataset, label}</code>. Unknown dataset → 404 <code>NotFound</code>. Nothing else changes; the
+dataset does not go stale.</li>
+<li><strong>CAT-07 [Required]</strong> <code>dataset-delete</code> with <code>dataset</code> removes the built data and every
+variant, sets <code>status</code> to <code>deleted_annotations_retained</code>, clears
+<code>pending_resolution</code>, deletes the dataset&#39;s model annotations and keeps its manual
+annotations. It answers <code>{dataset, status}</code>. A dataset with a running or queued job →
+409 <code>Busy</code>. The record stays in the catalogue. A deleted dataset cannot be rebuilt or
+given a cold-start run (409 <code>NotBuilt</code>), and is never stale.</li>
+<li><strong>CAT-08 [Required]</strong> Importing the same file set again after deletion builds it
+afresh under the same id, with the new label and the original first-import time; the
+manual annotations kept by CAT-07 reattach because their dataset key matches (they are
+no longer orphaned).</li>
+</ul>
+<h2 id="sources-and-staleness">Sources and staleness</h2>
+<ul>
+<li><strong>CAT-09 [Required]</strong> <code>dataset-rebuild</code> first checks the import folder still holds
+every source file by name; if not, it sets <code>sources_present</code> false and answers 409
+<code>SourcesMissing</code> naming the files. A build that finds a source file&#39;s hash changed
+fails the same way (JOB-10). A successful build sets <code>sources_present</code> true. The flag
+is not refreshed at any other time: a missing file goes unnoticed until a rebuild is
+asked for (decided, OQ-19).</li>
+<li><strong>CAT-10 [Required]</strong> <code>dataset-rebuild</code> re-reads the source files and re-runs every
+active model (a new build of the same dataset). Variants are removed and the model
+annotations replaced when the rebuild is installed.</li>
+<li><strong>CAT-11 [Required]</strong> <code>stale</code> is true when the dataset has a built version, is not
+being built for the first time and is not deleted, and MOD-17&#39;s staleness rule holds
+for the fingerprint it was built with. Staleness is shown, never acted on: no
+rebuild starts by itself.</li>
+</ul>
+<h2 id="variants">Variants</h2>
+<ul>
+<li><strong>CAT-12 [Required]</strong> <code>variants</code> lists the dataset&#39;s cold-start runs (MOD-18).
+<code>variant-delete</code> with <code>dataset</code> and <code>variant</code> removes one and its model annotations,
+answering <code>{dataset, variants}</code>; an unknown variant → 404 <code>NotFound</code>.</li>
+</ul>
+<h2 id="fixtures">Fixtures</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Operation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="fixtures/scenarios.json">scenarios.json</a></td>
+<td><code>httpScenario</code>: a sequence of requests against a fresh service, as defined in <a href="../conventions.html#http-scenarios">conventions</a></td>
+</tr>
+<tr>
+<td><a href="fixtures/stale.json">stale.json</a></td>
+<td><code>isStale(builtWith, parameters, active, current)</code>: whether a built dataset is stale (MOD-17)</td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/f9630b498907d35e59b9adf21a951e966609998d/docs/spec/catalogue/README.md"><code>docs/spec/catalogue/README.md</code></a> at <code>f9630b4</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

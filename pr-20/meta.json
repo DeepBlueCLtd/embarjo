@@ -1,0 +1,8 @@
+{
+  "target": "pr-20",
+  "pr": 20,
+  "title": "Store one row per sensor pack; models align packs (decision record 0007)",
+  "sha": "f9630b498907d35e59b9adf21a951e966609998d",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/50481927619",
+  "updated": "2026-12-19T11:32:53.464Z"
+}
