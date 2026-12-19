@@ -65,8 +65,8 @@ with them.
   are cut by time, so all packs' rows for a span arrive together; multi-pack models get
   an overlap of the alignment tolerance at each chunk edge.
 - **PK-07** Multi-pack models match packs only through the helper library's alignment
-  function: nearest reading in time within ±0.5 s, gaps left empty; the tie rule is being
-  settled with the owner.
+  function: nearest reading in time within ±0.5 s, gaps left empty; when two readings are
+  equally near, the earlier one is used.
 - **PK-08** Plots and the data table gain a pack selector; colour by pack is the default.
   A filter tests one row, so it cannot compare packs.
 - Still open: whether annotations carry a pack, and whether filters may ever compare

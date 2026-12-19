@@ -327,7 +327,7 @@ the client only shows their consequences.
   `{column}`, derived `{model}__{output}`). Multi-pack models match packs only with the
   helper library's **`align(chunk, tolerance)`**: nearest reading within [±0.5 s,
   proposed], on time only (packs share a vehicle), leaving gaps empty; where two readings
-  are equally near, [the earlier one is used, proposed]. Models do not write their own
+  are equally near, the earlier one is used (owner's choice). Models do not write their own
   alignment. Numeric outputs
   are written to the dataset's derived tables; detected features become model annotations
   carrying model name and version (FR-47). Units and parameter metadata come from the

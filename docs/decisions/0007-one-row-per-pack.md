@@ -38,8 +38,8 @@ and are always mounted on the **same vehicle**.
      December; the owner's draft had the descriptor name a pack, but pack ids differ
      between trips).
 5. **Alignment lives in one place.** `align` matches on time only (packs share a
-   vehicle), nearest reading within the tolerance, and leaves gaps empty; on a tie [the
-   earlier reading wins, proposed]. Models do not write their own alignment.
+   vehicle), nearest reading within the tolerance, and leaves gaps empty; on a tie the
+   earlier reading wins (owner's choice, 19 December). Models do not write their own alignment.
 6. **The runner chunks by time, not row count**, so every pack's rows for a span arrive
    together; multi-pack models get an overlap of ±tolerance at chunk edges.
 7. **API.** Parameters lose the sensor prefix (`temperature`; derived
