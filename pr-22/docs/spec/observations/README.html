@@ -50,7 +50,7 @@ the query parameters, paging, output formats and run variants. Filters are in th
   S--&gt;&gt;C: rows or buckets + x-uuv-number-matched (+ x-uuv-filter-mode on levels)</pre>
 <h2 id="request">Request</h2>
 <ul>
-<li><p><strong>OBS-01 [Required]</strong> <code>GET /collections/{c}/items</code> (no filter) or <code>POST</code> with a CQL2-JSON
+<li id="OBS-01" class="req"><p><a class="anchor" href="#OBS-01" aria-label="Link to OBS-01">#</a><strong>OBS-01 [Required]</strong> <code>GET /collections/{c}/items</code> (no filter) or <code>POST</code> with a CQL2-JSON
 filter as body, where <code>{c}</code> is <code>observations</code> or a level collection. Query parameters:</p>
 <table>
 <thead>
@@ -112,7 +112,7 @@ filter as body, where <code>{c}</code> is <code>observations</code> or a level c
 </tr>
 </tbody></table>
 </li>
-<li><p><strong>OBS-02 [Required]</strong> Checks, in order, each a 400 unless stated: <code>dataset</code> missing →
+<li id="OBS-02" class="req"><p><a class="anchor" href="#OBS-02" aria-label="Link to OBS-02">#</a><strong>OBS-02 [Required]</strong> Checks, in order, each a 400 unless stated: <code>dataset</code> missing →
 <code>MissingParameter</code>; <code>limit</code> not an integer from 1 to 200 000 → <code>InvalidParameter</code>; <code>f</code>
 other than <code>json</code> or <code>arrow</code> → <code>InvalidParameter</code>; <code>sortby</code> other than <code>time</code>/<code>+time</code>, alone or followed by
 <code>pack</code>/<code>+pack</code> → <code>InvalidParameter</code>; POST with <code>filter-lang</code> other than <code>cql2-json</code> → <code>InvalidParameter</code>;
@@ -124,27 +124,27 @@ unknown or deleted dataset → <strong>404</strong> <code>NotFound</code>; a <co
 yet → <strong>409</strong> <code>NotBuilt</code>; <code>raw-filter</code> over a window longer than 31 days → 400
 <code>WindowTooLong</code>.</p>
 </li>
-<li><p><strong>OBS-03 [Required]</strong> <code>datetime</code> instants are ISO 8601. An instant without a zone is UTC,
+<li id="OBS-03" class="req"><p><a class="anchor" href="#OBS-03" aria-label="Link to OBS-03">#</a><strong>OBS-03 [Required]</strong> <code>datetime</code> instants are ISO 8601. An instant without a zone is UTC,
 never the local zone. An instant <code>t</code> means the interval <code>[t, t]</code>.</p>
 </li>
 </ul>
 <h2 id="selecting">Selecting</h2>
 <ul>
-<li><strong>OBS-04 [Required]</strong> Raw rows: those with <code>start ≤ time ≤ end</code>, ordered by time then
+<li id="OBS-04" class="req"><a class="anchor" href="#OBS-04" aria-label="Link to OBS-04">#</a><strong>OBS-04 [Required]</strong> Raw rows: those with <code>start ≤ time ≤ end</code>, ordered by time then
 pack id, then the filter. Every pack is returned; a filter on <code>pack</code> (FB rules) keeps
 some. Levels: the buckets (one per pack per bucket start) that overlap the interval,
 that is <code>start − s &lt; bucket_start ≤ end</code>, ordered by bucket start then pack id, then the
 filter (bucket or exact mode). Row limits count rows of all packs together.</li>
-<li><strong>OBS-05 [Required]</strong> <code>x-uuv-number-matched</code> gives the number of items after the filter
+<li id="OBS-05" class="req"><a class="anchor" href="#OBS-05" aria-label="Link to OBS-05">#</a><strong>OBS-05 [Required]</strong> <code>x-uuv-number-matched</code> gives the number of items after the filter
 and before paging. Paging returns items <code>offset … offset + limit − 1</code>. With <code>f=json</code>, a
 <code>next</code> link (the same request with <code>offset + limit</code>) is present while more remain.</li>
-<li><strong>OBS-06 [Required]</strong> A variant query reads that variant&#39;s stored rows and levels,
+<li id="OBS-06" class="req"><a class="anchor" href="#OBS-06" aria-label="Link to OBS-06">#</a><strong>OBS-06 [Required]</strong> A variant query reads that variant&#39;s stored rows and levels,
 which cover only the variant&#39;s window; derived parameters are the variant&#39;s, measured
 ones and the climatology comparison are the full run&#39;s.</li>
 </ul>
 <h2 id="formats">Formats</h2>
 <ul>
-<li><strong>OBS-07 [Required]</strong> <code>f=json</code>: a GeoJSON <code>FeatureCollection</code> with <code>numberMatched</code>,
+<li id="OBS-07" class="req"><a class="anchor" href="#OBS-07" aria-label="Link to OBS-07">#</a><strong>OBS-07 [Required]</strong> <code>f=json</code>: a GeoJSON <code>FeatureCollection</code> with <code>numberMatched</code>,
 <code>numberReturned</code> and <code>links</code>. Raw feature: id <code>&quot;{dataset}:{pack}:{time}&quot;</code> (time in
 seconds, as the shortest number text), Point geometry <code>[lon, lat]</code>, properties
 <code>dataset</code>, <code>time</code> (UTC text), <code>pack</code> and each selected parameter (<code>null</code> when missing).
@@ -152,20 +152,20 @@ Bucket feature: id <code>&quot;{dataset}:{pack}:{seconds}:{bucket_start}&quot;</
 bucket&#39;s mean position, properties <code>dataset</code>, <code>bucket_start</code>, <code>bucket_seconds</code>, <code>pack</code>,
 <code>n</code>, then per parameter the
 statistic columns of LVL-04 (<code>{name}_counts</code> as an object).</li>
-<li><strong>OBS-08 [Required]</strong> <code>f=arrow</code>: an Apache Arrow IPC stream
+<li id="OBS-08" class="req"><a class="anchor" href="#OBS-08" aria-label="Link to OBS-08">#</a><strong>OBS-08 [Required]</strong> <code>f=arrow</code>: an Apache Arrow IPC stream
 (<code>application/vnd.apache.arrow.stream</code>), one record batch per response. Raw columns:
 <code>time</code> (timestamp, ms, UTC), <code>pack</code> (utf8), <code>lon</code>, <code>lat</code> (float64), then each selected
 parameter (float64 with nulls, or utf8). Level columns: <code>bucket_start</code> (timestamp ms
 UTC), <code>pack</code> (utf8), <code>bucket_seconds</code>, <code>n</code> (int32), <code>lon</code>, <code>lat</code>, then the statistic
 columns; <code>{name}_counts</code>
 is JSON text. This is the client&#39;s default format.</li>
-<li><strong>OBS-09 [Required]</strong> The selected parameters default to all of the dataset&#39;s
+<li id="OBS-09" class="req"><a class="anchor" href="#OBS-09" aria-label="Link to OBS-09">#</a><strong>OBS-09 [Required]</strong> The selected parameters default to all of the dataset&#39;s
 parameters, in the dataset&#39;s order; with <code>properties</code>, those named, in that order
 (<code>time</code>, <code>pack</code> and <code>geometry</code> are always present and are not repeated).</li>
 </ul>
 <h2 id="client-side">Client side</h2>
 <ul>
-<li><strong>OBS-10 [Required]</strong> The client gathers the parameters every panel of a context needs,
+<li id="OBS-10" class="req"><a class="anchor" href="#OBS-10" aria-label="Link to OBS-10">#</a><strong>OBS-10 [Required]</strong> The client gathers the parameters every panel of a context needs,
 sorted, and sends one query per context for the context&#39;s effective window
 (contexts slice), resolution (LVL-08) and filter (FB-20), with <code>f=arrow</code> and
 <code>limit=200000</code>. Identical queries are not repeated; queries run one at a time. Missing
@@ -191,4 +191,4 @@ rides on the same vehicle and mixing packs would count each moment once per pack
 <td><code>httpExchange</code> (as in the API slice) for parameter checks that need no data</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/8f3236c3af8b6bc17d5e1d806a07a8b64c6f5fe5/docs/spec/observations/README.md"><code>docs/spec/observations/README.md</code></a> at <code>8f3236c</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aa28f1de30a9e100e32dc70457788874ed3ede84/docs/spec/observations/README.md"><code>docs/spec/observations/README.md</code></a> at <code>aa28f1d</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

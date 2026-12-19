@@ -45,11 +45,11 @@ catalogue is in <a href="../catalogue/README.html">catalogue</a>.</p>
 <p>Traces to FR-04, FR-08 to FR-10, FR-21, FR-24, FR-25, FR-28, AR-08, NFR-06.</p>
 <h2 id="processes">Processes</h2>
 <ul>
-<li><p><strong>JOB-01 [Required]</strong> <code>GET /processes</code> lists every process with <code>id</code>, <code>version</code> and
+<li id="JOB-01" class="req"><p><a class="anchor" href="#JOB-01" aria-label="Link to JOB-01">#</a><strong>JOB-01 [Required]</strong> <code>GET /processes</code> lists every process with <code>id</code>, <code>version</code> and
 <code>jobControlOptions</code> (<code>async-execute</code> for the three builds, <code>sync-execute</code> for the
 rest). <code>GET /processes/{id}</code> describes one; unknown → 404 <code>NoSuchProcess</code>.</p>
 </li>
-<li><p><strong>JOB-02 [Required]</strong> The processes:</p>
+<li id="JOB-02" class="req"><p><a class="anchor" href="#JOB-02" aria-label="Link to JOB-02">#</a><strong>JOB-02 [Required]</strong> The processes:</p>
 <table>
 <thead>
 <tr>
@@ -139,12 +139,12 @@ rest). <code>GET /processes/{id}</code> describes one; unknown → 404 <code>NoS
 </tr>
 </tbody></table>
 </li>
-<li><p><strong>JOB-03 [Required]</strong> The request body is <code>{&quot;inputs&quot;: {...}}</code> (a missing or non-object
+<li id="JOB-03" class="req"><p><a class="anchor" href="#JOB-03" aria-label="Link to JOB-03">#</a><strong>JOB-03 [Required]</strong> The request body is <code>{&quot;inputs&quot;: {...}}</code> (a missing or non-object
 <code>inputs</code> counts as empty). A required string input that is missing or blank → 400
 <code>InvalidInput</code> naming it. A command-line process called with an <code>Origin</code> header (that
 is, from a browser) → 403 <code>CommandLineOnly</code>.</p>
 </li>
-<li><p><strong>JOB-04 [Required]</strong> A sync process answers 200 with its result. An async process
+<li id="JOB-04" class="req"><p><a class="anchor" href="#JOB-04" aria-label="Link to JOB-04">#</a><strong>JOB-04 [Required]</strong> A sync process answers 200 with its result. An async process
 answers <strong>201</strong> with the job document and <code>Location: /jobs/{jobID}</code>, whatever the
 <code>Prefer</code> header says; <code>trip-import</code> of an already imported file set with
 <code>on_existing: &quot;open&quot;</code> answers 200 <code>{dataset, existing: true}</code> without a job.</p>
@@ -163,49 +163,49 @@ answers <strong>201</strong> with the job document and <code>Location: /jobs/{jo
   queued --&gt; dismissed: DELETE
   running --&gt; failed: service restarted</pre>
 <ul>
-<li><strong>JOB-05 [Required]</strong> A job document: <code>jobID</code>, <code>processID</code>, <code>type: &quot;process&quot;</code>, <code>status</code>,
+<li id="JOB-05" class="req"><a class="anchor" href="#JOB-05" aria-label="Link to JOB-05">#</a><strong>JOB-05 [Required]</strong> A job document: <code>jobID</code>, <code>processID</code>, <code>type: &quot;process&quot;</code>, <code>status</code>,
 <code>progress</code> (0–100), <code>message</code>, <code>created</code>, <code>started</code>, <code>finished</code> (UTC or null),
 <code>dataset</code>, and links <code>self</code> and <code>results</code>. <code>GET /jobs</code> lists recent jobs (at least the
 last 200), <code>GET /jobs/{id}</code> one (unknown → 404 <code>NoSuchJob</code>).</li>
-<li><strong>JOB-06 [Required]</strong> One build runs at a time. A job submitted while another is
+<li id="JOB-06" class="req"><a class="anchor" href="#JOB-06" aria-label="Link to JOB-06">#</a><strong>JOB-06 [Required]</strong> One build runs at a time. A job submitted while another is
 accepted, queued or running, or whose dataset awaits keep/discard (FR-10), starts
 <code>queued</code>; otherwise <code>accepted</code>. The runner takes the oldest accepted or queued job whose
 dataset is not awaiting a choice; others proceed past it.</li>
-<li><strong>JOB-07 [Required]</strong> A build runs in a worker process separate from the service. It
+<li id="JOB-07" class="req"><a class="anchor" href="#JOB-07" aria-label="Link to JOB-07">#</a><strong>JOB-07 [Required]</strong> A build runs in a worker process separate from the service. It
 reports progress as stages with a percentage and a message: read and check files (≈2),
 store one row per pack reading (≈15), run models (25–70), climatology comparison (≈72), overview levels (≈80),
 write (≈95). The percentages are <strong>[Incidental]</strong>; that progress rises and names the
 stage is required.</li>
-<li><strong>JOB-08 [Required]</strong> <code>DELETE /jobs/{id}</code> cancels: an accepted or queued job becomes
+<li id="JOB-08" class="req"><a class="anchor" href="#JOB-08" aria-label="Link to JOB-08">#</a><strong>JOB-08 [Required]</strong> <code>DELETE /jobs/{id}</code> cancels: an accepted or queued job becomes
 <code>dismissed</code> (&quot;cancelled before it started&quot;); a running one is stopped and becomes
 <code>dismissed</code> with partial files removed. In both cases the previous dataset version is
 unchanged, and a cancelled first import removes its dataset entry. The response is the
 job document. <code>GET /jobs/{id}/results</code> of a job that is not <code>successful</code> → 404
 <code>ResultNotReady</code>; otherwise <code>{dataset, variant?}</code>.</li>
-<li><strong>JOB-09 [Required]</strong> A build is written to a new version alongside the current one and
+<li id="JOB-09" class="req"><a class="anchor" href="#JOB-09" aria-label="Link to JOB-09">#</a><strong>JOB-09 [Required]</strong> A build is written to a new version alongside the current one and
 replaces it only when complete: all models succeeded → the dataset becomes <code>ready</code> and
 the job <code>successful</code>. Some failed or were skipped → the job is <code>successful</code> with a
 message naming them, and the dataset gets <code>pending_resolution: true</code>; the analyst
 then calls <code>build-resolve</code> with <code>keep</code> (installs it, status <code>partial</code>) or <code>discard</code>
 (keeps the previous version; for a first import, deletes the dataset). Calling it with
 nothing pending → 409 <code>NothingPending</code>. A pending choice survives a restart.</li>
-<li><strong>JOB-10 [Required]</strong> A build fails (<code>failed</code>, message says why, previous version
+<li id="JOB-10" class="req"><a class="anchor" href="#JOB-10" aria-label="Link to JOB-10">#</a><strong>JOB-10 [Required]</strong> A build fails (<code>failed</code>, message says why, previous version
 unchanged; a first import&#39;s dataset becomes <code>failed</code>) when: no trip files are found;
 quarantined rows exceed the limit (IMP-10, message lists them); free disk space minus
 the estimated size falls below the minimum (2 GB, proposed) at the start of writing or
 at the end (message names disk space, partial files removed); a needed model&#39;s code
 changed since registration (FR-19); a rebuild finds source files missing or changed
 (FR-07); the worker stops unexpectedly.</li>
-<li><strong>JOB-11 [Required]</strong> A model that reports no progress for the hang limit (120 s,
+<li id="JOB-11" class="req"><a class="anchor" href="#JOB-11" aria-label="Link to JOB-11">#</a><strong>JOB-11 [Required]</strong> A model that reports no progress for the hang limit (120 s,
 proposed) is <em>hung</em>: the worker is killed and the build restarts without it, the model
 recorded as failed with &quot;made no progress … (hung)&quot;. A model that raises an error fails
 alone; models that depend on it are skipped (see models).</li>
-<li><strong>JOB-12 [Required]</strong> On start, the service marks jobs that were running or accepted as
+<li id="JOB-12" class="req"><a class="anchor" href="#JOB-12" aria-label="Link to JOB-12">#</a><strong>JOB-12 [Required]</strong> On start, the service marks jobs that were running or accepted as
 <code>failed</code> (&quot;interrupted by a restart; the previous dataset version is unchanged&quot;),
 marks a first import that was building as <code>failed</code>, and removes partial files.</li>
-<li><strong>JOB-13 [Required]</strong> A build uses the model registry, climatology and mapping as they
+<li id="JOB-13" class="req"><a class="anchor" href="#JOB-13" aria-label="Link to JOB-13">#</a><strong>JOB-13 [Required]</strong> A build uses the model registry, climatology and mapping as they
 stood when it <strong>started</strong>; a change during it makes the dataset stale afterwards.</li>
-<li><strong>JOB-14 [Required]</strong> The client polls catalogue and system status every 4 s when idle
+<li id="JOB-14" class="req"><a class="anchor" href="#JOB-14" aria-label="Link to JOB-14">#</a><strong>JOB-14 [Required]</strong> The client polls catalogue and system status every 4 s when idle
 and every 0.7 s while a job runs or is queued, and at once after starting a job
 <strong>[Incidental]</strong>. Completion never takes the screen: it shows as a footer attention item
 (operations slice).</li>
@@ -263,4 +263,4 @@ and every 0.7 s while a job runs or is queued, and at once after starting a job
 <td><code>httpExchange</code> for process and job requests that need no data</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/8f3236c3af8b6bc17d5e1d806a07a8b64c6f5fe5/docs/spec/jobs/README.md"><code>docs/spec/jobs/README.md</code></a> at <code>8f3236c</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aa28f1de30a9e100e32dc70457788874ed3ede84/docs/spec/jobs/README.md"><code>docs/spec/jobs/README.md</code></a> at <code>aa28f1d</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

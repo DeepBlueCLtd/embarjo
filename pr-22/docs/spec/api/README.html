@@ -55,18 +55,18 @@ slices specify each collection and process.</p>
   Route -- yes --&gt; Handler</pre>
 <h2 id="address-and-versions">Address and versions</h2>
 <ul>
-<li><strong>API-01 [Required]</strong> The service listens on <code>127.0.0.1</code> port <code>8743</code> only, and its
+<li id="API-01" class="req"><a class="anchor" href="#API-01" aria-label="Link to API-01">#</a><strong>API-01 [Required]</strong> The service listens on <code>127.0.0.1</code> port <code>8743</code> only, and its
 origin is <code>http://127.0.0.1:8743</code>. If the port is taken, see the operations slice.</li>
-<li><strong>API-02 [Required]</strong> The API version is <code>0.9</code>. The landing page reports it as
+<li id="API-02" class="req"><a class="anchor" href="#API-02" aria-label="Link to API-02">#</a><strong>API-02 [Required]</strong> The API version is <code>0.9</code>. The landing page reports it as
 <code>x-uuv-api-version</code>. A change to any behaviour in this specification that a client can
 see bumps the version.</li>
-<li><strong>API-03 [Required]</strong> Responses are JSON (<code>application/json</code>) unless a format parameter
+<li id="API-03" class="req"><a class="anchor" href="#API-03" aria-label="Link to API-03">#</a><strong>API-03 [Required]</strong> Responses are JSON (<code>application/json</code>) unless a format parameter
 asks otherwise (<code>f=arrow</code>, <code>f=csv</code>). Times are UTC, written as ISO 8601 with a <code>Z</code>
 suffix and no fractional seconds when whole (<code>2026-03-02T06:00:00Z</code>).</li>
 </ul>
 <h2 id="the-local-request-guard">The local-request guard</h2>
 <ul>
-<li><strong>API-04 [Required]</strong> In front of every route, in this order:<ol>
+<li id="API-04" class="req"><a class="anchor" href="#API-04" aria-label="Link to API-04">#</a><strong>API-04 [Required]</strong> In front of every route, in this order:<ol>
 <li>The <code>Host</code> header is not exactly <code>127.0.0.1:8743</code> → <strong>421</strong> <code>MisdirectedRequest</code>.</li>
 <li>The method is not <code>GET</code> or <code>HEAD</code>, an <code>Origin</code> header is present, and it is not
 exactly <code>http://127.0.0.1:8743</code> → <strong>403</strong> <code>ForbiddenOrigin</code>.</li>
@@ -74,12 +74,12 @@ exactly <code>http://127.0.0.1:8743</code> → <strong>403</strong> <code>Forbid
 may change state.</li>
 </ol>
 </li>
-<li><strong>API-05 [Incidental]</strong> A browser asking for <code>/</code> with <code>Accept</code> including <code>text/html</code> is
+<li id="API-05" class="req"><a class="anchor" href="#API-05" aria-label="Link to API-05">#</a><strong>API-05 [Incidental]</strong> A browser asking for <code>/</code> with <code>Accept</code> including <code>text/html</code> is
 redirected (302) to the bundled client at <code>/app/</code> when one is installed.</li>
 </ul>
 <h2 id="errors">Errors</h2>
 <ul>
-<li><p><strong>API-06 [Required]</strong> Every error is <code>{&quot;code&quot;: &lt;string&gt;, &quot;description&quot;: &lt;string&gt;}</code> with
+<li id="API-06" class="req"><p><a class="anchor" href="#API-06" aria-label="Link to API-06">#</a><strong>API-06 [Required]</strong> Every error is <code>{&quot;code&quot;: &lt;string&gt;, &quot;description&quot;: &lt;string&gt;}</code> with
 an HTTP status. The codes, and the status each comes with:</p>
 <table>
 <thead>
@@ -123,12 +123,12 @@ is one (an operator, a property, a file).</p>
 </ul>
 <h2 id="describing-the-api">Describing the API</h2>
 <ul>
-<li><p><strong>API-07 [Required]</strong> <code>GET /</code> returns <code>title</code>, <code>description</code>, <code>x-uuv-api-version</code>,
+<li id="API-07" class="req"><p><a class="anchor" href="#API-07" aria-label="Link to API-07">#</a><strong>API-07 [Required]</strong> <code>GET /</code> returns <code>title</code>, <code>description</code>, <code>x-uuv-api-version</code>,
 <code>x-uuv-verification</code> (see the <a href="../verification/README.html">verification extension</a>) and
 <code>links</code> with relations <code>self</code>, <code>conformance</code>, <code>data</code> (to <code>/collections</code>),
 <code>service-desc</code> (to <code>/openapi</code>) and the OGC processes relation (to <code>/processes</code>).</p>
 </li>
-<li><p><strong>API-08 [Required]</strong> <code>GET /conformance</code> returns <code>{&quot;conformsTo&quot;: [...]}</code> with exactly
+<li id="API-08" class="req"><p><a class="anchor" href="#API-08" aria-label="Link to API-08">#</a><strong>API-08 [Required]</strong> <code>GET /conformance</code> returns <code>{&quot;conformsTo&quot;: [...]}</code> with exactly
 these classes (prefix <code>http://www.opengis.net/spec/</code>):</p>
 <table>
 <thead>
@@ -164,10 +164,10 @@ these classes (prefix <code>http://www.opengis.net/spec/</code>):</p>
 </tbody></table>
 <p>Temporal functions apply to annotations only; CQL2 text is for debugging only.</p>
 </li>
-<li><p><strong>API-09 [Incidental]</strong> <code>GET /openapi</code> returns a minimal OpenAPI 3 document listing
+<li id="API-09" class="req"><p><a class="anchor" href="#API-09" aria-label="Link to API-09">#</a><strong>API-09 [Incidental]</strong> <code>GET /openapi</code> returns a minimal OpenAPI 3 document listing
 the paths.</p>
 </li>
-<li><p><strong>API-10 [Required]</strong> <code>GET /collections</code> lists these collections, each with <code>id</code>,
+<li id="API-10" class="req"><p><a class="anchor" href="#API-10" aria-label="Link to API-10">#</a><strong>API-10 [Required]</strong> <code>GET /collections</code> lists these collections, each with <code>id</code>,
 <code>title</code>, <code>itemType: &quot;feature&quot;</code> (except <code>climatology</code>) and links <code>self</code> and <code>items</code>
 (except <code>climatology</code>): <code>datasets</code>, <code>observations</code>, <code>observations-10s</code>,
 <code>observations-1m</code>, <code>observations-10m</code>, <code>observations-1h</code>, <code>annotations</code>, <code>tags</code>,
@@ -177,7 +177,7 @@ or 404.</p>
 </ul>
 <h2 id="queryables-and-parameter-names">Queryables and parameter names</h2>
 <ul>
-<li><strong>API-11 [Required]</strong> <code>GET /collections/{id}/queryables[?dataset=…]</code> returns a JSON
+<li id="API-11" class="req"><a class="anchor" href="#API-11" aria-label="Link to API-11">#</a><strong>API-11 [Required]</strong> <code>GET /collections/{id}/queryables[?dataset=…]</code> returns a JSON
 Schema object whose <code>properties</code> name every filterable property:<ul>
 <li>For observation collections: <code>time</code> (<code>type: string</code>, <code>format: date-time</code>),
 <code>geometry</code> (<code>format: geometry-point</code>), <code>pack</code> (<code>type: string</code>, title &quot;Sensor pack&quot;,
@@ -192,7 +192,7 @@ unknown dataset is 404.</li>
 <li>For other known collections: no properties. Unknown collection: 404.</li>
 </ul>
 </li>
-<li><strong>API-12 [Required]</strong> Parameter names follow one rule (<code>normaliseName</code>): lower-case the
+<li id="API-12" class="req"><a class="anchor" href="#API-12" aria-label="Link to API-12">#</a><strong>API-12 [Required]</strong> Parameter names follow one rule (<code>normaliseName</code>): lower-case the
 text; transliterate letters to plain ASCII (Unicode compatibility decomposition, NFKD,
 then drop every combining mark, then <code>ß</code>→<code>ss</code>, <code>æ</code>→<code>ae</code>, <code>œ</code>→<code>oe</code>, <code>ø</code>→<code>o</code>, <code>đ</code> and
 <code>ð</code>→<code>d</code>, <code>þ</code>→<code>th</code>, <code>ł</code>→<code>l</code>, dotless <code>ı</code>→<code>i</code>); replace every run of characters other
@@ -202,12 +202,12 @@ than <code>a</code>–<code>z</code> and <code>0</code>–<code>9</code> by one 
 display names, units and kinds come from the parameter mapping, never from the name.
 So <code>Température</code> → <code>temperature</code> and <code>Straße</code> → <code>strasse</code>. Two columns of one file that
 get the same name are refused at import (IMP-10).</li>
-<li><strong>API-13 [Required]</strong> The service handles one data query at a time (AR-08); the client
+<li id="API-13" class="req"><a class="anchor" href="#API-13" aria-label="Link to API-13">#</a><strong>API-13 [Required]</strong> The service handles one data query at a time (AR-08); the client
 sends one at a time.</li>
 </ul>
 <h2 id="mock">Mock</h2>
 <ul>
-<li><strong>API-14 [Required]</strong> A browser-only mock implements this whole API over synthetic
+<li id="API-14" class="req"><a class="anchor" href="#API-14" aria-label="Link to API-14">#</a><strong>API-14 [Required]</strong> A browser-only mock implements this whole API over synthetic
 trips, in-process, with identical behaviour (statuses, codes, headers, job
 lifecycle). Because a browser drops a script-set <code>Origin</code>, the mock also treats a
 header <code>x-mock-origin</code> as the origin <strong>[Incidental]</strong>.</li>
@@ -229,4 +229,4 @@ header <code>x-mock-origin</code> as the origin <strong>[Incidental]</strong>.</
 <td><code>httpExchange(method, path, headers, body?)</code> on a service with no datasets. <code>expect.response</code> holds <code>status</code>, and optionally <code>code</code> (the error code) and <code>contains</code> (a JSON value the body must contain: every key of an object, every item of a list, recursively)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/8f3236c3af8b6bc17d5e1d806a07a8b64c6f5fe5/docs/spec/api/README.md"><code>docs/spec/api/README.md</code></a> at <code>8f3236c</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aa28f1de30a9e100e32dc70457788874ed3ede84/docs/spec/api/README.md"><code>docs/spec/api/README.md</code></a> at <code>aa28f1d</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

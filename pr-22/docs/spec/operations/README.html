@@ -49,19 +49,19 @@ system status, logs, upgrade and rollback. Everything runs offline on one machin
   K --&gt; S</pre>
 <h2 id="installation-and-start">Installation and start</h2>
 <ul>
-<li><strong>OPR-01 [Required]</strong> The app is a portable folder: its own Python runtime, the
+<li id="OPR-01" class="req"><a class="anchor" href="#OPR-01" aria-label="Link to OPR-01">#</a><strong>OPR-01 [Required]</strong> The app is a portable folder: its own Python runtime, the
 service, the helper library, the launcher, the built client (served by the service at
 <code>/app/</code> on the same origin) and the shipped reference data. No installer, no
 administrator rights, no network access at run time. Third-party packages are pinned
 and hash-locked, and the folder carries a bill of materials.</li>
-<li><strong>OPR-02 [Required]</strong> Settings come from <code>embarjo-settings.toml</code> in the app folder.
+<li id="OPR-02" class="req"><a class="anchor" href="#OPR-02" aria-label="Link to OPR-02">#</a><strong>OPR-02 [Required]</strong> Settings come from <code>embarjo-settings.toml</code> in the app folder.
 Every key is optional: <code>user_data</code> (default: the per-user local application data
 folder + <code>embarjo</code>), <code>data_roots</code> (data folders the trip picker offers as starting points; default
 <code>&lt;user data&gt;/trips</code>; an empty list means the default), <code>browser</code> (<code>edge</code>, <code>chrome</code>,
 <code>firefox</code> or <code>default</code>; default <code>edge</code> <strong>[proposed]</strong>) and <code>hang_seconds</code> (default
 120 <strong>[proposed]</strong>). Any other key is refused, naming it. The port is fixed and is not a
 setting.</li>
-<li><strong>OPR-03 [Required]</strong> The launcher checks the port <code>127.0.0.1:8743</code>: if free, it starts
+<li id="OPR-03" class="req"><a class="anchor" href="#OPR-03" aria-label="Link to OPR-03">#</a><strong>OPR-03 [Required]</strong> The launcher checks the port <code>127.0.0.1:8743</code>: if free, it starts
 the service (detached, with no console) and waits for it, then opens the configured
 browser&#39;s normal profile at <code>/app/</code>; if our service already answers (its landing page
 carries <code>x-uuv-api-version</code>, API-01), it only opens the browser; if another program
@@ -72,7 +72,7 @@ clear its browser storage (WSP-14).</li>
 </ul>
 <h2 id="user-data">User data</h2>
 <ul>
-<li><strong>OPR-04 [Required]</strong> The user data folder holds: <code>user.sqlite</code> (catalogue,
+<li id="OPR-04" class="req"><a class="anchor" href="#OPR-04" aria-label="Link to OPR-04">#</a><strong>OPR-04 [Required]</strong> The user data folder holds: <code>user.sqlite</code> (catalogue,
 annotations, tags, model registry, jobs, recent folders; migrated by schema version),
 <code>datasets/</code> (one file per built dataset, variant and build awaiting a choice; never
 migrated, rebuilt instead), <code>models/</code> (scientists&#39; scripts; the example models are
@@ -84,10 +84,10 @@ folder before an upgrade (WSP-14).</li>
 </ul>
 <h2 id="upgrade-and-rollback">Upgrade and rollback</h2>
 <ul>
-<li><strong>OPR-05 [Required]</strong> On the first start of a version on a user data folder (the
+<li id="OPR-05" class="req"><a class="anchor" href="#OPR-05" aria-label="Link to OPR-05">#</a><strong>OPR-05 [Required]</strong> On the first start of a version on a user data folder (the
 marker differs or is absent) whose <code>user.sqlite</code> exists, the launcher copies it (with
 its write-ahead log files) to <code>backups/user-&lt;previous or &quot;unknown&quot;&gt;-before-&lt;version&gt;- &lt;UTC YYYYMMDDTHHMMSSZ&gt;.sqlite</code> before the service migrates it, then writes the marker.</li>
-<li><strong>OPR-06 [Required]</strong> Rollback restores the newest backup (or a named one) as
+<li id="OPR-06" class="req"><a class="anchor" href="#OPR-06" aria-label="Link to OPR-06">#</a><strong>OPR-06 [Required]</strong> Rollback restores the newest backup (or a named one) as
 <code>user.sqlite</code>, removing the current database and its log files and the version marker;
 the analyst then starts the previous version&#39;s folder and imports the browser export.
 No backup → an error naming the backups folder. Refused while the service is running
@@ -95,17 +95,17 @@ No backup → an error naming the backups folder. Refused while the service is r
 </ul>
 <h2 id="observing-the-system">Observing the system</h2>
 <ul>
-<li><strong>OPR-07 [Required]</strong> <code>system-status</code> answers <code>{server_up: true, running_job, queued_jobs, recent_model_failures, free_disk_bytes, missing_paths}</code>: the running job
+<li id="OPR-07" class="req"><a class="anchor" href="#OPR-07" aria-label="Link to OPR-07">#</a><strong>OPR-07 [Required]</strong> <code>system-status</code> answers <code>{server_up: true, running_job, queued_jobs, recent_model_failures, free_disk_bytes, missing_paths}</code>: the running job
 document or null, the queued ones, the ten most recent model failures (<code>{dataset, model, message, time}</code>, newest first, at most 50 kept), free space in the user data
 folder, and <code>missing_paths</code>: <code>{kind: &quot;trip_folder&quot;, path, owner}</code> for each dataset (not
 deleted) whose import folder no longer exists and <code>{kind: &quot;script&quot;, path, owner: &quot;&lt;name&gt;@&lt;version&gt;&quot;}</code> for each registered script (not superseded) that is missing,
 then <code>{kind: &quot;climatology&quot;, path, owner: &quot;&lt;version&gt;&quot;}</code> if the installed climatology
 file is missing (<a href="../reference-data/README.html">reference data</a>, REF-16).</li>
-<li><strong>OPR-08 [Required]</strong> The service logs to <code>logs/service.log</code>, rotating at 10 MB per file
+<li id="OPR-08" class="req"><a class="anchor" href="#OPR-08" aria-label="Link to OPR-08">#</a><strong>OPR-08 [Required]</strong> The service logs to <code>logs/service.log</code>, rotating at 10 MB per file
 and keeping 5 files <strong>[proposed]</strong>; each file starts with the service version and its
 settings. Each build also writes its worker&#39;s output to the log folder. To report a
 problem the analyst zips the log folder.</li>
-<li><strong>OPR-09 [Required]</strong> Free disk space is checked before and during builds against the
+<li id="OPR-09" class="req"><a class="anchor" href="#OPR-09" aria-label="Link to OPR-09">#</a><strong>OPR-09 [Required]</strong> Free disk space is checked before and during builds against the
 minimum (2 GB <strong>[proposed]</strong>) (JOB-10).</li>
 </ul>
 <h2 id="fixtures">Fixtures</h2>
@@ -125,4 +125,4 @@ minimum (2 GB <strong>[proposed]</strong>) (JOB-10).</li>
 <td><code>backupBeforeUpgrade(databaseExists, previousVersion, version)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/8f3236c3af8b6bc17d5e1d806a07a8b64c6f5fe5/docs/spec/operations/README.md"><code>docs/spec/operations/README.md</code></a> at <code>8f3236c</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aa28f1de30a9e100e32dc70457788874ed3ede84/docs/spec/operations/README.md"><code>docs/spec/operations/README.md</code></a> at <code>aa28f1d</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

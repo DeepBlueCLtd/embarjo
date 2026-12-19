@@ -150,8 +150,7 @@ target and the site build with vendored Pyodide; (2) the page: process bar, diag
 message log, client placeholder panels, file and model inspectors, import in 11 steps;
 (3) SQLite and NetCDF inspectors, live specification checks, the journey in CI, the
 iPad layout; (4) add a model and rebuild, and the hung model; (5) the analyst query.
-Steps 1 and 2 are built; step 2 already runs the whole tour in headless Chromium in CI
-and has a first narrow-screen layout, which step 3 completes.</li>
+Steps 1 to 3 are built (2 and 3 in one pull request).</li>
 </ul>
 <h2 id="4-packaging-and-release">4. Packaging and release</h2>
 <ul>
@@ -275,25 +274,25 @@ with synthetic data on an assumed layout.</p>
 </tbody></table>
 <h2 id="7-risks">7. Risks</h2>
 <ul>
-<li><strong>R-01</strong> Spike 8 (climatology via EDR) is blocked on the scientists&#39; variable list;
+<li id="R-01" class="req"><a class="anchor" href="#R-01" aria-label="Link to R-01">#</a><strong>R-01</strong> Spike 8 (climatology via EDR) is blocked on the scientists&#39; variable list;
 SRD FR-12, FR-16 and FR-17 rest on it. Mitigation: time-box and xarray fallback.
 Spike 8 ran on synthetic data on 19 December 2026 and took the fallback (ADR 0006):
 install and validation work today against the mapping&#39;s variables; what remains is
 checking the scientists&#39; real file (depth levels, size: spec OQ-23, OQ-24).</li>
-<li><strong>R-02</strong> No representative target hardware yet; NFR-02/03 and Windows behaviour are
+<li id="R-02" class="req"><a class="anchor" href="#R-02" aria-label="Link to R-02">#</a><strong>R-02</strong> No representative target hardware yet; NFR-02/03 and Windows behaviour are
 unproven (NFR-14). Mitigation: weekly Windows runs (V-11), laptop check before release.</li>
-<li><strong>R-03</strong> Backend spike results were measured on pygeoapi-hosted code (SRD AR-02).</li>
-<li><strong>R-04</strong> Mock-first build (D-10): real-backend issues surface later. Accepted
+<li id="R-03" class="req"><a class="anchor" href="#R-03" aria-label="Link to R-03">#</a><strong>R-03</strong> Backend spike results were measured on pygeoapi-hosted code (SRD AR-02).</li>
+<li id="R-04" class="req"><a class="anchor" href="#R-04" aria-label="Link to R-04">#</a><strong>R-04</strong> Mock-first build (D-10): real-backend issues surface later. Accepted
 (decision 0002); contained by shared contract tests.</li>
-<li><strong>R-05</strong> Browser-held analyst data can be lost (decision 0002); safeguards in SRD
+<li id="R-05" class="req"><a class="anchor" href="#R-05" aria-label="Link to R-05">#</a><strong>R-05</strong> Browser-held analyst data can be lost (decision 0002); safeguards in SRD
 FR-15, FR-49, NFR-05, OPS-04.</li>
-<li><strong>R-06</strong> The mock is a full second implementation to maintain (decision 0002).</li>
-<li><strong>R-07</strong> No authentication on the local service; mitigated by SRD NFR-11.</li>
-<li><strong>R-08</strong> One tech lead through the support term; maintainer documentation (D-07) must
+<li id="R-06" class="req"><a class="anchor" href="#R-06" aria-label="Link to R-06">#</a><strong>R-06</strong> The mock is a full second implementation to maintain (decision 0002).</li>
+<li id="R-07" class="req"><a class="anchor" href="#R-07" aria-label="Link to R-07">#</a><strong>R-07</strong> No authentication on the local service; mitigated by SRD NFR-11.</li>
+<li id="R-08" class="req"><a class="anchor" href="#R-08" aria-label="Link to R-08">#</a><strong>R-08</strong> One tech lead through the support term; maintainer documentation (D-07) must
 let a second person take over.</li>
-<li><strong>R-09</strong> Parallel agent lanes (§9) outrun the owner&#39;s review and sign-off. Mitigation:
+<li id="R-09" class="req"><a class="anchor" href="#R-09" aria-label="Link to R-09">#</a><strong>R-09</strong> Parallel agent lanes (§9) outrun the owner&#39;s review and sign-off. Mitigation:
 at most the concurrency in §9.5; contract and stored-format changes serialised.</li>
-<li><strong>R-10</strong> The mock and the service drift apart on behaviour the contract does not pin
+<li id="R-10" class="req"><a class="anchor" href="#R-10" aria-label="Link to R-10">#</a><strong>R-10</strong> The mock and the service drift apart on behaviour the contract does not pin
 down (CQL2 edge cases, overview-level maths, job timing). Mitigation: shared test
 vectors in <code>contracts/</code> (WP-06), contract settled during M1 (§9.4).</li>
 </ul>
@@ -357,7 +356,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <th>Size</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody><tr id="WP-01" class="req">
 <td>WP-01</td>
 <td>Workspaces and merge gates: pnpm and uv workspaces, TS strict and ESLint, Ruff, type checker (ADR: mypy or Pyright), TS unit-test runner, CI with lint/format/type/unit gates, hash-locked dependencies, duplicate-code detector, licence scan</td>
 <td>V-01, V-02, NFR-12</td>
@@ -366,7 +365,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-02" class="req">
 <td>WP-02</td>
 <td>Docs path check and Mermaid check</td>
 <td>D-07</td>
@@ -375,7 +374,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>issue</td>
 <td>S</td>
 </tr>
-<tr>
+<tr id="WP-03" class="req">
 <td>WP-03</td>
 <td>Requirement-to-test matrix generator; sets the citation format (ADR) for pytest, TS unit tests and Playwright; flags uncited requirements</td>
 <td>VV-08, V-12</td>
@@ -384,7 +383,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-04" class="req">
 <td>WP-04</td>
 <td>Project site: Pages workflow, per-PR and main previews on the mock with isolated visitor state, synthetic-data banner, published SRD, ADRs, glossary, V&amp;V strategy, blog skeleton. Confirm the Pages plan first (D-02)</td>
 <td>D-02, D-03</td>
@@ -393,7 +392,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>issue</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-05" class="req">
 <td>WP-05</td>
 <td>Synthetic trip generator (from Spike 0): per-sensor file sequences, offset starts, boundary gap, overlap and exact repeats, quarantinable rows, mid-latitude and far-north trips, planted features with a ground-truth file, year-scale mode for performance. Header layout configurable until the customer&#39;s headers arrive. Decides where it runs (§10 item 4)</td>
 <td>V-04, D-12, CON-03</td>
@@ -402,7 +401,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>issue</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-06" class="req">
 <td>WP-06</td>
 <td>Contract package: JSON Schemas for every contract resource, generated TS types, the transport interface (architecture §4.2), shared fixtures and <strong>shared test vectors</strong> (CQL2 cases, overview-level maths, pairing) for both implementations</td>
 <td>AR-09, contract §1–§4</td>
@@ -411,7 +410,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-07" class="req">
 <td>WP-07</td>
 <td>Contract-test harness (ADR: language and runner): one suite with adapters for the mock in-process and the service over HTTP; real-service runs skipped and reported (V-01). Reference pattern: the barge-monitor demonstrator&#39;s server-neutral contract suite, run against a JS stand-in and a Python server</td>
 <td>V-01, AR-09</td>
@@ -434,7 +433,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <th>Size</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody><tr id="WP-10" class="req">
 <td>WP-10</td>
 <td>Mock core: route registration per module (no central route list), landing, conformance, OpenAPI, collections, queryables, error shape, guard emulation, store interface over IndexedDB with per-preview namespace and reset (D-12), mock README</td>
 <td>C-14, AR-09, contract §1, §3</td>
@@ -443,7 +442,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-11" class="req">
 <td>WP-11</td>
 <td>Mock import pipeline: virtual folder tree of demo trips; <code>fs-list</code>, <code>trip-preview</code>; sequencing, continuity, quarantine, pairing, hash-derived ids, overview levels for all three kinds; <code>datasets</code> collection; seeded import of demo trips on first load</td>
 <td>FR-01–06, AR-05, D-12</td>
@@ -452,7 +451,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>L</td>
 </tr>
-<tr>
+<tr id="WP-12" class="req">
 <td>WP-12</td>
 <td>Mock observation queries: <code>observations</code> and the four levels, all parameters including <code>variant</code>, <code>f=json</code> and <code>f=arrow</code>, CQL2-JSON evaluator, bucket filter mode, <code>raw-filter</code>, 400 naming operators</td>
 <td>FR-32, FR-34, contract §2.2–§2.3</td>
@@ -461,7 +460,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>L</td>
 </tr>
-<tr>
+<tr id="WP-13" class="req">
 <td>WP-13</td>
 <td>Client shell core: ADRs for state management and docking library; the <strong>full context schema</strong> (dataset, window, filters, mask, selection, variant, cursor); panel, tour and shortcut registries by discovery; layout; themes; status footer; error notice; help menu; tour framework and the tour-completeness test; undo of browser-held state</td>
 <td>C-01, FR-29, FR-37–40, FR-50, FR-53</td>
@@ -470,7 +469,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>L</td>
 </tr>
-<tr>
+<tr id="WP-14" class="req">
 <td>WP-14</td>
 <td>Data layer: transport chosen at start-up, one-query queue, raw-or-level rule, Arrow decoding (ADR), per-context window cache, conformance and queryables</td>
 <td>C-02, AR-05, AR-08, contract §6</td>
@@ -479,7 +478,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-15" class="req">
 <td>WP-15</td>
 <td>Time slider, overview strip, replay controls, master clock, app-wide first-run tour</td>
 <td>FR-30, FR-41, FR-42, FR-40</td>
@@ -488,7 +487,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-16" class="req">
 <td>WP-16</td>
 <td>Plot panel (first panel): vendored uPlot, time series, scatter, error bars, own raster scatter and lasso, searchable parameter pop-up, resolution label, y-range kept on level switch, colour by Z, PNG with footer, tour</td>
 <td>FR-31, FR-35, FR-36, FR-55</td>
@@ -511,7 +510,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <th>Size</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody><tr id="WP-20" class="req">
 <td>WP-20</td>
 <td>Mock job layer: async execution, status and progress, queue, cancel, pending resolution and <code>build-resolve</code>, survival across reload, disk-space failure, <code>system-status</code>, instrumentation hook (D-13)</td>
 <td>FR-08–10, contract §4</td>
@@ -520,7 +519,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-21" class="req">
 <td>WP-21</td>
 <td>Mock catalogue processes: <code>trip-import</code> with <code>on_existing</code>, <code>dataset-rebuild</code>, delete, relabel, duplicate and reattach rules, missing-source simulation, stale flags</td>
 <td>FR-03, FR-07, FR-11, FR-13, FR-14</td>
@@ -529,7 +528,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-22" class="req">
 <td>WP-22</td>
 <td>Mock model runner in a Web Worker: JS models with the helper&#39;s descriptor and chunk interface, dependency order, failure and skip, hash mismatch, registry processes, stale marking, cold-start variants and <code>variant-delete</code>, demo models that find the planted features</td>
 <td>FR-19–25, FR-28, AR-09</td>
@@ -538,7 +537,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>L</td>
 </tr>
-<tr>
+<tr id="WP-23" class="req">
 <td>WP-23</td>
 <td>Mock annotations and tags: Part 4 transactions, 403 on model annotations, <code>orphaned</code>, <code>f=csv</code>, tags collection, rename and merge</td>
 <td>FR-45–47, FR-56, contract §2.4–§2.5</td>
@@ -547,7 +546,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-24" class="req">
 <td>WP-24</td>
 <td>Mock reference data: synthetic climatology over EDR (<code>position</code>, <code>area</code>, <code>cube</code>), ingest comparison, <code>climatology-install</code>, mapping file with <code>mapping-update</code> validation, basemap collections</td>
 <td>FR-12, FR-16–18, contract §2.7–§2.8</td>
@@ -556,7 +555,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-25" class="req">
 <td>WP-25</td>
 <td>Import and catalogue UI: folder picker and pasted path, preview, confirm, duplicate choice, progress, cancel, &quot;new dataset ready&quot;, import summary, keep or discard, catalogue with states and badges, relabel, delete, rebuild now or later, cold-start dialog, variants, status panel</td>
 <td>FR-01–03, FR-08–11, FR-13, FR-14, FR-28, FR-51</td>
@@ -565,7 +564,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>L</td>
 </tr>
-<tr>
+<tr id="WP-26" class="req">
 <td>WP-26</td>
 <td>Map panel: OpenLayers, toolbar, runtime projections including polar, own clipping, densifying and graticule, canvas fallback, track, basemap, climatology heatmap, annotations layer, area selection, tour</td>
 <td>FR-35, C-09, NFR-08</td>
@@ -574,7 +573,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>L</td>
 </tr>
-<tr>
+<tr id="WP-27" class="req">
 <td>WP-27</td>
 <td>Data table panel: exact values, linked selection, tour</td>
 <td>FR-35</td>
@@ -583,7 +582,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>S</td>
 </tr>
-<tr>
+<tr id="WP-28" class="req">
 <td>WP-28</td>
 <td>Filter Builder and chips, Parameter slider panel with histograms, mask rendering rules that every panel follows, bucket-mode and exact-mode labels</td>
 <td>FR-32–34</td>
@@ -592,7 +591,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>L</td>
 </tr>
-<tr>
+<tr id="WP-29" class="req">
 <td>WP-29</td>
 <td>Annotations UI: create from a selection on slider, plot or map; note; tags drop-down with create, rename and merge; Gantt panel and non-temporal list; model annotations read-only; delete confirmation; CSV and GeoJSON export</td>
 <td>FR-45–47, FR-56, V-09</td>
@@ -601,7 +600,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>L</td>
 </tr>
-<tr>
+<tr id="WP-30" class="req">
 <td>WP-30</td>
 <td>Enrichment engine in a Web Worker (statistics, rolling, regression, correlation matrix, k-means with saved centroids), point budgets, NaN contract, contiguous runs, golden datasets with Python reference results; then panel integration</td>
 <td>FR-43, FR-44, V-03</td>
@@ -610,7 +609,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-31" class="req">
 <td>WP-31</td>
 <td>Client persistence: IndexedDB with versioned migrations, <code>persist()</code>, &quot;export all&quot; and import, session restore, saved queries, data-of-interest records</td>
 <td>FR-15, FR-49, NFR-05, C-05</td>
@@ -619,7 +618,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-32" class="req">
 <td>WP-32</td>
 <td>Presets and Copy state: preset model, &quot;save as&quot;, three shipped presets (needs the analyst walkthrough, §10 item 6), Copy state</td>
 <td>FR-48, FR-54, VV-10</td>
@@ -628,7 +627,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-33" class="req">
 <td>WP-33</td>
 <td>Stakeholder &quot;how it works&quot; view with mock command line</td>
 <td>D-13</td>
@@ -637,7 +636,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>issue</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-34" class="req">
 <td>WP-34</td>
 <td>Analyst guide, single source for site and offline bundle; shortcut cheat sheet</td>
 <td>D-04, FR-39</td>
@@ -660,7 +659,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <th>Size</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody><tr id="WP-40" class="req">
 <td>WP-40</td>
 <td>Helper interface spec: descriptor schema, chunk interface, parameter naming, units and metadata passing, NaN handling. Shared by Python models and the mock&#39;s JS models</td>
 <td>FR-19, FR-22, FR-23</td>
@@ -669,7 +668,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>S</td>
 </tr>
-<tr>
+<tr id="WP-41" class="req">
 <td>WP-41</td>
 <td>Chunked runner and test support: dependency order, cycle and duplicate-output checks, state across chunks, seeds, verification support with chunk sizes and matching rules; tests under CPython and Pyodide</td>
 <td>FR-22, FR-26, NFR-07, VV-03, VV-04, VV-06</td>
@@ -678,7 +677,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>L</td>
 </tr>
-<tr>
+<tr id="WP-42" class="req">
 <td>WP-42</td>
 <td>Example models with synthetic definition documents, training script, scientist guide; examples find the planted features</td>
 <td>D-06, V-10, VV-05</td>
@@ -687,7 +686,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>issue</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-43" class="req">
 <td>WP-43</td>
 <td>Mock on Pyodide: the real helper and Python models run in the mock&#39;s worker</td>
 <td>AR-09</td>
@@ -696,7 +695,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-44" class="req">
 <td>WP-44</td>
 <td>Helper command-line tool: <code>model-*</code>, <code>climatology-install</code>, <code>mapping-update</code>, without <code>Origin</code>; tested on contract fixtures, then the real service</td>
 <td>FR-16, FR-17, FR-20, NFR-11</td>
@@ -719,7 +718,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <th>Size</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody><tr id="WP-50" class="req">
 <td>WP-50</td>
 <td>Service core: FastAPI app, local-request guard, landing, conformance, OpenAPI, collections, queryables, error shape, query serialisation, user data folder layout, <code>user.sqlite</code> schema and migration framework, rotating logs, start-up check of missing paths</td>
 <td>AR-01, AR-06, AR-08, NFR-09, NFR-11, FR-15, FR-52, OPS-02</td>
@@ -728,7 +727,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-51" class="req">
 <td>WP-51</td>
 <td>Dataset format v1 and build worker: sequencing, continuity, quarantine, pairing, overview levels, hash ids, source checks; the helper runner in a worker process; Spikes 3 and 5 re-run on the paired multi-file layout</td>
 <td>FR-03–07, AR-03, AR-05</td>
@@ -737,7 +736,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>L</td>
 </tr>
-<tr>
+<tr id="WP-52" class="req">
 <td>WP-52</td>
 <td>Job layer (Spike 4 re-hosted): queue, cancel, crash recovery, pending resolution, disk-space checks, hang limit, isolation; deliberately bad models</td>
 <td>FR-09, FR-10, FR-25, NFR-06, V-05</td>
@@ -746,7 +745,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>L</td>
 </tr>
-<tr>
+<tr id="WP-53" class="req">
 <td>WP-53</td>
 <td>Features read path: <code>datasets</code>, <code>observations</code>, levels, <code>f=arrow</code> fast path, CQL2→SQL (Spike 1 re-hosted), <code>raw-filter</code>, bucket mode</td>
 <td>FR-32, FR-34, AR-05, contract §2.1–§2.3</td>
@@ -755,7 +754,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>L</td>
 </tr>
-<tr>
+<tr id="WP-54" class="req">
 <td>WP-54</td>
 <td>Annotations and tags: Part 4 transactions, exports, orphaning and reattachment</td>
 <td>FR-03, FR-14, FR-45–47, FR-56</td>
@@ -764,7 +763,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-55" class="req">
 <td>WP-55</td>
 <td>Registry and variants: <code>model-*</code> processes, code hash over imported modules, trial run in a separate process, stale marking, <code>mapping-update</code>, cold-start variants</td>
 <td>FR-11, FR-17, FR-19–21, FR-24, FR-28</td>
@@ -773,7 +772,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-56" class="req">
 <td>WP-56</td>
 <td>Climatology: Spike 8, pygeoapi mount, reload after install, xarray fallback, ingest comparison</td>
 <td>FR-12, FR-16, FR-27, C-08</td>
@@ -782,7 +781,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-57" class="req">
 <td>WP-57</td>
 <td>AR-02 re-validation and performance suite: Spikes 1, 2, 4 as test assertions; year-scale runs weekly</td>
 <td>AR-02, V-07, NFR-02, NFR-03, NFR-14</td>
@@ -791,7 +790,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>issue</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-58" class="req">
 <td>WP-58</td>
 <td>Client on the real service: HTTP transport, V-06 journeys against the service</td>
 <td>V-06</td>
@@ -814,7 +813,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <th>Size</th>
 </tr>
 </thead>
-<tbody><tr>
+<tbody><tr id="WP-60" class="req">
 <td>WP-60</td>
 <td>Portable app folder and launcher: embedded Python, locked dependencies, port check, browser opening, settings file, already-running detection; Spike 10 run</td>
 <td>C-13, NFR-04, NFR-10, OPS-01, OPS-03</td>
@@ -823,7 +822,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-61" class="req">
 <td>WP-61</td>
 <td>Upgrade and rollback: backup then migrate <code>user.sqlite</code>, rollback option, &quot;reset browser data&quot;, unknown dataset format marked stale</td>
 <td>OPS-04, NFR-05, V-08</td>
@@ -832,7 +831,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>spec</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-62" class="req">
 <td>WP-62</td>
 <td>Off-browser journeys on the Windows runner: command-line registration, backup and restore, upgrade and rollback; real-service contract tests on Windows</td>
 <td>V-11</td>
@@ -841,7 +840,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>issue</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-63" class="req">
 <td>WP-63</td>
 <td>Release pipeline: version tags, folder named by version, release report from the matrix, bill of materials, licence scan</td>
 <td>D-14, V-12, VV-12</td>
@@ -850,7 +849,7 @@ Every WP ends with its tests citing SRD IDs, its docs updated, and, for panels, 
 <td>issue</td>
 <td>M</td>
 </tr>
-<tr>
+<tr id="WP-64" class="req">
 <td>WP-64</td>
 <td>Release 1.0: dogfooding and weekly triage, laptop check, Windows 10 offline check, stakeholder view removal</td>
 <td>D-05, D-13, VV-10, NFR-01</td>
@@ -1082,4 +1081,4 @@ citations as <code>[FR-01]</code>-style tags in test titles; generator location 
 <li><strong>Mock-first and the service.</strong> Starting the service before M2 would revisit decision
 0002 item 1. <strong>Taken:</strong> D-10 kept.</li>
 </ol>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/8f3236c3af8b6bc17d5e1d806a07a8b64c6f5fe5/docs/delivery-plan.md"><code>docs/delivery-plan.md</code></a> at <code>8f3236c</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aa28f1de30a9e100e32dc70457788874ed3ede84/docs/delivery-plan.md"><code>docs/delivery-plan.md</code></a> at <code>aa28f1d</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

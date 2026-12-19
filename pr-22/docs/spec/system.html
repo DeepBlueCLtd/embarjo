@@ -67,16 +67,16 @@ browser-only mock implements the same API so the client can run without the serv
 must behave identically.</p>
 <h2 id="cross-cutting-rules">Cross-cutting rules</h2>
 <ul>
-<li><strong>SYS-01 [Required]</strong> Times are UTC in storage and on the wire.</li>
-<li><strong>SYS-02 [Required]</strong> The client sends one data query at a time and talks to the service
+<li id="SYS-01" class="req"><a class="anchor" href="#SYS-01" aria-label="Link to SYS-01">#</a><strong>SYS-01 [Required]</strong> Times are UTC in storage and on the wire.</li>
+<li id="SYS-02" class="req"><a class="anchor" href="#SYS-02" aria-label="Link to SYS-02">#</a><strong>SYS-02 [Required]</strong> The client sends one data query at a time and talks to the service
 only through the HTTP API.</li>
-<li><strong>SYS-03 [Required]</strong> The service answers only requests addressed to the local machine.</li>
-<li><strong>SYS-04 [Required]</strong> Errors are JSON with an HTTP status and a short <code>code</code> (such as
+<li id="SYS-03" class="req"><a class="anchor" href="#SYS-03" aria-label="Link to SYS-03">#</a><strong>SYS-03 [Required]</strong> The service answers only requests addressed to the local machine.</li>
+<li id="SYS-04" class="req"><a class="anchor" href="#SYS-04" aria-label="Link to SYS-04">#</a><strong>SYS-04 [Required]</strong> Errors are JSON with an HTTP status and a short <code>code</code> (such as
 <code>InvalidFilter</code>) and a human <code>description</code>.</li>
-<li><strong>SYS-05 [Required]</strong> Nothing is silently changed: data that cannot be used is reported,
+<li id="SYS-05" class="req"><a class="anchor" href="#SYS-05" aria-label="Link to SYS-05">#</a><strong>SYS-05 [Required]</strong> Nothing is silently changed: data that cannot be used is reported,
 not patched.</li>
-<li><strong>SYS-06 [Required]</strong> The service can be started with an optional
+<li id="SYS-06" class="req"><a class="anchor" href="#SYS-06" aria-label="Link to SYS-06">#</a><strong>SYS-06 [Required]</strong> The service can be started with an optional
 <a href="verification/README.html">verification extension</a>: trace events and read-only inspect
 routes. It is off by default and no other part of the system depends on it.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/8f3236c3af8b6bc17d5e1d806a07a8b64c6f5fe5/docs/spec/system.md"><code>docs/spec/system.md</code></a> at <code>8f3236c</code></p></main><script src="../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aa28f1de30a9e100e32dc70457788874ed3ede84/docs/spec/system.md"><code>docs/spec/system.md</code></a> at <code>aa28f1d</code></p></main><script src="../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

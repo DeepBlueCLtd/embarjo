@@ -412,6 +412,9 @@ so what the placeholder panels show is the client&#39;s real logic, not a copy. 
 pause a worker. So the page does not perform the steps of the build: <code>trace.ts</code> places
 each trace event on the step it reports (by the worker&#39;s stage name or the event&#39;s
 kind), and the log shows events up to the reader&#39;s step.</li>
+<li>Live specification checks (<code>verify/src/tour/checks.ts</code>) are predicates over what the
+page has observed. Each cites one rule ID of <code>docs/spec/</code> and links to it; none changes
+the run. The site gives every rule an anchor (<code>tools/site/build-site.mjs</code>).</li>
 <li><code>verify/check.html</code> is the plain backend check that the contract tests drive.</li>
 </ul>
 <hr>
@@ -626,4 +629,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/8f3236c3af8b6bc17d5e1d806a07a8b64c6f5fe5/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>8f3236c</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aa28f1de30a9e100e32dc70457788874ed3ede84/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>aa28f1d</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

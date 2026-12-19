@@ -48,7 +48,7 @@ filter and decides which rows or buckets it keeps.</p>
   X -- no --&gt; B[Evaluate per bucket envelope: keep if could match, mode bucket]</pre>
 <h2 id="validation">Validation</h2>
 <ul>
-<li><p><strong>FB-30 [Required]</strong> <code>validateFilter(filter, queryables, allowTemporal, textQueryables)</code>
+<li id="FB-30" class="req"><p><a class="anchor" href="#FB-30" aria-label="Link to FB-30">#</a><strong>FB-30 [Required]</strong> <code>validateFilter(filter, queryables, allowTemporal, textQueryables)</code>
 checks, in this order, and stops at the first failure:</p>
 <ol>
 <li>The filter is not an object with <code>op</code> (a string) and <code>args</code> (a list) → <code>InvalidFilter</code>.</li>
@@ -72,7 +72,7 @@ whole expression before any property.</p>
 </ul>
 <h2 id="values">Values</h2>
 <ul>
-<li><strong>FB-31 [Required]</strong> On a row, a parameter&#39;s value is a number, a string or <em>null</em>. A
+<li id="FB-31" class="req"><a class="anchor" href="#FB-31" aria-label="Link to FB-31">#</a><strong>FB-31 [Required]</strong> On a row, a parameter&#39;s value is a number, a string or <em>null</em>. A
 missing value and a numeric not-a-number are <em>null</em>; an empty string is a string. Literals:
 a number is a number, a string is a string. <strong>[Incidental]</strong> A boolean literal is treated
 as the string <code>&quot;true&quot;</code> or <code>&quot;false&quot;</code>.
@@ -84,25 +84,25 @@ condition on a parameter tests each pack&#39;s rows on their own.</li>
 <p>On raw rows every predicate is true, false or <strong>unknown</strong> (SQL three-valued logic); a row
 is kept only when the filter is true. <code>v</code> is the parameter&#39;s value, <code>x</code> a literal.</p>
 <ul>
-<li><strong>FB-32 [Required]</strong> Comparison <code>= &lt;&gt; &lt; &lt;= &gt; &gt;=</code>:<ul>
+<li id="FB-32" class="req"><a class="anchor" href="#FB-32" aria-label="Link to FB-32">#</a><strong>FB-32 [Required]</strong> Comparison <code>= &lt;&gt; &lt; &lt;= &gt; &gt;=</code>:<ul>
 <li>If <code>v</code> or <code>x</code> is null → unknown.</li>
 <li>Both numbers → numeric comparison.</li>
 <li>Both strings → <code>=</code> and <code>&lt;&gt;</code> by exact equality (ordering on text is refused, FB-30).</li>
 <li>A number with a string → false <strong>[Incidental]</strong>.</li>
 </ul>
 </li>
-<li><strong>FB-33 [Required]</strong> <code>like(v, pattern)</code>: true when <code>v</code> is a string and the <em>whole</em> of <code>v</code>
+<li id="FB-33" class="req"><a class="anchor" href="#FB-33" aria-label="Link to FB-33">#</a><strong>FB-33 [Required]</strong> <code>like(v, pattern)</code>: true when <code>v</code> is a string and the <em>whole</em> of <code>v</code>
 matches <code>pattern</code>, where <code>%</code> matches any run of characters (including none and line
 breaks), <code>_</code> matches exactly one character, and every other character matches itself,
 case-sensitively. There is no escape character. Unknown when <code>v</code> is null; false when <code>v</code>
 is a number or the pattern is not a string literal.</li>
-<li><strong>FB-34 [Required]</strong> <code>between(v, lo, hi)</code> is <code>v &gt;= lo</code> and <code>v &lt;= hi</code> (both ends
+<li id="FB-34" class="req"><a class="anchor" href="#FB-34" aria-label="Link to FB-34">#</a><strong>FB-34 [Required]</strong> <code>between(v, lo, hi)</code> is <code>v &gt;= lo</code> and <code>v &lt;= hi</code> (both ends
 included), with FB-32&#39;s rules.</li>
-<li><strong>FB-35 [Required]</strong> <code>in(v, list)</code>: if <code>v</code> is a string, true when <code>list</code> contains an
+<li id="FB-35" class="req"><a class="anchor" href="#FB-35" aria-label="Link to FB-35">#</a><strong>FB-35 [Required]</strong> <code>in(v, list)</code>: if <code>v</code> is a string, true when <code>list</code> contains an
 equal string; if <code>v</code> is a number, true when <code>list</code> contains an equal number; if <code>v</code> is
 null, unknown.</li>
-<li><strong>FB-36 [Required]</strong> <code>isNull(v)</code> is true exactly when <code>v</code> is null (FB-31); never unknown.</li>
-<li><strong>FB-37 [Required]</strong> Three-valued logic. <code>and</code> is false if any argument is false,
+<li id="FB-36" class="req"><a class="anchor" href="#FB-36" aria-label="Link to FB-36">#</a><strong>FB-36 [Required]</strong> <code>isNull(v)</code> is true exactly when <code>v</code> is null (FB-31); never unknown.</li>
+<li id="FB-37" class="req"><a class="anchor" href="#FB-37" aria-label="Link to FB-37">#</a><strong>FB-37 [Required]</strong> Three-valued logic. <code>and</code> is false if any argument is false,
 otherwise unknown if any is unknown, otherwise true. <code>or</code> is true if any argument is
 true, otherwise unknown if any is unknown, otherwise false. <code>not</code> swaps true and false
 and keeps unknown. So <code>not(depth &gt; 20)</code> drops rows with no depth; to keep them a user
@@ -110,7 +110,7 @@ adds <code>or isNull(depth)</code>.</li>
 </ul>
 <h2 id="bucket-semantics-overview-levels-over-inclusive">Bucket semantics (overview levels, over-inclusive)</h2>
 <ul>
-<li><p><strong>FB-38 [Required]</strong> Each predicate is evaluated on an envelope (<a href="data.html#envelopes-service-side">data.md</a>)
+<li id="FB-38" class="req"><p><a class="anchor" href="#FB-38" aria-label="Link to FB-38">#</a><strong>FB-38 [Required]</strong> Each predicate is evaluated on an envelope (<a href="data.html#envelopes-service-side">data.md</a>)
 to a triple <em>(could, must, couldFalse)</em>: whether it is true for <strong>some</strong> value in the
 envelope, true for <strong>all</strong>, and false for <strong>some</strong>. A bucket is kept when <code>could</code> is
 true. Unknown is (false, false, false). On a row, true is (true, true, false) and false
@@ -193,9 +193,9 @@ other predicate on a null (or empty) envelope is unknown. Logic:</p>
 <p><strong>Worked example.</strong> Bucket depth <code>[10, 30]</code>, label <code>{calm, rough}</code>; filter
 <code>depth &gt; 25 and label = &quot;calm&quot;</code>. <code>depth &gt; 25</code>: could (30 &gt; 25), not must. <code>label = &quot;calm&quot;</code>: could, not must. <code>and</code>: could → <strong>kept</strong>, though no single row may match both.</p>
 </li>
-<li><p><strong>FB-39 [Required]</strong> Responses from overview levels report the filter mode used:
+<li id="FB-39" class="req"><p><a class="anchor" href="#FB-39" aria-label="Link to FB-39">#</a><strong>FB-39 [Required]</strong> Responses from overview levels report the filter mode used:
 <code>bucket</code> (FB-38) or <code>exact</code> (raw rows filtered first, then summarised). Exact filtering
 of a window longer than 31 days is refused with 400.</p>
 </li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/8f3236c3af8b6bc17d5e1d806a07a8b64c6f5fe5/docs/spec/filter-builder/evaluation.md"><code>docs/spec/filter-builder/evaluation.md</code></a> at <code>8f3236c</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aa28f1de30a9e100e32dc70457788874ed3ede84/docs/spec/filter-builder/evaluation.md"><code>docs/spec/filter-builder/evaluation.md</code></a> at <code>aa28f1d</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

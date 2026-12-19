@@ -53,21 +53,38 @@ node verify/serve.mjs                    # http://127.0.0.1:5183/ with the isola
 <p><code>index.html</code> walks through importing a trip in eleven steps. It can be read, and Next
 pressed, while Python is still loading.</p>
 <ul>
-<li><strong>Live steps</strong> (choose a folder, preview, start the job, the analyst sees the trip)
-make real requests with the analyst client&#39;s own API module (<code>client/src/api/api.ts</code>).</li>
-<li><strong>Steps of the build</strong> (4 to 10) are not performed by the page. The real worker runs
+<li><p><strong>Live steps</strong> (choose a folder, preview, start the job, the analyst sees the trip)
+make real requests with the analyst client&#39;s own API module (<code>client/src/api/api.ts</code>).</p>
+</li>
+<li><p><strong>Steps of the build</strong> (4 to 10) are not performed by the page. The real worker runs
 them, far faster than anyone reads, and each step shows what the worker reported for
-that stage: the trace events of the import are placed on the step they belong to.</li>
-<li><strong>Message log</strong>, four taps: inside the client, client and service (HTTP), service and
-worker (the JSON lines), inside the worker. Press a line to open it in full.</li>
-<li><strong>Placeholder panels</strong> (filter, time controller, plot, table, map) and a data layer
+that stage: the trace events of the import are placed on the step they belong to.</p>
+</li>
+<li><p><strong>Message log</strong>, four taps: inside the client, client and service (HTTP), service and
+worker (the JSON lines), inside the worker. Press a line to open it in full.</p>
+</li>
+<li><p><strong>Placeholder panels</strong> (filter, time controller, plot, table, map) and a data layer
 view. They run on the client&#39;s own state store, filter model and data layer
 (<code>client/src/state/store.ts</code>, <code>client/src/data/dataLayer.ts</code>), imported through the
-<code>@client</code> alias; a probe that only listens reports what those do.</li>
-<li><strong>Inspectors</strong>: files as the service sees them (quarantined lines marked), the
-registered models with each chunk&#39;s inputs and outputs, and any message in full. They
+<code>@client</code> alias; a probe that only listens reports what those do.</p>
+</li>
+<li><p><strong>Inspectors</strong>: files as the service sees them (quarantined lines marked); an SQLite
+file&#39;s tables, row counts and schema, with a read-only SQL box; a NetCDF file&#39;s
+dimensions and variables, with one plane as a heat map and the cell the build read
+marked; the registered models with each chunk&#39;s inputs and outputs; and any message
+in full. They
 read only the inspect routes and the ordinary API, so they would work against a
-service on a PC started with <code>EMBARJO_VERIFICATION=1</code>.</li>
+service on a PC started with <code>EMBARJO_VERIFICATION=1</code>.</p>
+</li>
+<li><p><strong>Live specification checks</strong> (<code>src/tour/checks.ts</code>): each is a small predicate over
+what the tour has observed, cites one rule of <code>docs/spec/</code> by ID and links to its text
+on the project site. A check is judged only once its step is reached and its evidence
+shown; a failure is shown in red with what was seen, and the tour goes on. To add one,
+add an entry to <code>CHECKS</code>; a unit test confirms that the rule exists in the slice named.</p>
+</li>
+<li><p><strong>Layout</strong>: three columns on a wide screen; up to 1400 px wide (an iPad) the narration
+sits beside one part at a time, chosen by tabs, and stacks above it in portrait.</p>
+</li>
 </ul>
 <p><code>check.html</code> is the plain backend check; the contract tests drive the backend through it.</p>
 <h2 id="tests">Tests</h2>
@@ -113,7 +130,7 @@ EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project contracts contracts/t
 </tr>
 <tr>
 <td><code>src/tour/</code>, <code>index.html</code></td>
-<td>The tour page: <code>steps.ts</code> (the process), <code>run.ts</code> (what each live step does), <code>trace.ts</code> (which step and tap an event belongs to), <code>probe.ts</code> and <code>viewProbe.ts</code> (the client probe), and the React parts</td>
+<td>The tour page: <code>steps.ts</code> (the process), <code>run.ts</code> (what each live step does), <code>trace.ts</code> (which step and tap an event belongs to), <code>checks.ts</code> (the live specification checks), <code>probe.ts</code> and <code>viewProbe.ts</code> (the client probe), and the React parts</td>
 </tr>
 <tr>
 <td><code>src/check.ts</code>, <code>check.html</code></td>
@@ -143,4 +160,4 @@ to the worker&#39;s and the dataset file copied back; nothing survives a reload.
 <li>A slow device is several times slower than a laptop; keep tour trips to an hour or two.</li>
 <li>The page must be cross-origin isolated, or a build cannot read climatology.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/8f3236c3af8b6bc17d5e1d806a07a8b64c6f5fe5/verify/README.md"><code>verify/README.md</code></a> at <code>8f3236c</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aa28f1de30a9e100e32dc70457788874ed3ede84/verify/README.md"><code>verify/README.md</code></a> at <code>aa28f1d</code></p></main></body></html>

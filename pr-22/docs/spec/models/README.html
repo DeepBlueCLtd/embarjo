@@ -53,7 +53,7 @@ chunked runner, the pack alignment rule and run variants.</p>
   RUN --&gt; A[Model annotations]</pre>
 <h2 id="the-model-interface">The model interface</h2>
 <ul>
-<li><strong>MOD-01 [Required]</strong> A model is a script that defines a <strong>descriptor</strong>, a <code>process</code>
+<li id="MOD-01" class="req"><a class="anchor" href="#MOD-01" aria-label="Link to MOD-01">#</a><strong>MOD-01 [Required]</strong> A model is a script that defines a <strong>descriptor</strong>, a <code>process</code>
 function and optionally a <code>finish</code> function. The descriptor
 (<a href="schemas/descriptor.schema.json">descriptor.schema.json</a>) holds <code>name</code>, <code>version</code>
 (set by the scientist), <code>inputs</code> (parameter names), <code>outputs</code> (each <code>name</code>, <code>unit</code>,
@@ -61,7 +61,7 @@ function and optionally a <code>finish</code> function. The descriptor
 (the annotation types it may emit), <code>seed</code> (an integer) and <code>scope</code> (<code>pack</code> or <code>multi</code>,
 default <code>pack</code>; MOD-22). Inputs are unprefixed parameter names: a measured parameter is
 the same name in every pack.</li>
-<li><strong>MOD-02 [Required]</strong> <code>process(chunk, state, context) → result</code>. The chunk holds <code>time</code>
+<li id="MOD-02" class="req"><a class="anchor" href="#MOD-02" aria-label="Link to MOD-02">#</a><strong>MOD-02 [Required]</strong> <code>process(chunk, state, context) → result</code>. The chunk holds <code>time</code>
 (seconds since 1970, UTC, ascending), <code>pack</code>, <code>lat</code>, <code>lon</code> and one column per requested
 input (numbers with not-a-number for missing; categorical as text or null), for one
 time span (never later rows). For a per-pack model every row is the same pack&#39;s; a
@@ -73,22 +73,22 @@ every parameter, and a climatology lookup <code>climatology(variable, lat, lon, 
 result holds one value per output row (MOD-22) for every declared output, and a list of
 annotations, each with <code>time_start</code>, <code>time_end</code>, <code>note</code>, <code>type</code> (one of the declared
 types) and an optional GeoJSON geometry.</li>
-<li><strong>MOD-03 [Required]</strong> <code>finish(state, context) → annotations</code> runs once after the last
+<li id="MOD-03" class="req"><a class="anchor" href="#MOD-03" aria-label="Link to MOD-03">#</a><strong>MOD-03 [Required]</strong> <code>finish(state, context) → annotations</code> runs once after the last
 chunk, for annotations that span chunks.</li>
-<li><strong>MOD-04 [Required]</strong> A derived parameter is named <code>derivedName(model, output)</code> (API-12)
+<li id="MOD-04" class="req"><a class="anchor" href="#MOD-04" aria-label="Link to MOD-04">#</a><strong>MOD-04 [Required]</strong> A derived parameter is named <code>derivedName(model, output)</code> (API-12)
 and titled &quot;<output> (<model> <version>)&quot;, grouped as derived, with the output&#39;s unit
 and kind.</li>
-<li><strong>MOD-05 [Required]</strong> Models are deterministic: identical inputs, seed and code give
+<li id="MOD-05" class="req"><a class="anchor" href="#MOD-05" aria-label="Link to MOD-05">#</a><strong>MOD-05 [Required]</strong> Models are deterministic: identical inputs, seed and code give
 identical outputs (NFR-07).</li>
 </ul>
 <h2 id="the-runner">The runner</h2>
 <ul>
-<li><strong>MOD-06 [Required]</strong> Order: a model runs after every model whose outputs it takes as
+<li id="MOD-06" class="req"><a class="anchor" href="#MOD-06" aria-label="Link to MOD-06">#</a><strong>MOD-06 [Required]</strong> Order: a model runs after every model whose outputs it takes as
 input. Models are visited in order of name, each after its dependencies
 (depth-first); names compare by Unicode code point (so <code>a0</code> before <code>a_b</code>), never by locale. A
 dependency cycle is an error, and a model that reads its own output is a cycle. Two models producing one output are refused at registration
 (MOD-11), so the runner never sees them.</li>
-<li><strong>MOD-07 [Required]</strong> The rows are cut <strong>by time</strong> into consecutive chunks: starting at
+<li id="MOD-07" class="req"><a class="anchor" href="#MOD-07" aria-label="Link to MOD-07">#</a><strong>MOD-07 [Required]</strong> The rows are cut <strong>by time</strong> into consecutive chunks: starting at
 the first row not yet in a chunk, a chunk takes rows until taking the next would give it
 more than 10 000 rows of any one pack; it is then cut at the first row of that next
 row&#39;s time, so a time is never split and all packs&#39; rows for a span travel together.
@@ -106,31 +106,31 @@ length, or if it emits an annotation of a type its descriptor does not declare.<
 pack of a per-pack model&#39;s call (none for a multi-pack model).</li>
 </ol>
 </li>
-<li><strong>MOD-08 [Required]</strong> After the last chunk, <code>finish</code> runs for each model that has not
+<li id="MOD-08" class="req"><a class="anchor" href="#MOD-08" aria-label="Link to MOD-08">#</a><strong>MOD-08 [Required]</strong> After the last chunk, <code>finish</code> runs for each model that has not
 failed or been skipped (for a per-pack model, once per pack with that pack&#39;s state); raising, or emitting an annotation of an undeclared type, fails
 it.</li>
-<li><strong>MOD-09 [Required]</strong> Outcome per model, in run order: <code>ok</code>, <code>failed</code> (with the error
+<li id="MOD-09" class="req"><a class="anchor" href="#MOD-09" aria-label="Link to MOD-09">#</a><strong>MOD-09 [Required]</strong> Outcome per model, in run order: <code>ok</code>, <code>failed</code> (with the error
 message) or <code>skipped</code>. The outputs and annotations of a model that did not end <code>ok</code> are
 discarded entirely, including chunks it had completed. Other models are unaffected.</li>
-<li><strong>MOD-10 [Required]</strong> After each chunk of each model, the runner reports progress; the
+<li id="MOD-10" class="req"><a class="anchor" href="#MOD-10" aria-label="Link to MOD-10">#</a><strong>MOD-10 [Required]</strong> After each chunk of each model, the runner reports progress; the
 hosting worker treats a model that reports nothing for 120 s (proposed) as hung
 (JOB-11). Chunk size 10 000 is <strong>[Incidental]</strong>.</li>
 </ul>
 <h2 id="sensor-packs">Sensor packs</h2>
 <ul>
-<li><strong>MOD-22 [Required]</strong> Scope. A <strong>per-pack</strong> model (<code>pack</code>) is called once per pack for
+<li id="MOD-22" class="req"><a class="anchor" href="#MOD-22" aria-label="Link to MOD-22">#</a><strong>MOD-22 [Required]</strong> Scope. A <strong>per-pack</strong> model (<code>pack</code>) is called once per pack for
 each chunk, with that pack&#39;s rows only and separate state per pack; its outputs have one
 value per row given and land on those rows. A <strong>multi-pack</strong> model (<code>multi</code>) is called
 once per chunk with every pack&#39;s rows (MOD-23); its outputs have one value per
 timeline-pack row inside the span and land on those rows. Rows of other packs keep a
 missing value for a multi-pack model&#39;s outputs. Descriptors never name a pack: pack ids
 differ between trips.</li>
-<li><strong>MOD-23 [Required]</strong> Multi-pack chunks. The timeline pack is the first pack in id
+<li id="MOD-23" class="req"><a class="anchor" href="#MOD-23" aria-label="Link to MOD-23">#</a><strong>MOD-23 [Required]</strong> Multi-pack chunks. The timeline pack is the first pack in id
 order. A multi-pack model&#39;s chunk also holds, as overlap rows, every row of any pack
 within the alignment tolerance before the span&#39;s first time and after its last time;
 <code>core</code> marks the span&#39;s own rows. Overlap rows let readings just across a chunk edge be
 matched, so outputs do not depend on the chunk size (NFR-07).</li>
-<li><strong>MOD-24 [Required]</strong> Alignment. Models match packs only through one alignment
+<li id="MOD-24" class="req"><a class="anchor" href="#MOD-24" aria-label="Link to MOD-24">#</a><strong>MOD-24 [Required]</strong> Alignment. Models match packs only through one alignment
 function, <code>align(chunk, tolerance)</code>, tolerance 0.5 s <strong>[proposed]</strong>. For each
 timeline-pack core row it gives, for every pack, the values (including <code>lat</code> and <code>lon</code>)
 of that pack&#39;s reading nearest in time within the tolerance; when two readings are
@@ -140,7 +140,7 @@ may match more than one timeline row.</li>
 </ul>
 <h2 id="registration-and-the-registry">Registration and the registry</h2>
 <ul>
-<li><p><strong>MOD-11 [Required]</strong> <code>model-register</code> (command line only) takes <code>path</code> (relative to
+<li id="MOD-11" class="req"><p><a class="anchor" href="#MOD-11" aria-label="Link to MOD-11">#</a><strong>MOD-11 [Required]</strong> <code>model-register</code> (command line only) takes <code>path</code> (relative to
 the user data folder, or absolute) and <code>descriptor</code>. Checks, in order, each reported as
 <code>{check, ok, reason}</code>; registration stops at the first group that fails:</p>
 <ol>
@@ -159,31 +159,31 @@ models); <code>units known</code> (units in the mapping, or one of <code>&quot;&
 <p>A path outside <code>models/</code> adds the warning that the script is not covered by backup or
 upgrade. The result is <code>{ok, checks, warnings, entry?, stale?}</code>.</p>
 </li>
-<li><p><strong>MOD-12 [Required]</strong> A registry entry (<a href="schemas/registry-entry.schema.json">registry-entry.schema.json</a>)
+<li id="MOD-12" class="req"><p><a class="anchor" href="#MOD-12" aria-label="Link to MOD-12">#</a><strong>MOD-12 [Required]</strong> A registry entry (<a href="schemas/registry-entry.schema.json">registry-entry.schema.json</a>)
 holds the descriptor, <code>path</code>, <code>code_hash</code>, <code>hash_matches</code>, <code>state</code> (<code>active</code>, <code>disabled</code>
 or <code>superseded</code>) and <code>registered</code>. Registering a new version of a name supersedes the
 previous ones; registering the same name and version again replaces that entry.</p>
 </li>
-<li><p><strong>MOD-13 [Required]</strong> <code>code_hash</code> is <code>&quot;sha256:&quot;</code> + the SHA-256 of: the line
+<li id="MOD-13" class="req"><p><a class="anchor" href="#MOD-13" aria-label="Link to MOD-13">#</a><strong>MOD-13 [Required]</strong> <code>code_hash</code> is <code>&quot;sha256:&quot;</code> + the SHA-256 of: the line
 <code>embarjo-helper &lt;helper version&gt;\n</code>, then for the script and every local module it
 imports (recursively, found next to the script; standard and third-party modules are
 not), in order of their path relative to the script&#39;s folder, the line <code>--- &lt;relative path&gt;\n</code> followed by the file&#39;s bytes. <code>hash_matches</code> is recomputed on every read: false
 if the script or a local module changed or vanished.</p>
 </li>
-<li><p><strong>MOD-14 [Required]</strong> <code>model-disable</code> / <code>model-enable</code> set the current (not superseded)
+<li id="MOD-14" class="req"><p><a class="anchor" href="#MOD-14" aria-label="Link to MOD-14">#</a><strong>MOD-14 [Required]</strong> <code>model-disable</code> / <code>model-enable</code> set the current (not superseded)
 version&#39;s state; <code>model-remove</code> deletes every version; <code>model-revert</code> with <code>version</code>
 makes that version <code>active</code> and every other version <code>superseded</code>. Unknown model or
 version → 404 <code>NotFound</code>; enabling or disabling with no current version → 409
 <code>NoCurrentVersion</code>. Each answers <code>{name, registry, stale}</code>.</p>
 </li>
-<li><p><strong>MOD-15 [Required]</strong> The <code>models</code> collection lists every entry (read-only), with
+<li id="MOD-15" class="req"><p><a class="anchor" href="#MOD-15" aria-label="Link to MOD-15">#</a><strong>MOD-15 [Required]</strong> The <code>models</code> collection lists every entry (read-only), with
 <code>hash_matches</code> as of the request.</p>
 </li>
-<li><p><strong>MOD-16 [Required]</strong> A build runs the <strong>active</strong> models only. If any active model&#39;s
+<li id="MOD-16" class="req"><p><a class="anchor" href="#MOD-16" aria-label="Link to MOD-16">#</a><strong>MOD-16 [Required]</strong> A build runs the <strong>active</strong> models only. If any active model&#39;s
 <code>hash_matches</code> is false the build fails: &quot;model X changed since registration;
 re-register or revert&quot;.</p>
 </li>
-<li><p><strong>MOD-17 [Required]</strong> Staleness: a dataset records the fingerprint it was built with:
+<li id="MOD-17" class="req"><p><a class="anchor" href="#MOD-17" aria-label="Link to MOD-17">#</a><strong>MOD-17 [Required]</strong> Staleness: a dataset records the fingerprint it was built with:
 the sorted list <code>name@version#code_hash</code> of active models, the mapping version, the
 climatology version and the dataset format version. A built dataset is stale when its
 mapping, climatology or format version differs from the current one; when a model it
@@ -195,7 +195,7 @@ leaves it alone.</p>
 </ul>
 <h2 id="run-variants-cold-start">Run variants (cold start)</h2>
 <ul>
-<li><strong>MOD-18 [Required]</strong> <code>cold-start-run</code> with <code>dataset</code>, <code>start_time</code>, <code>window</code> <code>[start, end]</code> and <code>label</code> runs every active model from a reset state over the dataset&#39;s rows in
+<li id="MOD-18" class="req"><a class="anchor" href="#MOD-18" aria-label="Link to MOD-18">#</a><strong>MOD-18 [Required]</strong> <code>cold-start-run</code> with <code>dataset</code>, <code>start_time</code>, <code>window</code> <code>[start, end]</code> and <code>label</code> runs every active model from a reset state over the dataset&#39;s rows in
 <code>[start_time, window end]</code>, from the measured columns only, and stores the result as a
 <em>variant</em> <code>{id, label, start_time, window, created}</code> of the dataset with its own
 derived parameters, levels and model annotations; the climatology comparison is copied
@@ -205,7 +205,7 @@ is rebuilt or deleted.</li>
 </ul>
 <h2 id="command-line-tool">Command-line tool</h2>
 <ul>
-<li><strong>MOD-19 [Required]</strong> The helper&#39;s command-line tool runs a model locally through the
+<li id="MOD-19" class="req"><a class="anchor" href="#MOD-19" aria-label="Link to MOD-19">#</a><strong>MOD-19 [Required]</strong> The helper&#39;s command-line tool runs a model locally through the
 same runner (<code>test</code>, with a trip or synthetic data), prints a script&#39;s code hash
 (<code>hash</code>), registers (<code>register</code>), lists the registry (<code>list</code>) and calls
 disable/enable/remove/revert, climatology install (<code>climatology-install &lt;file&gt;</code>, sent
@@ -217,7 +217,7 @@ a browser Python (Pyodide).</li>
 </ul>
 <h2 id="reference-data-for-models">Reference data for models</h2>
 <ul>
-<li><strong>MOD-20 [Required]</strong> Models reach the climatology only through the climatology EDR
+<li id="MOD-20" class="req"><a class="anchor" href="#MOD-20" aria-label="Link to MOD-20">#</a><strong>MOD-20 [Required]</strong> Models reach the climatology only through the climatology EDR
 collection of the running service (REF-07 to REF-09), never by reading a climatology
 file. The lookup is built once per build, worker run or command-line test: on its
 first use it reads the collection description, then one <code>cube</code> query per calendar
@@ -232,7 +232,7 @@ cell whose centre is nearest to the position (a position exactly between two cen
 takes the larger coordinate) for the UTC calendar month of the time; positions more
 than half a cell outside the grid, months not read, unknown variables and missing
 values answer not-a-number. Values are never filled or interpolated.</li>
-<li><strong>MOD-21 [Required]</strong> If the description&#39;s <code>x-uuv-climatology-version</code> is not the
+<li id="MOD-21" class="req"><a class="anchor" href="#MOD-21" aria-label="Link to MOD-21">#</a><strong>MOD-21 [Required]</strong> If the description&#39;s <code>x-uuv-climatology-version</code> is not the
 version the build started with, or the collection cannot be read, the read fails and
 is not retried within the run. A model whose lookup fails fails alone (MOD-07, MOD-09);
 a build whose climatology comparison cannot be read fails with a message
@@ -268,4 +268,4 @@ used.</li>
 in chunk number <code>atChunk</code>, counting from 1, otherwise outputs zeros), <code>annotate</code> (outputs
 zeros and emits one annotation of type <code>type</code> per chunk), <code>packSum</code> (a multi-pack model:
 for each timeline row, the sum of every pack&#39;s aligned <code>input</code>, missing values skipped).</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/8f3236c3af8b6bc17d5e1d806a07a8b64c6f5fe5/docs/spec/models/README.md"><code>docs/spec/models/README.md</code></a> at <code>8f3236c</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aa28f1de30a9e100e32dc70457788874ed3ede84/docs/spec/models/README.md"><code>docs/spec/models/README.md</code></a> at <code>aa28f1d</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
