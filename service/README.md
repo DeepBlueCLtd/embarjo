@@ -34,11 +34,12 @@ Settings come from the environment (the launcher sets them):
 | `jobs.py` | One build at a time, queue, cancel, keep/discard, hang restart, crash recovery |
 | `build_worker.py` | One build in its own process: read, quarantine, pair, models, climatology, levels |
 | `ingest.py`, `levels.py`, `cql2.py`, `mapping.py` | Ports of the mock's trip reading, overview levels, CQL2 evaluation and mapping rules |
-| `climatology.py`, `arrow.py` | Synthetic climatology field; Arrow IPC writer |
+| `climatology.py`, `arrow.py` | Climatology fields (synthetic, or an installed NetCDF read with xarray) and their validation; Arrow IPC writer |
 
 Models run only inside `build_worker.py` (builds and registration trial runs), never in the
-service process. The climatology is served by our own code over the synthetic field until
-the scientists' NetCDF arrives; pygeoapi then serves it through public configuration.
+service process. The climatology is served by our own code (decision record 0006): the
+synthetic field until a NetCDF is installed with `embarjo-model climatology-install`, then
+that file, validated against the mapping and held in memory.
 
 ## Tests
 

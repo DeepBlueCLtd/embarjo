@@ -20,12 +20,22 @@ from typing import Any
 from embarjo_helper.hashing import code_hash
 
 from . import datafile
+from .climatology import (
+    SYNTHETIC,
+    SYNTHETIC_VERSION,
+    Field,
+    InvalidClimatology,
+    content_hash,
+    read_netcdf,
+)
 from .mapping import MappingEntry, mapping_version, parse_mapping
 from .settings import Settings
 from .store import Store
 from .timeutil import now_iso
 
-CLIMATOLOGY_VERSION = "synthetic-clim-1"
+CLIMATOLOGY_VERSION = SYNTHETIC_VERSION
+#: The scientists' editable mapping copy in the user data folder (FR-17).
+MAPPING_COPY = "mapping.csv"
 #: Demo models registered on first start (synthetic demo set-up, D-12).
 DEFAULT_REGISTERED = ["surface_temp", "front_detector"]
 
@@ -110,6 +120,10 @@ class Core:
             )
             mapping = {"version": mapping_version(text), "text": text}
         self.mapping_doc: Doc = mapping
+        self.field: Field | None = None
+        self.field_error: str | None = None
+        self.load_field()
+        self.write_mapping_copy()
         if m("initialised") is None:
             self._first_start()
         self.save()
@@ -167,6 +181,40 @@ class Core:
 
     def mapping(self) -> dict[str, MappingEntry]:
         return parse_mapping(self.mapping_doc["text"])[0]
+
+    def climatology_path(self) -> Path | None:
+        """The installed NetCDF, or None while the synthetic climatology is in use."""
+        rel = self.climatology.get("file")
+        return self.settings.user_data / rel if rel else None
+
+    def load_field(self) -> None:
+        """The field behind the EDR collection. An installed file that is missing, unreadable
+        or changed is reported (system-status, EDR 503), never replaced by another field."""
+        path = self.climatology_path()
+        if path is None:
+            self.field, self.field_error = SYNTHETIC, None
+            return
+        version = str(self.climatology["version"])
+        try:
+            if not version.endswith("-" + content_hash(path)):
+                self.field = None
+                self.field_error = (
+                    f"installed climatology {path} has changed since it was installed as "
+                    f"{version}; install the file again"
+                )
+                return
+            self.field = read_netcdf(path, version=version)
+            self.field_error = None
+        except (InvalidClimatology, OSError) as e:
+            self.field = None
+            self.field_error = f"installed climatology {path} cannot be read: {e}"
+
+    def write_mapping_copy(self) -> None:
+        """FR-17: put an editable copy of the mapping in force into the user data folder
+        if there is none. An existing copy is never overwritten, by start-up or upgrade."""
+        copy = self.settings.user_data / MAPPING_COPY
+        if not copy.exists():
+            copy.write_text(self.mapping_doc["text"], encoding="utf-8", newline="")
 
     # Models -----------------------------------------------------------------------------
 

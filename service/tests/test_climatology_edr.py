@@ -48,7 +48,7 @@ def test_edr_read_matches_the_installed_field(edr_url: str) -> None:
     month = np.concatenate([rng.integers(1, 13, 400), [1, 6, 12, 8]]).astype(np.float64)
     grid = fetch_climatology(edr_url, [-180.0, -60.0, 180.0, 60.0])
     assert grid.version == "synthetic-clim-1"
-    for variable in climatology.VARIABLES:
+    for variable in climatology.SYNTHETIC.variables:
         np.testing.assert_array_equal(
             grid.at_months(variable, lat, lon, month),
             climatology.value(variable, lat, lon, month),

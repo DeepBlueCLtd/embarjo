@@ -140,8 +140,11 @@ flowchart LR
 - **MOD-19 [Required]** The helper's command-line tool runs a model locally through the
   same runner (`test`, with a trip or synthetic data), prints a script's code hash
   (`hash`), registers (`register`), lists the registry (`list`) and calls
-  disable/enable/remove/revert, climatology install and mapping update on the running
-  service, without an `Origin` header. It is pure Python plus packages also available in
+  disable/enable/remove/revert, climatology install (`climatology-install <file>`, sent
+  as a full path unless asked to keep it relative to the user data folder) and mapping
+  update (`mapping-install [file]`, by default the user data folder's `mapping.csv`,
+  REF-17; refused rows are printed as "line N: reason") on the running service, without
+  an `Origin` header. It is pure Python plus packages also available in
   a browser Python (Pyodide).
 
 ## Reference data for models

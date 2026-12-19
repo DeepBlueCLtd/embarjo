@@ -15,7 +15,7 @@ import {
   parseMapping,
 } from '@embarjo/contracts';
 import { estimateSize, MIN_FREE_DISK } from '../build';
-import { CLIMATOLOGY_VARIABLES } from '../climatology';
+import { CLIMATOLOGY_VARIABLES, mappingProblems } from '../climatology';
 import type { DatasetRecord, JobRecord, MockCore } from '../core';
 import { datasetId, mappingVersion, nowIso } from '../core';
 import type { Router } from '../http';
@@ -367,8 +367,10 @@ async function runSync(
     }
     case 'mapping-update': {
       const text = str(inputs, 'mapping');
-      const { errors } = parseMapping(text);
+      const { entries, errors } = parseMapping(text);
       if (errors.length) return { ok: false, errors };
+      const problems = mappingProblems(entries, text, core.state.climatology.version);
+      if (problems.length) return { ok: false, errors: problems };
       core.state.mapping = { version: await mappingVersion(text), text };
       await core.save();
       return { ok: true, version: core.state.mapping.version };

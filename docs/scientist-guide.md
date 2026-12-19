@@ -90,6 +90,37 @@ A model that raises fails alone: its outputs are dropped, models that need them 
 skipped, and the other models' results are kept. The analyst decides whether to keep the
 partial build. A model that makes no progress for 120 s [proposed] is treated as hung.
 
+## 6. Reference data: the mapping and the climatology
+
+Both are installed from the command line, with the app running, and each install is
+checked first: a rejected file changes nothing and says why. A valid install marks
+datasets built on the old reference data stale; the analyst chooses when to rebuild.
+
+**Mapping** (FR-17). The user data folder holds `mapping.csv`, your editable copy of the
+mapping in force (written on first start, never overwritten by the app or an upgrade).
+Edit it, then:
+
+```
+uv run embarjo-model mapping-install            # uses <user data>/mapping.csv
+uv run embarjo-model mapping-install other.csv  # or name a file
+```
+
+Errors come back with their line and reason, for example an unknown kind, a missing unit,
+or a climatology variable the installed climatology does not have, or has in another unit.
+
+**Climatology** (FR-16). Drop the NetCDF file anywhere (the user data folder is a good
+place), then:
+
+```
+uv run embarjo-model climatology-install climatology/new-climatology.nc
+```
+
+The file must hold, for every climatology variable the mapping names, monthly values on
+time × latitude × longitude (no depth), in the parameter's unit (spellings such as
+`degC` for `°C` are accepted); a regular latitude/longitude grid (0–360 longitudes are
+fine); and the 12 calendar months once each. The app keeps its own copy in
+`climatology/` and serves it at once, without a restart.
+
 ## Examples
 
 `helper/examples/models/` holds the demo models: `surface_temp.py`,

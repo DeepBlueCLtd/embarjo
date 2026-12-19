@@ -684,6 +684,26 @@ export function defineContractTests(target: Target): void {
       expect(body.ok).toBe(false);
       expect(body.errors[0]).toEqual({ line: 2, reason: expect.stringContaining('wobbly') });
     });
+    test('[FR-17] a mapping must name climatology variables served, in the same unit', async () => {
+      const header = 'parameter,display_name,unit,kind,climatology_variable,definition\n';
+      const missing = await (
+        await c.exec('mapping-update', {
+          mapping: `${header}ctd_temperature,T,°C,continuous,sea_temp,x\n`,
+        })
+      ).json();
+      expect(missing.ok).toBe(false);
+      expect(missing.errors[0]).toEqual({
+        line: 2,
+        reason: expect.stringContaining('sea_temp is not in the installed climatology'),
+      });
+      const unit = await (
+        await c.exec('mapping-update', {
+          mapping: `${header}ctd_pressure,P,dbar,continuous,,x\nctd_temperature,T,K,continuous,temperature,x\n`,
+        })
+      ).json();
+      expect(unit.ok).toBe(false);
+      expect(unit.errors[0]).toEqual({ line: 3, reason: expect.stringContaining('is in K') });
+    });
   });
 
   area('reference', () => {

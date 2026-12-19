@@ -71,7 +71,9 @@ flowchart LR
   model, message, time}`, newest first, at most 50 kept), free space in the user data
   folder, and `missing_paths`: `{kind: "trip_folder", path, owner}` for each dataset (not
   deleted) whose import folder no longer exists and `{kind: "script", path, owner:
-  "<name>@<version>"}` for each registered script (not superseded) that is missing.
+  "<name>@<version>"}` for each registered script (not superseded) that is missing,
+  then `{kind: "climatology", path, owner: "<version>"}` if the installed climatology
+  file is missing ([reference data](../reference-data/README.md), REF-16).
 - **OPR-08 [Required]** The service logs to `logs/service.log`, rotating at 10 MB per file
   and keeping 5 files **[proposed]**; each file starts with the service version and its
   settings. Each build also writes its worker's output to the log folder. To report a

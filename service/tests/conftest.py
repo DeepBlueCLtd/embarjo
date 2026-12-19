@@ -7,6 +7,7 @@ import socket
 import threading
 import time
 from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -14,6 +15,7 @@ import pytest
 import uvicorn
 from embarjo_service.app import create_app
 from embarjo_service.settings import Settings
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 ORIGIN = "http://127.0.0.1:8743"
@@ -53,18 +55,11 @@ def free_port() -> int:
         return int(s.getsockname()[1])
 
 
-@pytest.fixture(scope="session")
-def edr_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
-    """A real service on a loopback socket, for the build worker's climatology reads (FR-27).
-
-    The services under test run inside TestClient and listen on no socket, so their builds
-    read the EDR collection from this one instead. It runs no jobs.
-    """
-    port = free_port()
-    s = Settings(user_data=tmp_path_factory.mktemp("edr"), port=port, seed_models=False)
-    config = uvicorn.Config(
-        create_app(s, start_jobs=False), host="127.0.0.1", port=port, log_level="warning"
-    )
+@contextmanager
+def serve(settings: Settings, *, start_jobs: bool = True) -> Iterator[FastAPI]:
+    """The service on a real loopback socket at ``settings.port``, in a thread."""
+    app = create_app(settings, start_jobs=start_jobs)
+    config = uvicorn.Config(app, host="127.0.0.1", port=settings.port, log_level="warning")
     server = uvicorn.Server(config)
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
@@ -72,10 +67,24 @@ def edr_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
         if server.started:
             break
         time.sleep(0.05)
-    assert server.started, "loopback EDR server did not start"
-    yield s.origin
-    server.should_exit = True
-    thread.join(timeout=10)
+    assert server.started, "loopback service did not start"
+    try:
+        yield app
+    finally:
+        server.should_exit = True
+        thread.join(timeout=10)
+
+
+@pytest.fixture(scope="session")
+def edr_url(tmp_path_factory: pytest.TempPathFactory) -> Iterator[str]:
+    """A real service on a loopback socket, for the build worker's climatology reads (FR-27).
+
+    The services under test run inside TestClient and listen on no socket, so their builds
+    read the EDR collection from this one instead. It runs no jobs.
+    """
+    s = Settings(user_data=tmp_path_factory.mktemp("edr"), port=free_port(), seed_models=False)
+    with serve(s, start_jobs=False):
+        yield s.origin
 
 
 @pytest.fixture

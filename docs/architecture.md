@@ -27,7 +27,7 @@ flowchart LR
   end
   subgraph Service["service/ (FastAPI, one process)"]
     API["Features + CQL2<br/>Part 4 transactions<br/>Processes-style jobs"]
-    EDR["pygeoapi (mounted)<br/>/collections/climatology/**"]
+    EDR["Climatology EDR (xarray)<br/>/collections/climatology/**"]
     Worker["Worker process<br/>imports · rebuilds · model runs"]
   end
   subgraph Files["User data folder"]
@@ -76,7 +76,7 @@ The three ideas that shape everything else:
 |---|---|---|---|
 | `client/` | The analyst app: shell, data layer, panels, enrichment worker, client persistence, tours | TypeScript, React, Vite | C-01 to C-05 |
 | `mock/` | Browser implementation of the whole API contract over synthetic demo trips; in-browser store; model Web Worker (JS models, later Pyodide) | TypeScript | C-14 |
-| `service/` | FastAPI app: Features + CQL2, transactions, `f=arrow`, overview levels, catalogue, tags, registry, job layer, local-request guard; mounts pygeoapi for climatology; the build worker | Python (uv) | C-06 to C-11 |
+| `service/` | FastAPI app: Features + CQL2, transactions, `f=arrow`, overview levels, catalogue, tags, registry, job layer, local-request guard; the climatology EDR collection; the build worker | Python (uv) | C-06 to C-11 |
 | `helper/` | Model helper library and command-line tool: descriptor, chunk interface, chunked runner, test support, registration commands | Python (uv), pure Python + Pyodide-available packages | C-12 |
 | `launcher/` | Launcher: settings file, port check, service start, browser opening, `user.sqlite` backup before upgrade and rollback | Python (uv) | C-13 |
 | `contracts/` | Contract-level material shared by both implementations: the contract test suite, shared JSON Schemas and fixtures | see §6 | — |
@@ -117,7 +117,7 @@ One FastAPI process bound to `127.0.0.1:8743` (NFR-09).
 | Query serialisation | One data query at a time | §6 | AR-08 |
 | Transactions | Part 4 create/replace/delete on manual annotations only | §2.4 | FR-45–47 |
 | Processes + job layer | Sync and async processes; one build at a time, queue, cancel, crash recovery, pending keep/discard | §4 | C-10, FR-09, FR-10 |
-| Climatology EDR | Target: pygeoapi's ASGI app mounted at `/collections/climatology/**` with the stock xarray provider. **Now:** our own code serves the synthetic field behind the same paths until the scientists' NetCDF arrives (R-01) | §2.8 | AR-01, C-08 |
+| Climatology EDR | Our own code at `/collections/climatology/**` (ADR 0006, the ADR 0001 fallback): the synthetic field until a NetCDF is installed, then the installed file read with xarray, validated against the mapping and held in memory | §2.8 | AR-01, C-08 |
 
 ### 3.2 Build side
 
@@ -134,7 +134,7 @@ helper library (`helper/src/embarjo_helper/climatology.py`) reads the collection
 loopback HTTP with one `cube` query per month the trip covers, over the trip's bounding
 box, and keeps it for the rest of the run. A changed climatology version or an unreadable
 collection fails the read; no stand-in values are used. Swapping our synthetic field for
-pygeoapi therefore changes nothing on the build side.
+the climatology therefore changes nothing on the build side.
 
 ```mermaid
 flowchart LR
@@ -156,7 +156,8 @@ the previous version stays until the new one is accepted.
 | `datasets/{id}.sqlite`, `{id}~{variant}.sqlite`, `{id}.pending.sqlite` | Paired rows with derived columns, overview levels, format version; one file per version, variant and build awaiting keep/discard | Disposable; rebuilt, never migrated; an unknown format shows stale | Builds only |
 | `user.sqlite` | Catalogue, manual and model annotations, tags, model registry, jobs, recent folders | Kept; migrated by schema version (`store.py`); the launcher backs it up first | Service; launcher backup |
 | `models/` | Scientists' Python source files | Kept; scientists own them | Scientists |
-| mapping, climatology | Installed reference data | Kept; replacement marks datasets stale | Helper CLI via processes |
+| `mapping.csv` | The scientists' editable copy of the mapping, written on first start (FR-17) | Kept; never overwritten by start-up or upgrade | Scientists; installed with `embarjo-model mapping-install` |
+| `climatology/<version>.nc` | The installed climatology (FR-16); the mapping and climatology versions in force are in `user.sqlite` | Kept; replacement marks datasets stale | `embarjo-model climatology-install` via processes |
 | `logs/` | Rotating server logs | Rotated | Service |
 
 Dataset ids come from the sorted set of source-file hashes (FR-03); annotations are keyed
@@ -239,8 +240,8 @@ first PR that builds the requirement-to-test matrix generator.
 
 ## 7. Decided and open choices
 
-**Decided** (see ADRs and the SRD): React + TypeScript; FastAPI; pygeoapi for climatology
-EDR only (ADR 0001); uPlot (vendored); OpenLayers; SQLite; Apache Arrow IPC for bulk
+**Decided** (see ADRs and the SRD): React + TypeScript; FastAPI; climatology EDR served by
+our own code over xarray (ADR 0001 fallback, ADR 0006, proposed); uPlot (vendored); OpenLayers; SQLite; Apache Arrow IPC for bulk
 data; simple-statistics, ml-matrix, ml-kmeans; Playwright; Ruff; TypeScript strict mode
 and ESLint; **Vite** for the client build; **pnpm workspaces** for TypeScript; **uv** for
 Python environments and the workspace.

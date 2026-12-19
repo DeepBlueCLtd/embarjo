@@ -3,6 +3,8 @@
  * latitude, longitude and month on a 1° grid, standing in for the scientists' NetCDF
  * until their variable list arrives (R-01).
  */
+import type { MappingEntry, MappingError } from '@embarjo/contracts';
+
 export const CLIMATOLOGY_VARIABLES: Record<string, { unit: string; title: string }> = {
   temperature: { unit: '°C', title: 'Sea water temperature (synthetic monthly mean)' },
   salinity: { unit: '1', title: 'Practical salinity (synthetic monthly mean)' },
@@ -29,3 +31,63 @@ export function climatologyValue(
 }
 
 const round = (x: number) => Math.round(x * 1000) / 1000;
+
+/** Unit spellings treated as the same unit (FR-17: spelling only, never conversion). */
+const UNIT_ALIASES: Record<string, string> = {
+  ...Object.fromEntries(
+    [
+      'degC',
+      'deg_C',
+      'deg C',
+      'degree_C',
+      'degrees_C',
+      'degree_Celsius',
+      'degrees_Celsius',
+      'Celsius',
+      'celsius',
+    ].map((a) => [a, '°C']),
+  ),
+  ...Object.fromEntries(['PSU', 'psu', 'PSS-78', 'pss-78', 'PSS78'].map((a) => [a, '1'])),
+};
+
+export function sameUnit(a: string, b: string): boolean {
+  const norm = (u: string) => UNIT_ALIASES[u.trim()] ?? u.trim();
+  return norm(a) === norm(b);
+}
+
+/**
+ * FR-17: every climatology variable a mapping names must be in the climatology in use, in
+ * the parameter's unit. Errors carry the mapping line of the parameter.
+ */
+export function mappingProblems(
+  entries: MappingEntry[],
+  text: string,
+  version: string,
+): MappingError[] {
+  const lines = new Map<string, number>();
+  text
+    .replace(/\r\n/g, '\n')
+    .split('\n')
+    .forEach((raw, i) => {
+      const name = (raw.split(',')[0] ?? '').trim();
+      if (i > 0 && name && !lines.has(name)) lines.set(name, i + 1);
+    });
+  const errors: MappingError[] = [];
+  for (const e of entries) {
+    const v = e.climatology_variable;
+    if (!v) continue;
+    const line = lines.get(e.parameter) ?? 0;
+    const known = CLIMATOLOGY_VARIABLES[v];
+    if (!known)
+      errors.push({
+        line,
+        reason: `climatology variable ${v} is not in the installed climatology (${version})`,
+      });
+    else if (!sameUnit(known.unit, e.unit))
+      errors.push({
+        line,
+        reason: `${e.parameter} is in ${e.unit} but climatology variable ${v} is in ${known.unit}`,
+      });
+  }
+  return errors;
+}

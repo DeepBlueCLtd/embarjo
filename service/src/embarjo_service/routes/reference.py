@@ -1,8 +1,9 @@
 """Basemap collections (contract §2.7) and the climatology EDR collection (§2.8).
 
-The climatology is served by our own code over the synthetic field, the documented
-fallback, until the scientists' NetCDF arrives; then pygeoapi serves it through public
-configuration only (AGENTS.md). Responses match the mock's (mock/src/routes/reference.ts).
+The climatology is served by our own code (ADR 0006: the ADR 0001 fallback after Spike 8)
+over the current field: the synthetic one until a NetCDF is installed, then the installed
+file held in memory. Installing swaps ``core.field``, so the collection reloads without a
+restart (FR-16). Responses match the mock's (mock/src/routes/reference.ts).
 """
 
 from __future__ import annotations
@@ -16,7 +17,7 @@ import numpy as np
 from starlette.requests import Request
 from starlette.responses import Response
 
-from .. import climatology
+from ..climatology import Field, GridField
 from ..core import Core, resource_root
 from ..errors import ApiError
 from ..web import Routes, json_response
@@ -63,21 +64,21 @@ def months(datetime: str | None) -> list[int]:
         m = m % 12 + 1
 
 
-def params(req: Request) -> list[str]:
+def params(req: Request, f: Field) -> list[str]:
     p = req.query_params.get("parameter-name")
-    names = p.split(",") if p else list(climatology.VARIABLES)
+    names = p.split(",") if p else list(f.variables)
     for n in names:
-        if n not in climatology.VARIABLES:
+        if n not in f.variables:
             raise ApiError(400, "InvalidParameter", f"unknown parameter {n}")
     return names
 
 
-def parameter_defs(names: list[str]) -> dict[str, Any]:
+def parameter_defs(f: Field, names: list[str]) -> dict[str, Any]:
     return {
         n: {
             "type": "Parameter",
-            "description": {"en": climatology.VARIABLES[n]["title"]},
-            "unit": {"symbol": climatology.VARIABLES[n]["unit"]},
+            "description": {"en": f.variables[n]["title"]},
+            "unit": {"symbol": f.variables[n]["unit"]},
             "observedProperty": {"label": {"en": n}},
         }
         for n in names
@@ -101,9 +102,8 @@ def parse_polygon_bbox(coords: str | None) -> list[float]:
     return [min(xs), min(ys), max(xs), max(ys)]
 
 
-def grid(bbox: list[float], names: list[str], ms: list[int]) -> dict[str, Any]:
-    xs = np.arange(np.floor(bbox[0]) + 0.5, bbox[2] + 0.5 + 1e-9, 1.0)
-    ys = np.arange(np.floor(bbox[1]) + 0.5, bbox[3] + 0.5 + 1e-9, 1.0)
+def grid(f: Field, bbox: list[float], names: list[str], ms: list[int]) -> dict[str, Any]:
+    xs, ys = f.cells(bbox)
     if len(xs) * len(ys) * len(ms) > 500_000:
         raise ApiError(400, "TooLarge", "request covers too many cells")
     mm, yy, xx = np.meshgrid(np.array(ms, dtype=np.float64), ys, xs, indexing="ij")
@@ -113,7 +113,7 @@ def grid(bbox: list[float], names: list[str], ms: list[int]) -> dict[str, Any]:
             "dataType": "float",
             "axisNames": ["t", "y", "x"],
             "shape": [len(ms), len(ys), len(xs)],
-            "values": climatology.value(n, yy.ravel(), xx.ravel(), mm.ravel()).tolist(),
+            "values": f.value(n, yy.ravel(), xx.ravel(), mm.ravel()).tolist(),
         }
         for n in names
     }
@@ -129,7 +129,7 @@ def grid(bbox: list[float], names: list[str], ms: list[int]) -> dict[str, Any]:
             },
             "referencing": [],
         },
-        "parameters": parameter_defs(names),
+        "parameters": parameter_defs(f, names),
         "ranges": ranges,
     }
 
@@ -151,14 +151,30 @@ def register(r: Routes, core: Core) -> None:
 
         r.add("GET", f"/collections/{cid}/items", items)
 
+    def current() -> Field:
+        f = core.field
+        if f is None:
+            raise ApiError(503, "ClimatologyUnavailable", core.field_error or "no climatology")
+        return f
+
     @r.get("/collections/climatology")
     async def meta(_req: Request) -> Response:
+        f = current()
+        if isinstance(f, GridField):
+            title = f"Climatology {f.version}"
+            hx, hy = f.half_x, f.half_y
+            bbox: list[float] = [
+                float(v) for v in (f.x[0] - hx, f.y[0] - hy, f.x[-1] + hx, f.y[-1] + hy)
+            ]
+        else:
+            title = "Climatology (synthetic until the scientists' NetCDF is installed)"
+            bbox = [-180, -90, 180, 90]  # written as integers, as the mock does
         return json_response(
             {
                 "id": "climatology",
-                "title": "Climatology (synthetic until the scientists' NetCDF is installed)",
+                "title": title,
                 "extent": {
-                    "spatial": {"bbox": [[-180, -90, 180, 90]]},
+                    "spatial": {"bbox": [bbox]},
                     "temporal": {
                         "interval": [["2000-01-15T00:00:00Z", "2000-12-15T00:00:00Z"]],
                         "values": [month_time(m) for m in range(1, 13)],
@@ -166,7 +182,7 @@ def register(r: Routes, core: Core) -> None:
                 },
                 "x-uuv-climatology-version": core.climatology["version"],
                 "data_queries": {"position": {}, "area": {}, "cube": {}},
-                "parameter_names": parameter_defs(list(climatology.VARIABLES)),
+                "parameter_names": parameter_defs(f, list(f.variables)),
                 "output_formats": ["CoverageJSON"],
                 "links": [{"href": "/collections/climatology", "rel": "self"}],
             }
@@ -174,8 +190,9 @@ def register(r: Routes, core: Core) -> None:
 
     @r.get("/collections/climatology/position")
     async def position(req: Request) -> Response:
+        f = current()
         x, y = parse_point(req.query_params.get("coords"))
-        names = params(req)
+        names = params(req, f)
         ms = months(req.query_params.get("datetime"))
         m = np.array(ms, dtype=np.float64)
         return json_response(
@@ -191,16 +208,14 @@ def register(r: Routes, core: Core) -> None:
                     },
                     "referencing": [],
                 },
-                "parameters": parameter_defs(names),
+                "parameters": parameter_defs(f, names),
                 "ranges": {
                     n: {
                         "type": "NdArray",
                         "dataType": "float",
                         "axisNames": ["t"],
                         "shape": [len(ms)],
-                        "values": climatology.value(
-                            n, np.full(len(ms), y), np.full(len(ms), x), m
-                        ).tolist(),
+                        "values": f.value(n, np.full(len(ms), y), np.full(len(ms), x), m).tolist(),
                     }
                     for n in names
                 },
@@ -209,9 +224,10 @@ def register(r: Routes, core: Core) -> None:
 
     @r.get("/collections/climatology/area")
     async def area(req: Request) -> Response:
+        f = current()
         q = req.query_params
         return json_response(
-            grid(parse_polygon_bbox(q.get("coords")), params(req), months(q.get("datetime")))
+            grid(f, parse_polygon_bbox(q.get("coords")), params(req, f), months(q.get("datetime")))
         )
 
     @r.get("/collections/climatology/cube")
@@ -222,4 +238,7 @@ def register(r: Routes, core: Core) -> None:
             bbox = []
         if len(bbox) != 4:
             raise ApiError(400, "InvalidParameter", "bbox must be west,south,east,north")
-        return json_response(grid(bbox, params(req), months(req.query_params.get("datetime"))))
+        f = current()
+        return json_response(
+            grid(f, bbox, params(req, f), months(req.query_params.get("datetime")))
+        )

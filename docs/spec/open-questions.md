@@ -31,6 +31,13 @@ marked `open` until they are settled.
 | **OQ-11** | Low-disk warning in the import preview shows when free space left after the import (free space minus the estimate) would be under 2 GB, as the requirement reads (2026-12-17). |
 | **OQ-12**, **OQ-22** | Unit conversion is dropped: the `unit_conversion` column leaves the mapping, the requirements, the spec and the code. No unit differences are expected between sensors and climatology (2026-12-17). |
 
+## Open
+
+| ID | Question | Today | Alternative |
+|---|---|---|---|
+| **OQ-23** | May a climatology have depth levels? | Refused: only monthly surface means on time × latitude × longitude are accepted (REF-13). | Accept a depth axis and look up the level nearest each row's depth (needs the scientists' file, R-01). |
+| **OQ-24** | How large may a climatology be? | At most 20 000 000 values across served variables (about 160 MB in memory) [proposed] (REF-13). | Another limit, once the scientists' grid is known. |
+
 ## As asked
 
 The questions as they were put, with the behaviour at the time, for the record.

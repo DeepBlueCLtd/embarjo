@@ -1,13 +1,15 @@
-# UUV Display Retrofit — API contract (draft v0.6)
+# UUV Display Retrofit — API contract (draft v0.7)
 
 **Status:** Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
-against both. **The climatology EDR collection follows pygeoapi 0.24 conventions (it is
-served by a mounted pygeoapi); all other paths are our own implementation.** The
+against both. **The climatology EDR collection keeps the shape of pygeoapi 0.24's xarray
+provider but is served by our own code reading the installed NetCDF with xarray
+(decision record 0006, the fallback decision record 0001 allowed for); all other paths are
+our own implementation too.** The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to `docs/srd.md` v1.0.
 **Base URL:** `http://127.0.0.1:8743/` (fixed origin). All responses JSON unless stated.
-**API version:** reported in the landing page as `x-uuv-api-version: 0.6`.
+**API version:** reported in the landing page as `x-uuv-api-version: 0.7`.
 
 Items marked **[vendor]** are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked **[verify]** are details to confirm in the
@@ -147,11 +149,18 @@ processes (§4).
 Natural Earth, served as static GeoJSON features (no GDAL). The graticule is generated
 client-side.
 
-### 2.8 `climatology` — OGC API – EDR (pygeoapi, mounted)
-- `GET /collections/climatology` lists parameters, units and the monthly time axis.
-- Queries used: `position`, `area`, `cube` (CoverageJSON). Time is month-of-year.
-- Ingest-time comparison reads the same collection through the same queries.
+### 2.8 `climatology` — OGC API – EDR (our own code, decision record 0006)
+- `GET /collections/climatology` lists parameters, units, the grid's extent, the monthly
+  time axis and `x-uuv-climatology-version` **[vendor]**.
+- Queries used: `position`, `area`, `cube` (CoverageJSON). Time is month-of-year. Cells
+  are those of the installed grid (the synthetic field's 1° grid until one is installed);
+  a cell with no value (land) is `null`.
+- Models and the ingest-time comparison read the same collection through `cube`, once
+  per build (FR-27).
 - Reloaded after `climatology-install` without restarting the service (FR-16).
+- `503 ClimatologyUnavailable` when the installed file is missing, unreadable or changed
+  since it was installed; no other field is served in its place. `system-status` lists
+  it under `missing_paths` (`kind: climatology`).
 
 ---
 
@@ -195,12 +204,12 @@ never by the analyst client (FR-20).
 | `variant-delete` | client | sync | `dataset`, `variant` | — |
 | `tags-rename` | client | sync | `from`, `to` | Updated counts |
 | `tags-merge` | client | sync | `from[]`, `to` | Updated counts |
-| `system-status` | client | sync | — | Server up, running job and progress, queued jobs, recent model failures, disk space, `missing_paths` (registered scripts and trip folders whose paths no longer exist, FR-15) |
+| `system-status` | client | sync | — | Server up, running job and progress, queued jobs, recent model failures, disk space, `missing_paths` (registered scripts, trip folders and the installed climatology whose paths no longer exist, FR-15) |
 | `model-register` | command line | sync | `path`, descriptor | Registry entry, or a list of failed checks; affected datasets marked stale |
 | `model-disable` · `model-enable` · `model-remove` | command line | sync | `name` | Registry state; affected datasets marked stale |
 | `model-revert` | command line | sync | `name`, `version` | Registry state; affected datasets marked stale |
-| `climatology-install` | command line | sync | `path` | Validated version, or rejection reasons; datasets marked stale |
-| `mapping-update` | command line | sync | mapping file | Version, or rejection with line and reason; datasets marked stale |
+| `climatology-install` | command line | sync | `path` (a NetCDF; relative paths are in the user data folder) | `{ok: true, version, variables}`, or `{ok: false, reasons}`; datasets marked stale |
+| `mapping-update` | command line | sync | `mapping` (the file's text) | `{ok: true, version}`, or `{ok: false, errors: [{line, reason}]}` (including climatology variables not served, or in another unit); datasets marked stale |
 
 - Async jobs: `POST /processes/{id}/execution` with `Prefer: respond-async` → `201` and
   `Location: /jobs/{jobId}`.
@@ -269,6 +278,13 @@ Not declared: case/accent-insensitive comparison, array functions, functions.
   folder outside the configured data folders (`OutsideDataRoots` withdrawn); `fs-list`
   gains `drives` and gives a `parent` up to the filesystem root; a folder the service
   cannot read gives 403 `NotReadable`.
+
+- **v0.7** (19 December 2026): `climatology-install` installs a validated NetCDF instead
+  of always refusing (FR-16); the EDR collection serves the installed grid, with `null`
+  for cells without a value, and answers `503 ClimatologyUnavailable` if the installed
+  file goes missing; `system-status` lists a missing installed climatology;
+  `mapping-update` also rejects a mapping naming a climatology variable that is not
+  served or is in another unit (FR-17).
 
 ## 8. Open points
 

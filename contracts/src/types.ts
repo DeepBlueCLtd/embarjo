@@ -326,7 +326,7 @@ export interface SystemStatus {
   recent_model_failures: ModelFailure[];
   free_disk_bytes: number;
   /** Registered scripts and trip folders whose paths no longer exist (FR-15, v0.4). */
-  missing_paths: { kind: 'script' | 'trip_folder'; path: string; owner: string }[];
+  missing_paths: { kind: 'script' | 'trip_folder' | 'climatology'; path: string; owner: string }[];
 }
 
 export interface RegistrationCheck {
