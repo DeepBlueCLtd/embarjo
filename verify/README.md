@@ -65,7 +65,10 @@ PC's.
   shown; a failure is shown in red with what was seen, and the tour goes on. Only the
   current process is judged; what an earlier one showed stands. To add one, add an entry
   to `CHECKS`; a unit test confirms that the rule exists in the slice named.
-- **Layout**: three columns on a wide screen; up to 1400 px wide (an iPad) the narration
+- **Layout**: the step's description is the second row of the top bar, across the page.
+  Below it, three columns on a wide screen, with the message log under the middle and
+  right ones only, so the left column (what the step observed, then the system diagram)
+  has the full height; up to 1400 px wide (an iPad) the narration
   sits beside one part at a time, chosen by tabs, and stacks above it in portrait.
 
 `check.html` is the plain backend check; the contract tests drive the backend through it.

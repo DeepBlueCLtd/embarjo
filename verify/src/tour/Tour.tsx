@@ -96,6 +96,12 @@ export function Tour() {
         <span className={`ve-boot ve-boot-${boot.state}`} data-testid="boot">
           {boot.text}
         </span>
+        <div className="ve-about" data-testid="about">
+          <h2>
+            {current.title} <small>{MODE[current.mode]}</small>
+          </h2>
+          <p>{current.narration}</p>
+        </div>
       </header>
       <nav className="ve-panes">
         {PANES.map(([id, label]) => (
@@ -109,11 +115,7 @@ export function Tour() {
           </button>
         ))}
       </nav>
-      <section className="ve-narration" aria-label="Narration">
-        <h2>
-          {current.title} <small>{MODE[current.mode]}</small>
-        </h2>
-        <p>{current.narration}</p>
+      <section className="ve-narration" aria-label="What this step observed">
         {error && (
           <p className="ve-bad" data-testid="step-error">
             This step failed: {error}
