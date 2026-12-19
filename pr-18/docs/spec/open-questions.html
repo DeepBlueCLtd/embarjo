@@ -179,8 +179,8 @@ multi-pack model&#39;s outputs follow the timeline of the first pack in id order
 are cut by time, so all packs&#39; rows for a span arrive together; multi-pack models get
 an overlap of the alignment tolerance at each chunk edge.</li>
 <li><strong>PK-07</strong> Multi-pack models match packs only through the helper library&#39;s alignment
-function: nearest reading in time within ±0.5 s, gaps left empty; the tie rule is being
-settled with the owner.</li>
+function: nearest reading in time within ±0.5 s, gaps left empty; when two readings are
+equally near, the earlier one is used.</li>
 <li><strong>PK-08</strong> Plots and the data table gain a pack selector; colour by pack is the default.
 A filter tests one row, so it cannot compare packs.</li>
 <li>Still open: whether annotations carry a pack, and whether filters may ever compare
@@ -419,4 +419,4 @@ packs.</li>
 <td>Accept both in the service too (recommended), or refuse both.</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/2167bc8d5bb298e95886f04403595097ad7dee32/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>2167bc8</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/368d954f5b2e0dbbb7c0837c62846d005328ac0e/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>368d954</code></p></main></body></html>
