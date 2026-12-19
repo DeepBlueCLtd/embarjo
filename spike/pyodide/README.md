@@ -6,10 +6,10 @@ real build worker runs in a second one (Web Worker 2). All data is synthetic.
 
 ## Verdict
 
-**Go for option B on a laptop.** A one-day synthetic trip imports end to end across the two
-interpreters. The local-request guard, models, climatology, overview levels and the Arrow
-queries all run on unchanged product code. The iPad is still open: it needs one run of the
-preview page in Safari.
+**Go for option B, on a laptop and on an iPad.** A one-day synthetic trip imports end to
+end across the two interpreters. The local-request guard, models, climatology, overview
+levels and the Arrow queries all run on unchanged product code. Memory on the iPad is the
+item to watch (see below).
 
 ## Measurements
 
@@ -30,6 +30,44 @@ several runs. They are a single machine and not a benchmark.
 
 The whole-tab memory API was not available in headless Chromium, so the figures above are
 the WebAssembly heaps only.
+
+### On the owner's devices (19 December 2026)
+
+Both runs used the GitHub Pages preview, which is built with the latest main merged in. By
+then main held the sensor-packs build, so the trip had three packs and about 259,000 rows
+(the CI figures above are from the earlier two-sensor trip, about 173,000 rows). The spike
+code needed no change for that.
+
+| What | iPad (Chrome on iPadOS, Safari's engine) |
+|---|---|
+| Cross-origin isolated through the service worker | yes |
+| Boot both interpreters | 6.9 s |
+| Import one day, three packs | 4.7 s |
+| Query one day of raw rows as Arrow (24.7 MB) | 3.6 s |
+| Query the same day at the 1 min level (1.3 MB) | 72 ms |
+| NetCDF write and read | 0.7 s |
+| Whole run | 16.4 s |
+| WebAssembly memory after the run: service / worker | 435 MB / 282 MB, about 717 MB together |
+
+**Memory is the item to watch.** 717 MB worked, but it is far above the CI figure and
+iPadOS ends tabs that use too much. A tour on an iPad should use trips of a few hours.
+
+A Chromebox (Chrome 160 on ChromeOS) booted both interpreters in about 20 s and passed the
+guard check. Its earlier runs failed for reasons in the spike page, not in the design, and
+they shaped the notes below. A full pass on that device was not yet reported when this was
+written.
+
+### What the device runs taught us
+
+- **A service worker that passes every request through is fragile.** On the Chromebox, one
+  of 48 trip file downloads failed inside it and the run stalled for minutes. The trip now
+  travels as one archive, and the service worker handles only the page and its scripts.
+- **The page must put its own isolation back.** A version that removed the service worker
+  left the page without isolation, and the build then hung. The page now reinstalls the
+  service worker whenever it is not isolated, and says so plainly if that fails.
+- **JS Promise integration is not a way round isolation yet.** Chrome offers it, and a
+  shallow self-test passed, but a real build never resumed after its first climatology
+  read. So the design depends on cross-origin isolation and SharedArrayBuffer.
 
 ## Library versions differ from ours
 
@@ -72,13 +110,17 @@ each small:
    The worker's `urllib` gets a handler that makes a synchronous call to the service over
    a SharedArrayBuffer. This needs cross-origin isolation. GitHub Pages cannot set the
    headers, so the page installs a small service worker that adds them. This works in
-   Chromium. Safari is untested.
+   Chromium and in Safari's engine on iPadOS. A simpler choice for a real build is to
+   give the worker its climatology before the build starts, which removes the
+   synchronous call, the SharedArrayBuffer and the need for isolation altogether. That
+   changes where FR-27's read happens, so it needs a decision.
 5. **Resources beside the code.** The service looks for `contracts/reference` and
    `helper/examples` next to its package, so the bundle ships them.
 
 ## Not yet shown
 
-- iPad Safari: whether service-worker isolation works there, the memory, and the timings.
+- Safari itself on iPadOS (the iPad run used Chrome, which shares Safari's engine), and
+  how much memory an iPad tab may use before it is ended.
 - The hang watchdog (FR-25). The worker blocks in synchronous Python, so the service would
   stop it by terminating Web Worker 2 from the page. That is plausible, but untested.
 - The service's start-up and shut-down (lifespan, crash recovery). They were skipped,
