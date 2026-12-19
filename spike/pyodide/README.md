@@ -1,0 +1,95 @@
+# Spike: the real service and build worker in two Pyodides
+
+**Not for merge.** This is the go or no-go check for option B of the verification
+environment proposal: the real FastAPI service runs in one Pyodide (Web Worker 1) and the
+real build worker runs in a second one (Web Worker 2). All data is synthetic.
+
+## Verdict
+
+**Go for option B on a laptop.** A one-day synthetic trip imports end to end across the two
+interpreters. The local-request guard, models, climatology, overview levels and the Arrow
+queries all run on unchanged product code. The iPad is still open: it needs one run of the
+preview page in Safari.
+
+## Measurements
+
+These came from headless Chromium on a GitHub Actions runner with a cold cache, over
+several runs. They are a single machine and not a benchmark.
+
+| What | Result |
+|---|---|
+| Boot both interpreters in parallel, packages included | 6.5 to 8.3 s |
+| Download: service (core, fastapi, numpy, pandas, pyarrow, xarray, netCDF4) | 33 MB transferred, 48 MB decoded |
+| Download: worker (core, numpy, pandas) | 8 MB more, at most. Its core files are the same as the service's |
+| WebAssembly memory after the run: service / worker | 174 MB / 94 MB, about 270 MB together |
+| Import one day (86,400 rows a sensor, 48 files, models, climatology, levels) | 2.7 to 3.5 s (CPython on this sandbox: about 1.0 s) |
+| Query one day of raw rows as Arrow (10 MB) | 2.6 to 3.4 s (CPython: 1.8 s) |
+| Query the same day at the 1 min level as Arrow | 14 to 18 ms |
+| Write and read a 12 × 90 × 180 NetCDF file with xarray | 1.0 to 4.6 s (the first run includes imports) |
+| Guard: a request with a foreign Host | 421, as on the PC |
+
+The whole-tab memory API was not available in headless Chromium, so the figures above are
+the WebAssembly heaps only.
+
+## Library versions differ from ours
+
+Pyodide 314.0.8 (Python 3.14.2) ships its own builds:
+
+| Package | Pyodide | Our lock |
+|---|---|---|
+| fastapi | 0.136.1 | 0.167.0 |
+| starlette | 1.0.0 | 1.10.0 |
+| pydantic | 2.12.5 | 2.14.4 |
+| numpy | 2.4.6 | 2.3.5 |
+| pandas | 3.0.2 | 2.3.3 |
+| pyarrow | 22.0.0 | 26.0.1 |
+| xarray | 2026.2.0 | 2026.12.0 |
+| netCDF4 | 1.7.4 | 1.7.6 |
+
+Our code ran unchanged on all of these. pandas is a major version apart, which is the
+largest gap. The contract tests should run against the Pyodide build before anything is
+relied on.
+
+## Seams a real build needs
+
+The spike's harness works around these. A real build would add them to the product code,
+each small:
+
+1. **Job engine.** It uses a thread, a subprocess and a blocking queue read. Pyodide has no
+   threads or subprocesses. The harness re-implements the job loop as a coroutine for
+   import and rebuild only (cold start is not wired). Seam: the job engine takes an
+   asynchronous runner, with a subprocess runner on the PC and a Web Worker runner in the
+   browser.
+2. **Thread pools.** Routes hand work to a thread pool (`run_in_threadpool`, and sync
+   endpoints). The harness runs that work inline. Queries are serialised anyway (AR-08),
+   so nothing observable changes. Seam: one function of our own for "run off the event
+   loop", instead of patching a library.
+3. **Two file systems.** Each interpreter has its own. Before a build, the runner copies the
+   trip files and the model files into the worker. Afterwards it copies the dataset file
+   back. For one day that is 12 MB in. Shared browser storage (OPFS) could remove the
+   copy later.
+4. **The worker reads climatology over HTTP (FR-27).** The spike keeps that call unchanged.
+   The worker's `urllib` gets a handler that makes a synchronous call to the service over
+   a SharedArrayBuffer. This needs cross-origin isolation. GitHub Pages cannot set the
+   headers, so the page installs a small service worker that adds them. This works in
+   Chromium. Safari is untested.
+5. **Resources beside the code.** The service looks for `contracts/reference` and
+   `helper/examples` next to its package, so the bundle ships them.
+
+## Not yet shown
+
+- iPad Safari: whether service-worker isolation works there, the memory, and the timings.
+- The hang watchdog (FR-25). The worker blocks in synchronous Python, so the service would
+  stop it by terminating Web Worker 2 from the page. That is plausible, but untested.
+- The service's start-up and shut-down (lifespan, crash recovery). They were skipped,
+  because the jobs are run by the harness.
+- Loading Pyodide from cdn.jsdelivr.net is acceptable only for the spike. A real build
+  vendors and hash-locks it (NFR-12).
+
+## Run it
+
+- In CI: the `spike-pyodide` workflow prints the results JSON.
+- In a browser: open the PR preview at `pr-N/spike/` and press **Run the spike**, then
+  **Copy results**.
+- Locally: `python3 spike/pyodide/pack.py --trip <synthetic trip folder> --out /tmp/spike`,
+  then `python3 spike/pyodide/serve.py /tmp/spike 8800` and open `http://127.0.0.1:8800/`.
