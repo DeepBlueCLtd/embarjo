@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { CHECKS, judge, keyOf, processOf, ruleLink, type Observed } from './checks';
 import { BAD_HANG, TURN_RATE } from './models';
+import { byCodePoint, caption, orderMoves, pictureAt, type OrderModel } from './order';
 import { whyCollection } from './probe';
 import { canStart } from './run';
 import { useTour, visible, type LogEvent } from './state';
@@ -197,6 +198,72 @@ describe('verification tour', () => {
       '86,400 s × 3 packs = 259,200 rows, more than 200,000: the 10 s level is read (25,920 buckets)',
     );
     expect(whyCollection(200000, 1)).toContain('raw rows');
+  });
+});
+
+describe('the run-order illustration', () => {
+  const fixtures = JSON.parse(
+    readFileSync(new URL('../../../docs/spec/models/fixtures/order.json', import.meta.url), 'utf8'),
+  ) as {
+    cases: {
+      id: string;
+      given: { models: OrderModel[] };
+      expect: { result?: string[]; error?: string };
+    }[];
+  };
+
+  test('[VV-14] [FR-22] it gives the order the specification’s fixtures require, and refuses a cycle', () => {
+    expect(fixtures.cases.length).toBeGreaterThan(5);
+    for (const c of fixtures.cases) {
+      const { moves, order } = orderMoves(c.given.models);
+      if (c.expect.error) {
+        expect(order, c.id).toBeNull();
+        expect(moves.at(-1)!.kind, c.id).toBe('cycle');
+      } else {
+        expect(order, c.id).toEqual(c.expect.result);
+        expect(moves.at(-1)!.kind, c.id).toBe('done');
+      }
+      for (const move of moves) expect(caption(move).length, c.id).toBeGreaterThan(20);
+    }
+    expect(['a_b', 'a0', 'b'].sort(byCodePoint)).toEqual(['a0', 'a_b', 'b']);
+  });
+
+  test('[VV-14] [FR-22] the demo models: the first by name waits for the one it depends on', () => {
+    const models: OrderModel[] = [
+      { name: 'front_detector', inputs: ['surface_temp__temperature'], outputs: ['gradient'] },
+      { name: 'surface_temp', inputs: ['temperature', 'pressure'], outputs: ['temperature'] },
+      { name: 'turn_rate', inputs: ['heading'], outputs: ['rate', 'manoeuvre'] },
+    ];
+    const { moves, order } = orderMoves(models);
+    expect(order).toEqual(['surface_temp', 'front_detector', 'turn_rate']);
+    expect(moves.map((m) => m.kind)).toEqual([
+      'visit',
+      'needs',
+      'place',
+      'resume',
+      'place',
+      'placed-already',
+      'visit',
+      'place',
+      'done',
+    ]);
+    expect(caption(moves[1]!)).toBe(
+      'front_detector takes surface_temp__temperature, which surface_temp produces. So surface_temp must run first: front_detector waits.',
+    );
+    expect(caption(moves[2]!)).toBe('surface_temp waits for nothing: it runs 1st.');
+    // The picture after each move: who waits, who is placed, which arrow is lit.
+    expect(pictureAt(moves, 0)).toEqual({ placed: [], waiting: [], current: null, edge: null });
+    expect(pictureAt(moves, 2)).toEqual({
+      placed: [],
+      waiting: ['front_detector'],
+      current: 'surface_temp',
+      edge: { model: 'front_detector', from: 'surface_temp' },
+    });
+    expect(pictureAt(moves, 5)).toMatchObject({
+      placed: ['surface_temp', 'front_detector'],
+      waiting: [],
+    });
+    expect(pictureAt(moves, moves.length)).toMatchObject({ placed: order, current: null });
   });
 });
 

@@ -55,6 +55,28 @@ describe('verification tour in the browser', () => {
             await page.waitForSelector('[data-testid=model-source]');
             await page.waitForSelector('[data-testid=chunks]');
           }
+          if (n === 7) {
+            // The optional illustration: step through it; its order is the worker's own.
+            await page.click('[data-testid=explain-order]');
+            await page.waitForSelector('[data-testid=order-popup] [data-model=surface_temp]');
+            for (let i = 0; i < 20; i++) {
+              const stepOn = page.locator('[data-testid=order-step]');
+              if (await stepOn.isDisabled()) break;
+              await stepOn.click();
+            }
+            expect(await page.textContent('[data-testid=order-result]')).toContain(
+              'surface_temp, then front_detector',
+            );
+            expect(await page.textContent('[data-testid=order-result]')).toContain('The same.');
+            expect(
+              await page.getAttribute(
+                '[data-testid=order-popup] [data-model=front_detector]',
+                'data-state',
+              ),
+            ).toBe('placed');
+            await page.keyboard.press('Escape');
+            await page.waitForSelector('[data-testid=order-popup]', { state: 'detached' });
+          }
           if (n === 10) {
             await page.waitForSelector('[data-testid=stored]');
             expect(await page.textContent('[data-testid=stored]')).toContain('successful');

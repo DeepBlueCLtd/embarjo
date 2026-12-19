@@ -3,6 +3,7 @@ import { CheckBadge, StepChecks, useChecks } from './Checks';
 import { Diagram } from './Diagram';
 import { Facts } from './Facts';
 import { InspectorPane } from './Inspector';
+import { OrderPopup } from './Order';
 import { Log } from './Log';
 import { Placeholders } from './Placeholders';
 import { canStart, next, startProcess } from './run';
@@ -100,7 +101,19 @@ export function Tour() {
           <h2>
             {current.title} <small>{MODE[current.mode]}</small>
           </h2>
-          <p>{current.narration}</p>
+          <p>
+            {current.narration}{' '}
+            {(step === 7 || current.id === 'model-run') && (
+              <button
+                type="button"
+                className="ve-explain"
+                data-testid="explain-order"
+                onClick={() => setTour({ popup: 'order' })}
+              >
+                ▶ Show how the order is worked out
+              </button>
+            )}
+          </p>
         </div>
       </header>
       <nav className="ve-panes">
@@ -145,6 +158,7 @@ export function Tour() {
       <Placeholders />
       <InspectorPane />
       <Log />
+      <OrderPopup />
     </div>
   );
 }

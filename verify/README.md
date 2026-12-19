@@ -65,6 +65,13 @@ PC's.
   shown; a failure is shown in red with what was seen, and the tour goes on. Only the
   current process is judged; what an earlier one showed stands. To add one, add an entry
   to `CHECKS`; a unit test confirms that the rule exists in the slice named.
+- **Run-order illustration** (`src/tour/order.ts`, `src/tour/Order.tsx`): on the steps
+  that run the models, a button in the description opens an animated picture of how the
+  run order is worked out from each model's inputs and outputs, one move at a time
+  (play, pause, single move, start again). It reads the registry as it stands. The moves
+  are the page's own re-enactment of specification rule MOD-06, not product code: a unit
+  test holds them to the specification's ordering fixtures, and the popup ends by
+  comparing its order with the one the service sent the build worker.
 - **Layout**: the step's description is the second row of the top bar, across the page.
   Below it, three columns on a wide screen, with the message log under the middle and
   right ones only, so the left column (what the step observed, then the system diagram)

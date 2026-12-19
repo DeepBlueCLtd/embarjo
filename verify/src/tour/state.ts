@@ -82,6 +82,8 @@ interface TourState {
   pane: 'system' | 'client' | 'inspect' | 'messages';
   /** Whether the map placeholder asks for its climatology slice. */
   mapSlice: boolean;
+  /** The optional illustration that is open over the page, if any. */
+  popup: 'order' | null;
 }
 
 export const useTour = create<TourState>(() => ({
@@ -114,6 +116,7 @@ export const useTour = create<TourState>(() => ({
   checks: [],
   pane: 'system',
   mapSlice: false,
+  popup: null,
 }));
 
 export const setTour = useTour.setState;

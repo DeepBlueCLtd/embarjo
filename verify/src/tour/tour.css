@@ -645,3 +645,161 @@ code {
   border-color: #ffb4ab;
   color: #ffb4ab;
 }
+
+/* The optional illustration of the models' run order. */
+.ve-bar .ve-explain {
+  padding: 0.1rem 0.55rem;
+  font-size: 0.85rem;
+  border-color: var(--lit);
+  color: var(--lit);
+}
+.ve-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgb(15 23 32 / 55%);
+  padding: 0.75rem;
+}
+.ve-popup {
+  width: min(56rem, 100%);
+  max-height: 100%;
+  overflow: auto;
+  background: #fff;
+  border-radius: 10px;
+  padding: 0.8rem 1rem 1rem;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 35%);
+}
+.ve-popup header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.3rem;
+}
+.ve-popup h2 {
+  font-size: 1.05rem;
+}
+.ve-popup button {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 6px;
+  padding: 0.35rem 0.75rem;
+  cursor: pointer;
+}
+.ve-popup button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ve-order {
+  display: block;
+  width: 100%;
+  max-height: 24rem;
+  margin: 0.5rem 0;
+  font-size: 12px;
+}
+.ve-order text {
+  fill: var(--ink);
+}
+.ve-order-label {
+  fill: var(--soft) !important;
+  font-size: 12px;
+}
+.ve-order-name {
+  font-weight: 700;
+  font-size: 14px;
+}
+.ve-order-note {
+  fill: #9a6400 !important;
+  font-style: italic;
+}
+.ve-order-nth {
+  fill: #c3ccd6 !important;
+  font-size: 30px;
+  font-weight: 700;
+}
+.ve-order-ghost {
+  fill: #f4f6f8;
+  stroke: #d5dbe2;
+}
+.ve-order-ghost-name {
+  fill: #9aa7b5 !important;
+  font-size: 13px;
+}
+.ve-order-slot {
+  fill: none;
+  stroke: #c3ccd6;
+  stroke-dasharray: 5 4;
+}
+.ve-order-edge {
+  fill: none;
+  stroke: #9aa7b5;
+  stroke-width: 1.5;
+  transition:
+    stroke 0.3s,
+    stroke-width 0.3s;
+}
+.ve-order marker path {
+  fill: #9aa7b5;
+}
+.ve-order-input {
+  fill: var(--soft) !important;
+  font-size: 11px;
+}
+.ve-order-live .ve-order-edge {
+  stroke: var(--lit);
+  stroke-width: 3.5;
+}
+.ve-order-live .ve-order-input {
+  fill: #9a6400 !important;
+  font-weight: 700;
+}
+.ve-order-model {
+  transition: transform 0.9s cubic-bezier(0.3, 0.1, 0.2, 1);
+}
+.ve-order-model rect {
+  fill: #fff;
+  stroke: #6f8194;
+  stroke-width: 1.5;
+  transition:
+    fill 0.3s,
+    stroke 0.3s,
+    stroke-width 0.3s;
+}
+.ve-order-current rect,
+.ve-order-now rect {
+  fill: #fff6dd;
+  stroke: var(--lit);
+  stroke-width: 3.5;
+}
+.ve-order-waiting rect {
+  stroke: #9a6400;
+  stroke-dasharray: 6 4;
+  stroke-width: 2.5;
+}
+.ve-order-placed rect {
+  fill: #e9f6ee;
+  stroke: #3c9a5f;
+  stroke-width: 2.5;
+}
+.ve-order-placed.ve-order-now rect {
+  stroke-width: 4;
+}
+.ve-order-caption {
+  min-height: 3.2em;
+  font-size: 1rem;
+}
+.ve-order-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ve-order-model,
+  .ve-order-model rect,
+  .ve-order-edge {
+    transition: none;
+  }
+}

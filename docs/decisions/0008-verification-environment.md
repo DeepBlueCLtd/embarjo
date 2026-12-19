@@ -120,6 +120,10 @@ further processes (add a model and rebuild; a model that hangs; an analyst's que
   hours of three packs is 21 600). The page shows the rule and the sum for the current
   window; the level path stays covered by the contract tests.
 
+- **The run-order picture is a re-enactment.** The worker reports the order it used, not
+  how it reached it, so the optional animation of the ordering rule is worked out by the
+  page. It is held to the specification's ordering fixtures by a test, and it shows
+  beside its result the order the service actually sent the worker.
 - **A check has to say what it expects.** The owner's rule is that checks cite the
   specification and never restate it. A predicate cannot be empty, so each check holds
   the smallest expectation that judges the observation (for example, that the dataset id
