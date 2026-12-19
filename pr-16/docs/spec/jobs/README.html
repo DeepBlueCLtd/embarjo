@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jobs and processes · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· pr-16</span></b><a href="../../../../pr-16/">App preview</a><a href="../../../../pr-16/docs/">Documentation</a><a href="../../../../pr-16/docs/#blog">Blog</a><a href="../../../../pr-16/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="jobs-and-processes">Jobs and processes</h1>
+<p>Everything that changes server state goes through a <em>process</em>, called with
+<code>POST /processes/{id}/execution</code>. Builds (import, rebuild, cold start) are long and run as
+<em>jobs</em>, one at a time, in a separate worker, with progress, a queue and cancel. This slice
+covers the process interface and the job lifecycle. What each build computes is in
+<a href="../import/README.html">import</a> and <a href="../models/README.html">models</a>; what it changes in the
+catalogue is in <a href="../catalogue/README.html">catalogue</a>.</p>
+<p>Traces to FR-04, FR-08 to FR-10, FR-21, FR-24, FR-25, FR-28, AR-08, NFR-06.</p>
+<h2 id="processes">Processes</h2>
+<ul>
+<li><p><strong>JOB-01 [Required]</strong> <code>GET /processes</code> lists every process with <code>id</code>, <code>version</code> and
+<code>jobControlOptions</code> (<code>async-execute</code> for the three builds, <code>sync-execute</code> for the
+rest). <code>GET /processes/{id}</code> describes one; unknown → 404 <code>NoSuchProcess</code>.</p>
+</li>
+<li><p><strong>JOB-02 [Required]</strong> The processes:</p>
+<table>
+<thead>
+<tr>
+<th>Process</th>
+<th>Mode</th>
+<th>Caller</th>
+<th>Inputs</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>fs-list</code></td>
+<td>sync</td>
+<td>client</td>
+<td><code>path?</code></td>
+<td>IMP-16</td>
+</tr>
+<tr>
+<td><code>trip-preview</code></td>
+<td>sync</td>
+<td>client</td>
+<td><code>folder</code></td>
+<td>IMP-14</td>
+</tr>
+<tr>
+<td><code>trip-import</code></td>
+<td>async</td>
+<td>client</td>
+<td><code>folder</code>, <code>label</code>, <code>on_existing?</code></td>
+<td>job, or the existing dataset</td>
+</tr>
+<tr>
+<td><code>dataset-rebuild</code></td>
+<td>async</td>
+<td>client</td>
+<td><code>dataset</code></td>
+<td>job</td>
+</tr>
+<tr>
+<td><code>cold-start-run</code></td>
+<td>async</td>
+<td>client</td>
+<td><code>dataset</code>, <code>start_time</code>, <code>window</code>, <code>label</code></td>
+<td>job (variant id in results)</td>
+</tr>
+<tr>
+<td><code>build-resolve</code></td>
+<td>sync</td>
+<td>client</td>
+<td><code>dataset</code>, <code>choice</code> (<code>keep</code>, <code>discard</code>)</td>
+<td><code>{dataset, status}</code></td>
+</tr>
+<tr>
+<td><code>dataset-delete</code>, <code>dataset-relabel</code>, <code>variant-delete</code></td>
+<td>sync</td>
+<td>client</td>
+<td>see catalogue</td>
+<td></td>
+</tr>
+<tr>
+<td><code>tags-rename</code>, <code>tags-merge</code></td>
+<td>sync</td>
+<td>client</td>
+<td>see annotations</td>
+<td></td>
+</tr>
+<tr>
+<td><code>system-status</code></td>
+<td>sync</td>
+<td>client</td>
+<td>none</td>
+<td>see operations</td>
+</tr>
+<tr>
+<td><code>model-register</code>, <code>model-disable</code>, <code>model-enable</code>, <code>model-remove</code>, <code>model-revert</code></td>
+<td>sync</td>
+<td>command line</td>
+<td>see models</td>
+<td></td>
+</tr>
+<tr>
+<td><code>climatology-install</code>, <code>mapping-update</code></td>
+<td>sync</td>
+<td>command line</td>
+<td>see reference data</td>
+<td></td>
+</tr>
+</tbody></table>
+</li>
+<li><p><strong>JOB-03 [Required]</strong> The request body is <code>{&quot;inputs&quot;: {...}}</code> (a missing or non-object
+<code>inputs</code> counts as empty). A required string input that is missing or blank → 400
+<code>InvalidInput</code> naming it. A command-line process called with an <code>Origin</code> header (that
+is, from a browser) → 403 <code>CommandLineOnly</code>.</p>
+</li>
+<li><p><strong>JOB-04 [Required]</strong> A sync process answers 200 with its result. An async process
+answers <strong>201</strong> with the job document and <code>Location: /jobs/{jobID}</code>, whatever the
+<code>Prefer</code> header says; <code>trip-import</code> of an already imported file set with
+<code>on_existing: &quot;open&quot;</code> answers 200 <code>{dataset, existing: true}</code> without a job.</p>
+</li>
+</ul>
+<h2 id="jobs">Jobs</h2>
+<pre class="mermaid">stateDiagram-v2
+  [*] --&gt; accepted: submitted, nothing running
+  [*] --&gt; queued: submitted behind another job, or its dataset awaits keep/discard
+  accepted --&gt; running
+  queued --&gt; running: first in submission order whose dataset is not awaiting a choice
+  running --&gt; successful
+  running --&gt; failed
+  running --&gt; dismissed: DELETE /jobs/{id}
+  accepted --&gt; dismissed: DELETE
+  queued --&gt; dismissed: DELETE
+  running --&gt; failed: service restarted</pre>
+<ul>
+<li><strong>JOB-05 [Required]</strong> A job document: <code>jobID</code>, <code>processID</code>, <code>type: &quot;process&quot;</code>, <code>status</code>,
+<code>progress</code> (0–100), <code>message</code>, <code>created</code>, <code>started</code>, <code>finished</code> (UTC or null),
+<code>dataset</code>, and links <code>self</code> and <code>results</code>. <code>GET /jobs</code> lists recent jobs (at least the
+last 200), <code>GET /jobs/{id}</code> one (unknown → 404 <code>NoSuchJob</code>).</li>
+<li><strong>JOB-06 [Required]</strong> One build runs at a time. A job submitted while another is
+accepted, queued or running, or whose dataset awaits keep/discard (FR-10), starts
+<code>queued</code>; otherwise <code>accepted</code>. The runner takes the oldest accepted or queued job whose
+dataset is not awaiting a choice; others proceed past it.</li>
+<li><strong>JOB-07 [Required]</strong> A build runs in a worker process separate from the service. It
+reports progress as stages with a percentage and a message: read and check files (≈2),
+pair (≈15), run models (25–70), climatology comparison (≈72), overview levels (≈80),
+write (≈95). The percentages are <strong>[Incidental]</strong>; that progress rises and names the
+stage is required.</li>
+<li><strong>JOB-08 [Required]</strong> <code>DELETE /jobs/{id}</code> cancels: an accepted or queued job becomes
+<code>dismissed</code> (&quot;cancelled before it started&quot;); a running one is stopped and becomes
+<code>dismissed</code> with partial files removed. In both cases the previous dataset version is
+unchanged, and a cancelled first import removes its dataset entry. The response is the
+job document. <code>GET /jobs/{id}/results</code> of a job that is not <code>successful</code> → 404
+<code>ResultNotReady</code>; otherwise <code>{dataset, variant?}</code>.</li>
+<li><strong>JOB-09 [Required]</strong> A build is written to a new version alongside the current one and
+replaces it only when complete: all models succeeded → the dataset becomes <code>ready</code> and
+the job <code>successful</code>. Some failed or were skipped → the job is <code>successful</code> with a
+message naming them, and the dataset gets <code>pending_resolution: true</code>; the analyst
+then calls <code>build-resolve</code> with <code>keep</code> (installs it, status <code>partial</code>) or <code>discard</code>
+(keeps the previous version; for a first import, deletes the dataset). Calling it with
+nothing pending → 409 <code>NothingPending</code>. A pending choice survives a restart.</li>
+<li><strong>JOB-10 [Required]</strong> A build fails (<code>failed</code>, message says why, previous version
+unchanged; a first import&#39;s dataset becomes <code>failed</code>) when: no trip files are found;
+quarantined rows exceed the limit (IMP-10, message lists them); free disk space minus
+the estimated size falls below the minimum (2 GB, proposed) at the start of writing or
+at the end (message names disk space, partial files removed); a needed model&#39;s code
+changed since registration (FR-19); a rebuild finds source files missing or changed
+(FR-07); the worker stops unexpectedly.</li>
+<li><strong>JOB-11 [Required]</strong> A model that reports no progress for the hang limit (120 s,
+proposed) is <em>hung</em>: the worker is killed and the build restarts without it, the model
+recorded as failed with &quot;made no progress … (hung)&quot;. A model that raises an error fails
+alone; models that depend on it are skipped (see models).</li>
+<li><strong>JOB-12 [Required]</strong> On start, the service marks jobs that were running or accepted as
+<code>failed</code> (&quot;interrupted by a restart; the previous dataset version is unchanged&quot;),
+marks a first import that was building as <code>failed</code>, and removes partial files.</li>
+<li><strong>JOB-13 [Required]</strong> A build uses the model registry, climatology and mapping as they
+stood when it <strong>started</strong>; a change during it makes the dataset stale afterwards.</li>
+<li><strong>JOB-14 [Required]</strong> The client polls catalogue and system status every 4 s when idle
+and every 0.7 s while a job runs or is queued, and at once after starting a job
+<strong>[Incidental]</strong>. Completion never takes the screen: it shows as a footer attention item
+(operations slice).</li>
+</ul>
+<h2 id="errors-specific-to-processes">Errors specific to processes</h2>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Code</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>403</td>
+<td><code>CommandLineOnly</code></td>
+<td>JOB-03</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>AlreadyImported</code></td>
+<td><code>trip-import</code> of an imported file set without <code>on_existing</code></td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>SourcesMissing</code></td>
+<td><code>dataset-rebuild</code> with source files missing (FR-07)</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>NothingPending</code></td>
+<td><code>build-resolve</code> with nothing pending</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>NotBuilt</code></td>
+<td>rebuild or cold start of a dataset never built, or deleted</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>Busy</code></td>
+<td>deleting a dataset with a running or queued job</td>
+</tr>
+</tbody></table>
+<h2 id="fixtures">Fixtures</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Operation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="fixtures/http.json">http.json</a></td>
+<td><code>httpExchange</code> for process and job requests that need no data</td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/58236e758835903d307b6b21ca0a677742c19d93/docs/spec/jobs/README.md"><code>docs/spec/jobs/README.md</code></a> at <code>58236e7</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
