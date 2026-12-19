@@ -175,7 +175,8 @@ def test_inspect_files(verifying: TestClient, trips: Path, settings: Settings) -
 
     src = f"root=dataset-{d['id']}&path=PACK1_0001.csv"
     whole = c.get(f"/_inspect/file?{src}&limit=1048576").json()
-    text = (trips / "synthetic-a" / "PACK1_0001.csv").read_text()
+    # Bytes, not text mode: the route reports the file as stored, whatever the line ends.
+    text = (trips / "synthetic-a" / "PACK1_0001.csv").read_bytes().decode()
     assert whole["text"] == text and whole["eof"] is True and whole["size"] == len(text)
     assert whole["sha256"] == d["files"][0]["files"][0]["hash"].removeprefix("sha256:")
     part = c.get(f"/_inspect/file?{src}&offset=5&limit=10").json()

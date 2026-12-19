@@ -100,8 +100,8 @@ def test_import_query_and_trial_without_threads(tmp_path: Path, trips: Path, edr
         done = await finished(host, job["jobID"])
         assert done["status"] == "successful", done["message"]
         _, paths = other.started[0]
-        assert f"{folder}/PACK1_0001.csv" in paths
-        assert any(p.endswith("models/surface_temp.py") for p in paths)
+        assert str(trips / "synthetic-a" / "PACK1_0001.csv") in paths
+        assert any(Path(p).as_posix().endswith("models/surface_temp.py") for p in paths)
         status, rows = await call(
             host,
             "GET",
