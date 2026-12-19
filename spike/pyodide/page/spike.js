@@ -4,14 +4,23 @@
   const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
   const logEl = document.getElementById('log');
   const stateEl = document.getElementById('state');
-  const results = { ua: navigator.userAgent, crossOriginIsolated: self.crossOriginIsolated, steps: [] };
+  const results = {
+    ua: navigator.userAgent,
+    crossOriginIsolated: self.crossOriginIsolated,
+    steps: [],
+  };
   window.spikeResults = results;
   const t0 = performance.now();
-  const log = (s) => { logEl.textContent += s + '\n'; console.log('[spike] ' + s); };
+  const log = (s) => {
+    logEl.textContent += s + '\n';
+    console.log('[spike] ' + s);
+  };
   const mark = (name, extra = {}) => {
     const ms = Math.round(performance.now() - t0);
     results.steps.push({ name, ms, ...extra });
-    log(`${(ms / 1000).toFixed(1)} s  ${name}${Object.keys(extra).length ? '  ' + JSON.stringify(extra) : ''}`);
+    log(
+      `${(ms / 1000).toFixed(1)} s  ${name}${Object.keys(extra).length ? '  ' + JSON.stringify(extra) : ''}`,
+    );
   };
 
   function rpc(worker) {
@@ -23,7 +32,8 @@
       const w = waiting.get(m.id);
       if (!w) return;
       waiting.delete(m.id);
-      m.error ? w.reject(new Error(m.error)) : w.resolve(m.value);
+      if (m.error) w.reject(new Error(m.error));
+      else w.resolve(m.value);
     };
     worker.onerror = (e) => log('worker error: ' + e.message);
     return (op, args = {}, transfer = []) =>
@@ -39,10 +49,15 @@
     if (performance.memory) out.mainJsHeapMB = Math.round(performance.memory.usedJSHeapSize / 1e6);
     if (self.crossOriginIsolated && performance.measureUserAgentSpecificMemory) {
       try {
-        const m = await Promise.race([performance.measureUserAgentSpecificMemory(), new Promise((r) => setTimeout(() => r(null), 30000))]);
+        const m = await Promise.race([
+          performance.measureUserAgentSpecificMemory(),
+          new Promise((r) => setTimeout(() => r(null), 30000)),
+        ]);
         if (m) out.allMB = Math.round(m.bytes / 1e6);
         else out.allMB = 'timed out';
-      } catch (e) { out.allMB = String(e); }
+      } catch (e) {
+        out.allMB = String(e);
+      }
     }
     return out;
   }
@@ -64,15 +79,25 @@
         callSvc('boot', { indexURL: PYODIDE, manifest }),
         callBld('boot', { indexURL: PYODIDE, manifest }),
       ]);
-      mark('both interpreters booted', { service: a, worker: b, isolated: self.crossOriginIsolated, measureMemory: !!performance.measureUserAgentSpecificMemory });
+      mark('both interpreters booted', {
+        service: a,
+        worker: b,
+        isolated: self.crossOriginIsolated,
+        measureMemory: !!performance.measureUserAgentSpecificMemory,
+      });
       results.memoryAfterBootMB = await memory();
 
       const r1 = await callSvc('request', { method: 'GET', target: '/conformance' });
       mark('GET /conformance', { status: r1.status });
-      const r2 = await callSvc('request', { method: 'GET', target: '/', headers: { host: 'evil.example:80' } });
+      const r2 = await callSvc('request', {
+        method: 'GET',
+        target: '/',
+        headers: { host: 'evil.example:80' },
+      });
       mark('guard: foreign Host', { status: r2.status, expected: 421 });
       const r3 = await callSvc('request', {
-        method: 'POST', target: '/processes/trip-import/execution',
+        method: 'POST',
+        target: '/processes/trip-import/execution',
         body: JSON.stringify({ inputs: { label: 'spike', folder: manifest.tripFolder } }),
         headers: { origin: 'http://127.0.0.1:8743' },
       });
@@ -101,8 +126,16 @@
       const span = 'datetime=1970-01-01T00:00:00Z/2100-01-01T00:00:00Z';
       for (const c of ['observations', 'observations-1m']) {
         const t = performance.now();
-        const r5 = await callSvc('request', { method: 'GET', target: `/collections/${c}/items?dataset=${created}&${span}&limit=200000&f=arrow` });
-        mark(`GET ${c} items as Arrow (one day)`, { status: r5.status, bytes: r5.bytes, ms: Math.round(performance.now() - t), error: r5.status >= 400 ? r5.body : undefined });
+        const r5 = await callSvc('request', {
+          method: 'GET',
+          target: `/collections/${c}/items?dataset=${created}&${span}&limit=200000&f=arrow`,
+        });
+        mark(`GET ${c} items as Arrow (one day)`, {
+          status: r5.status,
+          bytes: r5.bytes,
+          ms: Math.round(performance.now() - t),
+          error: r5.status >= 400 ? r5.body : undefined,
+        });
       }
       const nc = await callSvc('netcdf');
       mark('NetCDF write and read with xarray', nc);
@@ -113,7 +146,8 @@
       results.memoryEndMB = await memory();
       results.trace = await callSvc('trace');
       mark('done', { memoryMB: results.memoryEndMB });
-      stateEl.innerHTML = '<b class="ok">Finished.</b> Copy the results and paste them into the thread.';
+      stateEl.innerHTML =
+        '<b class="ok">Finished.</b> Copy the results and paste them into the thread.';
     } catch (e) {
       mark('FAILED', { error: String(e) });
       stateEl.innerHTML = '<b class="bad">Failed:</b> ' + String(e).replace(/</g, '&lt;');
@@ -123,8 +157,25 @@
 
   document.getElementById('go').addEventListener('click', run);
   document.getElementById('copy').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(JSON.stringify(results, null, 1)); stateEl.textContent = 'Copied.'; }
-    catch { stateEl.textContent = 'Copy refused: select the log text instead.'; }
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(results, null, 1));
+      stateEl.textContent = 'Copied.';
+    } catch {
+      stateEl.textContent = 'Copy refused: select the log text instead.';
+    }
   });
-  if (location.hash === '#auto') run();
+  // Without isolation (GitHub Pages), install the header-adding service worker and reload.
+  if (!self.crossOriginIsolated && 'serviceWorker' in navigator) {
+    if (!sessionStorage.getItem('coi-reloaded')) {
+      sessionStorage.setItem('coi-reloaded', '1');
+      stateEl.textContent = 'Setting up cross-origin isolation, then reloading…';
+      navigator.serviceWorker
+        .register('coi.sw.js')
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => location.reload());
+    } else
+      stateEl.textContent =
+        'Cross-origin isolation is not available here, so the build cannot read climatology.';
+  } else if (location.hash === '#auto') run();
+  if (self.crossOriginIsolated) stateEl.textContent = 'Ready (cross-origin isolated).';
 }

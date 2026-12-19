@@ -1,6 +1,6 @@
 """Assemble the spike page with our Python code and one synthetic trip (SPIKE CODE).
 
-    uv run python spike/pyodide/pack.py --trip <synthetic trip folder> --out <dir>
+uv run python spike/pyodide/pack.py --trip <synthetic trip folder> --out <dir>
 """
 
 from __future__ import annotations

@@ -47,6 +47,12 @@ jobs:
           GITHUB_SHA="$SITE_SHA" uv run python tools/release/report.py --version "preview $TARGET" --reports reports || true
       - name: Build the client on the mock backend
         run: pnpm --filter @embarjo/client build:mock
+      # SPIKE (verification environment, not for merge): the two-Pyodide test page.
+      - name: Spike page
+        if: hashFiles('spike/pyodide/pack.py') != ''
+        run: |
+          pnpm exec tsx synth/src/cli.ts /tmp/trips 0 --hours 24
+          python3 spike/pyodide/pack.py --trip /tmp/trips/demo-trips/north-atlantic-short --out client/dist/spike
       - name: Publish to gh-pages
         run: |
           git config user.name "github-actions[bot]"

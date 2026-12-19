@@ -39,11 +39,17 @@ urllib.request.install_opener(urllib.request.build_opener(_Bridge))
 
 self.onmessage = (e) => {
   const m = e.data;
-  if (m.op === 'port') { port = e.ports[0]; return; }
+  if (m.op === 'port') {
+    port = e.ports[0];
+    return;
+  }
   try {
     let value;
     if (m.op === 'boot') {
-      boot(m).then((v) => postMessage({ id: m.id, value: v }), (err) => postMessage({ id: m.id, error: String(err) }));
+      boot(m).then(
+        (v) => postMessage({ id: m.id, value: v }),
+        (err) => postMessage({ id: m.id, error: String(err) }),
+      );
       return;
     }
     if (m.op === 'build') {
@@ -56,11 +62,15 @@ self.onmessage = (e) => {
       const lines = W.run(JSON.stringify(m.spec));
       const files = {};
       const out = m.spec.out;
-      try { files[out] = py.FS.readFile(out); } catch { /* failed build: no file */ }
+      try {
+        files[out] = py.FS.readFile(out);
+      } catch {
+        /* failed build: no file */
+      }
       value = { lines, files, ms: Math.round(performance.now() - t) };
     } else if (m.op === 'stats') value = stats(py);
     postMessage({ id: m.id, value });
   } catch (err) {
-    postMessage({ id: m.id, error: String(err && err.message || err) });
+    postMessage({ id: m.id, error: String((err && err.message) || err) });
   }
 };

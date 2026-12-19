@@ -7,7 +7,6 @@ SPIKE CODE: not product code.
 from __future__ import annotations
 
 import json
-import sys
 from typing import Any
 
 from embarjo_service import build_worker as bw

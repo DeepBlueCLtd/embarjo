@@ -5,8 +5,15 @@ const builds = new Map();
 let nextKey = 0;
 
 async function boot({ indexURL, manifest }) {
-  const b = await bootPyodide(indexURL, manifest,
-    ['fastapi', 'pydantic', 'numpy', 'pandas', 'pyarrow', 'xarray', 'netcdf4']);
+  const b = await bootPyodide(indexURL, manifest, [
+    'fastapi',
+    'pydantic',
+    'numpy',
+    'pandas',
+    'pyarrow',
+    'xarray',
+    'netcdf4',
+  ]);
   py = b.py;
   // The trip's CSV files go into this interpreter's file system.
   for (const f of manifest.tripFiles) {
@@ -35,8 +42,11 @@ async function request({ method, target, body, headers }) {
 function runWorker(specPy) {
   const spec = JSON.parse(py.globals.get('__import__')('json').dumps(specPy));
   const files = {};
-  const add = (p) => { files[p] = py.FS.readFile(p); };
-  for (const name of py.FS.readdir(spec.folder)) if (name.endsWith('.csv')) add(spec.folder + '/' + name);
+  const add = (p) => {
+    files[p] = py.FS.readFile(p);
+  };
+  for (const name of py.FS.readdir(spec.folder))
+    if (name.endsWith('.csv')) add(spec.folder + '/' + name);
   for (const m of spec.models) add(m.abs_path);
   const key = ++nextKey;
   return new Promise((resolve, reject) => {
@@ -86,17 +96,19 @@ self.onmessage = async (e) => {
       value = { ms: Math.round(performance.now() - t), jobs };
     } else if (m.op === 'netcdf') {
       const t = performance.now();
-      value = JSON.parse(py.runPython(`
+      value = JSON.parse(
+        py.runPython(`
 import json, numpy as np, xarray as xr
 ds = xr.Dataset({"temp": (("month","lat","lon"), np.random.default_rng(1).random((12,90,180)).astype("f4"))})
 ds.to_netcdf("/tmp/spike.nc", engine="netcdf4")
 back = xr.open_dataset("/tmp/spike.nc", engine="netcdf4")
-json.dumps({"vars": list(back.data_vars), "mean": round(float(back.temp.mean()), 3)})`));
+json.dumps({"vars": list(back.data_vars), "mean": round(float(back.temp.mean()), 3)})`),
+      );
       value.ms = Math.round(performance.now() - t);
     } else if (m.op === 'stats') value = stats(py);
     else if (m.op === 'trace') value = JSON.parse(H.trace_json());
     postMessage({ id: m.id, value });
   } catch (err) {
-    postMessage({ id: m.id, error: String(err && err.message || err) });
+    postMessage({ id: m.id, error: String((err && err.message) || err) });
   }
 };

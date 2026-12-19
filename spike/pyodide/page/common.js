@@ -23,12 +23,14 @@ export function stats(py) {
     resources: res.length,
     transferMB: +(sum('transferSize') / 1e6).toFixed(1),
     decodedMB: +(sum('decodedBodySize') / 1e6).toFixed(1),
-    versions: JSON.parse(py.runPython(`
+    versions: JSON.parse(
+      py.runPython(`
 import json, importlib.metadata as m, sys
 out = {"python": sys.version.split()[0]}
 for n in ["fastapi","starlette","pydantic","numpy","pandas","pyarrow","xarray","netCDF4"]:
     try: out[n] = m.version(n)
     except Exception: pass
-json.dumps(out)`)),
+json.dumps(out)`),
+    ),
   };
 }

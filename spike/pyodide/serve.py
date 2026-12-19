@@ -6,7 +6,6 @@ import functools
 import http.server
 import sys
 
-
 ISOLATE = "--no-isolation" not in sys.argv
 
 

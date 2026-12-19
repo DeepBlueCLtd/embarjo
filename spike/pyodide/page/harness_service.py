@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Any
 
 import anyio.to_thread
-
 from embarjo_service import jobs as jobs_mod
 from embarjo_service.app import create_app
 from embarjo_service.settings import Settings
@@ -38,19 +37,27 @@ def make_app(user_data: str, trips: str) -> Any:
     return create_app(settings, start_jobs=False)
 
 
-async def asgi(app: Any, method: str, target: str, body: bytes = b"",
-               headers: dict[str, str] | None = None) -> tuple[int, dict[str, str], bytes]:
+async def asgi(
+    app: Any, method: str, target: str, body: bytes = b"", headers: dict[str, str] | None = None
+) -> tuple[int, dict[str, str], bytes]:
     path, _, query = target.partition("?")
     hdrs = {"host": HOST, "accept": "application/json", **(headers or {})}
     if body:
         hdrs.setdefault("content-type", "application/json")
         hdrs["content-length"] = str(len(body))
     scope = {
-        "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
-        "method": method, "scheme": "http", "path": path, "raw_path": path.encode(),
-        "query_string": query.encode(), "root_path": "",
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": method,
+        "scheme": "http",
+        "path": path,
+        "raw_path": path.encode(),
+        "query_string": query.encode(),
+        "root_path": "",
         "headers": [(k.lower().encode(), v.encode()) for k, v in hdrs.items()],
-        "client": ("127.0.0.1", 50000), "server": ("127.0.0.1", 8743),
+        "client": ("127.0.0.1", 50000),
+        "server": ("127.0.0.1", 8743),
     }
     sent = False
     out: Doc = {"status": 0, "headers": {}, "body": bytearray()}
@@ -71,9 +78,16 @@ async def asgi(app: Any, method: str, target: str, body: bytes = b"",
 
     t0 = time.perf_counter()
     await app(scope, receive, send)
-    TRACE.append({"kind": "http", "method": method, "target": target,
-                  "status": out["status"], "ms": round((time.perf_counter() - t0) * 1000, 1),
-                  "bytes": len(out["body"])})
+    TRACE.append(
+        {
+            "kind": "http",
+            "method": method,
+            "target": target,
+            "status": out["status"],
+            "ms": round((time.perf_counter() - t0) * 1000, 1),
+            "bytes": len(out["body"]),
+        }
+    )
     return out["status"], out["headers"], bytes(out["body"])
 
 
