@@ -247,6 +247,7 @@ async function runSync(
         parent,
         entries: raw ? core.vfs.list(raw) : core.vfs.list(ROOT),
         roots: [ROOT],
+        drives: ['/'],
         recent: core.state.recent,
       };
     }

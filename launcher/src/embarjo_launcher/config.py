@@ -3,7 +3,7 @@
 Every key is optional::
 
     user_data = 'D:\\embarjo-data'     # default: %LOCALAPPDATA%\\embarjo (OPS-02)
-    data_roots = ['D:\\trips']        # default: <user data>\\trips
+    data_roots = ['D:\\trips']        # picker starting points; default: <user data>\\trips
     browser = 'edge'                  # edge | chrome | firefox | default [edge, proposed]
     hang_seconds = 120                # FR-25 [proposed]
 

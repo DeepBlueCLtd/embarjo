@@ -279,7 +279,10 @@ export interface FsListResult {
   path: string | null;
   parent: string | null;
   entries: FsEntry[];
+  /** Configured data folders: where browsing starts, not a limit (FR-01). */
   roots: string[];
+  /** The PC's filesystem anchors (drive letters on Windows, `/` elsewhere). */
+  drives: string[];
   recent: string[];
 }
 

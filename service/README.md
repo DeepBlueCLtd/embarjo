@@ -17,7 +17,7 @@ Settings come from the environment (the launcher sets them):
 | Variable | Meaning | Default |
 |---|---|---|
 | `EMBARJO_USER_DATA` | User data folder: `user.sqlite`, `datasets/`, `models/`, `logs/` | `~/embarjo-data` |
-| `EMBARJO_DATA_ROOTS` | Folders the analyst may browse for trips (path-separator list) | `<user data>/trips` |
+| `EMBARJO_DATA_ROOTS` | Data folders the trip picker starts from (path-separator list); any folder on the PC can still be browsed or pasted (FR-01) | `<user data>/trips` |
 | `EMBARJO_PORT` | Port (the guard accepts only `127.0.0.1:<port>`) | `8743` |
 | `EMBARJO_HANG_SECONDS` | FR-25 hang limit [proposed] | `120` |
 | `EMBARJO_SEED_MODELS` | `0` skips copying and registering the example models on first start | `1` |

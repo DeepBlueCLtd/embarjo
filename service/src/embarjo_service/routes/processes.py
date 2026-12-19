@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
@@ -76,13 +77,21 @@ class Processes:
     # Files ------------------------------------------------------------------------------
 
     def roots(self) -> list[Path]:
+        """The configured data folders: starting points, not limits (FR-01)."""
         return [p.resolve() for p in self.core.settings.data_roots]
 
-    def folder(self, raw: str) -> Path:
-        p = Path(raw).expanduser().resolve()
-        if not any(p == r or p.is_relative_to(r) for r in self.roots()):
-            raise ApiError(403, "OutsideDataRoots", f"{raw} is outside the configured data folders")
-        return p
+    @staticmethod
+    def drives() -> list[Path]:
+        """The PC's filesystem anchors: drive letters on Windows, ``/`` elsewhere (FR-01)."""
+        listdrives = getattr(os, "listdrives", None)  # Windows, Python 3.12+
+        if listdrives is not None:
+            return [Path(d) for d in listdrives()]
+        return [Path(Path.cwd().anchor)]
+
+    @staticmethod
+    def folder(raw: str) -> Path:
+        """Any folder on the PC (FR-01); the local-request guard (NFR-11) protects it."""
+        return Path(raw).expanduser().resolve()
 
     def trip_folder(self, raw: str) -> Path:
         p = self.folder(raw)
@@ -93,37 +102,36 @@ class Processes:
     def fs_list(self, inputs: Doc) -> Doc:
         raw = inputs.get("path")
         roots = self.roots()
+        listing: Doc = {
+            "roots": [str(r) for r in roots],
+            "drives": [str(d) for d in self.drives()],
+            "recent": self.core.recent,
+        }
         if not isinstance(raw, str) or not raw.strip():
             entries = [{"name": r.name or str(r), "path": str(r), "kind": "folder"} for r in roots]
-            return {
-                "path": None,
-                "parent": None,
-                "entries": entries,
-                "roots": [str(r) for r in roots],
-                "recent": self.core.recent,
-            }
+            return {"path": None, "parent": None, "entries": entries, **listing}
         p = self.folder(raw)
         if not p.is_dir():
             raise ApiError(404, "NotFound", f"{p} does not exist")
         folders: list[Doc] = []
         files: list[Doc] = []
-        for c in sorted(p.iterdir(), key=lambda x: x.name.lower()):
+        try:
+            children = sorted(p.iterdir(), key=lambda x: x.name.lower())
+        except PermissionError as e:
+            raise ApiError(403, "NotReadable", f"{p} cannot be read") from e
+        for c in children:
             if c.name.startswith("."):
                 continue
-            if c.is_dir():
-                folders.append({"name": c.name, "path": str(c), "kind": "folder"})
-            elif c.is_file():
-                files.append(
-                    {"name": c.name, "path": str(c), "kind": "file", "size": c.stat().st_size}
-                )
-        parent = str(p.parent) if p not in roots and p.parent != p else None
-        return {
-            "path": str(p),
-            "parent": parent,
-            "entries": folders + files,
-            "roots": [str(r) for r in roots],
-            "recent": self.core.recent,
-        }
+            try:
+                if c.is_dir():
+                    folders.append({"name": c.name, "path": str(c), "kind": "folder"})
+                elif c.is_file():
+                    size = c.stat().st_size
+                    files.append({"name": c.name, "path": str(c), "kind": "file", "size": size})
+            except OSError:
+                continue  # an entry that cannot be inspected is left out
+        parent = str(p.parent) if p.parent != p else None
+        return {"path": str(p), "parent": parent, "entries": folders + files, **listing}
 
     @staticmethod
     def check_shape(folder: Path) -> None:

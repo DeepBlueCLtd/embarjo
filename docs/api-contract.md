@@ -1,4 +1,4 @@
-# UUV Display Retrofit — API contract (draft v0.5)
+# UUV Display Retrofit — API contract (draft v0.6)
 
 **Status:** Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
@@ -7,7 +7,7 @@ served by a mounted pygeoapi); all other paths are our own implementation.** The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to `docs/srd.md` v1.0.
 **Base URL:** `http://127.0.0.1:8743/` (fixed origin). All responses JSON unless stated.
-**API version:** reported in the landing page as `x-uuv-api-version: 0.5`.
+**API version:** reported in the landing page as `x-uuv-api-version: 0.6`.
 
 Items marked **[vendor]** are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked **[verify]** are details to confirm in the
@@ -184,7 +184,7 @@ never by the analyst client (FR-20).
 
 | Process | Caller | Mode | Inputs | Result |
 |---|---|---|---|---|
-| `fs-list` | client | sync | `path` (or none: configured roots and recent folders) | Folders and files at path |
+| `fs-list` | client | sync | `path` (or none: configured roots and recent folders) | Folders and files at path, its `parent`, plus `roots`, `drives` (the PC's filesystem roots) and `recent`. Any folder on the PC may be listed; an unreadable one gives 403 `NotReadable` |
 | `trip-preview` | client | sync | `folder` | Files per sensor, ordering, time span, boundary gaps/overlaps, exact repeats to be dropped, quarantined rows so far, estimated size, free disk space, `low_disk_warning` (free space after the import would be under 2 GB), existing dataset id (and its status) if the file set is already imported. 400 `TooManySensors` (more than two sensors, naming the extras) or `ParameterNameClash`; `trip-import` refuses the same folders |
 | `trip-import` | client | async | `folder`, `label`, `on_existing` (`open` · `rebuild`) | Dataset id |
 | `dataset-rebuild` | client | async | `dataset` | Dataset id |
@@ -263,6 +263,12 @@ Not declared: case/accent-insensitive comparison, array functions, functions.
   under 2 GB would be left; quarantined rows never fail an import; the mapping file loses
   its `unit_conversion` column; registry changes mark only affected datasets stale; a tag
   rename or merge into another case of an existing tag keeps the existing spelling.
+
+- **v0.6** (18 December 2026): the trip picker browses anywhere on the PC, as FR-01
+  says (owner's choice): `fs-list`, `trip-preview` and `trip-import` no longer refuse a
+  folder outside the configured data folders (`OutsideDataRoots` withdrawn); `fs-list`
+  gains `drives` and gives a `parent` up to the filesystem root; a folder the service
+  cannot read gives 403 `NotReadable`.
 
 ## 8. Open points
 

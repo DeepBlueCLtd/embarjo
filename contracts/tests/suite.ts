@@ -214,6 +214,15 @@ export function defineContractTests(target: Target): void {
       expect(Array.isArray(body.entries)).toBe(true);
       expect(folders.length).toBeGreaterThan(0);
     });
+    test('[FR-01] fs-list browses anywhere: drives, and parents up to the filesystem root', async () => {
+      const body = await (await c.exec('fs-list', {})).json();
+      expect(body.drives.length).toBeGreaterThan(0);
+      let listing = await (await c.exec('fs-list', { path: body.roots[0] })).json();
+      for (let i = 0; listing.parent && i < 64; i++)
+        listing = await (await c.exec('fs-list', { path: listing.parent })).json();
+      expect(listing.parent).toBeNull();
+      expect(body.drives).toContain(listing.path);
+    });
     test('[FR-02] [FR-06] trip preview lists files, boundaries, repeats and quarantined rows', async () => {
       const body = await (await c.exec('trip-preview', { folder: dataset.source_folder })).json();
       expect(body.sensors.map((s: { sensor: string }) => s.sensor).sort()).toEqual(['ctd', 'nav']);

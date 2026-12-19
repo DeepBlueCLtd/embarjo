@@ -121,8 +121,12 @@ flowchart TD
   `round(rows × (numeric parameters + 8) × 8 × 1.4)` bytes.
 - **IMP-16 [Required]** Folders are listed by the service (`fs-list`): with no path, the
   configured data folders and recently used folders; with a path, its sub-folders and
-  files. A path outside the configured data folders is refused (`OutsideDataRoots`).
-  Pasted Windows paths are accepted.
+  files and its parent (none at a filesystem root). Every response also names the PC's
+  filesystem roots (`drives`: drive letters on Windows, `/` elsewhere). Any folder on the
+  PC may be listed, previewed or imported; the configured data folders are starting
+  points, not limits. A folder the service cannot read is refused (`NotReadable`).
+  Hidden entries (names starting with `.`) and entries that cannot be inspected are left
+  out. Pasted Windows paths are accepted.
 
 ## After pairing
 

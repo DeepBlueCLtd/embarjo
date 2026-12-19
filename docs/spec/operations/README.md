@@ -25,7 +25,7 @@ flowchart LR
   and hash-locked, and the folder carries a bill of materials.
 - **OPR-02 [Required]** Settings come from `embarjo-settings.toml` in the app folder.
   Every key is optional: `user_data` (default: the per-user local application data
-  folder + `embarjo`), `data_roots` (folders the analyst may browse for trips; default
+  folder + `embarjo`), `data_roots` (data folders the trip picker offers as starting points; default
   `<user data>/trips`; an empty list means the default), `browser` (`edge`, `chrome`,
   `firefox` or `default`; default `edge` **[proposed]**) and `hang_seconds` (default
   120 **[proposed]**). Any other key is refused, naming it. The port is fixed and is not a

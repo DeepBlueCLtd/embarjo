@@ -16,6 +16,8 @@ from embarjo_service.settings import Settings
 from embarjo_service.store import SCHEMA_VERSION, Store
 from fastapi.testclient import TestClient
 
+from .conftest import write_trip
+
 
 def execute(c: TestClient, process: str, inputs: dict[str, Any], **headers: str) -> Any:
     return c.post(f"/processes/{process}/execution", json={"inputs": inputs}, headers=headers)
@@ -363,3 +365,17 @@ def test_logs_rotate_and_each_file_starts_with_version_and_settings(
         first = f.read_text(encoding="utf-8").splitlines()[0]
         assert f"embarjo-service {__version__} settings" in first, f.name
         assert f.stat().st_size <= 2000 + 200
+
+
+def test_picker_browses_anywhere_on_the_pc(client: TestClient, tmp_path: Path) -> None:
+    """[FR-01] folders outside the configured data folders can be listed and previewed."""
+    elsewhere = tmp_path / "elsewhere"
+    write_trip(elsewhere / "trip-b")
+    body = execute(client, "fs-list", {"path": str(elsewhere)}).json()
+    assert [e["name"] for e in body["entries"]] == ["trip-b"]
+    assert body["parent"] == str(elsewhere.resolve().parent)
+    assert body["drives"] and all(Path(d) == Path(d).parent for d in body["drives"])
+    top = execute(client, "fs-list", {"path": body["drives"][0]}).json()
+    assert top["parent"] is None
+    r = execute(client, "trip-preview", {"folder": str(elsewhere / "trip-b")})
+    assert r.status_code == 200, r.text

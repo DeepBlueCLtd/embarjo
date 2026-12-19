@@ -115,10 +115,16 @@ export function ImportDialog() {
           {listing?.parent && <button onClick={() => void browse(listing.parent!)}>Up</button>}
         </div>
         <div className="row muted">
-          Roots:{' '}
+          Data folders:{' '}
           {listing?.roots.map((r) => (
             <button key={r} className="link" onClick={() => void browse(r)}>
               {r}
+            </button>
+          ))}
+          {listing?.drives.length ? ' · This PC: ' : ''}
+          {listing?.drives.map((d) => (
+            <button key={d} className="link" onClick={() => void browse(d)}>
+              {d}
             </button>
           ))}
           {listing?.recent.length ? ' · Recent: ' : ''}
