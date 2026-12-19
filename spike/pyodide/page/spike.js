@@ -173,32 +173,23 @@
       stateEl.textContent = 'Copy refused: select the log text instead.';
     }
   });
-  // Without isolation (GitHub Pages), install the header-adding service worker and reload.
-  // Isolation (for SharedArrayBuffer) comes from a service worker that adds headers.
+  // Without isolation (GitHub Pages), install the header-adding service worker and
+  // reload. Isolation gives the build worker SharedArrayBuffer for its climatology reads.
   const noSw = location.search.includes('nosw');
-  if (
-    noSw &&
-    navigator.serviceWorker &&
-    navigator.serviceWorker.controller &&
-    !sessionStorage.getItem('sw-removed')
-  ) {
-    sessionStorage.setItem('sw-removed', '1');
-    stateEl.textContent = 'Removing the earlier service worker, then reloading…';
+  const tries = Number(sessionStorage.getItem('coi-tries') || 0);
+  if (!self.crossOriginIsolated && 'serviceWorker' in navigator && !noSw && tries < 2) {
+    sessionStorage.setItem('coi-tries', String(tries + 1));
+    stateEl.textContent = 'Setting up cross-origin isolation, then reloading…';
     navigator.serviceWorker
-      .getRegistrations()
-      .then((rs) => Promise.all(rs.map((r) => r.unregister())))
+      .register('coi.sw.js')
+      .then(() => navigator.serviceWorker.ready)
       .then(() => location.reload());
-  } else if (!self.crossOriginIsolated && 'serviceWorker' in navigator && !noSw) {
-    if (!sessionStorage.getItem('coi-reloaded')) {
-      sessionStorage.setItem('coi-reloaded', '1');
-      stateEl.textContent = 'Setting up cross-origin isolation, then reloading…';
-      navigator.serviceWorker
-        .register('coi.sw.js')
-        .then(() => navigator.serviceWorker.ready)
-        .then(() => location.reload());
-    } else
-      stateEl.textContent =
-        'Cross-origin isolation is not available here, so the build cannot read climatology.';
-  } else if (location.hash === '#auto') run();
+  } else if (!self.crossOriginIsolated && !noSw) {
+    stateEl.innerHTML =
+      '<b class="bad">Not cross-origin isolated</b>, so the build cannot read climatology. Try a normal reload (not a hard reload, which bypasses the service worker).';
+  } else {
+    sessionStorage.removeItem('coi-tries');
+    if (location.hash === '#auto') run();
+  }
   if (self.crossOriginIsolated) stateEl.textContent = 'Ready (cross-origin isolated).';
 }

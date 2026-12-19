@@ -40,13 +40,14 @@ import io, urllib.request, urllib.response
 from js import spikeAsyncGet, spikeSyncGet, crossOriginIsolated
 from pyodide.ffi import can_run_sync, run_sync
 BRIDGE = []
+ALLOW_JSPI = False  # it hung inside a build in Chrome; see the spike README
 class _Bridge(urllib.request.BaseHandler):
     handler_order = 100
     def http_open(self, req):
         target = req.full_url.split("8743", 1)[1]
         # SharedArrayBuffer when isolated; JS Promise integration otherwise (in CI the
         # latter never resumed inside a build, although a shallow self-test does).
-        if crossOriginIsolated or not can_run_sync():
+        if crossOriginIsolated or not can_run_sync() or not ALLOW_JSPI:
             BRIDGE.append("SharedArrayBuffer")
             status, body = spikeSyncGet(target).to_py()
         else:
