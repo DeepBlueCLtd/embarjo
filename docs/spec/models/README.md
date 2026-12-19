@@ -8,6 +8,8 @@ chunked runner and run variants.
 
 Traces to FR-19 to FR-28, FR-47, AR-04, NFR-06, NFR-07.
 
+> **Pending change.** Sensor pairing is being replaced by one row per sensor pack; the rules below describe today's behaviour until it is built. See [open questions](../open-questions.md#pending-change-sensor-packs-agreed-19-december-2026-not-yet-built).
+
 ```mermaid
 flowchart LR
   subgraph Scientist

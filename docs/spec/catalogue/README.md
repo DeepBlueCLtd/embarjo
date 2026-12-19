@@ -9,6 +9,8 @@ is in [jobs](../jobs/README.md).
 
 Traces to FR-03, FR-07, FR-10, FR-11, FR-14, FR-28, FR-47.
 
+> **Pending change.** Sensor pairing is being replaced by one row per sensor pack; the rules below describe today's behaviour until it is built. See [open questions](../open-questions.md#pending-change-sensor-packs-agreed-19-december-2026-not-yet-built).
+
 ```mermaid
 stateDiagram-v2
   [*] --> building: trip-import

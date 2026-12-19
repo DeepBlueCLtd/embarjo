@@ -8,6 +8,8 @@ are in [enrichments](../enrichments/README.md).
 
 Traces to FR-13, FR-14, FR-28, FR-29, FR-31 to FR-37, FR-40, FR-42 to FR-46, FR-55, FR-56.
 
+> **Pending change.** Sensor pairing is being replaced by one row per sensor pack; the rules below describe today's behaviour until it is built. See [open questions](../open-questions.md#pending-change-sensor-packs-agreed-19-december-2026-not-yet-built).
+
 ```mermaid
 flowchart LR
   subgraph Context

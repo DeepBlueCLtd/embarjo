@@ -9,6 +9,8 @@ are a mask.
 Traces to requirements FR-32 (Filter Builder), FR-33 (sliders, chip side only) and FR-34
 (exact filtering on overview levels).
 
+> **Pending change.** Sensor pairing is being replaced by one row per sensor pack; the rules below describe today's behaviour until it is built. See [open questions](../open-questions.md#pending-change-sensor-packs-agreed-19-december-2026-not-yet-built).
+
 ## End to end
 
 ```mermaid

@@ -146,7 +146,10 @@ flowchart LR
   F --> G["New dataset version<br/>replace, or await keep/discard"]
 ```
 
-(FR-04 to FR-06, FR-12, FR-22, AR-05, FR-10.) Each build writes a **new** dataset file;
+(FR-04 to FR-06, FR-12, FR-22, AR-05, FR-10.) **Planned change:** decision record 0007
+replaces the pairing step: each pack's readings are stored as their own rows, models run
+per pack or across packs (aligning with the helper's `align`), and chunks are cut by
+time. This section describes the pipeline as built until that is implemented. Each build writes a **new** dataset file;
 the previous version stays until the new one is accepted.
 
 ### 3.3 Stored data

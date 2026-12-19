@@ -1,6 +1,6 @@
 # Verification and validation strategy
 
-**Status:** Draft, 10 December 2026. Companion to `docs/srd.md` v1.0 (whose §8 holds the
+**Status:** Draft, 10 December 2026. Companion to `docs/srd.md` v1.1 (whose §8 holds the
 requirements on testing, V-01 to V-12). Published on the project site with the latest
 release report.
 
@@ -20,7 +20,10 @@ features.
 - **VV-03 Implementation verification** applies to models the supplier implements: the
   example models and any model listed in the contract's model schedule. Each is verified
   against its reference inputs and outputs **through the real chunked runner**, with chunk
-  sizes of [1, 997 and 10 000 rows, proposed], to catch state bugs at chunk boundaries.
+  sizes of [1, 997 and 10 000 rows, proposed], to catch state bugs at chunk boundaries,
+  and with [1, 2 and 3] packs, to check per-pack state is kept apart. The helper
+  library's `align` function is verified as a component in its own right (packs starting
+  late, gaps, readings at chunk edges, ties).
 - **VV-04 Matching rules.** Numeric outputs match within the per-output tolerance.
   Annotations match when their **count and type agree**, their start and end times fall
   within the **time tolerance**, and the intersection of their areas divided by the

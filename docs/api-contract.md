@@ -286,6 +286,36 @@ Not declared: case/accent-insensitive comparison, array functions, functions.
   `mapping-update` also rejects a mapping naming a climatology variable that is not
   served or is in another unit (FR-17).
 
+- **v0.8** (agreed 19 December 2026, **not yet implemented**; the sections above still
+  describe v0.7 until the implementation PR folds these changes into them and the service
+  and mock report `0.8`). Decision record 0007, one row per sensor pack (SRD v1.1):
+  - **Naming rule (§2.2):** measured parameters lose the sensor prefix: `{column}`
+    (normalised as today, e.g. `temperature`); all packs share them. Derived
+    `{model}__{output}` is unchanged. Queryables drop `x-uuv-sensor`.
+  - **`observations` (§2.2):** one feature per pack reading, geometry the pack's own
+    position; properties gain `pack`; rows are unique by (`pack`, `time`); `limit`
+    (≤ 200 000) counts across packs; `sortby=time` then `pack`. Packs are selected by
+    CQL2 on `pack` (e.g. `pack IN ('A','B')`); without one, all packs are returned. Rows
+    of different packs are never joined by the service (a later `align=` option is
+    foreseen).
+  - **Overview levels (§2.3):** built per pack: one feature per pack per bucket, with
+    `pack`; geometry the pack's mean position in the bucket.
+  - **Catalogue (§2.1):** `files` are per pack; `sensors` is replaced by `packs` (per
+    pack: `id`, `time_start`, `time_end`, `rows`); `time_start`/`time_end` are the
+    earliest start and latest end over all packs. The pairing offset goes.
+  - **Queryables (§3):** `pack` is a string queryable whose `enum` lists the dataset's
+    pack ids.
+  - **Models (§2.5):** gain `scope` (`pack` · `multi`); a multi-pack model's outputs follow
+    the first pack in id order.
+  - **Processes (§4):** `trip-preview` reports packs found, files per pack and spans per
+    pack; any number of packs is accepted (`TooManySensors` withdrawn); a folder whose
+    packs do not share the same columns is refused (`PackColumnsDiffer`). A pack is
+    identified by the file-name prefix before the sequence number (assumed until real
+    files arrive).
+  - **Client rules (§6 rule 3):** raw rows if the window holds at most 200 000 rows across
+    the packs requested, otherwise the finest level whose bucket count across those packs
+    is at most 200 000.
+
 ## 8. Open points
 
 - `[verify]` items are confirmed by the first contract tests.

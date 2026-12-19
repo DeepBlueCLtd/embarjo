@@ -7,6 +7,8 @@ query uses; how they are queried is in [observations](../observations/README.md)
 
 Traces to AR-05, FR-31, FR-34.
 
+> **Pending change.** Sensor pairing is being replaced by one row per sensor pack; the rules below describe today's behaviour until it is built. See [open questions](../open-questions.md#pending-change-sensor-packs-agreed-19-december-2026-not-yet-built).
+
 ```mermaid
 flowchart LR
   W[Window length w seconds] --> A{w ≤ 200 000?}
