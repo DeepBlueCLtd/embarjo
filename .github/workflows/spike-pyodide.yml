@@ -1,0 +1,39 @@
+# SPIKE: boot the real service and build worker in two Pyodides in headless Chromium and
+# record size, memory and timings. Not a merge gate. Remove with the spike.
+name: spike-pyodide
+on:
+  push:
+    branches: [claude/project-thread-sn7333]
+    paths: ['spike/**', '.github/workflows/spike-pyodide.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  spike:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @embarjo/e2e exec playwright install --with-deps chromium
+      - name: One day of synthetic trip data
+        run: pnpm exec tsx synth/src/cli.ts /tmp/trips 0 --hours 24
+      - name: Assemble the page
+        run: python3 spike/pyodide/pack.py --trip /tmp/trips/demo-trips/north-atlantic-short --out /tmp/spike
+      - name: Run it
+        run: |
+          nohup python3 spike/pyodide/serve.py /tmp/spike 8800 > /tmp/serve.out 2>&1 &
+          sleep 1
+          cd e2e && node ../spike/pyodide/run.mjs http://127.0.0.1:8800/ /tmp/spike-results.json
+      - name: Results
+        if: always()
+        run: cat /tmp/spike-results.json || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spike-results
+          path: /tmp/spike-results.json

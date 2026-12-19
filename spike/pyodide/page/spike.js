@@ -1,0 +1,120 @@
+// SPIKE CODE. The page thread: starts both workers, joins them with a MessageChannel for
+// the build worker's synchronous HTTP (climatology), drives the steps and reports.
+{
+  const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
+  const logEl = document.getElementById('log');
+  const stateEl = document.getElementById('state');
+  const results = { ua: navigator.userAgent, crossOriginIsolated: self.crossOriginIsolated, steps: [] };
+  window.spikeResults = results;
+  const t0 = performance.now();
+  const log = (s) => { logEl.textContent += s + '\n'; console.log('[spike] ' + s); };
+  const mark = (name, extra = {}) => {
+    const ms = Math.round(performance.now() - t0);
+    results.steps.push({ name, ms, ...extra });
+    log(`${(ms / 1000).toFixed(1)} s  ${name}${Object.keys(extra).length ? '  ' + JSON.stringify(extra) : ''}`);
+  };
+
+  function rpc(worker) {
+    let n = 0;
+    const waiting = new Map();
+    worker.onmessage = (e) => {
+      const m = e.data;
+      if (m.log) return log(m.log);
+      const w = waiting.get(m.id);
+      if (!w) return;
+      waiting.delete(m.id);
+      m.error ? w.reject(new Error(m.error)) : w.resolve(m.value);
+    };
+    worker.onerror = (e) => log('worker error: ' + e.message);
+    return (op, args = {}, transfer = []) =>
+      new Promise((resolve, reject) => {
+        const id = ++n;
+        waiting.set(id, { resolve, reject });
+        worker.postMessage({ id, op, ...args }, transfer);
+      });
+  }
+
+  async function memory() {
+    if (!self.crossOriginIsolated || !performance.measureUserAgentSpecificMemory) return null;
+    try {
+      const m = await performance.measureUserAgentSpecificMemory();
+      return Math.round(m.bytes / 1e6);
+    } catch { return null; }
+  }
+
+  async function run() {
+    document.getElementById('go').disabled = true;
+    stateEl.textContent = 'Running…';
+    try {
+      const manifest = await (await fetch('bundle/manifest.json')).json();
+      const svc = new Worker('svc.worker.js');
+      const bld = new Worker('build.worker.js');
+      const callSvc = rpc(svc);
+      const callBld = rpc(bld);
+      const ch = new MessageChannel();
+      svc.postMessage({ op: 'port' }, [ch.port1]);
+      bld.postMessage({ op: 'port' }, [ch.port2]);
+
+      const [a, b] = await Promise.all([
+        callSvc('boot', { indexURL: PYODIDE, manifest }),
+        callBld('boot', { indexURL: PYODIDE, manifest }),
+      ]);
+      mark('both interpreters booted', { service: a, worker: b });
+      results.memoryAfterBootMB = await memory();
+
+      const r1 = await callSvc('request', { method: 'GET', target: '/conformance' });
+      mark('GET /conformance', { status: r1.status });
+      const r2 = await callSvc('request', { method: 'GET', target: '/', headers: { host: 'evil.example:80' } });
+      mark('guard: foreign Host', { status: r2.status, expected: 421 });
+      const r3 = await callSvc('request', {
+        method: 'POST', target: '/processes/trip-import/execution',
+        body: JSON.stringify({ inputs: { label: 'spike', folder: manifest.tripFolder } }),
+        headers: { origin: 'http://127.0.0.1:8743' },
+      });
+      mark('POST trip-import', { status: r3.status });
+
+      // The service hands each build to Web Worker 2, through this page.
+      svc.addEventListener('message', async (e) => {
+        if (e.data.op !== 'build') return;
+        const { spec, files } = e.data;
+        try {
+          const out = await callBld('build', { spec, files });
+          svc.postMessage({ op: 'built', key: e.data.key, value: out });
+        } catch (err) {
+          svc.postMessage({ op: 'built', key: e.data.key, error: String(err) });
+        }
+      });
+      const jobs = await callSvc('runJobs');
+      mark('build finished', jobs);
+      results.memoryAfterBuildMB = await memory();
+
+      const r4 = await callSvc('request', { method: 'GET', target: '/collections' });
+      const cols = JSON.parse(r4.body).collections.map((c) => c.id);
+      mark('GET /collections', { status: r4.status, collections: cols.length });
+      const ds = cols.find((c) => c.startsWith('observations') || c.startsWith('ds-')) || cols[0];
+      const r5 = await callSvc('request', { method: 'GET', target: `/collections/${ds}/items?limit=1000&f=arrow` });
+      mark(`GET ${ds} items as Arrow`, { status: r5.status, bytes: r5.bytes });
+      const nc = await callSvc('netcdf');
+      mark('NetCDF write and read with xarray', nc);
+
+      const [ra, rb] = await Promise.all([callSvc('stats'), callBld('stats')]);
+      results.service = ra;
+      results.worker = rb;
+      results.memoryEndMB = await memory();
+      results.trace = await callSvc('trace');
+      mark('done', { memoryMB: results.memoryEndMB });
+      stateEl.innerHTML = '<b class="ok">Finished.</b> Copy the results and paste them into the thread.';
+    } catch (e) {
+      mark('FAILED', { error: String(e) });
+      stateEl.innerHTML = '<b class="bad">Failed:</b> ' + String(e).replace(/</g, '&lt;');
+    }
+    window.spikeDone = true;
+  }
+
+  document.getElementById('go').addEventListener('click', run);
+  document.getElementById('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(JSON.stringify(results, null, 1)); stateEl.textContent = 'Copied.'; }
+    catch { stateEl.textContent = 'Copy refused: select the log text instead.'; }
+  });
+  if (location.hash === '#auto') run();
+}

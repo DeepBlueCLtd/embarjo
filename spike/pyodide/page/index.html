@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spike: embarjo service in two Pyodides</title>
+<style>
+body{font:15px/1.5 system-ui,sans-serif;margin:16px;max-width:900px}
+pre{background:#f2f4fb;padding:8px;overflow-x:auto;font-size:12px}
+button{font:inherit;padding:10px 16px;min-height:44px}
+.ok{color:#0b7a43}.bad{color:#c0262d}
+</style>
+</head>
+<body>
+<h1>Spike: the real embarjo service in two Pyodides</h1>
+<p>SYNTHETIC DATA. This loads Pyodide and its packages (tens of MB), boots the real FastAPI service in Web Worker 1 and the real build worker in Web Worker 2, imports a one-day synthetic trip and reports size, memory and time.</p>
+<p><button id="go">Run the spike</button> <button id="copy">Copy results</button></p>
+<p id="state">Not started.</p>
+<pre id="log"></pre>
+<script src="spike.js"></script>
+</body>
+</html>
