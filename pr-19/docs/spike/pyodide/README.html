@@ -40,10 +40,10 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 environment proposal: the real FastAPI service runs in one Pyodide (Web Worker 1) and the
 real build worker runs in a second one (Web Worker 2). All data is synthetic.</p>
 <h2 id="verdict">Verdict</h2>
-<p><strong>Go for option B on a laptop.</strong> A one-day synthetic trip imports end to end across the two
-interpreters. The local-request guard, models, climatology, overview levels and the Arrow
-queries all run on unchanged product code. The iPad is still open: it needs one run of the
-preview page in Safari.</p>
+<p><strong>Go for option B, on a laptop and on an iPad.</strong> A one-day synthetic trip imports end to
+end across the two interpreters. The local-request guard, models, climatology, overview
+levels and the Arrow queries all run on unchanged product code. Memory on the iPad is the
+item to watch (see below).</p>
 <h2 id="measurements">Measurements</h2>
 <p>These came from headless Chromium on a GitHub Actions runner with a cold cache, over
 several runs. They are a single machine and not a benchmark.</p>
@@ -93,6 +93,69 @@ several runs. They are a single machine and not a benchmark.</p>
 </tbody></table>
 <p>The whole-tab memory API was not available in headless Chromium, so the figures above are
 the WebAssembly heaps only.</p>
+<h3 id="on-the-owner39s-devices-19-december-2026">On the owner&#39;s devices (19 December 2026)</h3>
+<p>Both runs used the GitHub Pages preview, which is built with the latest main merged in. By
+then main held the sensor-packs build, so the trip had three packs and about 259,000 rows
+(the CI figures above are from the earlier two-sensor trip, about 173,000 rows). The spike
+code needed no change for that.</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>iPad (Chrome on iPadOS, Safari&#39;s engine)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Cross-origin isolated through the service worker</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Boot both interpreters</td>
+<td>6.9 s</td>
+</tr>
+<tr>
+<td>Import one day, three packs</td>
+<td>4.7 s</td>
+</tr>
+<tr>
+<td>Query one day of raw rows as Arrow (24.7 MB)</td>
+<td>3.6 s</td>
+</tr>
+<tr>
+<td>Query the same day at the 1 min level (1.3 MB)</td>
+<td>72 ms</td>
+</tr>
+<tr>
+<td>NetCDF write and read</td>
+<td>0.7 s</td>
+</tr>
+<tr>
+<td>Whole run</td>
+<td>16.4 s</td>
+</tr>
+<tr>
+<td>WebAssembly memory after the run: service / worker</td>
+<td>435 MB / 282 MB, about 717 MB together</td>
+</tr>
+</tbody></table>
+<p><strong>Memory is the item to watch.</strong> 717 MB worked, but it is far above the CI figure and
+iPadOS ends tabs that use too much. A tour on an iPad should use trips of a few hours.</p>
+<p>A Chromebox (Chrome 160 on ChromeOS) booted both interpreters in about 20 s and passed the
+guard check. Its earlier runs failed for reasons in the spike page, not in the design, and
+they shaped the notes below. A full pass on that device was not yet reported when this was
+written.</p>
+<h3 id="what-the-device-runs-taught-us">What the device runs taught us</h3>
+<ul>
+<li><strong>A service worker that passes every request through is fragile.</strong> On the Chromebox, one
+of 48 trip file downloads failed inside it and the run stalled for minutes. The trip now
+travels as one archive, and the service worker handles only the page and its scripts.</li>
+<li><strong>The page must put its own isolation back.</strong> A version that removed the service worker
+left the page without isolation, and the build then hung. The page now reinstalls the
+service worker whenever it is not isolated, and says so plainly if that fails.</li>
+<li><strong>JS Promise integration is not a way round isolation yet.</strong> Chrome offers it, and a
+shallow self-test passed, but a real build never resumed after its first climatology
+read. So the design depends on cross-origin isolation and SharedArrayBuffer.</li>
+</ul>
 <h2 id="library-versions-differ-from-ours">Library versions differ from ours</h2>
 <p>Pyodide 314.0.8 (Python 3.14.2) ships its own builds:</p>
 <table>
@@ -168,13 +231,17 @@ copy later.</li>
 The worker&#39;s <code>urllib</code> gets a handler that makes a synchronous call to the service over
 a SharedArrayBuffer. This needs cross-origin isolation. GitHub Pages cannot set the
 headers, so the page installs a small service worker that adds them. This works in
-Chromium. Safari is untested.</li>
+Chromium and in Safari&#39;s engine on iPadOS. A simpler choice for a real build is to
+give the worker its climatology before the build starts, which removes the
+synchronous call, the SharedArrayBuffer and the need for isolation altogether. That
+changes where FR-27&#39;s read happens, so it needs a decision.</li>
 <li><strong>Resources beside the code.</strong> The service looks for <code>contracts/reference</code> and
 <code>helper/examples</code> next to its package, so the bundle ships them.</li>
 </ol>
 <h2 id="not-yet-shown">Not yet shown</h2>
 <ul>
-<li>iPad Safari: whether service-worker isolation works there, the memory, and the timings.</li>
+<li>Safari itself on iPadOS (the iPad run used Chrome, which shares Safari&#39;s engine), and
+how much memory an iPad tab may use before it is ended.</li>
 <li>The hang watchdog (FR-25). The worker blocks in synchronous Python, so the service would
 stop it by terminating Web Worker 2 from the page. That is plausible, but untested.</li>
 <li>The service&#39;s start-up and shut-down (lifespan, crash recovery). They were skipped,
@@ -190,4 +257,4 @@ vendors and hash-locks it (NFR-12).</li>
 <li>Locally: <code>python3 spike/pyodide/pack.py --trip &lt;synthetic trip folder&gt; --out /tmp/spike</code>,
 then <code>python3 spike/pyodide/serve.py /tmp/spike 8800</code> and open <code>http://127.0.0.1:8800/</code>.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/068132fcae37e2c7636a98f75f188981358257af/spike/pyodide/README.md"><code>spike/pyodide/README.md</code></a> at <code>068132f</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/f558331624be01e2dc1816fa5a6fdd86912c7931/spike/pyodide/README.md"><code>spike/pyodide/README.md</code></a> at <code>f558331</code></p></main></body></html>
