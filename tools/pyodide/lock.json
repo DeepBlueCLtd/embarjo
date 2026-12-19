@@ -1,0 +1,47 @@
+{
+  "$comment": "Pyodide vendored for the verification environment (decision record 0008). 'packages' lists what each interpreter loads; 'files' pins every file by SHA-256. Change the version or the packages, then run: node tools/pyodide/fetch.mjs --update",
+  "version": "314.0.8",
+  "core": [
+    "pyodide-lock.json",
+    "pyodide.mjs",
+    "pyodide.asm.mjs",
+    "pyodide.asm.wasm",
+    "python_stdlib.zip"
+  ],
+  "packages": {
+    "service": ["fastapi", "pydantic", "numpy", "pandas", "pyarrow", "xarray", "netcdf4"],
+    "worker": ["numpy", "pandas"]
+  },
+  "files": {
+    "annotated_doc-0.0.4-py3-none-any.whl": "fe0eb2459fae5e2b67eec182a864ee4e3b7fade3bc8542fc5b87b23f224fa7a4",
+    "annotated_types-0.7.0-py3-none-any.whl": "6541523b4b16c1953d2fc9b82fb86c540eea9f78fca329ab371ed13a8b0faa51",
+    "anyio-4.13.0-py3-none-any.whl": "ea08c971f29d33d940864407ceb08601836ac8924d3b4f27db6612ed47faeafc",
+    "certifi-2026.4.22-py3-none-any.whl": "c2c0091986db798df5fd84582d289496f31244a898ec032b7015278c2d82c80c",
+    "cftime-1.6.5-cp314-cp314-pyemscripten_2026_0_wasm32.whl": "6830a02ac031d0bde464d30b63bf7e8bce9427516f11d14cd4778d884080b7df",
+    "fastapi-0.136.1-py3-none-any.whl": "365df896a8691060b511a0a586d957edc1e90dbc96219c208e79824744cf0b59",
+    "httpx-0.28.1-py3-none-any.whl": "830cb1ec73bb4c46f2e38ebeb3dd50ffb45f62b804dd040519d34fe36f8fdfc7",
+    "jinja2-3.1.6-py3-none-any.whl": "9330ec9cf2241fb8fc352928ea5e72016bf82de1d3d3b71ffea52a093a3ebab8",
+    "markupsafe-3.0.3-cp314-cp314-pyemscripten_2026_0_wasm32.whl": "b44c364dc0d19e4210ce68ab77833c2b5d608f78fe6966263add4fc1fa667d97",
+    "netcdf4-1.7.4-cp314-cp314-pyemscripten_2026_0_wasm32.whl": "be5310b8310788207847953a7e710cdc37d2e49c841b9b76f0ecf4dfbdd7205d",
+    "numpy-2.4.6-cp314-cp314-pyemscripten_2026_0_wasm32.whl": "a292c1f5d7d8a2208cd5e94fc467604c131cabcd2fc14fed6eefde121e7fabdf",
+    "packaging-26.1-py3-none-any.whl": "565acbbea54da30348b6d68b6a54373e6f777987db9f1db6966b4b3a5060d303",
+    "pandas-3.0.2-cp314-cp314-pyemscripten_2026_0_wasm32.whl": "45ff57772cc2f366a8582c7d3097cc4e6676342ecd5a3c08184a43462d5a02ae",
+    "pyarrow-22.0.0-cp314-cp314-pyemscripten_2026_0_wasm32.whl": "e681ddbfaf096dd8c42dd5045342c1f218b853c42c08678c91011baf1f9f2d2d",
+    "pydantic_core-2.41.5-cp314-cp314-pyemscripten_2026_0_wasm32.whl": "54703fa42a0d4d574283cfb8f08050ba7820c9a42b0a21bc1286407d9a9e54da",
+    "pydantic-2.12.5-py3-none-any.whl": "04854875001e07a8a74d87b7c80296cba168773d8c9804e232d695f82484d7d7",
+    "pyodide_unix_timezones-1.0.0-py3-none-any.whl": "0f5eed55b123bdcbbe704d8d0808efb1a086d9924c0e534b8d2d1fb92bf5acf7",
+    "pyodide-lock.json": "5dc2fc119108bc148c7457dc86e7675b5c87e1cafd420b9c34c1eaef7b36c010",
+    "pyodide.asm.mjs": "22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972",
+    "pyodide.asm.wasm": "e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329",
+    "pyodide.mjs": "1bb8cc14f9405aaa7cd4e00c12edd0a8539de9cc026618d6ee5a9663f367dc70",
+    "python_dateutil-2.9.0.post0-py2.py3-none-any.whl": "9b13365edf9c188f570baf9c540bbb3029ada2a2dacb9694b3659941693ee9e5",
+    "python_stdlib.zip": "2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28",
+    "pytz-2026.1.post1-py2.py3-none-any.whl": "b8249d6450146e0b61e6d710dc02ebb35a904796c4c2f97fe87d4ac5872db36a",
+    "six-1.17.0-py2.py3-none-any.whl": "228c50f73aa7addf2c2ccf2979c256802a59ab69cad8152b31b9443cc8140f42",
+    "sniffio-1.3.1-py3-none-any.whl": "1e0f350ca8eac5252c1af9a8d93a7edd70056c1eddf5661f6950688094d1f670",
+    "starlette-1.0.0-py3-none-any.whl": "df724767987f398d2c504d1201acdb3aa8c0032f2e50c9815c389863f62d0ce1",
+    "typing_extensions-4.15.0-py3-none-any.whl": "4fec68770a05408e668a4fa53d6bf4f0f684b9dacf820c7c5d6e97d3ad225e29",
+    "typing_inspection-0.4.2-py3-none-any.whl": "deb989630985f7a7296b90357a947a804a7612cecbb6439d6e71128e01f61051",
+    "xarray-2026.2.0-py3-none-any.whl": "fa197ef8e89ed998c6acee1c7cf6e50a5fc35956a856658d51875ea88fefaba4"
+  }
+}

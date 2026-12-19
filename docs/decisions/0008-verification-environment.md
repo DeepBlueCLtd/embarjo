@@ -1,0 +1,138 @@
+# 0008. Verification environment: trace events, inspect routes and the service in the browser
+
+**Status:** Proposed, 19 December 2026. The owner made the design choices below in a
+recorded interview and reviewed them as a slide deck (versions 1 to 3) on the same day;
+this record awaits sign-off with the contract and requirement changes it brings
+(API contract v0.9 §9, SRD FR-58, V&V strategy VV-14).
+**Builds on:** decision records 0001 (our own service), 0006 (climatology through our
+own EDR collection) and 0007 (sensor packs). A spike (two interpreters in one tab, not
+merged) supplied the measurements.
+
+## Context
+
+The system specification (decision record 0004) lets the system be rebuilt, but it does
+not let a person *see* the system work. The owner wants an environment in the browser in
+which they and stakeholders can walk through each process (import a trip, add a model
+and rebuild, query) and open every artefact on the way: text files, Python models, SQLite
+databases, the NetCDF climatology, and the messages between client and service, service
+and build worker, and worker and model. Nothing may be mocked.
+
+The existing stakeholder walkthrough (D-13) runs on the mock, which is a second
+implementation, so it shows the design and not the real code. It stays as the light
+overview.
+
+## Decision
+
+1. **Instrument the backend, not the viewer.** The service records one ordered stream of
+   **trace events** and offers **read-only inspect routes** over its files. A viewer
+   reads only these, so it does not care where the backend runs: in the browser, or
+   later as a hosted demo with synthetic data.
+2. **A vendor section of the API contract, off by default.** Trace and inspect are
+   contract §9, contract-tested on every backend. They exist only when the service is
+   started with `EMBARJO_VERIFICATION=1`; the launcher's settings file cannot turn them
+   on, and the product never does. The local-request guard (NFR-11) is their only
+   protection, which is enough on one PC and in a browser tab.
+3. **Real data never goes on an Internet-hosted backend, without exception** (owner's
+   rule). A hosted backend holds synthetic data only, so the extension needs no further
+   protection there.
+4. **The real service and build worker run in the browser under Pyodide, in two
+   interpreters** (two Web Workers), joined by the same JSON-lines protocol as on the PC.
+   Two interpreters keep the process boundary: cancel and the hang watchdog (FR-25) end
+   the worker's interpreter, exactly as they kill the worker process. One interpreter is
+   the fallback only if a device forces it.
+5. **A job runner seam in the product code.** The job layer starts a build worker and
+   reads its lines through a small interface with two implementations: a child process
+   on the PC, and a host-supplied one where there are no processes. The job layer itself
+   is written once, as coroutines: on the PC they run on an event loop of their own in
+   the job thread; in the browser, on the service's loop. Work the service hands to a
+   thread pool goes through one function that runs it in place where there are no
+   threads.
+6. **The blocking climatology read stays as it is** (owner's choice). The build worker
+   reads the EDR collection over HTTP in the middle of synchronous Python (FR-27). In the
+   browser that read is carried over a SharedArrayBuffer to the service's interpreter,
+   so the product code is unchanged. It needs a cross-origin isolated page; GitHub Pages
+   cannot send the headers, so the page installs a service worker that adds them to the
+   page and its scripts only.
+7. **Pyodide is vendored and hash-locked** (NFR-12): `tools/pyodide/lock.json` pins the
+   interpreter and every package file by SHA-256, and `tools/pyodide/fetch.mjs` downloads
+   and verifies them at build time. Nothing is loaded from a CDN when the page runs. The
+   files (about 36 MB) are not committed. This applies to the site only: Pyodide is not
+   part of the portable app.
+8. **The contract tests gain a third target**: the service and worker in two Pyodides
+   inside headless Chromium. This is what keeps the browser build honest.
+9. **Requirements:** FR-58 (trace events and inspect routes; tested) and VV-14 (the
+   browser environment; inspected).
+
+Delivery is in five pull requests. The first (this one) carries items 1 to 9 and a small
+page that proves the backend on a device. The tour, inspectors and live specification
+checks follow.
+
+## Where the build departs from the deck
+
+- **A waiting read, not a server-sent stream.** The deck proposed a server-sent event
+  stream at `/_trace`. The contract instead has `GET /_trace?since=&wait=`, which waits
+  up to 25 seconds for the next event. Reason: every backend is reached through the same
+  request-and-response transport (HTTP, the mock's handler, a message to a Web Worker),
+  and a waiting read behaves identically on all three and is simple to contract-test. A
+  stream would have needed a second code path for two of the three. The delay it adds is
+  nil: a read returns the moment an event is recorded.
+- **The mock reports less than the service.** The mock builds in-process, without a
+  worker pipe, a SQLite file or a NetCDF file. It implements every route and every
+  refusal, and reports the events the contract requires (`http`, `job`, and the job and
+  progress lines of `pipe`). Heartbeat lines and the worker's own summaries are marked
+  as the service's only (contract §9.2, specification VE-12 and VE-13).
+
+## Consequences and risks
+
+- **It verifies logic, not the product.** Windows, CPython performance, packaging and
+  the launcher are not shown. The page says so, and the portable folder's smoke test
+  remains the evidence for those.
+- **Library versions differ** from our hash-locked ones, because Pyodide ships its own
+  builds:
+
+  | Package | Pyodide 314.0.8 (Python 3.14.2) | Our lock |
+  |---|---|---|
+  | fastapi | 0.136.1 | 0.167.0 |
+  | starlette | 1.0.0 | 1.10.0 |
+  | pydantic | 2.12.5 | 2.14.4 |
+  | numpy | 2.4.6 | 2.3.5 |
+  | pandas | 3.0.2 | 2.3.3 |
+  | pyarrow | 22.0.0 | 26.0.1 |
+  | xarray | 2026.2.0 | 2026.12.0 |
+  | netCDF4 | 1.7.4 | 1.7.6 |
+
+  pandas is a major version apart. Our code runs unchanged on both, and the whole
+  contract suite passes on both; where an API ever differs, the fix goes in the code,
+  never in a shim. The page lists the versions it runs.
+- **Seam drift.** The runner seam and the coroutine job layer are new product code on the
+  critical path of every build. The existing service tests and the contract suite run
+  through them on the PC, and the hosted variant is also driven under CPython by unit
+  tests, so a difference shows in the Python lane before it reaches a browser.
+- **A third backend to keep.** Mock, service and Pyodide target all run the contract
+  suite. If the cost bites, the Pyodide build could replace the mock later.
+- **Isolation service worker.** It caused every device failure in the spike. It handles
+  only navigations and scripts, and the page reinstalls it whenever it finds itself not
+  isolated.
+- **Memory and slow devices.** The spike measured about 410 MB for the tab on a
+  Chromebox and ran on an iPad; a slow device is about five times slower than an iPad.
+  Tours use synthetic trips of an hour or two.
+- **Exposure.** With the extension on, anything that gets past the guard can read the
+  user data folder, the trip folders and every catalogued trip's source folder, and run
+  read-only SQL. That is why it is off by default and why item 3 is absolute.
+- **Tracing costs.** With the extension on, each response body is held once more in
+  memory while it is measured, and the worker computes column statistics per model
+  chunk. Neither happens when it is off.
+
+## Alternatives considered
+
+- **One interpreter** for service and worker: smaller, but no process boundary, so
+  cancel, the hang watchdog and crash isolation could not be shown.
+- **Service only, with scripted requests** instead of the real client logic: least work,
+  but the client would not be verified.
+- **Fetch the climatology before the build** and pass it in: removes the blocking read,
+  the SharedArrayBuffer and the isolation service worker, but moves FR-27's read, which
+  changes product behaviour for the sake of the viewer. The owner chose not to.
+- **JavaScript Promise integration** instead of SharedArrayBuffer: a shallow test passed
+  in the spike, but a real build never resumed in Chrome. Not usable yet.
+- **Committing Pyodide to the repository**: 36 MB of binaries in a repository that will
+  be public with its history. A pinned download is equivalent and reviewable.

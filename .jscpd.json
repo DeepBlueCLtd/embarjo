@@ -7,6 +7,8 @@
     "**/node_modules/**",
     "**/dist/**",
     "**/vendor/**",
+    "**/verify/public/pyodide/**",
+    "**/verify/public/bundle/**",
     "**/*.md",
     "**/pnpm-lock.yaml",
     "**/uv.lock",

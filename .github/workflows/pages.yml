@@ -1,6 +1,7 @@
 # Project site (D-02, VV-12, VV-13), called by ci.yml once every lane has reported. For
 # main and for each pull request it publishes to the gh-pages branch, under main/ or
-# pr-<number>/: the client on the mock backend with synthetic data (D-12), the
+# pr-<number>/: the client on the mock backend with synthetic data (D-12), the real
+# service and build worker in the browser under verify/ (D-16, decision record 0008), the
 # documentation rendered from that commit, and the release report with each requirement's
 # test evidence from this CI run. The site root is a landing page listing every target.
 # PR previews are kept after merge so blog posts can embed them (D-03).
@@ -47,6 +48,20 @@ jobs:
           GITHUB_SHA="$SITE_SHA" uv run python tools/release/report.py --version "preview $TARGET" --reports reports || true
       - name: Build the client on the mock backend
         run: pnpm --filter @embarjo/client build:mock
+      # The verification environment (decision record 0008): the real service and build
+      # worker in the browser, on one short SYNTHETIC trip. Pyodide is downloaded and
+      # checked against tools/pyodide/lock.json, and published once for all targets.
+      - uses: actions/cache@v4
+        with:
+          path: pyodide-vendor
+          key: pyodide-${{ hashFiles('tools/pyodide/lock.json') }}
+      - name: Build the service in the browser
+        run: |
+          node tools/pyodide/fetch.mjs --out pyodide-vendor
+          echo "PYODIDE_VERSION=$(node -p "require('./tools/pyodide/lock.json').version")" >> "$GITHUB_ENV"
+          uv run python tools/pyodide/synthetic_netcdf.py "$RUNNER_TEMP/climatology-synthetic.nc"
+          pnpm --filter @embarjo/verify bundle --trips 0:2 --user-file "$RUNNER_TEMP/climatology-synthetic.nc"
+          VITE_PYODIDE_URL="../../pyodide/$(node -p "require('./tools/pyodide/lock.json').version")/" pnpm --filter @embarjo/verify build
       - name: Publish to gh-pages
         run: |
           git config user.name "github-actions[bot]"
@@ -64,6 +79,10 @@ jobs:
             rm -rf "$TARGET" && mkdir -p "$TARGET"
             cp -r "$GITHUB_WORKSPACE/client/dist/." "$TARGET/"
             rm -f "$TARGET"/assets/*.map
+            mkdir -p "$TARGET/verify" "pyodide/$PYODIDE_VERSION"
+            cp -r "$GITHUB_WORKSPACE/verify/dist/." "$TARGET/verify/"
+            rm -f "$TARGET"/verify/assets/*.map
+            cp -n "$GITHUB_WORKSPACE"/pyodide-vendor/* "pyodide/$PYODIDE_VERSION/"
             (cd "$GITHUB_WORKSPACE" && node tools/site/build-site.mjs --site ../site --target "$TARGET" --reports reports)
             git add -A .
             git commit -qm "Site $TARGET from ${GITHUB_SHA::7}" || return 0
@@ -83,6 +102,7 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$marker
           Previews of this PR, updated after every CI run:
           - App on the mock backend with synthetic data: $base/pr-$PR/
+          - The real service and build worker in the browser (synthetic trip): $base/pr-$PR/verify/
           - Documentation: $base/pr-$PR/docs/
           - Release report with requirement evidence: $base/pr-$PR/report/
           - All previews: $base/"

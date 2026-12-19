@@ -1,19 +1,21 @@
 """The job layer (FR-09, FR-10, FR-25, contract §4): one build at a time, a queue, cancel,
 pending keep/discard, hang detection and recovery after a restart.
 
-Each build runs in a ``build_worker`` process. The job thread reads its JSON lines: it
-updates progress, kills the worker on cancel, and when a model stops making progress for
-the hang limit it kills the worker and restarts the build with that model marked failed
-(hung). Builds commit only at the end, so a cancelled, failed or killed build leaves the
-previous version intact.
+Each build runs in a build worker, started through the runner seam (``runner.py``): a
+child process on the PC. The job layer reads its JSON lines: it updates progress, kills
+the worker on cancel, and when a model stops making progress for the hang limit it kills
+the worker and restarts the build with that model marked failed (hung). Builds commit only
+at the end, so a cancelled, failed or killed build leaves the previous version intact.
+
+The job layer is written as coroutines so that one body of code serves both hosts. On the
+PC they run on an event loop of their own in the job thread. Where the host has no threads
+(``Settings.threads`` false) they run as a task on the service's event loop.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
-import queue
-import subprocess
-import sys
 import threading
 import time
 from pathlib import Path
@@ -21,6 +23,7 @@ from typing import Any
 
 from . import datafile
 from .core import Core, dataset_key
+from .runner import Runner, SubprocessRunner
 from .timeutil import from_iso, now_iso, to_iso
 
 Doc = dict[str, Any]
@@ -54,18 +57,26 @@ def job_doc(job: Doc) -> Doc:
 
 
 class JobEngine:
-    def __init__(self, core: Core) -> None:
+    def __init__(self, core: Core, runner: Runner | None = None) -> None:
         self.core = core
+        self.runner: Runner = runner or SubprocessRunner()
+        self.threads = core.settings.threads
         self.wake = threading.Event()
         self.stopping = False
         self.busy = False
+        self.started = False
         self.thread = threading.Thread(target=self._loop, name="embarjo-jobs", daemon=True)
+        self._task: asyncio.Task[None] | None = None
 
     # Queue ------------------------------------------------------------------------------
 
     def start(self) -> None:
         self.recover()
-        self.thread.start()
+        self.started = True
+        if self.threads:
+            self.thread.start()
+        else:
+            self._kick()
 
     def stop(self) -> None:
         self.stopping = True
@@ -73,7 +84,29 @@ class JobEngine:
             if j["status"] == "running":
                 j["_cancel"] = True
         self.wake.set()
-        self.thread.join(timeout=10)
+        if self.threads:
+            self.thread.join(timeout=10)
+        self.started = False
+
+    def _kick(self) -> None:
+        """There may be a job to run: wake the job thread, or start the job task."""
+        if self.threads:
+            self.wake.set()
+        elif self.started and (self._task is None or self._task.done()):
+            self._task = asyncio.get_running_loop().create_task(self.drain())
+
+    async def drain(self) -> None:
+        """Run jobs until none is runnable (the host without threads)."""
+        while not self.stopping:
+            with self.core.lock:
+                job = self._next()
+            if job is None:
+                return
+            self.busy = True
+            try:
+                await self._run(job)
+            finally:
+                self.busy = False
 
     def recover(self) -> None:
         """After a restart, a job that was running was interrupted (crash recovery)."""
@@ -128,7 +161,7 @@ class JobEngine:
             core.jobs = core.jobs[-200:]
             core.save()
         core.emit({"type": "job", "job": job})
-        self.wake.set()
+        self._kick()
         return job
 
     def cancel(self, job_id: str) -> Doc | None:
@@ -170,6 +203,9 @@ class JobEngine:
         return None
 
     def _loop(self) -> None:
+        asyncio.run(self._serve())
+
+    async def _serve(self) -> None:
         while not self.stopping:
             with self.core.lock:
                 job = self._next()
@@ -180,7 +216,7 @@ class JobEngine:
                 self.wake.clear()
                 continue
             try:
-                self._run(job)
+                await self._run(job)
             finally:
                 self.busy = False
 
@@ -199,7 +235,7 @@ class JobEngine:
 
     # One build --------------------------------------------------------------------------
 
-    def _run(self, job: Doc) -> None:
+    async def _run(self, job: Doc) -> None:
         core = self.core
         with core.lock:
             job["status"] = "running"
@@ -213,14 +249,14 @@ class JobEngine:
             if dataset is None:
                 raise BuildFailed(f"dataset {job['dataset']} no longer exists")
             if job["processID"] == "cold-start-run":
-                self._run_cold_start(job, dataset)
+                await self._run_cold_start(job, dataset)
             else:
                 with core.lock:
                     if dataset["built_with"] != "":
                         self.check_sources(dataset)
                 out = core.data_path(dataset["id"]).with_suffix(".next.sqlite")
                 spec = self._spec("build", out, folder=dataset["source_folder"])
-                result = self._worker(job, spec)
+                result = await self._worker(job, spec)
                 with core.lock:
                     self._commit(job, dataset, result, out, fingerprint)
         except Cancelled:
@@ -266,78 +302,64 @@ class JobEngine:
                 **extra,
             }
 
-    def _worker(self, job: Doc | None, spec: Doc) -> Doc:
+    async def _worker(self, job: Doc | None, spec: Doc) -> Doc:
         """Run the build worker; restart without a hung model (FR-25)."""
         hang = self.core.settings.hang_seconds
+        trace = self.core.trace
         out = Path(spec["out"]) if spec.get("out") else None
         log = self.core.settings.user_data / "logs"
         log.mkdir(exist_ok=True)
+        spec["trace"] = trace.enabled
         while True:
-            with open(log / "build-worker.log", "a", encoding="utf-8") as err:
-                proc = subprocess.Popen(
-                    [sys.executable, "-m", "embarjo_service.build_worker"],
-                    stdin=subprocess.PIPE,
-                    stdout=subprocess.PIPE,
-                    stderr=err,
-                    text=True,
-                    encoding="utf-8",
-                )
-                assert proc.stdin is not None and proc.stdout is not None
-                proc.stdin.write(json.dumps(spec))
-                proc.stdin.close()
-                lines: queue.Queue[str | None] = queue.Queue()
-                stdout = proc.stdout
-
-                def read(stream: Any = stdout, sink: queue.Queue[str | None] = lines) -> None:
-                    for line in stream:
-                        sink.put(line)
-                    sink.put(None)
-
-                threading.Thread(target=read, daemon=True).start()
-                current: str | None = None
-                last = time.monotonic()
-                hung: str | None = None
-                try:
-                    while True:
-                        if job is not None and job.get("_cancel"):
-                            proc.kill()
-                            raise Cancelled()
-                        if current and time.monotonic() - last > hang:
-                            hung = current
-                            proc.kill()
-                            break
-                        try:
-                            raw = lines.get(timeout=0.1)
-                        except queue.Empty:
-                            continue
-                        if raw is None:
-                            proc.wait()
-                            code = proc.returncode
-                            raise BuildFailed(
-                                f"the build worker stopped unexpectedly (exit code {code})"
-                            )
-                        msg = json.loads(raw)
-                        if "beat" in msg:
-                            current = msg["beat"] if msg["phase"] == "start" else None
-                            last = time.monotonic()
-                        elif "progress" in msg and job is not None:
-                            with self.core.lock:
-                                job["progress"] = msg["progress"]
-                                job["message"] = msg["message"]
-                            self.core.emit({"type": "progress", "job": job, "stage": msg["stage"]})
-                        elif "result" in msg:
-                            proc.wait()
-                            return dict(msg["result"])
-                        elif "error" in msg:
-                            proc.wait()
-                            raise BuildFailed(msg["error"])
-                except BaseException:
-                    if proc.poll() is None:
-                        proc.kill()
-                    if out is not None:
-                        _remove_partial(out)
-                    raise
-            proc.wait()
+            worker = self.runner.start(json.dumps(spec), log)
+            trace.add("service", "pipe", direction="to-worker", line=_spec_summary(spec))
+            current: str | None = None
+            last = time.monotonic()
+            hung: str | None = None
+            try:
+                while True:
+                    if job is not None and job.get("_cancel"):
+                        raise Cancelled()
+                    if current and time.monotonic() - last > hang:
+                        hung = current
+                        break
+                    try:
+                        raw = await worker.line(0.1)
+                    except TimeoutError:
+                        continue
+                    if raw is None:
+                        code = await worker.wait()
+                        raise BuildFailed(
+                            f"the build worker stopped unexpectedly (exit code {code})"
+                        )
+                    msg = json.loads(raw)
+                    if "trace" in msg:
+                        event = dict(msg["trace"])
+                        trace.add("worker", str(event.pop("kind")), **event)
+                        continue
+                    trace.add("service", "pipe", direction="from-worker", line=_line_summary(msg))
+                    if "beat" in msg:
+                        current = msg["beat"] if msg["phase"] == "start" else None
+                        last = time.monotonic()
+                    elif "progress" in msg and job is not None:
+                        with self.core.lock:
+                            job["progress"] = msg["progress"]
+                            job["message"] = msg["message"]
+                        self.core.emit({"type": "progress", "job": job, "stage": msg["stage"]})
+                    elif "result" in msg:
+                        await worker.wait()
+                        return dict(msg["result"])
+                    elif "error" in msg:
+                        await worker.wait()
+                        raise BuildFailed(msg["error"])
+            except BaseException:
+                worker.kill()
+                await worker.wait()
+                if out is not None:
+                    _remove_partial(out)
+                raise
+            worker.kill()
+            await worker.wait()
             if out is not None:
                 _remove_partial(out)
             spec["exclude"][hung] = f"model {hung} made no progress for {hang:g} s (hung)"
@@ -420,9 +442,9 @@ class JobEngine:
         d["pending_resolution"] = False
         core.drop_data(path)
         core.save()
-        self.wake.set()
+        self._kick()
 
-    def _run_cold_start(self, job: Doc, d: Doc) -> None:
+    async def _run_cold_start(self, job: Doc, d: Doc) -> None:
         core = self.core
         base = core.data_path(d["id"])
         if not base.is_file():
@@ -436,7 +458,7 @@ class JobEngine:
         spec = self._spec(
             "variant", out, base=str(base), start=start, end=end, params=d["parameters"]
         )
-        result = self._worker(job, spec)
+        result = await self._worker(job, spec)
         with core.lock:
             d["variants"].append(
                 {
@@ -455,7 +477,7 @@ class JobEngine:
                 message += f"; models not run: {', '.join(failed)}"
             self._finish(job, "successful", message)
 
-    def trial(self, models: list[Doc]) -> list[Doc]:
+    async def trial(self, models: list[Doc]) -> list[Doc]:
         """Registration trial run (FR-20) in a worker, never in the service process."""
         core = self.core
         spec = {
@@ -468,9 +490,37 @@ class JobEngine:
             "edr_url": core.settings.climatology_url,
         }
         try:
-            return list(self._worker(None, spec)["outcomes"])
+            return list((await self._worker(None, spec))["outcomes"])
         except BuildFailed as e:
             return [{"name": m["name"], "outcome": "failed", "message": str(e)} for m in models]
+
+
+def _spec_summary(spec: Doc) -> Doc:
+    """The job handed to the worker, for the trace: what it is, not the whole text."""
+    return {
+        "kind": spec["kind"],
+        "folder": spec.get("folder"),
+        "out": spec.get("out"),
+        "models": [m["name"] for m in spec["models"]],
+        "exclude": sorted(spec["exclude"]),
+        "climatology_version": spec["climatology_version"],
+    }
+
+
+def _line_summary(msg: Doc) -> Doc:
+    """A worker line for the trace; a result is reduced to its outcomes and counts."""
+    if "result" not in msg:
+        return msg
+    result = msg["result"]
+    record = result.get("record") or {}
+    return {
+        "result": {
+            "outcomes": result.get("outcomes", []),
+            "annotations": len(result.get("annotations", [])),
+            "packs": record.get("packs"),
+            "quarantined": len(record.get("quarantined", [])),
+        }
+    }
 
 
 def _remove_partial(out: Path) -> None:

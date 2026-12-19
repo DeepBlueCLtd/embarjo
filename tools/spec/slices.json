@@ -103,5 +103,21 @@
     "service/src/embarjo_service/__main__.py",
     "service/src/embarjo_service/settings.py",
     "tools/release/"
+  ],
+  "verification": [
+    "service/src/embarjo_service/trace.py",
+    "service/src/embarjo_service/routes/verification.py",
+    "service/src/embarjo_service/app.py",
+    "service/src/embarjo_service/core.py",
+    "service/src/embarjo_service/jobs.py",
+    "service/src/embarjo_service/build_worker.py",
+    "service/src/embarjo_service/routes/common.py",
+    "service/src/embarjo_service/routes/processes.py",
+    "service/src/embarjo_service/settings.py",
+    "mock/src/trace.ts",
+    "mock/src/routes/verification.ts",
+    "mock/src/index.ts",
+    "mock/src/core.ts",
+    "mock/src/routes/common.ts"
   ]
 }

@@ -30,6 +30,10 @@ these modules.
 - **Reset demo (D-12).** `MockBackend.reset()` clears the visitor's state and seeds the
   demo trips again. The client's "Reset demo" button calls it, then clears its own
   browser data.
+- **Verification extension (contract §9, FR-58):** `createMock({ verification: true })`
+  serves `/_trace` and `/_inspect/` (`trace.ts`, `routes/verification.ts`); off by default.
+  The mock builds in-process and holds only text files, so it reports the `http`, `job`
+  and `pipe` job and progress events, and its SQL and NetCDF routes can only refuse.
 - **Instrumentation (D-13), for the stakeholder walkthrough only** (`client/src/walkthrough/`):
   - `onEvent(listener)` receives `job`, `progress` and `stage` events from real jobs.
   - `setStageHook(hook)` is awaited each time a build enters a stage (`read`, `packs`,

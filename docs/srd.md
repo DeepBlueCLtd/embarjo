@@ -2,9 +2,10 @@
 ## UUV Display Retrofit — Version 1.1 (draft)
 
 **Status:** Founding draft for the repository, 10 December 2026; v1.1, 19 December 2026,
-applies decision record 0007 (one row per sensor pack; models align packs). Pre-contract.
+applies decision record 0007 (one row per sensor pack; models align packs). FR-58 added
+19 December 2026 (decision record 0008, awaiting sign-off). Pre-contract.
 **Owner:** project tech lead.
-**Related documents:** API contract `docs/api-contract.md` (v0.8);
+**Related documents:** API contract `docs/api-contract.md` (v0.9);
 decision records `docs/decisions/`; delivery plan `docs/delivery-plan.md`;
 verification and validation strategy `docs/vv-strategy.md`; `CONTRIBUTING.md`.
 Pre-1.0 history is summarised in `docs/history.md`; after that, see the git log.
@@ -479,6 +480,20 @@ the client only shows their consequences.
 - **FR-56 Annotation export** as **CSV** and **GeoJSON**, each carrying source (manual /
   model) and, for model annotations, model name and version.
 - **FR-57 No observation export.** Export of observation data is not required.
+
+### 5.12 Verification support
+
+- **FR-58 Trace events and inspect routes.** When, and only when, the service is started
+  with its verification setting, it records an ordered stream of **trace events** (each
+  request and response, each job state change, each line between the service and the
+  build worker, and the worker's own summaries of what it read, computed and wrote) and
+  serves **read-only inspect routes** over the user data folder, the trip folders and
+  each trip's source folder: folder listings, text files, read-only SQL on SQLite files,
+  and NetCDF metadata and slices (API contract §9, decision record 0008). The setting is
+  **off by default**, cannot be set from the launcher's settings file, and is never set
+  by the product. Events carry summaries, never observation values. The extension is for
+  verification with synthetic data: **it is never enabled on a backend that holds real
+  data and can be reached from a network.**
 
 ---
 

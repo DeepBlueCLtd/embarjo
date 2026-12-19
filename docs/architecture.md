@@ -15,7 +15,8 @@ modules; the D-07 path check applies to every path named here.
 
 Three parts on one PC, one origin (`http://127.0.0.1:8743`). The browser client talks
 to the service only through the API contract. A browser-only mock implements the same
-contract for previews and tests.
+contract for previews and tests. For verification, the same service and build worker
+also run inside a browser tab (§3.4).
 
 ```mermaid
 flowchart LR
@@ -80,12 +81,13 @@ The three ideas that shape everything else:
 | `helper/` | Model helper library and command-line tool: descriptor, chunk interface, chunked runner, test support, registration commands | Python (uv), pure Python + Pyodide-available packages | C-12 |
 | `launcher/` | Launcher: settings file, port check, service start, browser opening, `user.sqlite` backup before upgrade and rollback | Python (uv) | C-13 |
 | `contracts/` | Contract-level material shared by both implementations: the contract test suite, shared JSON Schemas and fixtures | see §6 | — |
+| `verify/` | The verification environment's backend (ADR 0008): the real service and build worker in two Pyodide interpreters, offered to a page as a transport; a small page that proves it on a device. Site only, never in the portable app | TypeScript, Vite; Pyodide vendored at build time by `tools/pyodide/` | — |
 | `synth/` | Synthetic trip generator with planted features and ground truth; runs in the browser (mock, stakeholder walkthrough) and from Node (CSV folders for Python tests) | TypeScript | — |
 | `e2e/` | Playwright journeys (V-06) and the off-browser journeys that drive launcher, CLI and file system (V-11) | TypeScript | — |
 | `tools/` | Requirement-to-test matrix generator (VV-08), docs path check (D-07); `tools/release/` builds the portable folder, bill of materials, licence scan and release report (WP-63); `tools/site/` builds the project site: rendered docs, the release report with each requirement's evidence, and the landing page (D-02, VV-13) | Python / TS | — |
 | `docs/` | SRD, contract, plans, ADRs, this document, subsystem documents | Markdown + Mermaid | — |
 
-**Workspaces.** TypeScript packages (`client`, `mock`, `synth`, and any TS parts of `contracts`,
+**Workspaces.** TypeScript packages (`client`, `mock`, `synth`, `verify`, and any TS parts of `contracts`,
 `e2e`, `tools`) are one **pnpm workspace**. Python packages (`service`, `helper`,
 `launcher`) are one **uv workspace**.
 
@@ -99,6 +101,11 @@ The three ideas that shape everything else:
 - `helper` stays pure Python plus Pyodide-available packages, and its tests run under
   both CPython and Pyodide (AR-09).
 - Nothing outside `service/` imports pygeoapi.
+- `verify` runs `service` and `helper` unchanged. Python written for the browser alone is
+  limited to converting values at the JavaScript boundary (`verify/src/service.worker.ts`,
+  `verify/src/build.worker.ts`); everything else it needs is product code in
+  `service/src/embarjo_service/hosted.py` and `hosted_worker.py`, which import nothing of
+  the browser and are tested under CPython.
 
 ---
 
@@ -123,10 +130,16 @@ One FastAPI process bound to `127.0.0.1:8743` (NFR-09).
 
 Builds (import, rebuild, cold start) and registration trial runs happen in a **separate
 worker process** (`build_worker.py`), so a bad model cannot take the service down (FR-25,
-NFR-06). The job thread (`jobs.py`) starts the worker and reads its JSON lines: progress,
+NFR-06). The job layer (`jobs.py`) starts the worker and reads its JSON lines: progress,
 and a heartbeat around every model call. When a model makes no progress for the hang
-limit, the job thread kills the worker and restarts the build with that model marked
+limit, the job layer kills the worker and restarts the build with that model marked
 failed (hung); FR-10 keep/discard then applies.
+
+The job layer reaches the worker only through the **runner seam** (`runner.py`, ADR 0008):
+start a worker on a job, read its next line, kill it, wait for it. On the PC the runner
+is a child process. The job layer is written as coroutines; on the PC they run on an
+event loop of their own in the job thread, so nothing about the product's threading
+changed.
 
 Models and the climatology comparison reach the climatology only through the EDR
 collection (FR-27). The worker is told the service's own address and, on first use, the
@@ -168,6 +181,59 @@ Dataset ids come from the sorted set of source-file hashes (FR-03); annotations 
 by those hashes and by time/space bounds, never by row (FR-45), so they survive deletion
 and rebuild.
 
+### 3.4 Verification extension and the service in the browser
+
+ADR 0008, FR-58, VV-14. Two things, the second built on the first.
+
+**The extension** (contract §9) exists only when the service is started with
+`EMBARJO_VERIFICATION=1` (`settings.py`); the product never sets it. `trace.py` keeps an
+ordered ring of event summaries, fed from three places: a middleware in `app.py` (each
+request and response, the guard's refusals included), the job layer (job states, and each
+line on the worker pipe) and the build worker, which adds `trace` lines to its protocol
+when the job asks for them. `routes/verification.py` serves the events
+(`GET /_trace`, with a waiting read) and the read-only inspect routes (`/_inspect/`:
+folders, text, SQL on a file opened read-only, NetCDF metadata and slices), confined to
+the user data folder, the trip folders and each trip's source folder. The mock implements
+the same section over its own files (`mock/src/trace.ts`, `mock/src/routes/verification.ts`).
+
+**The service in the browser** (`verify/`). The same service and build worker run under
+Pyodide in two Web Workers, so the process boundary of the PC is kept:
+
+```mermaid
+flowchart LR
+  subgraph Page["Page thread"]
+    T["Transport<br/>(verify/src/host.ts)"]
+  end
+  subgraph W1["Web Worker 1: Pyodide"]
+    S["The service, called over ASGI<br/>(hosted.py)"]
+    FS1[("user data, trips<br/>in memory")]
+  end
+  subgraph W2["Web Worker 2: Pyodide"]
+    B["The build worker<br/>(hosted_worker.py)"]
+  end
+  T -- "request / response" --> S
+  S -- "job + the files it reads" --> B
+  B -- "JSON lines, then the dataset file" --> S
+  B -. "blocking climatology read<br/>(SharedArrayBuffer)" .-> S
+  S --- FS1
+  Page -- "ends and restarts on cancel or a hung model" --> W2
+```
+
+- `Settings.threads` is false there: work the service would hand to a thread pool runs in
+  place (`Core.offload`), and the job layer runs as a task on the service's event loop.
+- The runner is `hosted.HostedRunner`: it gives the worker's interpreter the files a job
+  reads (each interpreter has its own file system), and takes back its lines and the
+  dataset file it wrote. Killing a worker ends its interpreter; the page starts a new one.
+- The build worker's climatology read (FR-27) is unchanged. Its HTTP call blocks on a
+  SharedArrayBuffer until the service's interpreter has answered
+  (`verify/src/syncHttp.ts`), which needs a cross-origin isolated page. Local servers send
+  the headers (`verify/serve.mjs`); on GitHub Pages `verify/public/coi.sw.js` adds them.
+- Pyodide and its packages are pinned by SHA-256 in `tools/pyodide/lock.json` and
+  downloaded at build time (NFR-12); nothing comes from a CDN when the page runs.
+  `verify/build-bundle.ts` writes our Python sources and the synthetic trips beside them.
+- Pyodide ships its own library builds, which differ from our locked versions (table in
+  ADR 0008). The contract suite on this target (§6) is what shows they behave the same.
+
 ---
 
 ## 4. Client (`client/`)
@@ -189,7 +255,9 @@ Each panel ships with its own tour (FR-40); a test fails if a panel has none.
 The data layer sends every request through one **transport** interface. Two
 implementations exist: HTTP `fetch` to the real service, and the mock's in-browser
 handler. Which one is used is fixed at start-up (real app: HTTP; site and PR previews:
-mock). Nothing else in the client knows which is in use. The HTTP transport reads each
+mock). Nothing else in the client knows which is in use. The verification environment
+supplies a third (`verify/src/host.ts`): each request becomes a message to the service
+running in a Web Worker (§3.4), with the Host and Origin a browser would send. The HTTP transport reads each
 request body into bytes before sending it (`contracts/src/transport.ts`): Chromium will
 not send a streamed body over HTTP/1.1, which is what the service speaks.
 
@@ -231,7 +299,7 @@ Requirements on testing are SRD §8; the strategy is `docs/vv-strategy.md`.
 | Layer | Where | Runs against |
 |---|---|---|
 | Unit | Beside the code in each package | — |
-| Contract tests | `contracts/` | The mock and the real service (both blocking; the real service on Linux in CI, Windows with the off-browser journeys) |
+| Contract tests | `contracts/` | The mock and the real service (both blocking; the real service on Linux in CI, Windows with the off-browser journeys), and the service in two Pyodides inside headless Chromium (`contracts/tests/pyodide.test.ts`, ADR 0008) |
 | Playwright journeys | `e2e/` | The client on the mock; later on the real service |
 | Off-browser journeys | `launcher/tests/` (`EMBARJO_JOURNEYS=1`) | Launcher, the helper CLI and the file system against a real service, on Linux and a Windows runner (V-11) |
 | Model verification | `helper/` and example models | The real chunked runner at several chunk sizes (VV-03) |
@@ -256,6 +324,11 @@ an in-process mock adapter and an HTTP adapter; `[FR-01]`-style requirement tags
 titles; Zustand for client state; dockview for docking; `apache-arrow` for Arrow
 decoding; one TypeScript synthetic generator in `synth/`.
 
+**Proposed** in decision record 0008 (awaiting the owner's sign-off): the verification
+extension as a vendor section of the contract, off by default; the job runner seam; the
+service and build worker under Pyodide in two interpreters; Pyodide vendored and
+hash-locked for the site.
+
 **Open:** none at present. New open choices are settled in the plan that needs them and
 recorded as an ADR in `docs/decisions/`.
 
@@ -277,6 +350,9 @@ recorded as an ADR in `docs/decisions/`.
 | How models and the build read climatology (FR-27) | `helper/src/embarjo_helper/climatology.py`; the collection itself is `service/src/embarjo_service/routes/reference.py` |
 | Packaging, upgrade, rollback | `launcher/`, `tools/release/` |
 | The project site (GitHub Pages) | `tools/site/build-site.mjs`, `.github/workflows/pages.yml` (called from `.github/workflows/ci.yml`) |
+| Trace events or the inspect routes (FR-58) | `docs/api-contract.md` §9, then `service/src/embarjo_service/trace.py` and `routes/verification.py`, `mock/src/trace.ts` and `mock/src/routes/verification.ts`, the suite's `verification` area, and `docs/spec/verification/README.md` |
+| How a build worker is started and read | `service/src/embarjo_service/runner.py` (PC), `service/src/embarjo_service/hosted.py` (browser) |
+| The service in the browser, its page, the Pyodide version | `verify/README.md`, `tools/pyodide/lock.json` |
 | Why something was decided | `docs/decisions/`, then `docs/history.md` |
 | A term | `docs/glossary.md` |
 

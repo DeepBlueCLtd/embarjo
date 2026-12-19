@@ -108,6 +108,9 @@ importers:
       '@embarjo/mock':
         specifier: workspace:*
         version: link:../mock
+      '@playwright/test':
+        specifier: 1.63.0
+        version: 1.63.0
       apache-arrow:
         specifier: 21.2.0
         version: 21.2.0
@@ -131,6 +134,19 @@ importers:
         version: 21.2.0
 
   synth: {}
+
+  verify:
+    dependencies:
+      '@embarjo/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+    devDependencies:
+      '@embarjo/synth':
+        specifier: workspace:*
+        version: link:../synth
+      vite:
+        specifier: 8.4.2
+        version: 8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.15)
 
 packages:
 

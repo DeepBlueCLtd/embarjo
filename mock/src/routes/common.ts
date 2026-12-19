@@ -86,6 +86,7 @@ export function registerCommon(router: Router, core: MockCore): void {
       title: 'UUV Display Retrofit (mock backend, synthetic data)',
       description: 'Browser mock implementing the API contract over SYNTHETIC demo trips',
       'x-uuv-api-version': API_VERSION,
+      'x-uuv-verification': core.opts.verification === true,
       links: [
         link('/', 'self'),
         link('/conformance', 'conformance'),

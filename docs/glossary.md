@@ -17,6 +17,10 @@
 - **Preset** — a saved layout, filter or task setup, held in the browser.
 - **Mock backend** — an in-browser implementation of the API contract used for previews, the site and tests.
 - **Build worker** — the separate process in which the service runs one build or registration trial run; models run only there.
+- **Runner** — the part of the job layer that starts a build worker and reads its lines: a child process on the PC, another interpreter in the browser build (decision record 0008).
+- **Trace event** — one summary of something the service did (a request, a job state change, a line on the worker pipe), recorded only when the verification extension is on (FR-58).
+- **Inspect routes** — the read-only routes of the verification extension over the service's files (FR-58).
+- **Verification environment** — the page that runs the real service and build worker in the browser on synthetic trips, for walking through and checking each process (VV-14).
 - **Hung model** — a model that makes no progress within the hang limit (FR-25); the build is restarted without it and the model is reported as failed.
 - **Portable app folder** — `app-<version>/`: the app with its own Python runtime, copied onto a laptop and started with `Embarjo.cmd`; no installer (OPS-01).
 - **Data root** — a folder named in the settings file that the import dialog may browse for trips.

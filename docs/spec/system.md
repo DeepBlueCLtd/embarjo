@@ -44,3 +44,6 @@ must behave identically.
   `InvalidFilter`) and a human `description`.
 - **SYS-05 [Required]** Nothing is silently changed: data that cannot be used is reported,
   not patched.
+- **SYS-06 [Required]** The service can be started with an optional
+  [verification extension](verification/README.md): trace events and read-only inspect
+  routes. It is off by default and no other part of the system depends on it.

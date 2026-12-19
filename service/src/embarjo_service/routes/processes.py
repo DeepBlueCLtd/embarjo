@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import os
 import shutil
 from pathlib import Path
@@ -9,7 +10,6 @@ from typing import Any
 
 from embarjo_helper.descriptor import BASE_UNITS, Descriptor, check_descriptor, order_models
 from embarjo_helper.naming import derived_name
-from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import Response
 
@@ -280,8 +280,6 @@ class Processes:
             return self.fs_list(inputs)
         if pid == "trip-preview":
             return self.preview(self.trip_folder(_string(inputs, "folder")))
-        if pid == "model-register":
-            return self.register_model(inputs)
         with core.lock:
             return self._locked_sync(pid, inputs)
 
@@ -439,7 +437,7 @@ class Processes:
 
     # Registry (FR-19 to FR-21) ----------------------------------------------------------
 
-    def register_model(self, inputs: Doc) -> Doc:
+    async def register_model(self, inputs: Doc) -> Doc:
         """Registration checks, then a trial run on a synthetic chunk in a worker."""
         core = self.core
         path = _string(inputs, "path")
@@ -489,7 +487,7 @@ class Processes:
         if any(not c["ok"] for c in checks):
             return {"ok": False, "checks": checks, "warnings": warnings}
         entry = core.registry_entry(path, cand.to_dict())
-        outcomes = self.jobs.trial([*others, entry])
+        outcomes = await self.jobs.trial([*others, entry])
         outcome = next((o for o in outcomes if o["name"] == cand.name), None)
         ok = outcome is not None and outcome["outcome"] == "ok"
         check("trial run", ok, (outcome or {}).get("message") or "trial run failed")
@@ -575,11 +573,19 @@ def register(r: Routes, core: Core, jobs: JobEngine) -> None:
                 403, "CommandLineOnly", f"{pid} is called only by the helper's command-line tool"
             )
         if pid in ASYNC_PROCESSES:
-            job = await run_in_threadpool(procs.start_async, pid, inputs)
+            job = await core.offload(procs.start_async, pid, inputs)
             if isinstance(job, tuple):
                 return json_response(job[0], 200)
             return json_response(job_doc(job), 201, {"location": f"/jobs/{job['jobID']}"})
-        return json_response(await run_in_threadpool(procs.run_sync, pid, inputs))
+        if pid == "model-register":
+            # The trial run awaits a build worker: a loop of its own in a thread on the
+            # PC, the service's loop where there are no threads.
+            if not core.settings.threads:
+                return json_response(await procs.register_model(inputs))
+            return json_response(
+                await core.offload(lambda: asyncio.run(procs.register_model(inputs)))
+            )
+        return json_response(await core.offload(procs.run_sync, pid, inputs))
 
     @r.get("/jobs")
     async def jobs_list(_req: Request) -> Response:

@@ -2,7 +2,12 @@
 import { createMock } from '@embarjo/mock';
 import { AREAS, defineContractTests } from './suite';
 
-const mock = await createMock({ seedDemo: false, stepDelayMs: 2, hangMs: 2000 });
+const mock = await createMock({
+  seedDemo: false,
+  stepDelayMs: 2,
+  hangMs: 2000,
+  verification: true,
+});
 
 defineContractTests({
   name: 'mock',

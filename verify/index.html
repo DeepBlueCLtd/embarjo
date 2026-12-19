@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>embarjo verification environment: backend check</title>
+    <style>
+      body {
+        font:
+          15px/1.45 system-ui,
+          sans-serif;
+        margin: 0 auto;
+        max-width: 60rem;
+        padding: 1rem;
+        color: #1b2733;
+      }
+      h1 {
+        font-size: 1.3rem;
+        margin: 0 0 0.25rem;
+      }
+      .note {
+        background: #fff6dd;
+        border-left: 4px solid #d9a400;
+        padding: 0.5rem 0.75rem;
+        margin: 0.75rem 0;
+      }
+      button {
+        font: inherit;
+        padding: 0.45rem 0.9rem;
+        margin: 0.25rem 0.5rem 0.25rem 0;
+      }
+      table {
+        border-collapse: collapse;
+        margin: 0.5rem 0;
+      }
+      td,
+      th {
+        border: 1px solid #c9d3dc;
+        padding: 0.2rem 0.5rem;
+        text-align: left;
+        font-size: 0.85rem;
+      }
+      #trace {
+        font:
+          12px/1.4 ui-monospace,
+          monospace;
+        background: #f3f6f9;
+        padding: 0.5rem;
+        height: 22rem;
+        overflow: auto;
+        white-space: pre-wrap;
+      }
+      .service {
+        color: #0b5cad;
+      }
+      .worker {
+        color: #8a4a00;
+      }
+      #state {
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Verification environment: backend check</h1>
+    <p>
+      The real service and the real build worker are running in this tab, in two Python interpreters
+      compiled for the browser. Nothing is mocked and nothing leaves the tab. The tour and the
+      inspectors arrive in the next step; this page only shows that the backend works on your
+      device.
+    </p>
+    <p class="note">
+      All data here is <strong>synthetic</strong>. This runs the system's logic, not the product: it
+      does not show Windows, packaging, the launcher or the PC's speed, and its Python libraries are
+      Pyodide's builds, listed below.
+    </p>
+    <p id="state">Starting…</p>
+    <button id="import" disabled>Import the synthetic trip</button>
+    <button id="files" disabled>List the user data folder</button>
+    <button id="netcdf" disabled hidden>Read the synthetic NetCDF file</button>
+    <table id="versions"></table>
+    <h2 style="font-size: 1rem">Trace events</h2>
+    <div id="trace"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

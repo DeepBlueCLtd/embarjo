@@ -170,3 +170,7 @@ playwright-report/
 reports/
 /tmp-synth/
 e2e/test-results/
+
+# Pyodide, vendored at build time (tools/pyodide/fetch.mjs) and the generated bundle
+verify/public/pyodide/
+verify/public/bundle/

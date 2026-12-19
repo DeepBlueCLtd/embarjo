@@ -4,6 +4,7 @@ packages:
   - mock
   - client
   - e2e
+  - verify
 
 onlyBuiltDependencies:
   - esbuild

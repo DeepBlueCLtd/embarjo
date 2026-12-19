@@ -308,13 +308,13 @@ def test_build_uses_registry_as_it_stood_at_start(
     core: Core = client.app.state.core  # type: ignore[attr-defined]
     original = JobEngine._worker
 
-    def worker(self: JobEngine, job: Any, spec: Any) -> Any:
+    async def worker(self: JobEngine, job: Any, spec: Any) -> Any:
         if job is not None and job["processID"] == "dataset-rebuild":
             with core.lock:  # the registry changes while the worker runs
                 entry = next(e for e in core.registry if e["name"] == "front_detector")
                 entry["state"] = "disabled"
                 core.save()
-        return original(self, job, spec)
+        return await original(self, job, spec)
 
     monkeypatch.setattr(JobEngine, "_worker", worker)
     job = wait(client, execute(client, "dataset-rebuild", {"dataset": d["id"]}).headers["location"])
