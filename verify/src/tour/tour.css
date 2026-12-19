@@ -48,6 +48,7 @@ code {
 .ve-page {
   display: grid;
   height: 100vh;
+  height: 100dvh;
   grid-template:
     'bar bar bar' auto
     'narration client inspector' auto
@@ -451,20 +452,17 @@ code {
   color: var(--worker);
 }
 
-/* A tablet or a narrow window: one part at a time, chosen by tabs. */
-@media (max-width: 1100px) {
+/* A tablet or a narrow window: one part at a time, chosen by tabs. A landscape tablet
+   keeps the narration beside that part; a portrait one stacks them. */
+@media (max-width: 1400px) {
   .ve-page {
     grid-template:
-      'bar' auto
-      'narration' auto
-      'panes' auto
-      'main' minmax(0, 1fr) / minmax(0, 1fr);
+      'bar bar' auto
+      'narration panes' auto
+      'narration main' minmax(0, 1fr) / minmax(16rem, 22rem) minmax(0, 1fr);
   }
   .ve-panes {
     display: flex;
-  }
-  .ve-narration {
-    max-height: 38vh;
   }
   .ve-diagram,
   .ve-client,
@@ -480,5 +478,50 @@ code {
   [data-pane='inspect'] .ve-inspector,
   [data-pane='messages'] .ve-log {
     display: flex;
+  }
+  .ve-box {
+    flex-basis: 9rem;
+    padding: 0.45rem 0.55rem;
+  }
+  .ve-where {
+    flex-basis: 8rem;
+  }
+}
+@media (max-width: 760px) {
+  .ve-page {
+    grid-template:
+      'bar' auto
+      'narration' auto
+      'panes' auto
+      'main' minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  .ve-narration {
+    max-height: 38vh;
+  }
+}
+/* Fingers need larger targets than a mouse pointer. */
+@media (pointer: coarse) {
+  .ve-bar button,
+  .ve-panes button,
+  .ve-inspector nav button,
+  .ve-crumbs button,
+  .ve-crumbs select,
+  .ve-entries button,
+  .ve-panel button:not(.ve-open) {
+    min-height: 2.5rem;
+    padding-left: 0.8rem;
+    padding-right: 0.8rem;
+  }
+  .ve-panes button {
+    flex: 1;
+  }
+  .ve-line {
+    padding-top: 0.3rem;
+    padding-bottom: 0.3rem;
+  }
+  .ve-log input,
+  .ve-panel input {
+    width: 1.2rem;
+    height: 1.2rem;
   }
 }
