@@ -65,8 +65,9 @@ self.onmessage = async (e) => {
     port = e.ports[0];
     // Synchronous HTTP from the build worker: answer through ASGI, reply into its buffer.
     port.onmessage = async (ev) => {
-      const { target, sab } = ev.data;
+      const { id, target, sab } = ev.data;
       const r = await request({ method: 'GET', target });
+      if (!sab) return port.postMessage({ id, status: r.status, body: r.body });
       const bytes = new TextEncoder().encode(r.body);
       const head = new Int32Array(sab, 0, 2);
       const room = sab.byteLength - 8;

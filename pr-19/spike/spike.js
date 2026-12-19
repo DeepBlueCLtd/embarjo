@@ -110,13 +110,14 @@
         const { spec, files } = e.data;
         try {
           const out = await callBld('build', { spec, files });
+          results.bridge = out.bridge;
           svc.postMessage({ op: 'built', key: e.data.key, value: out });
         } catch (err) {
           svc.postMessage({ op: 'built', key: e.data.key, error: String(err) });
         }
       });
       const jobs = await callSvc('runJobs');
-      mark('build finished', jobs);
+      mark('build finished', { ...jobs, bridge: results.bridge });
       results.memoryAfterBuildMB = await memory();
 
       const r4 = await callSvc('request', { method: 'GET', target: '/collections' });
@@ -166,7 +167,8 @@
     }
   });
   // Without isolation (GitHub Pages), install the header-adding service worker and reload.
-  if (!self.crossOriginIsolated && 'serviceWorker' in navigator) {
+  const noSw = location.search.includes('nosw');
+  if (!self.crossOriginIsolated && 'serviceWorker' in navigator && !noSw) {
     if (!sessionStorage.getItem('coi-reloaded')) {
       sessionStorage.setItem('coi-reloaded', '1');
       stateEl.textContent = 'Setting up cross-origin isolation, then reloading…';
