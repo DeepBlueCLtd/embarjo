@@ -54,18 +54,18 @@ vocabulary and tag rename and merge.</p>
   T --&gt;|tags-rename, tags-merge| M</pre>
 <h2 id="the-annotation-record">The annotation record</h2>
 <ul>
-<li><strong>ANN-01 [Required]</strong> An annotation is a GeoJSON feature: <code>geometry</code> (a GeoJSON
+<li id="ANN-01" class="req"><a class="anchor" href="#ANN-01" aria-label="Link to ANN-01">#</a><strong>ANN-01 [Required]</strong> An annotation is a GeoJSON feature: <code>geometry</code> (a GeoJSON
 geometry, or null) and properties <code>id</code>, <code>dataset_key</code>, <code>orphaned</code>, <code>variant</code>,
 <code>time_start</code>, <code>time_end</code> (UTC timestamps or both null), <code>note</code>, <code>tags</code>, <code>source</code>
 (<code>manual</code> or <code>model</code>), <code>model</code>, <code>model_version</code> (null for manual), <code>pack</code> (the sensor
 pack of a per-pack model&#39;s annotation; null for manual and multi-pack model
 annotations, <a href="../open-questions.html">open</a>), <code>created</code>, <code>modified</code>. <code>GET /collections/annotations/items/{id}</code> returns one; unknown → 404
 <code>NotFound</code>.</li>
-<li><strong>ANN-02 [Required]</strong> <code>POST /collections/annotations/items</code> with a feature creates a
+<li id="ANN-02" class="req"><a class="anchor" href="#ANN-02" aria-label="Link to ANN-02">#</a><strong>ANN-02 [Required]</strong> <code>POST /collections/annotations/items</code> with a feature creates a
 manual annotation: 201, the feature, and <code>Location</code> naming it. The service sets <code>id</code>,
 <code>source: manual</code>, <code>variant: null</code>, <code>model</code> and <code>model_version</code> null, <code>created</code> and
 <code>modified</code> to now, <code>note</code> to <code>&quot;&quot;</code> if absent, and stores <code>dataset_key</code> sorted.</li>
-<li><strong>ANN-03 [Required]</strong> <code>dataset_key</code> is the sorted list of the trip&#39;s source file
+<li id="ANN-03" class="req"><a class="anchor" href="#ANN-03" aria-label="Link to ANN-03">#</a><strong>ANN-03 [Required]</strong> <code>dataset_key</code> is the sorted list of the trip&#39;s source file
 hashes (CAT-04). An annotation is <em>orphaned</em> when no dataset that is neither deleted
 nor being built for the first time holds every hash in its key. Orphaned annotations
 are kept and shown as such; they reattach when the file set is imported again
@@ -73,31 +73,31 @@ are kept and shown as such; they reattach when the file set is imported again
 </ul>
 <h2 id="validation">Validation</h2>
 <ul>
-<li><strong>ANN-04 [Required]</strong> A create or replace is refused with 400 <code>InvalidAnnotation</code>, in
+<li id="ANN-04" class="req"><a class="anchor" href="#ANN-04" aria-label="Link to ANN-04">#</a><strong>ANN-04 [Required]</strong> A create or replace is refused with 400 <code>InvalidAnnotation</code>, in
 this order, when: <code>properties.dataset_key</code> is not a non-empty list; there is neither a
 <code>time_start</code> nor a geometry; exactly one of <code>time_start</code> and <code>time_end</code> is given
 (absent and null are the same); <code>time_end</code> is before <code>time_start</code>, or either is not a
 timestamp; <code>tags</code> is not a list of strings that are non-blank after trimming; no dataset
 (other than a deleted one) holds every hash of the key.</li>
-<li><strong>ANN-05 [Required]</strong> Tags are matched ignoring case: each given tag is trimmed, then
+<li id="ANN-05" class="req"><a class="anchor" href="#ANN-05" aria-label="Link to ANN-05">#</a><strong>ANN-05 [Required]</strong> Tags are matched ignoring case: each given tag is trimmed, then
 replaced by the spelling already in use on any annotation, if there is one; a tag that
 repeats an earlier one in the same list (ignoring case) is dropped. Order is otherwise
 kept.</li>
 </ul>
 <h2 id="changing-and-deleting">Changing and deleting</h2>
 <ul>
-<li><strong>ANN-06 [Required]</strong> <code>PUT …/items/{id}</code> replaces a manual annotation&#39;s key, times,
+<li id="ANN-06" class="req"><a class="anchor" href="#ANN-06" aria-label="Link to ANN-06">#</a><strong>ANN-06 [Required]</strong> <code>PUT …/items/{id}</code> replaces a manual annotation&#39;s key, times,
 geometry, note and tags (validated as ANN-04 and ANN-05) and sets <code>modified</code>; it answers
 200 with the feature. <code>DELETE …/items/{id}</code> answers 204. Either on a model annotation →
 403 <code>ModelAnnotation</code>; on an unknown id → 404 <code>NotFound</code>. A refused request changes
 nothing.</li>
-<li><strong>ANN-07 [Required]</strong> Model annotations are replaced whenever their dataset (or variant)
+<li id="ANN-07" class="req"><a class="anchor" href="#ANN-07" aria-label="Link to ANN-07">#</a><strong>ANN-07 [Required]</strong> Model annotations are replaced whenever their dataset (or variant)
 is built again, are deleted with their dataset (CAT-07) or variant (CAT-12), and carry
 the model&#39;s name and version and no tags.</li>
 </ul>
 <h2 id="listing-filtering-export">Listing, filtering, export</h2>
 <ul>
-<li><strong>ANN-08 [Required]</strong> <code>GET /collections/annotations/items</code> lists annotations, ordered by
+<li id="ANN-08" class="req"><a class="anchor" href="#ANN-08" aria-label="Link to ANN-08">#</a><strong>ANN-08 [Required]</strong> <code>GET /collections/annotations/items</code> lists annotations, ordered by
 <code>time_start</code> (annotations without one first) then <code>id</code>, paged as other collections.
 Query parameters:<ul>
 <li><code>dataset</code>: only annotations whose key is within that dataset&#39;s hashes; unknown → 404
@@ -111,17 +111,17 @@ compared ignoring case), <code>source</code>, <code>model</code> and <code>geome
 geometry&#39;s points), evaluated as in the <a href="../filter-builder/README.html">filter builder</a>.</li>
 </ul>
 </li>
-<li><strong>ANN-09 [Required]</strong> <code>f=json</code> (default) is GeoJSON; <code>f=csv</code> is UTF-8 CSV with the
+<li id="ANN-09" class="req"><a class="anchor" href="#ANN-09" aria-label="Link to ANN-09">#</a><strong>ANN-09 [Required]</strong> <code>f=json</code> (default) is GeoJSON; <code>f=csv</code> is UTF-8 CSV with the
 header <code>id,source,model,model_version,time_start,time_end,bbox_west,bbox_south, bbox_east,bbox_north,tags,note,dataset_key,created,modified</code> and one row per annotation,
 line ends <code>\n</code>, empty cells for nulls, tags and key joined with <code>;</code>, and the bounding box
 of the geometry&#39;s points. Any other <code>f</code> → 400 <code>InvalidParameter</code>.</li>
 </ul>
 <h2 id="the-tag-vocabulary">The tag vocabulary</h2>
 <ul>
-<li><strong>ANN-10 [Required]</strong> <code>GET /collections/tags/items</code> lists one feature per distinct tag
+<li id="ANN-10" class="req"><a class="anchor" href="#ANN-10" aria-label="Link to ANN-10">#</a><strong>ANN-10 [Required]</strong> <code>GET /collections/tags/items</code> lists one feature per distinct tag
 spelling on any annotation: <code>id</code> and <code>tag</code> are the spelling, <code>geometry</code> null,
 <code>usage_count</code> the number of annotations that carry it; ordered by the lower-cased tag.</li>
-<li><strong>ANN-11 [Required]</strong> <code>tags-rename</code> (<code>from</code>, <code>to</code>) and <code>tags-merge</code> (<code>from</code> a non-empty
+<li id="ANN-11" class="req"><a class="anchor" href="#ANN-11" aria-label="Link to ANN-11">#</a><strong>ANN-11 [Required]</strong> <code>tags-rename</code> (<code>from</code>, <code>to</code>) and <code>tags-merge</code> (<code>from</code> a non-empty
 list, <code>to</code>) rewrite every annotation that has any <code>from</code> tag (ignoring case): its tags
 become those that match neither a <code>from</code> tag nor <code>to</code> (ignoring case), in their order,
 followed by <code>to</code> (trimmed); <code>modified</code> is set. They answer <code>{counts}</code>, the usage count
@@ -143,4 +143,4 @@ code point order. <code>from</code> not a list for a merge → 400 <code>Invalid
 <td><code>httpScenario</code> against a fresh service, as defined in <a href="../conventions.html#http-scenarios">conventions</a></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/docs/spec/annotations/README.md"><code>docs/spec/annotations/README.md</code></a> at <code>aadee31</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/1be56a92ff302732f3207263670606b27489c3e9/docs/spec/annotations/README.md"><code>docs/spec/annotations/README.md</code></a> at <code>1be56a9</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

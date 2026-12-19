@@ -57,68 +57,68 @@ is in <a href="../jobs/README.html">jobs</a>.</p>
   note right of pending: status unchanged, pending_resolution true</pre>
 <h2 id="the-dataset-record">The dataset record</h2>
 <ul>
-<li><strong>CAT-01 [Required]</strong> <code>GET /collections/datasets/items</code> lists every dataset (deleted
+<li id="CAT-01" class="req"><a class="anchor" href="#CAT-01" aria-label="Link to CAT-01">#</a><strong>CAT-01 [Required]</strong> <code>GET /collections/datasets/items</code> lists every dataset (deleted
 ones included) as GeoJSON features in order of first import; <code>GET /collections/datasets/items/{id}</code> returns one, or 404 <code>NotFound</code>. The geometry is the
 rectangle of the track&#39;s longitude and latitude range (a closed five-point polygon,
 west-south first, anticlockwise), or null before the first build completes.</li>
-<li><strong>CAT-02 [Required]</strong> Properties: <code>id</code>, <code>label</code>, <code>source_folder</code>, <code>sources_present</code>,
+<li id="CAT-02" class="req"><a class="anchor" href="#CAT-02" aria-label="Link to CAT-02">#</a><strong>CAT-02 [Required]</strong> Properties: <code>id</code>, <code>label</code>, <code>source_folder</code>, <code>sources_present</code>,
 <code>files</code> (per pack in id order, <code>{pack, files: [{name, hash, rows}]}</code>, files in
 time order), <code>quarantined</code> and <code>dropped_repeats</code> (IMP-06, IMP-07), <code>time_start</code> and
 <code>time_end</code> (the span of all packs together), <code>packs</code> (<code>{id, time_start, time_end, rows}</code> per pack in id order, IMP-13), <code>status</code>, <code>stale</code>, <code>job</code>, <code>build_kind</code>, <code>pending_resolution</code>, <code>models</code>
 (<code>{name, version, code_hash, outcome}</code> per model of the last build), <code>variants</code>,
 <code>format_version</code>, <code>climatology_version</code>, <code>mapping_version</code>, <code>size_bytes</code>. The
 catalogue never shows anything else.</li>
-<li><strong>CAT-03 [Required]</strong> <code>status</code> is one of <code>building</code> (first build not yet complete),
+<li id="CAT-03" class="req"><a class="anchor" href="#CAT-03" aria-label="Link to CAT-03">#</a><strong>CAT-03 [Required]</strong> <code>status</code> is one of <code>building</code> (first build not yet complete),
 <code>ready</code>, <code>partial</code> (kept with model failures, JOB-09), <code>failed</code> (the first build
 failed) and <code>deleted_annotations_retained</code>. While a rebuild runs, <code>status</code> stays that
 of the current version; <code>job</code> holds the running or queued job&#39;s id and <code>build_kind</code>
 its kind (<code>import</code>, <code>rebuild</code> or <code>cold-start</code>), both null otherwise.</li>
-<li><strong>CAT-04 [Required]</strong> The id is <code>datasetId</code> of the sorted source file hashes (IMP-04),
+<li id="CAT-04" class="req"><a class="anchor" href="#CAT-04" aria-label="Link to CAT-04">#</a><strong>CAT-04 [Required]</strong> The id is <code>datasetId</code> of the sorted source file hashes (IMP-04),
 so the same files give the same dataset whatever their folder. The <em>dataset key</em>
 (the sorted list of source file hashes) links annotations to it (ANN-03).</li>
 </ul>
 <h2 id="import-of-a-known-file-set">Import of a known file set</h2>
 <ul>
-<li><strong>CAT-05 [Required]</strong> <code>trip-import</code> of a file set already imported (and not deleted)
+<li id="CAT-05" class="req"><a class="anchor" href="#CAT-05" aria-label="Link to CAT-05">#</a><strong>CAT-05 [Required]</strong> <code>trip-import</code> of a file set already imported (and not deleted)
 needs <code>on_existing</code>: <code>open</code> answers <code>{dataset, existing: true}</code> at once and changes
 nothing (not even the label); <code>rebuild</code> queues a rebuild; anything else → 409
 <code>AlreadyImported</code>.</li>
 </ul>
 <h2 id="relabel-delete-re-import">Relabel, delete, re-import</h2>
 <ul>
-<li><strong>CAT-06 [Required]</strong> <code>dataset-relabel</code> with <code>dataset</code> and <code>label</code> sets the label and
+<li id="CAT-06" class="req"><a class="anchor" href="#CAT-06" aria-label="Link to CAT-06">#</a><strong>CAT-06 [Required]</strong> <code>dataset-relabel</code> with <code>dataset</code> and <code>label</code> sets the label and
 answers <code>{dataset, label}</code>. Unknown dataset → 404 <code>NotFound</code>. Nothing else changes; the
 dataset does not go stale.</li>
-<li><strong>CAT-07 [Required]</strong> <code>dataset-delete</code> with <code>dataset</code> removes the built data and every
+<li id="CAT-07" class="req"><a class="anchor" href="#CAT-07" aria-label="Link to CAT-07">#</a><strong>CAT-07 [Required]</strong> <code>dataset-delete</code> with <code>dataset</code> removes the built data and every
 variant, sets <code>status</code> to <code>deleted_annotations_retained</code>, clears
 <code>pending_resolution</code>, deletes the dataset&#39;s model annotations and keeps its manual
 annotations. It answers <code>{dataset, status}</code>. A dataset with a running or queued job →
 409 <code>Busy</code>. The record stays in the catalogue. A deleted dataset cannot be rebuilt or
 given a cold-start run (409 <code>NotBuilt</code>), and is never stale.</li>
-<li><strong>CAT-08 [Required]</strong> Importing the same file set again after deletion builds it
+<li id="CAT-08" class="req"><a class="anchor" href="#CAT-08" aria-label="Link to CAT-08">#</a><strong>CAT-08 [Required]</strong> Importing the same file set again after deletion builds it
 afresh under the same id, with the new label and the original first-import time; the
 manual annotations kept by CAT-07 reattach because their dataset key matches (they are
 no longer orphaned).</li>
 </ul>
 <h2 id="sources-and-staleness">Sources and staleness</h2>
 <ul>
-<li><strong>CAT-09 [Required]</strong> <code>dataset-rebuild</code> first checks the import folder still holds
+<li id="CAT-09" class="req"><a class="anchor" href="#CAT-09" aria-label="Link to CAT-09">#</a><strong>CAT-09 [Required]</strong> <code>dataset-rebuild</code> first checks the import folder still holds
 every source file by name; if not, it sets <code>sources_present</code> false and answers 409
 <code>SourcesMissing</code> naming the files. A build that finds a source file&#39;s hash changed
 fails the same way (JOB-10). A successful build sets <code>sources_present</code> true. The flag
 is not refreshed at any other time: a missing file goes unnoticed until a rebuild is
 asked for (decided, OQ-19).</li>
-<li><strong>CAT-10 [Required]</strong> <code>dataset-rebuild</code> re-reads the source files and re-runs every
+<li id="CAT-10" class="req"><a class="anchor" href="#CAT-10" aria-label="Link to CAT-10">#</a><strong>CAT-10 [Required]</strong> <code>dataset-rebuild</code> re-reads the source files and re-runs every
 active model (a new build of the same dataset). Variants are removed and the model
 annotations replaced when the rebuild is installed.</li>
-<li><strong>CAT-11 [Required]</strong> <code>stale</code> is true when the dataset has a built version, is not
+<li id="CAT-11" class="req"><a class="anchor" href="#CAT-11" aria-label="Link to CAT-11">#</a><strong>CAT-11 [Required]</strong> <code>stale</code> is true when the dataset has a built version, is not
 being built for the first time and is not deleted, and MOD-17&#39;s staleness rule holds
 for the fingerprint it was built with. Staleness is shown, never acted on: no
 rebuild starts by itself.</li>
 </ul>
 <h2 id="variants">Variants</h2>
 <ul>
-<li><strong>CAT-12 [Required]</strong> <code>variants</code> lists the dataset&#39;s cold-start runs (MOD-18).
+<li id="CAT-12" class="req"><a class="anchor" href="#CAT-12" aria-label="Link to CAT-12">#</a><strong>CAT-12 [Required]</strong> <code>variants</code> lists the dataset&#39;s cold-start runs (MOD-18).
 <code>variant-delete</code> with <code>dataset</code> and <code>variant</code> removes one and its model annotations,
 answering <code>{dataset, variants}</code>; an unknown variant → 404 <code>NotFound</code>.</li>
 </ul>
@@ -139,4 +139,4 @@ answering <code>{dataset, variants}</code>; an unknown variant → 404 <code>Not
 <td><code>isStale(builtWith, parameters, active, current)</code>: whether a built dataset is stale (MOD-17)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/docs/spec/catalogue/README.md"><code>docs/spec/catalogue/README.md</code></a> at <code>aadee31</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/1be56a92ff302732f3207263670606b27489c3e9/docs/spec/catalogue/README.md"><code>docs/spec/catalogue/README.md</code></a> at <code>1be56a9</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

@@ -38,8 +38,9 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 <main><h1 id="verify-the-service-in-the-browser">verify: the service in the browser</h1>
 <p>The backend of the verification environment (decision record 0008, VV-14): the <strong>real</strong>
 service and build worker running under Pyodide in two Web Workers, offered to a page as
-a transport, plus a small page that proves it on a device. All data is synthetic. This
-is for the project site only; it is never part of the portable app.</p>
+a transport, and the page people use: a tour of four processes, one at a time, with a
+system diagram, a message log and inspectors. All data is synthetic. This is for the project
+site only; it is never part of the portable app.</p>
 <p>It shows the system&#39;s logic on Pyodide&#39;s library versions. It does not show Windows,
 packaging, the launcher or the PC&#39;s speed.</p>
 <h2 id="run-it">Run it</h2>
@@ -48,12 +49,102 @@ pnpm --filter @embarjo/verify bundle     # our Python sources and a synthetic tr
 pnpm --filter @embarjo/verify build
 node verify/serve.mjs                    # http://127.0.0.1:5183/ with the isolation headers</code></pre>
 <p><code>pnpm --filter @embarjo/verify dev</code> serves the sources with the same headers.</p>
+<h2 id="the-tour-page">The tour page</h2>
+<p><code>index.html</code> walks through four processes. It can be read, and Next pressed, while
+Python is still loading.</p>
+<table>
+<thead>
+<tr>
+<th>Process</th>
+<th>Steps</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1 Import a trip</td>
+<td>11</td>
+<td>Folder, preview, job, the build stage by stage, the analyst&#39;s first query</td>
+</tr>
+<tr>
+<td>2 Add a model and rebuild</td>
+<td>8</td>
+<td>A registration refused from a browser and accepted from the command line, its checks and trial run, the trip flagged stale, a rebuild on request, the new parameters</td>
+</tr>
+<tr>
+<td>3 A model that hangs</td>
+<td>4</td>
+<td>A script that never returns: its trial run stops answering, the service ends the worker&#39;s interpreter after the hang limit, the registration is refused</td>
+</tr>
+<tr>
+<td>4 An analyst&#39;s query</td>
+<td>5</td>
+<td>Needs merged into one request, a narrower window, a filter as CQL2, the same count made on the dataset file with SQL, the map&#39;s climatology slice</td>
+</tr>
+</tbody></table>
+<p>Processes 2 to 4 start from the imported trip, in any order, one at a time and once
+each (the buttons in the bar); Restart gives a clean state. The page starts the service
+with a hang limit of 10 seconds so that process 3 takes seconds; <code>?hang=120</code> gives the
+PC&#39;s.</p>
+<ul>
+<li><p><strong>Live steps</strong> (choose a folder, preview, start the job, the analyst sees the trip)
+make real requests with the analyst client&#39;s own API module (<code>client/src/api/api.ts</code>).</p>
+</li>
+<li><p><strong>Registrations</strong> are sent as the helper&#39;s command-line tool sends them (no <code>Origin</code>
+header), because only that tool may change the registry. <code>src/tour/models.ts</code> holds
+the descriptors of the two example scripts; a test holds them equal to the scripts.</p>
+</li>
+<li><p><strong>Steps of a build</strong> (4 to 10 of the import, 5 to 7 of the rebuild) are not performed by the page. The real worker runs
+them, far faster than anyone reads, and each step shows what the worker reported for
+that stage: the trace events of the import are placed on the step they belong to.</p>
+</li>
+<li><p><strong>Message log</strong>, four taps: inside the client, client and service (HTTP), service and
+worker (the JSON lines), inside the worker. Press a line to open it in full.</p>
+</li>
+<li><p><strong>Placeholder panels</strong> (filter, time controller, plot, table, map) and a data layer
+view. They run on the client&#39;s own state store, filter model and data layer
+(<code>client/src/state/store.ts</code>, <code>client/src/data/dataLayer.ts</code>), imported through the
+<code>@client</code> alias; a probe that only listens reports what those do.</p>
+</li>
+<li><p><strong>Inspectors</strong>: files as the service sees them (quarantined lines marked); an SQLite
+file&#39;s tables, row counts and schema, with a read-only SQL box; a NetCDF file&#39;s
+dimensions and variables, with one plane as a heat map and the cell the build read
+marked; the registered models with each chunk&#39;s inputs and outputs; and any message
+in full. They
+read only the inspect routes and the ordinary API, so they would work against a
+service on a PC started with <code>EMBARJO_VERIFICATION=1</code>.</p>
+</li>
+<li><p><strong>Live specification checks</strong> (<code>src/tour/checks.ts</code>): each is a small predicate over
+what the tour has observed, cites one rule of <code>docs/spec/</code> by ID and links to its text
+on the project site. A check is judged only once its step is reached and its evidence
+shown; a failure is shown in red with what was seen, and the tour goes on. Only the
+current process is judged; what an earlier one showed stands. To add one, add an entry
+to <code>CHECKS</code>; a unit test confirms that the rule exists in the slice named.</p>
+</li>
+<li><p><strong>Run-order illustration</strong> (<code>src/tour/order.ts</code>, <code>src/tour/Order.tsx</code>): on the steps
+that run the models, a button in the description opens an animated picture of how the
+run order is worked out from each model&#39;s inputs and outputs, one move at a time
+(play, pause, single move, start again). It reads the registry as it stands. The moves
+are the page&#39;s own re-enactment of specification rule MOD-06, not product code: a unit
+test holds them to the specification&#39;s ordering fixtures, and the popup ends by
+comparing its order with the one the service sent the build worker.</p>
+</li>
+<li><p><strong>Layout</strong>: the step&#39;s description is the second row of the top bar, across the page.
+Below it, three columns on a wide screen, with the message log under the middle and
+right ones only, so the left column (what the step observed, then the system diagram)
+has the full height; up to 1400 px wide (an iPad) the narration
+sits beside one part at a time, chosen by tabs, and stacks above it in portrait.</p>
+</li>
+</ul>
+<p><code>check.html</code> is the plain backend check; the contract tests drive the backend through it.</p>
+<h2 id="tests">Tests</h2>
+<pre><code>pnpm vitest run --project verify                                   # steps, trace placement, probe
+EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project verify  # and the whole tour in headless Chromium</code></pre>
 <h2 id="contract-tests-on-this-target">Contract tests on this target</h2>
 <pre><code>pnpm --filter @embarjo/verify bundle --trips 0,1:6
 pnpm --filter @embarjo/verify build
 EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project contracts contracts/tests/pyodide.test.ts</code></pre>
 <p>The suite drives the page in headless Chromium, so it needs Playwright&#39;s Chromium
-(<code>pnpm --filter @embarjo/e2e exec playwright install chromium</code>).</p>
+(<code>pnpm --filter @embarjo/e2e exec playwright install chromium</code>). It loads <code>check.html</code>.</p>
 <h2 id="layout">Layout</h2>
 <table>
 <thead>
@@ -87,8 +178,16 @@ EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project contracts contracts/t
 <td>Cross-origin isolation where the server cannot send the headers (GitHub Pages)</td>
 </tr>
 <tr>
-<td><code>src/main.ts</code>, <code>index.html</code></td>
-<td>The backend check page; the tour and inspectors will replace it</td>
+<td><code>src/tour/</code>, <code>index.html</code></td>
+<td>The tour page: <code>steps.ts</code> (the processes), <code>run.ts</code> (what each live step does), <code>view.ts</code> (the changes made to the client&#39;s view), <code>models.ts</code> (the registrations sent), <code>trace.ts</code> (which step and tap an event belongs to), <code>checks.ts</code> (the live specification checks), <code>probe.ts</code> and <code>viewProbe.ts</code> (the client probe), and the React parts</td>
+</tr>
+<tr>
+<td><code>src/check.ts</code>, <code>check.html</code></td>
+<td>The backend check page, which the contract tests drive</td>
+</tr>
+<tr>
+<td><code>tests/tour.test.ts</code></td>
+<td>The whole tour in headless Chromium</td>
 </tr>
 <tr>
 <td><code>build-bundle.ts</code></td>
@@ -110,4 +209,4 @@ to the worker&#39;s and the dataset file copied back; nothing survives a reload.
 <li>A slow device is several times slower than a laptop; keep tour trips to an hour or two.</li>
 <li>The page must be cross-origin isolated, or a build cannot read climatology.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/verify/README.md"><code>verify/README.md</code></a> at <code>aadee31</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/1be56a92ff302732f3207263670606b27489c3e9/verify/README.md"><code>verify/README.md</code></a> at <code>1be56a9</code></p></main></body></html>

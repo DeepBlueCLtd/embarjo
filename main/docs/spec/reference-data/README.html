@@ -45,27 +45,27 @@ datasets stale is in <a href="../catalogue/README.html">catalogue</a> (CAT-11).<
 <p>Traces to FR-12, FR-16 to FR-18.</p>
 <h2 id="parameter-mapping">Parameter mapping</h2>
 <ul>
-<li><strong>REF-01 [Required]</strong> The mapping is a UTF-8 CSV file with the header
+<li id="REF-01" class="req"><a class="anchor" href="#REF-01" aria-label="Link to REF-01">#</a><strong>REF-01 [Required]</strong> The mapping is a UTF-8 CSV file with the header
 <code>parameter,display_name,unit,kind,climatology_variable,definition</code> and one row per
 measured parameter. <code>kind</code> is one of <code>continuous</code>, <code>circular</code>, <code>categorical</code>, <code>text</code>.
 <code>climatology_variable</code> names a climatology variable to compare against (or is empty);
 the climatology is in the parameter&#39;s unit, so there is no unit conversion. Quoted
 fields may contain commas; <code>\r\n</code> reads as <code>\n</code>.</li>
-<li><strong>REF-02 [Required]</strong> Validation reports <code>{line, reason}</code> per bad row (the header is
+<li id="REF-02" class="req"><a class="anchor" href="#REF-02" aria-label="Link to REF-02">#</a><strong>REF-02 [Required]</strong> Validation reports <code>{line, reason}</code> per bad row (the header is
 line 1; blank lines are skipped but counted). A wrong header is the only error and
 stops validation. A row is refused, with one reason, when: it has the wrong number of
 fields; its <code>parameter</code> breaks the naming rule (unchanged by <code>normaliseName</code>, API-12);
 the parameter is listed again (the first row wins); <code>kind</code> is unknown; a <code>continuous</code>
 or <code>circular</code> parameter has no unit. Which reason is given when a row has several
 problems is <strong>[Incidental]</strong>.</li>
-<li><strong>REF-03</strong> Withdrawn (unit conversion was dropped).</li>
-<li><strong>REF-04 [Required]</strong> The mapping version is <code>&quot;map-&quot;</code> followed by the first 12
+<li id="REF-03" class="req"><a class="anchor" href="#REF-03" aria-label="Link to REF-03">#</a><strong>REF-03</strong> Withdrawn (unit conversion was dropped).</li>
+<li id="REF-04" class="req"><a class="anchor" href="#REF-04" aria-label="Link to REF-04">#</a><strong>REF-04 [Required]</strong> The mapping version is <code>&quot;map-&quot;</code> followed by the first 12
 hexadecimal digits of the SHA-256 of the file&#39;s text (UTF-8).</li>
-<li><strong>REF-05 [Required]</strong> <code>mapping-update</code> (command line only, JOB-03) with <code>mapping</code> (the
+<li id="REF-05" class="req"><a class="anchor" href="#REF-05" aria-label="Link to REF-05">#</a><strong>REF-05 [Required]</strong> <code>mapping-update</code> (command line only, JOB-03) with <code>mapping</code> (the
 file&#39;s text) answers <code>{ok: false, errors}</code> and changes nothing if any row is refused
 or the mapping fails REF-15, otherwise installs it and answers <code>{ok: true, version}</code>. Installing a new version
 makes every built dataset stale (CAT-11); nothing is rebuilt by itself.</li>
-<li><strong>REF-17 [Required]</strong> On every start, if the user data folder has no <code>mapping.csv</code>,
+<li id="REF-17" class="req"><a class="anchor" href="#REF-17" aria-label="Link to REF-17">#</a><strong>REF-17 [Required]</strong> On every start, if the user data folder has no <code>mapping.csv</code>,
 the text of the mapping in force is written there for scientists to edit. An existing
 <code>mapping.csv</code> is never overwritten. Editing it changes nothing until it is installed
 with <code>mapping-update</code> (REF-05).</li>
@@ -141,7 +141,7 @@ with <code>mapping-update</code> (REF-05).</li>
 </tbody></table>
 <h2 id="climatology">Climatology</h2>
 <ul>
-<li><p><strong>REF-06 [Incidental]</strong> Until the scientists&#39; climatology file is installed, a
+<li id="REF-06" class="req"><p><a class="anchor" href="#REF-06" aria-label="Link to REF-06">#</a><strong>REF-06 [Incidental]</strong> Until the scientists&#39; climatology file is installed, a
 synthetic climatology stands in (version <code>synthetic-clim-1</code>), with variables
 <code>temperature</code> (°C) and <code>salinity</code> (unit <code>1</code>). For latitude φ, longitude λ and month m
 (1 to 12), on the 1° cell centres φc = ⌊φ⌋ + 0.5 and λc = ⌊λ⌋ + 0.5, with
@@ -151,13 +151,13 @@ salinity    = round3(34.5 + 0.6 cos(π φc / 90) + 0.1 s)
 round3(x)   = ⌊1000 x + 0.5⌋ / 1000</code></pre>
 <p>Any other variable has no value. The month of a time is its UTC calendar month.</p>
 </li>
-<li><p><strong>REF-07 [Required]</strong> <code>GET /collections/climatology</code> describes an OGC API EDR
+<li id="REF-07" class="req"><p><a class="anchor" href="#REF-07" aria-label="Link to REF-07">#</a><strong>REF-07 [Required]</strong> <code>GET /collections/climatology</code> describes an OGC API EDR
 collection: <code>id</code>, <code>title</code>, the whole globe as its extent, the 12 month times
 (<code>2000-MM-15T00:00:00Z</code>) as its temporal values, <code>x-uuv-climatology-version</code>,
 <code>data_queries</code> <code>position</code>, <code>area</code> and <code>cube</code>, <code>parameter_names</code> (each with its unit
 symbol and title) and <code>output_formats: [&quot;CoverageJSON&quot;]</code>.</p>
 </li>
-<li><p><strong>REF-08 [Required]</strong> Queries answer CoverageJSON with one range per requested
+<li id="REF-08" class="req"><p><a class="anchor" href="#REF-08" aria-label="Link to REF-08">#</a><strong>REF-08 [Required]</strong> Queries answer CoverageJSON with one range per requested
 parameter (<code>parameter-name</code>, comma-separated; default all; unknown → 400
 <code>InvalidParameter</code>):</p>
 <ul>
@@ -171,12 +171,12 @@ Malformed <code>coords</code> or <code>bbox</code> → 400 <code>InvalidParamete
 (columns × rows × months) → 400 <code>TooLarge</code>.</li>
 </ul>
 </li>
-<li><p><strong>REF-09 [Required]</strong> <code>datetime</code> selects months: absent, all 12; one time, its month;
+<li id="REF-09" class="req"><p><a class="anchor" href="#REF-09" aria-label="Link to REF-09">#</a><strong>REF-09 [Required]</strong> <code>datetime</code> selects months: absent, all 12; one time, its month;
 an interval <code>a/b</code>, the months from a&#39;s to b&#39;s, wrapping past December, at most 12; an
 open start (<code>..</code> or empty) is January and an open end December. A value that is not a
 time → 400 <code>InvalidParameter</code>.</p>
 </li>
-<li><p><strong>REF-10 [Required]</strong> <code>climatology-install</code> (command line only, JOB-03) with <code>path</code>
+<li id="REF-10" class="req"><p><a class="anchor" href="#REF-10" aria-label="Link to REF-10">#</a><strong>REF-10 [Required]</strong> <code>climatology-install</code> (command line only, JOB-03) with <code>path</code>
 (a NetCDF file; a relative path is inside the user data folder) answers
 <code>{ok: false, reasons}</code> and changes nothing when the name does not end <code>.nc</code> (any
 case), there is no file there, or the file fails REF-13; otherwise it installs the
@@ -184,11 +184,11 @@ file (REF-14) and answers <code>{ok: true, version, variables}</code> (the serve
 sorted). Installing a new version makes every built dataset stale (CAT-11); nothing is
 rebuilt by itself.</p>
 </li>
-<li><p><strong>REF-12 [Required]</strong> This collection is the only way models and the build&#39;s
+<li id="REF-12" class="req"><p><a class="anchor" href="#REF-12" aria-label="Link to REF-12">#</a><strong>REF-12 [Required]</strong> This collection is the only way models and the build&#39;s
 climatology comparison get climatology values; how a build reads it is in
 <a href="../models/README.html">models</a> (MOD-20, MOD-21).</p>
 </li>
-<li><p><strong>REF-13 [Required]</strong> A climatology file is valid when all of these hold; every
+<li id="REF-13" class="req"><p><a class="anchor" href="#REF-13" aria-label="Link to REF-13">#</a><strong>REF-13 [Required]</strong> A climatology file is valid when all of these hold; every
 failure found is listed as a reason:</p>
 <ul>
 <li><p>it opens as NetCDF;</p>
@@ -233,7 +233,7 @@ values in all <strong>[Open]</strong> (OQ-24).</p>
 depth dimension is refused <strong>[Open]</strong> (OQ-23). The wording of reasons is
 <strong>[Incidental]</strong>.</p>
 </li>
-<li><p><strong>REF-14 [Required]</strong> The version of an installed file is its name without extension,
+<li id="REF-14" class="req"><p><a class="anchor" href="#REF-14" aria-label="Link to REF-14">#</a><strong>REF-14 [Required]</strong> The version of an installed file is its name without extension,
 lower-cased with each run of characters other than <code>a</code>–<code>z</code> and <code>0</code>–<code>9</code> replaced by one
 <code>-</code> (trimmed; <code>climatology</code> if nothing is left), then <code>-</code> and the first 12 hexadecimal
 digits of the SHA-256 of its bytes. The same bytes under the same name install as the
@@ -249,11 +249,11 @@ unit symbol is the file&#39;s <code>units</code> attribute and its title the <co
 lies within half a cell beyond the box (centre &gt; west − half, ≤ east + half; likewise
 south and north).</p>
 </li>
-<li><p><strong>REF-15 [Required]</strong> A mapping is refused, with the line of the parameter, when a
+<li id="REF-15" class="req"><p><a class="anchor" href="#REF-15" aria-label="Link to REF-15">#</a><strong>REF-15 [Required]</strong> A mapping is refused, with the line of the parameter, when a
 <code>climatology_variable</code> it names is not served by the climatology in force, or is
 served in a unit that is not the parameter&#39;s (REF-13 table).</p>
 </li>
-<li><p><strong>REF-16 [Required]</strong> If the installed file is missing, unreadable, or no longer has
+<li id="REF-16" class="req"><p><a class="anchor" href="#REF-16" aria-label="Link to REF-16">#</a><strong>REF-16 [Required]</strong> If the installed file is missing, unreadable, or no longer has
 the content its version names when the service starts, the collection answers every
 request with 503 <code>ClimatologyUnavailable</code> (naming the file) and <code>system-status</code> lists
 it under <code>missing_paths</code> with <code>kind: climatology</code> and the version as <code>owner</code>. No other
@@ -262,7 +262,7 @@ climatology is served in its place; installing a file again clears it.</p>
 </ul>
 <h2 id="basemap">Basemap</h2>
 <ul>
-<li><strong>REF-11 [Required]</strong> <code>GET /collections/ne-land/items</code> and
+<li id="REF-11" class="req"><a class="anchor" href="#REF-11" aria-label="Link to REF-11">#</a><strong>REF-11 [Required]</strong> <code>GET /collections/ne-land/items</code> and
 <code>/collections/ne-coastline/items</code> return the Natural Earth 1:110 m land polygons and
 coastlines (public domain) as one GeoJSON feature collection each, unpaged, with
 coordinates rounded to 4 decimals and properties reduced to <code>featurecla</code>. The
@@ -297,4 +297,4 @@ graticule is drawn by the client.</li>
 <td><code>httpScenario</code> (<a href="../conventions.html#http-scenarios">conventions</a>)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/docs/spec/reference-data/README.md"><code>docs/spec/reference-data/README.md</code></a> at <code>aadee31</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/1be56a92ff302732f3207263670606b27489c3e9/docs/spec/reference-data/README.md"><code>docs/spec/reference-data/README.md</code></a> at <code>1be56a9</code></p></main></body></html>

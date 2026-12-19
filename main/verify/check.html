@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>embarjo verification environment: backend check</title>
+    <style>body{color:#1b2733;max-width:60rem;margin:0 auto;padding:1rem;font:15px/1.45 system-ui,sans-serif}h1{margin:0 0 .25rem;font-size:1.3rem}.note{background:#fff6dd;border-left:4px solid #d9a400;margin:.75rem 0;padding:.5rem .75rem}button{font:inherit;margin:.25rem .5rem .25rem 0;padding:.45rem .9rem}table{border-collapse:collapse;margin:.5rem 0}td,th{text-align:left;border:1px solid #c9d3dc;padding:.2rem .5rem;font-size:.85rem}#trace{white-space:pre-wrap;background:#f3f6f9;height:22rem;padding:.5rem;font:12px/1.4 ui-monospace,monospace;overflow:auto}.service{color:#0b5cad}.worker{color:#8a4a00}#state{font-weight:600}</style>
+    <script type="module" crossorigin src="./assets/check-Cyp1uSDM.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/trace-nfgYmMTC.js">
+  </head>
+  <body>
+    <h1>Verification environment: backend check</h1>
+    <p>
+      The real service and the real build worker are running in this tab, in two Python interpreters
+      compiled for the browser. Nothing is mocked and nothing leaves the tab. The tour and the
+      inspectors arrive in the next step; this page only shows that the backend works on your
+      device.
+    </p>
+    <p class="note">
+      All data here is <strong>synthetic</strong>. This runs the system's logic, not the product: it
+      does not show Windows, packaging, the launcher or the PC's speed, and its Python libraries are
+      Pyodide's builds, listed below.
+    </p>
+    <p id="state">Starting…</p>
+    <button id="import" disabled>Import the synthetic trip</button>
+    <button id="files" disabled>List the user data folder</button>
+    <button id="netcdf" disabled hidden>Read the synthetic NetCDF file</button>
+    <table id="versions"></table>
+    <h2 style="font-size: 1rem">Trace events</h2>
+    <div id="trace"></div>
+  </body>
+</html>

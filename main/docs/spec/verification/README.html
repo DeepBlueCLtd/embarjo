@@ -61,26 +61,26 @@ started with it behaves exactly as the other slices say.</p>
   S--&gt;&gt;V: entries</pre>
 <h2 id="switching-it-on">Switching it on</h2>
 <ul>
-<li><strong>VE-01 [Required]</strong> The extension is off unless the service is started with the
+<li id="VE-01" class="req"><a class="anchor" href="#VE-01" aria-label="Link to VE-01">#</a><strong>VE-01 [Required]</strong> The extension is off unless the service is started with the
 environment variable <code>EMBARJO_VERIFICATION</code> set to <code>1</code>. The launcher&#39;s settings file
 (<a href="../operations/README.html">operations</a>) cannot turn it on. The landing page carries
 <code>x-uuv-verification</code>: <code>true</code> when it is on, <code>false</code> otherwise.</li>
-<li><strong>VE-02 [Required]</strong> When it is off, every path below answers 404 <code>NotFound</code>, as any
+<li id="VE-02" class="req"><a class="anchor" href="#VE-02" aria-label="Link to VE-02">#</a><strong>VE-02 [Required]</strong> When it is off, every path below answers 404 <code>NotFound</code>, as any
 unknown path does, and no event is recorded.</li>
-<li><strong>VE-03 [Required]</strong> The local-request guard of <a href="../api/README.html">HTTP API basics</a>
+<li id="VE-03" class="req"><a class="anchor" href="#VE-03" aria-label="Link to VE-03">#</a><strong>VE-03 [Required]</strong> The local-request guard of <a href="../api/README.html">HTTP API basics</a>
 stands in front of every path of the extension. Nothing else protects it: it must
 never be enabled on a service that holds real data and can be reached from a network.</li>
 </ul>
 <h2 id="trace-events">Trace events</h2>
 <ul>
-<li><p><strong>VE-04 [Required]</strong> An event is a JSON object with <code>seq</code> (a whole number, 1 for the
+<li id="VE-04" class="req"><p><a class="anchor" href="#VE-04" aria-label="Link to VE-04">#</a><strong>VE-04 [Required]</strong> An event is a JSON object with <code>seq</code> (a whole number, 1 for the
 first event after the service starts, rising by 1), <code>time</code> (UTC, ISO 8601), <code>source</code>
 (<code>service</code> or <code>worker</code>), <code>kind</code>, and the fields of its kind. A reader must ignore kinds
 and fields it does not know.</p>
 </li>
-<li><p><strong>VE-05 [Required]</strong> The service keeps the newest 5000 events. Older ones are dropped.</p>
+<li id="VE-05" class="req"><p><a class="anchor" href="#VE-05" aria-label="Link to VE-05">#</a><strong>VE-05 [Required]</strong> The service keeps the newest 5000 events. Older ones are dropped.</p>
 </li>
-<li><p><strong>VE-06 [Required]</strong> <code>GET /_trace</code> returns <code>{events, next, dropped}</code>:</p>
+<li id="VE-06" class="req"><p><a class="anchor" href="#VE-06" aria-label="Link to VE-06">#</a><strong>VE-06 [Required]</strong> <code>GET /_trace</code> returns <code>{events, next, dropped}</code>:</p>
 <table>
 <thead>
 <tr>
@@ -113,13 +113,13 @@ and fields it does not know.</p>
 passes it as the next <code>since</code>. <code>dropped</code> counts events after <code>since</code> that are no longer
 kept. A parameter outside its range → 400 <code>InvalidParameter</code>.</p>
 </li>
-<li><p><strong>VE-07 [Required]</strong> A <code>since</code> greater than the newest <code>seq</code> counts as 0: the reader
+<li id="VE-07" class="req"><p><a class="anchor" href="#VE-07" aria-label="Link to VE-07">#</a><strong>VE-07 [Required]</strong> A <code>since</code> greater than the newest <code>seq</code> counts as 0: the reader
 last read an earlier run of the service, and starts again from the oldest event kept.</p>
 </li>
-<li><p><strong>VE-08 [Required]</strong> With <code>wait</code>, a read that would return no event waits until one is
+<li id="VE-08" class="req"><p><a class="anchor" href="#VE-08" aria-label="Link to VE-08">#</a><strong>VE-08 [Required]</strong> With <code>wait</code>, a read that would return no event waits until one is
 recorded or the time has passed, whichever is first, and then answers as VE-06.</p>
 </li>
-<li><p><strong>VE-09 [Required]</strong> Kind <code>http</code> (source <code>service</code>): one event per request once its
+<li id="VE-09" class="req"><p><a class="anchor" href="#VE-09" aria-label="Link to VE-09">#</a><strong>VE-09 [Required]</strong> Kind <code>http</code> (source <code>service</code>): one event per request once its
 response is complete, including requests the guard refuses, and excluding requests to
 the extension&#39;s own paths. Fields:</p>
 <table>
@@ -159,12 +159,12 @@ the extension&#39;s own paths. Fields:</p>
 </tr>
 </tbody></table>
 </li>
-<li><p><strong>VE-10 [Required]</strong> Kind <code>job</code> (source <code>service</code>): one event per job state change and
+<li id="VE-10" class="req"><p><a class="anchor" href="#VE-10" aria-label="Link to VE-10">#</a><strong>VE-10 [Required]</strong> Kind <code>job</code> (source <code>service</code>): one event per job state change and
 per progress report, with <code>job</code>, <code>process</code>, <code>dataset</code>, <code>status</code>, <code>progress</code>, <code>message</code>,
 <code>stage</code> (the build stage of a progress report, else <code>null</code>) and <code>queue_position</code> (the
 job&#39;s place among jobs not yet started, counting from 1; 0 once it has started).</p>
 </li>
-<li><p><strong>VE-11 [Required]</strong> Kind <code>pipe</code> (source <code>service</code>): one event per line between the
+<li id="VE-11" class="req"><p><a class="anchor" href="#VE-11" aria-label="Link to VE-11">#</a><strong>VE-11 [Required]</strong> Kind <code>pipe</code> (source <code>service</code>): one event per line between the
 service and a build worker, with <code>direction</code> and <code>line</code>.</p>
 <ul>
 <li><code>to-worker</code>: the job handed over, as <code>{kind, folder, out, models, exclude, climatology_version}</code>: <code>kind</code> is <code>build</code>, <code>variant</code> or <code>trial</code>, and <code>models</code> the
@@ -174,12 +174,12 @@ reports (<code>read</code>, <code>packs</code>, <code>models</code>, <code>clima
 for an import).</li>
 </ul>
 </li>
-<li><p><strong>VE-12 [Incidental]</strong> An implementation whose build worker is a separate program also
+<li id="VE-12" class="req"><p><a class="anchor" href="#VE-12" aria-label="Link to VE-12">#</a><strong>VE-12 [Incidental]</strong> An implementation whose build worker is a separate program also
 records, as <code>from-worker</code> lines, each <code>{beat, phase}</code> line around a model call and the
 final line: <code>{result: {outcomes, annotations, packs, quarantined}}</code> (counts, not the
 result itself) or <code>{error}</code>. An implementation that builds in-process has no such lines.</p>
 </li>
-<li><p><strong>VE-13 [Incidental]</strong> Events of source <code>worker</code> summarise what a build read, computed
+<li id="VE-13" class="req"><p><a class="anchor" href="#VE-13" aria-label="Link to VE-13">#</a><strong>VE-13 [Incidental]</strong> Events of source <code>worker</code> summarise what a build read, computed
 and wrote. They never carry row values, only counts and statistics:</p>
 <table>
 <thead>
@@ -224,27 +224,27 @@ when numeric (<code>min</code> and <code>max</code> absent when every value is m
 </ul>
 <h2 id="inspect-routes">Inspect routes</h2>
 <ul>
-<li><strong>VE-14 [Required]</strong> Files are addressed by a <code>root</code> and a <code>path</code> inside it, with <code>/</code>
+<li id="VE-14" class="req"><a class="anchor" href="#VE-14" aria-label="Link to VE-14">#</a><strong>VE-14 [Required]</strong> Files are addressed by a <code>root</code> and a <code>path</code> inside it, with <code>/</code>
 between folders. <code>GET /_inspect/files</code> without parameters lists the roots as
 <code>{roots: [{id, label, path}]}</code>, in this order: <code>user</code> (the user data folder), then
 <code>trips-1</code>, <code>trips-2</code>, … (the configured trip folders), then <code>dataset-{id}</code> for each
 catalogued trip in id order (the folder its files were imported from).</li>
-<li><strong>VE-15 [Required]</strong> No route reaches outside a root. An unknown root → 404
+<li id="VE-15" class="req"><a class="anchor" href="#VE-15" aria-label="Link to VE-15">#</a><strong>VE-15 [Required]</strong> No route reaches outside a root. An unknown root → 404
 <code>NoSuchRoot</code>. A path that leaves its root, by <code>..</code>, by starting with <code>/</code> or through a
 link → 400 <code>OutsideRoot</code>. A path that does not exist → 404 <code>NoSuchFile</code>. These are
 checked in that order.</li>
-<li><strong>VE-16 [Required]</strong> <code>GET /_inspect/files?root=&amp;path=</code> lists a folder as
+<li id="VE-16" class="req"><a class="anchor" href="#VE-16" aria-label="Link to VE-16">#</a><strong>VE-16 [Required]</strong> <code>GET /_inspect/files?root=&amp;path=</code> lists a folder as
 <code>{root, path, entries}</code>; <code>path</code> defaults to the root itself and is echoed without
 leading or trailing separators. Each entry has <code>name</code>, <code>path</code> (from the root), <code>kind</code>
 (<code>folder</code> or <code>file</code>) and <code>size</code> (bytes; <code>null</code> for a folder). Folders come first, then
 files, each by name. A file → 400 <code>NotAFolder</code>.</li>
-<li><strong>VE-17 [Required]</strong> <code>GET /_inspect/file?root=&amp;path=&amp;offset=&amp;limit=</code> reads part of a
+<li id="VE-17" class="req"><a class="anchor" href="#VE-17" aria-label="Link to VE-17">#</a><strong>VE-17 [Required]</strong> <code>GET /_inspect/file?root=&amp;path=&amp;offset=&amp;limit=</code> reads part of a
 UTF-8 text file. <code>offset</code> (default 0, ≥ 0) and <code>limit</code> (default 65 536, 1 to
 1 048 576) are in bytes; outside those ranges → 400 <code>InvalidParameter</code>. A folder → 400
 <code>NotAFile</code>. The answer is <code>{root, path, size, sha256, offset, length, text, eof}</code>,
 where <code>size</code> and <code>sha256</code> describe the whole file, <code>offset</code> and <code>length</code> the bytes
 actually returned, and <code>eof</code> is true when they reach the end of the file.</li>
-<li><strong>VE-18 [Required]</strong> A read returns whole characters only (<code>readText</code>):<ol>
+<li id="VE-18" class="req"><a class="anchor" href="#VE-18" aria-label="Link to VE-18">#</a><strong>VE-18 [Required]</strong> A read returns whole characters only (<code>readText</code>):<ol>
 <li>take the bytes from <code>offset</code>, at most <code>limit</code> of them;</li>
 <li>if <code>offset</code> is not 0, skip up to 3 leading bytes that continue a character begun
 earlier (bytes of the form <code>10xxxxxx</code>), and add the number skipped to <code>offset</code>;</li>
@@ -252,7 +252,7 @@ earlier (bytes of the form <code>10xxxxxx</code>), and add the number skipped to
 <li>if no such cut gives valid UTF-8, or the text holds a NUL character → 400 <code>NotText</code>.</li>
 </ol>
 </li>
-<li><strong>VE-19 [Required]</strong> <code>POST /_inspect/sql</code> with <code>{root, path, sql, limit?}</code> runs one
+<li id="VE-19" class="req"><a class="anchor" href="#VE-19" aria-label="Link to VE-19">#</a><strong>VE-19 [Required]</strong> <code>POST /_inspect/sql</code> with <code>{root, path, sql, limit?}</code> runs one
 SQL statement on an SQLite file, opened read-only, and answers
 <code>{columns, rows, truncated}</code>: at most <code>limit</code> rows (default and maximum 1000) as lists
 in column order, <code>truncated</code> true when more rows existed. A binary value is given as
@@ -261,18 +261,18 @@ in column order, <code>truncated</code> true when more rows existed. A binary va
 a file that is not SQLite → 400 <code>NotSqlite</code>; a statement that fails, that would change
 the file, that runs longer than 5 seconds, or more than one statement → 400
 <code>InvalidSql</code>. The file is never changed.</li>
-<li><strong>VE-20 [Required]</strong> <code>GET /_inspect/netcdf?root=&amp;path=</code> describes a NetCDF file:
+<li id="VE-20" class="req"><a class="anchor" href="#VE-20" aria-label="Link to VE-20">#</a><strong>VE-20 [Required]</strong> <code>GET /_inspect/netcdf?root=&amp;path=</code> describes a NetCDF file:
 <code>{root, path, size, dimensions, variables, attributes}</code>, where <code>dimensions</code> maps each
 name to its length and each variable has <code>name</code>, <code>dimensions</code>, <code>shape</code>, <code>dtype</code> and
 <code>attributes</code>. A file that is not NetCDF → 400 <code>NotNetcdf</code>.</li>
-<li><strong>VE-21 [Required]</strong> With <code>variable=</code> and <code>index=</code> the answer also has <code>slice</code>. <code>index</code>
+<li id="VE-21" class="req"><a class="anchor" href="#VE-21" aria-label="Link to VE-21">#</a><strong>VE-21 [Required]</strong> With <code>variable=</code> and <code>index=</code> the answer also has <code>slice</code>. <code>index</code>
 is a comma-separated list of <code>dimension:position</code> (positions from 0) fixing some of the
 variable&#39;s dimensions; at most two may remain, and at most 100 000 cells, else 400
 <code>SliceTooLarge</code>. <code>slice</code> is <code>{variable, index, dimensions, shape, coordinates, values}</code>
 with <code>values</code> nested by the remaining dimensions and a missing value as <code>null</code>. An
 unknown variable → 404 <code>NoSuchVariable</code>; an unknown dimension or a position outside it
 → 400 <code>InvalidParameter</code>.</li>
-<li><strong>VE-22 [Required]</strong> An implementation serves the files it has. One that keeps no
+<li id="VE-22" class="req"><a class="anchor" href="#VE-22" aria-label="Link to VE-22">#</a><strong>VE-22 [Required]</strong> An implementation serves the files it has. One that keeps no
 SQLite or NetCDF file still applies VE-15, and answers <code>NotSqlite</code> or <code>NotNetcdf</code> for
 the text files it does have.</li>
 </ul>
@@ -306,4 +306,4 @@ the text files it does have.</li>
 <td>the event list</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/docs/spec/verification/README.md"><code>docs/spec/verification/README.md</code></a> at <code>aadee31</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/1be56a92ff302732f3207263670606b27489c3e9/docs/spec/verification/README.md"><code>docs/spec/verification/README.md</code></a> at <code>1be56a9</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

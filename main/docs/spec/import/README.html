@@ -57,35 +57,35 @@ that runs it is in <a href="../jobs/README.html">jobs</a>, and what is stored in
   L --&gt; S[(Dataset version)]</pre>
 <h2 id="files">Files</h2>
 <ul>
-<li><strong>IMP-01 [Required]</strong> A trip file&#39;s name is <code>&lt;pack&gt;_&lt;number&gt;.csv</code>: the pack is a
+<li id="IMP-01" class="req"><a class="anchor" href="#IMP-01" aria-label="Link to IMP-01">#</a><strong>IMP-01 [Required]</strong> A trip file&#39;s name is <code>&lt;pack&gt;_&lt;number&gt;.csv</code>: the pack is a
 letter followed by letters or digits, the number is one or more digits, matched without
 regard to case. The pack id is the lower-cased prefix; the number orders the file in
 its sequence (numerically: <code>_2</code> before <code>_10</code>). Other files in the folder are ignored. A
 folder with no trip file is not a trip folder (<code>NotATripFolder</code>). How real packs are
 identified is not yet confirmed; the name prefix is the working assumption.</li>
-<li><strong>IMP-02 [Required]</strong> Files are grouped per pack; packs are taken in code point order
+<li id="IMP-02" class="req"><a class="anchor" href="#IMP-02" aria-label="Link to IMP-02">#</a><strong>IMP-02 [Required]</strong> Files are grouped per pack; packs are taken in code point order
 of their id (&quot;id order&quot;). Any number of packs is accepted. The first pack in id order
 is the <em>timeline</em> pack of multi-pack models (<a href="../models/README.html">models</a>).</li>
-<li><strong>IMP-03 [Required]</strong> A file&#39;s identity is the SHA-256 of its bytes, in lower-case hex.
+<li id="IMP-03" class="req"><a class="anchor" href="#IMP-03" aria-label="Link to IMP-03">#</a><strong>IMP-03 [Required]</strong> A file&#39;s identity is the SHA-256 of its bytes, in lower-case hex.
 The dataset id is <code>&quot;ds-&quot;</code> followed by the first 16 hex characters of the SHA-256 of the
 file hashes, sorted, joined by a line feed (no trailing line feed). Folder, file names
 and label do not affect it.</li>
 </ul>
 <h2 id="reading-a-file">Reading a file</h2>
 <ul>
-<li><p><strong>IMP-04 [Required]</strong> Files are UTF-8 text. Line ends are LF or CRLF. Line 1 is the
+<li id="IMP-04" class="req"><p><a class="anchor" href="#IMP-04" aria-label="Link to IMP-04">#</a><strong>IMP-04 [Required]</strong> Files are UTF-8 text. Line ends are LF or CRLF. Line 1 is the
 header; lines are numbered from 1. Blank (all white space) lines are skipped. Fields
 are comma-separated; a field in double quotes may contain commas, and <code>&quot;&quot;</code> inside quotes
 is one quote.</p>
 </li>
-<li><p><strong>IMP-05 [Required]</strong> Columns are taken <strong>by position</strong>: column 1 is time, 2 latitude,
+<li id="IMP-05" class="req"><p><a class="anchor" href="#IMP-05" aria-label="Link to IMP-05">#</a><strong>IMP-05 [Required]</strong> Columns are taken <strong>by position</strong>: column 1 is time, 2 latitude,
 3 longitude, whatever their header says. Each further column is a parameter named by
 the naming rule (API-12) from the header text, trimmed, so every pack&#39;s column has the
 same parameter name. Its kind comes
 from the parameter mapping; a parameter not in the mapping is continuous. Continuous and
 circular parameters are numeric; categorical and text parameters are text.</p>
 </li>
-<li><p><strong>IMP-06 [Required]</strong> A data row is checked in this order; the first failure
+<li id="IMP-06" class="req"><p><a class="anchor" href="#IMP-06" aria-label="Link to IMP-06">#</a><strong>IMP-06 [Required]</strong> A data row is checked in this order; the first failure
 quarantines it with its file name, line number and a reason (wording <strong>[Incidental]</strong>):</p>
 <ol>
 <li>Field count differs from the header&#39;s → &quot;expected N fields, found M&quot;.</li>
@@ -102,13 +102,13 @@ value &quot;…&quot; is not a number&quot;, naming the first such column.</li>
 <p>An empty numeric field is a missing value; an empty text field (after trimming) is a
 missing value; other text is kept trimmed. Nothing is ever corrected.</p>
 </li>
-<li><p><strong>IMP-07 [Required]</strong> Exact repeats: while no row of the current file has yet been
+<li id="IMP-07" class="req"><p><a class="anchor" href="#IMP-07" aria-label="Link to IMP-07">#</a><strong>IMP-07 [Required]</strong> Exact repeats: while no row of the current file has yet been
 accepted, a row whose time does not increase <strong>and</strong> whose line is character-for-
 character identical to one of the last 64 accepted lines of the previous file is
 <em>dropped</em> and reported (file and line), not quarantined. Any other non-increasing row is
 quarantined. The window of 64 lines is <strong>[Incidental]</strong>.</p>
 </li>
-<li><p><strong>IMP-08 [Required]</strong> File boundaries: at the first accepted row of every file after the
+<li id="IMP-08" class="req"><p><a class="anchor" href="#IMP-08" aria-label="Link to IMP-08">#</a><strong>IMP-08 [Required]</strong> File boundaries: at the first accepted row of every file after the
 first, <code>gap = t − previous_t − interval</code> seconds, where <code>interval</code> is the recorder
 interval, 1 s. If <code>gap ≠ 0</code> or rows were dropped as repeats,
 a boundary issue is recorded: pack, previous file, this file, <code>kind</code> (<code>gap</code> if
@@ -116,10 +116,10 @@ a boundary issue is recorded: pack, previous file, this file, <code>kind</code> 
 <code>exact_repeats</code>. Recorders log at 1 Hz; the interval is one named value so faster
 recorders can be allowed later, but supporting them is not required.</p>
 </li>
-<li><p><strong>IMP-09 [Required]</strong> Per file the record keeps its name, hash and accepted row count.
+<li id="IMP-09" class="req"><p><a class="anchor" href="#IMP-09" aria-label="Link to IMP-09">#</a><strong>IMP-09 [Required]</strong> Per file the record keeps its name, hash and accepted row count.
 A file that lacks a column other files have gives missing values for it.</p>
 </li>
-<li><p><strong>IMP-10 [Required]</strong> Quarantined rows never fail an import, however many there are:
+<li id="IMP-10" class="req"><p><a class="anchor" href="#IMP-10" aria-label="Link to IMP-10">#</a><strong>IMP-10 [Required]</strong> Quarantined rows never fail an import, however many there are:
 they are set aside, listed in the preview and kept in the dataset record. Before any
 row is read, a folder is refused (400 at preview and import, a failed job at build)
 when:</p>
@@ -135,30 +135,30 @@ both packs and the columns that differ; every pack must carry the same instrumen
 </ul>
 <h2 id="one-row-per-pack-reading">One row per pack reading</h2>
 <ul>
-<li><strong>IMP-11 [Required]</strong> Each pack&#39;s accepted rows are kept as they are, each tagged with
+<li id="IMP-11" class="req"><a class="anchor" href="#IMP-11" aria-label="Link to IMP-11">#</a><strong>IMP-11 [Required]</strong> Each pack&#39;s accepted rows are kept as they are, each tagged with
 its pack id. The dataset&#39;s rows are all packs&#39; rows ordered by time, then by pack id.
 Two packs&#39; readings at the same moment stay two rows: nothing is matched, joined,
 interpolated or dropped. Adding a pack adds rows, never columns.</li>
-<li><strong>IMP-12 [Required]</strong> Clock offsets between packs are not measured at import: packs
+<li id="IMP-12" class="req"><a class="anchor" href="#IMP-12" aria-label="Link to IMP-12">#</a><strong>IMP-12 [Required]</strong> Clock offsets between packs are not measured at import: packs
 share a vehicle and their clocks do not drift, but they may start at different times.
 Models that need several packs line them up within a tolerance (MOD rules in
 <a href="../models/README.html">models</a>).</li>
-<li><strong>IMP-13 [Required]</strong> Per pack the record keeps its id, first and last accepted time
+<li id="IMP-13" class="req"><a class="anchor" href="#IMP-13" aria-label="Link to IMP-13">#</a><strong>IMP-13 [Required]</strong> Per pack the record keeps its id, first and last accepted time
 and accepted row count, in id order. A pack with no accepted rows has no times and 0
 rows.</li>
 </ul>
 <h2 id="preview">Preview</h2>
 <ul>
-<li><strong>IMP-14 [Required]</strong> Before import, a preview of a folder gives: per pack, in id
+<li id="IMP-14" class="req"><a class="anchor" href="#IMP-14" aria-label="Link to IMP-14">#</a><strong>IMP-14 [Required]</strong> Before import, a preview of a folder gives: per pack, in id
 order, its id, files in order, time span and accepted row count; the boundary issues; the rows that would be dropped as repeats
 and quarantined; an estimated dataset size; free disk space; a low-disk warning; and,
 if the dataset id already exists, that dataset&#39;s id, label and status. Nothing is
 written. The analyst confirms, gives a label, and chooses what to do with an existing
 dataset (<code>open</code> or <code>rebuild</code>).</li>
-<li><strong>IMP-15 [Required]</strong> The low-disk warning shows when the space left after the import,
+<li id="IMP-15" class="req"><a class="anchor" href="#IMP-15" aria-label="Link to IMP-15">#</a><strong>IMP-15 [Required]</strong> The low-disk warning shows when the space left after the import,
 <code>free − estimate</code>, would be under 2 GB. <strong>[Incidental]</strong> The size estimate is
 <code>round(rows × (numeric parameters + 8) × 8 × 1.4)</code> bytes.</li>
-<li><strong>IMP-16 [Required]</strong> Folders are listed by the service (<code>fs-list</code>): with no path, the
+<li id="IMP-16" class="req"><a class="anchor" href="#IMP-16" aria-label="Link to IMP-16">#</a><strong>IMP-16 [Required]</strong> Folders are listed by the service (<code>fs-list</code>): with no path, the
 configured data folders and recently used folders; with a path, its sub-folders and
 files and its parent (none at a filesystem root). Every response also names the PC&#39;s
 filesystem roots (<code>drives</code>: drive letters on Windows, <code>/</code> elsewhere). Any folder on the
@@ -169,11 +169,11 @@ out. Pasted Windows paths are accepted.</li>
 </ul>
 <h2 id="after-reading">After reading</h2>
 <ul>
-<li><strong>IMP-17 [Required]</strong> Each measured parameter&#39;s description comes from the mapping
+<li id="IMP-17" class="req"><a class="anchor" href="#IMP-17" aria-label="Link to IMP-17">#</a><strong>IMP-17 [Required]</strong> Each measured parameter&#39;s description comes from the mapping
 (display name, unit, kind) or, if absent, defaults: title = its name, unit empty, kind
 continuous (or categorical for text). A parameter describes the same measurement in
 every pack; it names no pack.</li>
-<li><strong>IMP-18 [Required]</strong> Climatology comparison (FR-12): for each mapping entry with a
+<li id="IMP-18" class="req"><a class="anchor" href="#IMP-18" aria-label="Link to IMP-18">#</a><strong>IMP-18 [Required]</strong> Climatology comparison (FR-12): for each mapping entry with a
 climatology variable and a numeric measured column, two derived parameters are added,
 <code>climatology__&lt;parameter&gt;</code> (the climatology value at each row&#39;s position and UTC month)
 and <code>climatology__&lt;parameter&gt;_anomaly</code> (measured − climatology), both continuous, in the
@@ -213,4 +213,4 @@ climatology is in the parameter&#39;s unit.</li>
 <td><code>tripShape(files)</code>: <code>files</code> is a list of <code>{name, text}</code>; <code>result</code> is <code>null</code> or the refusal code (IMP-10)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/docs/spec/import/README.md"><code>docs/spec/import/README.md</code></a> at <code>aadee31</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/1be56a92ff302732f3207263670606b27489c3e9/docs/spec/import/README.md"><code>docs/spec/import/README.md</code></a> at <code>1be56a9</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

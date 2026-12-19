@@ -40,15 +40,15 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 types in <a href="data.html">data.md</a>.</p>
 <h2 id="what-the-builder-offers">What the builder offers</h2>
 <ul>
-<li><p><strong>FB-01 [Required]</strong> The parameters offered are the queryables of the context&#39;s trip,
+<li id="FB-01" class="req"><p><a class="anchor" href="#FB-01" aria-label="Link to FB-01">#</a><strong>FB-01 [Required]</strong> The parameters offered are the queryables of the context&#39;s trip,
 except <code>time</code> and <code>geometry</code>, in the order the service lists them. <code>pack</code> is offered
 as a text parameter, so a filter can keep some packs (<code>pack = &quot;pack2&quot;</code>, <code>pack in …</code>).
 With none (no trip open), the builder says so and cannot add conditions.</p>
 </li>
-<li><p><strong>FB-02 [Required]</strong> A parameter is <em>numeric</em> when its queryable <code>type</code> is <code>number</code> or
+<li id="FB-02" class="req"><p><a class="anchor" href="#FB-02" aria-label="Link to FB-02">#</a><strong>FB-02 [Required]</strong> A parameter is <em>numeric</em> when its queryable <code>type</code> is <code>number</code> or
 <code>integer</code>; every other parameter is <em>text</em>.</p>
 </li>
-<li><p><strong>FB-03 [Required]</strong> Operators offered (<code>operatorsFor</code>):</p>
+<li id="FB-03" class="req"><p><a class="anchor" href="#FB-03" aria-label="Link to FB-03">#</a><strong>FB-03 [Required]</strong> Operators offered (<code>operatorsFor</code>):</p>
 <table>
 <thead>
 <tr>
@@ -67,19 +67,19 @@ With none (no trip open), the builder says so and cannot add conditions.</p>
 </tbody></table>
 <p>The order is <strong>[Incidental]</strong>.</p>
 </li>
-<li><p><strong>FB-04 [Required]</strong> <code>between</code>, <code>in</code> and <code>like</code> are offered only when the service&#39;s
+<li id="FB-04" class="req"><p><a class="anchor" href="#FB-04" aria-label="Link to FB-04">#</a><strong>FB-04 [Required]</strong> <code>between</code>, <code>in</code> and <code>like</code> are offered only when the service&#39;s
 conformance list includes CQL2 <em>advanced comparison operators</em>.</p>
 </li>
-<li><p><strong>FB-05 [Incidental]</strong> Operator labels (<code>operatorLabel</code>): <code>isNull</code> → &quot;is empty&quot;, <code>&lt;&gt;</code> →
+<li id="FB-05" class="req"><p><a class="anchor" href="#FB-05" aria-label="Link to FB-05">#</a><strong>FB-05 [Incidental]</strong> Operator labels (<code>operatorLabel</code>): <code>isNull</code> → &quot;is empty&quot;, <code>&lt;&gt;</code> →
 &quot;≠&quot;, <code>&gt;=</code> → &quot;≥&quot;, <code>&lt;=</code> → &quot;≤&quot;; any other operator is shown as itself.</p>
 </li>
-<li><p><strong>FB-06 [Required]</strong> A new condition takes the first parameter, operator <code>&gt;</code> if it is
+<li id="FB-06" class="req"><p><a class="anchor" href="#FB-06" aria-label="Link to FB-06">#</a><strong>FB-06 [Required]</strong> A new condition takes the first parameter, operator <code>&gt;</code> if it is
 numeric or <code>=</code> if text, and empty values.</p>
 </li>
-<li><p><strong>FB-07 [Required]</strong> Changing a condition&#39;s parameter keeps its operator if the new
+<li id="FB-07" class="req"><p><a class="anchor" href="#FB-07" aria-label="Link to FB-07">#</a><strong>FB-07 [Required]</strong> Changing a condition&#39;s parameter keeps its operator if the new
 parameter&#39;s kind offers it, otherwise takes the first operator of that kind (FB-03).</p>
 </li>
-<li><p><strong>FB-08 [Required]</strong> A query has at least one <em>item</em>, a combinator (<code>and</code> or <code>or</code>)
+<li id="FB-08" class="req"><p><a class="anchor" href="#FB-08" aria-label="Link to FB-08">#</a><strong>FB-08 [Required]</strong> A query has at least one <em>item</em>, a combinator (<code>and</code> or <code>or</code>)
 applying between all its items, and a <em>negate</em> flag for the whole. An item is a
 condition or a <em>group</em>: a nested query with its own items, combinator and negate flag,
 to any depth. The last item of a query or group cannot be removed; a group can be
@@ -90,7 +90,7 @@ Values stay as typed text until the expression is built.</p>
 </ul>
 <h2 id="checking-a-condition">Checking a condition</h2>
 <ul>
-<li><p><strong>FB-09 [Required]</strong> A condition can be applied only when <code>checkCondition</code> returns
+<li id="FB-09" class="req"><p><a class="anchor" href="#FB-09" aria-label="Link to FB-09">#</a><strong>FB-09 [Required]</strong> A condition can be applied only when <code>checkCondition</code> returns
 <code>null</code>, and a query only when every condition can. The problems, checked in this order:</p>
 <ol>
 <li>No parameter → &quot;Choose a parameter&quot;.</li>
@@ -108,7 +108,7 @@ above the upper&quot;. Equal bounds are allowed.</li>
 <p>The wording is <strong>[Incidental]</strong>; which inputs are refused is <strong>[Required]</strong>. The popup
 shows a condition&#39;s problem only once a value has been typed <strong>[Incidental]</strong>.</p>
 </li>
-<li><p><strong>FB-10 [Required]</strong> Numbers are accepted in the decimal grammar of
+<li id="FB-10" class="req"><p><a class="anchor" href="#FB-10" aria-label="Link to FB-10">#</a><strong>FB-10 [Required]</strong> Numbers are accepted in the decimal grammar of
 <a href="../conventions.html#pseudocode">conventions.md</a>, with surrounding spaces. Today the
 number parser also accepts hexadecimal, octal and binary forms such as <code>0x10</code>
 <strong>[Incidental]</strong>: an implementation may refuse them. <code>Infinity</code> and <code>NaN</code> are refused.</p>
@@ -116,7 +116,7 @@ number parser also accepts hexadecimal, octal and binary forms such as <code>0x1
 </ul>
 <h2 id="building-the-expression">Building the expression</h2>
 <ul>
-<li><p><strong>FB-11 [Required]</strong> <code>buildExpression(query, isNumeric)</code>:</p>
+<li id="FB-11" class="req"><p><a class="anchor" href="#FB-11" aria-label="Link to FB-11">#</a><strong>FB-11 [Required]</strong> <code>buildExpression(query, isNumeric)</code>:</p>
 <ol>
 <li>For each item, in order, make a part. A group&#39;s part is <code>buildExpression</code> of the
 group (recursively). For a condition <code>c</code>:<ul>
@@ -132,10 +132,10 @@ if numeric, otherwise <code>c.value</code> exactly as typed (not trimmed) <stron
 <li>If <code>query.negate</code> → wrap: <code>{op: &quot;not&quot;, args: [result]}</code>.</li>
 </ol>
 </li>
-<li><p><strong>FB-12 [Required]</strong> Text literals are case-sensitive and sent unchanged; a filter on a
+<li id="FB-12" class="req"><p><a class="anchor" href="#FB-12" aria-label="Link to FB-12">#</a><strong>FB-12 [Required]</strong> Text literals are case-sensitive and sent unchanged; a filter on a
 text value never changes the value&#39;s case.</p>
 </li>
-<li><p><strong>FB-13 [Required]</strong> A query or group with one item produces no <code>and</code>/<code>or</code> node.</p>
+<li id="FB-13" class="req"><p><a class="anchor" href="#FB-13" aria-label="Link to FB-13">#</a><strong>FB-13 [Required]</strong> A query or group with one item produces no <code>and</code>/<code>or</code> node.</p>
 </li>
 </ul>
 <p><strong>Worked example.</strong> Conditions <em>depth between &quot;10&quot; and &quot;40&quot;</em> (numeric) and <em>label in
@@ -146,7 +146,7 @@ text value never changes the value&#39;s case.</p>
 ] }] }</code></pre>
 <h2 id="describing-the-query">Describing the query</h2>
 <ul>
-<li><strong>FB-14 [Incidental]</strong> <code>describeQuery(query, title)</code> gives the chip&#39;s plain-text label:
+<li id="FB-14" class="req"><a class="anchor" href="#FB-14" aria-label="Link to FB-14">#</a><strong>FB-14 [Incidental]</strong> <code>describeQuery(query, title)</code> gives the chip&#39;s plain-text label:
 each condition as <code>title op value</code>, or <code>title value…value2</code> for <code>between</code>, <code>title in {value}</code> for <code>in</code>, <code>title is empty</code> for <code>isNull</code>; values as typed and operators as
 written in the expression (not FB-05 labels); each group bracketed as <code>(…)</code> and prefixed
 <code>NOT </code> when negated; joined by <code>AND</code> or <code>OR</code>; the whole prefixed <code>NOT </code> when
@@ -155,7 +155,7 @@ ambiguously; the chip itself draws its parts as tokens with brackets (FB-18).</l
 </ul>
 <h2 id="reading-an-expression-back">Reading an expression back</h2>
 <ul>
-<li><p><strong>FB-15 [Required]</strong> <code>readExpression(expr)</code> turns an expression back into a query, or
+<li id="FB-15" class="req"><p><a class="anchor" href="#FB-15" aria-label="Link to FB-15">#</a><strong>FB-15 [Required]</strong> <code>readExpression(expr)</code> turns an expression back into a query, or
 returns <code>null</code> if the builder could not have made it:</p>
 <p>Read the expression as an <em>item</em>:</p>
 <ol>
@@ -175,7 +175,7 @@ as text joined by <code>&quot;, &quot;</code>); <code>&gt;</code> <code>&gt;=</c
 a number or string. Numbers become text by <code>numberText</code>. Anything else (booleans, <code>null</code>,
 property-to-property, other operators) is not a condition shape.</p>
 </li>
-<li><p><strong>FB-16 [Required]</strong> Round trip: for any query the builder accepts,
+<li id="FB-16" class="req"><p><a class="anchor" href="#FB-16" aria-label="Link to FB-16">#</a><strong>FB-16 [Required]</strong> Round trip: for any query the builder accepts,
 <code>readExpression(buildExpression(q))</code> equals <code>q</code> except that numbers are normalised
 (<code>&quot;5.0&quot;</code> reads back as <code>&quot;5&quot;</code>), <code>in</code> lists read back joined by <code>&quot;, &quot;</code>, and a single
 condition&#39;s combinator reads back as <code>and</code>, and a group of one item that is not
@@ -192,11 +192,11 @@ negated reads back as that item (FB-13 builds no node for it).</p>
   Enabled --&gt; [*]: remove
   Disabled --&gt; [*]: remove</pre>
 <ul>
-<li><strong>FB-17 [Required]</strong> A chip holds an id, its context, a label, the expression, an enabled
+<li id="FB-17" class="req"><a class="anchor" href="#FB-17" aria-label="Link to FB-17">#</a><strong>FB-17 [Required]</strong> A chip holds an id, its context, a label, the expression, an enabled
 flag and its source. Adding appends a new chip, enabled, with a new unique id. Saving an
 edit replaces the chip in place, keeping its id, position and enabled flag. The context
 can be changed while editing.</li>
-<li><strong>FB-18 [Required]</strong> A chip can be edited (by its edit control or a double-click) only
+<li id="FB-18" class="req"><a class="anchor" href="#FB-18" aria-label="Link to FB-18">#</a><strong>FB-18 [Required]</strong> A chip can be edited (by its edit control or a double-click) only
 when its source is <code>builder</code> and <code>readExpression</code> of its expression is not <code>null</code>. Other
 chips can still be switched off or removed. An editable chip is drawn as tokens:
 <code>NOT</code>, an opening bracket if negated with more than one item, then per item: for a
@@ -204,20 +204,20 @@ condition the parameter&#39;s title, the FB-05 operator label and the value(s); 
 <code>NOT</code> if negated, then its items in brackets, with any group inside it folded to
 <code>(…n)</code> (<em>n</em> its item count). <code>AND</code>/<code>OR</code> stand between items. Its border has its context&#39;s colour; the context&#39;s name is shown when there
 is more than one context.</li>
-<li><strong>FB-19 [Required]</strong> Removing a slider-made chip also removes its slider. Unticking a
+<li id="FB-19" class="req"><a class="anchor" href="#FB-19" aria-label="Link to FB-19">#</a><strong>FB-19 [Required]</strong> Removing a slider-made chip also removes its slider. Unticking a
 chip excludes it from the context&#39;s filter without removing it.</li>
-<li><strong>FB-20 [Required]</strong> <code>combineChips(chips, contextId)</code>: take the chips whose context is
+<li id="FB-20" class="req"><a class="anchor" href="#FB-20" aria-label="Link to FB-20">#</a><strong>FB-20 [Required]</strong> <code>combineChips(chips, contextId)</code>: take the chips whose context is
 <code>contextId</code> and that are enabled, in chip order. None → <code>null</code> (no filter). One → its
 expression. Several → <code>{op: &quot;and&quot;, args: [their expressions]}</code>.</li>
 </ul>
 <h2 id="sending-the-filter">Sending the filter</h2>
 <ul>
-<li><strong>FB-21 [Required]</strong> A data query for a context with a filter is sent as
+<li id="FB-21" class="req"><a class="anchor" href="#FB-21" aria-label="Link to FB-21">#</a><strong>FB-21 [Required]</strong> A data query for a context with a filter is sent as
 <code>POST /collections/{collection}/items</code> with the expression as the JSON body and query
 parameter <code>filter-lang=cql2-json</code>; without a filter, as <code>GET</code>. On an overview level, the
 query also asks for exact filtering (<code>raw-filter=true</code>) when the context&#39;s <em>exact
 filtering</em> setting is on and the window is at most 31 days.</li>
-<li><strong>FB-22 [Required]</strong> When a context&#39;s data comes from an overview level with a filter
+<li id="FB-22" class="req"><a class="anchor" href="#FB-22" aria-label="Link to FB-22">#</a><strong>FB-22 [Required]</strong> When a context&#39;s data comes from an overview level with a filter
 and without exact filtering, its panels show a warning, set apart from the status line:
 the filter ran on summaries, whole time buckets are kept so some rows shown may not
 match, and narrowing to 31 days or less with exact filtering on checks every row. Short
@@ -229,10 +229,10 @@ excursions are never missed, because each bucket keeps its minimum and maximum (
   L --&gt;|group chip| G[&quot;That group's chips&quot;]
   G --&gt;|path back| L</pre>
 <ul>
-<li><strong>FB-23 [Required]</strong> The popup edits one level at a time, as chips: one chip per item of
+<li id="FB-23" class="req"><a class="anchor" href="#FB-23" aria-label="Link to FB-23">#</a><strong>FB-23 [Required]</strong> The popup edits one level at a time, as chips: one chip per item of
 the open query or group, its combinator between them and its negate flag. A condition
 chip opens a small edit card for that condition. A group chip shows the group&#39;s items in
 brackets, preceded by <code>NOT</code> when negated; opening it shows its own chips, with a path
 back to each enclosing level. Groups inside a group chip are folded to a count.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/docs/spec/filter-builder/builder.md"><code>docs/spec/filter-builder/builder.md</code></a> at <code>aadee31</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/1be56a92ff302732f3207263670606b27489c3e9/docs/spec/filter-builder/builder.md"><code>docs/spec/filter-builder/builder.md</code></a> at <code>1be56a9</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

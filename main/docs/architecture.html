@@ -385,6 +385,43 @@ downloaded at build time (NFR-12); nothing comes from a CDN when the page runs.
 <li>Pyodide ships its own library builds, which differ from our locked versions (table in
 ADR 0008). The contract suite on this target (§6) is what shows they behave the same.</li>
 </ul>
+<p><strong>The tour page</strong> (<code>verify/src/tour/</code>, VV-14) sits on that transport. It is one more
+consumer of the contract, with two additions of its own:</p>
+<pre class="mermaid">flowchart LR
+  subgraph Page[&quot;Page thread&quot;]
+    Steps[&quot;Tour steps&lt;br/&gt;(steps.ts, run.ts)&quot;]
+    PH[&quot;Placeholder panels&quot;]
+    Real[&quot;Client's own store, filter model,&lt;br/&gt;data layer and API module&quot;]
+    Probe[&quot;Probe (listens only)&quot;]
+    Log[&quot;Message log, four taps&quot;]
+    Insp[&quot;Inspectors&quot;]
+  end
+  Steps -- &quot;live steps call&quot; --&gt; Real
+  PH -- &quot;declare needs, change the view&quot; --&gt; Real
+  Real -- &quot;transport&quot; --&gt; Svc[&quot;Service (Web Worker 1)&quot;]
+  Real -. &quot;state changes&quot; .-&gt; Probe
+  Probe --&gt; Log
+  Svc -- &quot;GET /_trace (waiting read)&quot; --&gt; Log
+  Svc -- &quot;/_inspect/ and the ordinary API&quot; --&gt; Insp</pre>
+<ul>
+<li>It imports the analyst client&#39;s state store, filter model, data layer, catalogue
+refresh and API module from <code>client/src/</code> (alias <code>@client</code> in <code>verify/vite.config.ts</code>),
+so what the placeholder panels show is the client&#39;s real logic, not a copy. Nothing in
+<code>client/</code> knows about the tour; the probe subscribes to the two stores from outside.</li>
+<li>A build finishes long before a reader has read one step, and the product has no way to
+pause a worker. So the page does not perform the steps of the build: <code>trace.ts</code> places
+each trace event on the step it reports (by the worker&#39;s stage name or the event&#39;s
+kind), and the log shows the events of the steps the reader has reached.</li>
+<li>Four processes share the page: import a trip; add a model and rebuild; a model that
+hangs; an analyst&#39;s query. The last three start from the imported trip, in any order,
+once each. Where a process needs the helper&#39;s command-line tool (a registration), the
+page sends the tool&#39;s request itself, without an <code>Origin</code> header
+(<code>verify/src/tour/models.ts</code> holds the two example descriptors it sends).</li>
+<li>Live specification checks (<code>verify/src/tour/checks.ts</code>) are predicates over what the
+page has observed. Each cites one rule ID of <code>docs/spec/</code> and links to it; none changes
+the run. The site gives every rule an anchor (<code>tools/site/build-site.mjs</code>).</li>
+<li><code>verify/check.html</code> is the plain backend check that the contract tests drive.</li>
+</ul>
 <hr>
 <h2 id="4-client-client">4. Client (<code>client/</code>)</h2>
 <h3 id="41-parts">4.1 Parts</h3>
@@ -597,4 +634,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aadee311d30b258e98119f16695ecebf457f5f63/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>aadee31</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/1be56a92ff302732f3207263670606b27489c3e9/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>1be56a9</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
