@@ -96,9 +96,10 @@ inside headless Chromium. This is what keeps the browser build honest.</li>
 browser environment; inspected).</li>
 </ol>
 <p>Delivery is in five pull requests. The first (this one) carries items 1 to 9 and a small
-page that proves the backend on a device. The second carries the tour of the import,
-the message log, the placeholder panels, the inspectors (files, SQLite, NetCDF, models,
-messages), the live specification checks and the tablet layout.</p>
+page that proves the backend on a device. The second carries the rest: the tour of the
+import, the message log, the placeholder panels, the inspectors (files, SQLite, NetCDF,
+models, messages), the live specification checks, the tablet layout, and the three
+further processes (add a model and rebuild; a model that hangs; an analyst&#39;s query).</p>
 <h2 id="where-the-build-departs-from-the-deck">Where the build departs from the deck</h2>
 <ul>
 <li><p><strong>A waiting read, not a server-sent stream.</strong> The deck proposed a server-sent event
@@ -126,6 +127,36 @@ and in order; what is lost is watching a stage while it is in progress.</p>
 refresh, API module) rather than embedding the app. This keeps the placeholder panels
 honest, at the cost of a second package that breaks when those modules change shape;
 the tour&#39;s browser test in CI is the guard.</p>
+</li>
+<li><p><strong>The hung model is shown at registration, not in a build.</strong> The deck planned a build
+that a hung model interrupts. In the product a model cannot be registered without a
+trial run in a worker under the hang limit (specification MOD-11), so the bundled
+example that never returns is stopped there and refused, and no build ever runs it.
+The page shows that path, which is the one a scientist would meet: the worker&#39;s
+interpreter is ended, a fresh one started, and the registration refused. A hang that
+appears only on a real trip&#39;s data goes through the same job-layer code and is covered
+by the service&#39;s own tests, not by the page.</p>
+</li>
+<li><p><strong>The page plays the command-line tool.</strong> Registry changes come only from the helper&#39;s
+tool, which reads a script&#39;s descriptor by loading it. There is no command line in a
+browser tab, so the page sends the tool&#39;s request itself (no <code>Origin</code> header), with a
+copy of the two example scripts&#39; descriptors that a test holds equal to the scripts.
+It first sends the same request as a browser would and shows the refusal. The models
+still run only in the build worker.</p>
+</li>
+<li><p><strong>A short hang limit on the page.</strong> The tour starts the service with a hang limit of
+10 seconds (120 on the PC, <code>?hang=</code> changes it) so that the hung model is stopped
+while the reader watches. The limit is a start-up setting, not a change to the code.</p>
+</li>
+<li><p><strong>Processes run once and in a fixed direction.</strong> After the import, the other three
+processes can be started in any order, one at a time, each once; Restart gives a
+clean state. This follows the owner&#39;s forward-only rule and avoids undoing registry
+changes behind the reader&#39;s back.</p>
+</li>
+<li><p><strong>Overview levels are explained, not exercised.</strong> The data layer reads a level only
+when a window holds more than 200 000 rows, which a tour-sized trip never does (two
+hours of three packs is 21 600). The page shows the rule and the sum for the current
+window; the level path stays covered by the contract tests.</p>
 </li>
 <li><p><strong>A check has to say what it expects.</strong> The owner&#39;s rule is that checks cite the
 specification and never restate it. A predicate cannot be empty, so each check holds
@@ -236,4 +267,4 @@ in the spike, but a real build never resumed in Chrome. Not usable yet.</li>
 <li><strong>Committing Pyodide to the repository</strong>: 36 MB of binaries in a repository that will
 be public with its history. A pinned download is equivalent and reviewable.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aa28f1de30a9e100e32dc70457788874ed3ede84/docs/decisions/0008-verification-environment.md"><code>docs/decisions/0008-verification-environment.md</code></a> at <code>aa28f1d</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/d9538e24e215434cc934607ee2101f4157be46a5/docs/decisions/0008-verification-environment.md"><code>docs/decisions/0008-verification-environment.md</code></a> at <code>d9538e2</code></p></main></body></html>

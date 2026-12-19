@@ -38,8 +38,8 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 <main><h1 id="verify-the-service-in-the-browser">verify: the service in the browser</h1>
 <p>The backend of the verification environment (decision record 0008, VV-14): the <strong>real</strong>
 service and build worker running under Pyodide in two Web Workers, offered to a page as
-a transport, and the page people use: a tour of one process at a time, with a system
-diagram, a message log and inspectors. All data is synthetic. This is for the project
+a transport, and the page people use: a tour of four processes, one at a time, with a
+system diagram, a message log and inspectors. All data is synthetic. This is for the project
 site only; it is never part of the portable app.</p>
 <p>It shows the system&#39;s logic on Pyodide&#39;s library versions. It does not show Windows,
 packaging, the launcher or the PC&#39;s speed.</p>
@@ -50,13 +50,50 @@ pnpm --filter @embarjo/verify build
 node verify/serve.mjs                    # http://127.0.0.1:5183/ with the isolation headers</code></pre>
 <p><code>pnpm --filter @embarjo/verify dev</code> serves the sources with the same headers.</p>
 <h2 id="the-tour-page">The tour page</h2>
-<p><code>index.html</code> walks through importing a trip in eleven steps. It can be read, and Next
-pressed, while Python is still loading.</p>
+<p><code>index.html</code> walks through four processes. It can be read, and Next pressed, while
+Python is still loading.</p>
+<table>
+<thead>
+<tr>
+<th>Process</th>
+<th>Steps</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1 Import a trip</td>
+<td>11</td>
+<td>Folder, preview, job, the build stage by stage, the analyst&#39;s first query</td>
+</tr>
+<tr>
+<td>2 Add a model and rebuild</td>
+<td>8</td>
+<td>A registration refused from a browser and accepted from the command line, its checks and trial run, the trip flagged stale, a rebuild on request, the new parameters</td>
+</tr>
+<tr>
+<td>3 A model that hangs</td>
+<td>4</td>
+<td>A script that never returns: its trial run stops answering, the service ends the worker&#39;s interpreter after the hang limit, the registration is refused</td>
+</tr>
+<tr>
+<td>4 An analyst&#39;s query</td>
+<td>5</td>
+<td>Needs merged into one request, a narrower window, a filter as CQL2, the same count made on the dataset file with SQL, the map&#39;s climatology slice</td>
+</tr>
+</tbody></table>
+<p>Processes 2 to 4 start from the imported trip, in any order, one at a time and once
+each (the buttons in the bar); Restart gives a clean state. The page starts the service
+with a hang limit of 10 seconds so that process 3 takes seconds; <code>?hang=120</code> gives the
+PC&#39;s.</p>
 <ul>
 <li><p><strong>Live steps</strong> (choose a folder, preview, start the job, the analyst sees the trip)
 make real requests with the analyst client&#39;s own API module (<code>client/src/api/api.ts</code>).</p>
 </li>
-<li><p><strong>Steps of the build</strong> (4 to 10) are not performed by the page. The real worker runs
+<li><p><strong>Registrations</strong> are sent as the helper&#39;s command-line tool sends them (no <code>Origin</code>
+header), because only that tool may change the registry. <code>src/tour/models.ts</code> holds
+the descriptors of the two example scripts; a test holds them equal to the scripts.</p>
+</li>
+<li><p><strong>Steps of a build</strong> (4 to 10 of the import, 5 to 7 of the rebuild) are not performed by the page. The real worker runs
 them, far faster than anyone reads, and each step shows what the worker reported for
 that stage: the trace events of the import are placed on the step they belong to.</p>
 </li>
@@ -79,8 +116,9 @@ service on a PC started with <code>EMBARJO_VERIFICATION=1</code>.</p>
 <li><p><strong>Live specification checks</strong> (<code>src/tour/checks.ts</code>): each is a small predicate over
 what the tour has observed, cites one rule of <code>docs/spec/</code> by ID and links to its text
 on the project site. A check is judged only once its step is reached and its evidence
-shown; a failure is shown in red with what was seen, and the tour goes on. To add one,
-add an entry to <code>CHECKS</code>; a unit test confirms that the rule exists in the slice named.</p>
+shown; a failure is shown in red with what was seen, and the tour goes on. Only the
+current process is judged; what an earlier one showed stands. To add one, add an entry
+to <code>CHECKS</code>; a unit test confirms that the rule exists in the slice named.</p>
 </li>
 <li><p><strong>Layout</strong>: three columns on a wide screen; up to 1400 px wide (an iPad) the narration
 sits beside one part at a time, chosen by tabs, and stacks above it in portrait.</p>
@@ -130,7 +168,7 @@ EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project contracts contracts/t
 </tr>
 <tr>
 <td><code>src/tour/</code>, <code>index.html</code></td>
-<td>The tour page: <code>steps.ts</code> (the process), <code>run.ts</code> (what each live step does), <code>trace.ts</code> (which step and tap an event belongs to), <code>checks.ts</code> (the live specification checks), <code>probe.ts</code> and <code>viewProbe.ts</code> (the client probe), and the React parts</td>
+<td>The tour page: <code>steps.ts</code> (the processes), <code>run.ts</code> (what each live step does), <code>view.ts</code> (the changes made to the client&#39;s view), <code>models.ts</code> (the registrations sent), <code>trace.ts</code> (which step and tap an event belongs to), <code>checks.ts</code> (the live specification checks), <code>probe.ts</code> and <code>viewProbe.ts</code> (the client probe), and the React parts</td>
 </tr>
 <tr>
 <td><code>src/check.ts</code>, <code>check.html</code></td>
@@ -160,4 +198,4 @@ to the worker&#39;s and the dataset file copied back; nothing survives a reload.
 <li>A slow device is several times slower than a laptop; keep tour trips to an hour or two.</li>
 <li>The page must be cross-origin isolated, or a build cannot read climatology.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/aa28f1de30a9e100e32dc70457788874ed3ede84/verify/README.md"><code>verify/README.md</code></a> at <code>aa28f1d</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/d9538e24e215434cc934607ee2101f4157be46a5/verify/README.md"><code>verify/README.md</code></a> at <code>d9538e2</code></p></main></body></html>

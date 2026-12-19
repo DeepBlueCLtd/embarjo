@@ -1,8 +1,8 @@
 {
   "target": "pr-22",
   "pr": 22,
-  "title": "Verification environment, step 2: the tour page for importing a trip",
-  "sha": "aa28f1de30a9e100e32dc70457788874ed3ede84",
-  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/50519657841",
-  "updated": "2026-12-19T17:57:24.447Z"
+  "title": "Verification environment, steps 2 and 3: the tour page, inspectors and live specification checks",
+  "sha": "d9538e24e215434cc934607ee2101f4157be46a5",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/50522350541",
+  "updated": "2026-12-19T18:21:14.821Z"
 }
