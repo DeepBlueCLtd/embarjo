@@ -32,13 +32,16 @@ jobs:
       - name: Run it
         run: |
           nohup python3 spike/pyodide/serve.py /tmp/spike 8800 > /tmp/serve.out 2>&1 &
+          nohup python3 spike/pyodide/serve.py /tmp/spike 8801 --no-isolation > /tmp/serve2.out 2>&1 &
           sleep 1
-          cd e2e && node ../spike/pyodide/run.mjs http://127.0.0.1:8800/ /tmp/spike-results.json
+          cd e2e
+          node ../spike/pyodide/run.mjs http://127.0.0.1:8801/ /tmp/spike-results-noiso.json || true
+          node ../spike/pyodide/run.mjs http://127.0.0.1:8800/ /tmp/spike-results.json
       - name: Results
         if: always()
-        run: cat /tmp/spike-results.json || true
+        run: cat /tmp/spike-results-noiso.json /tmp/spike-results.json || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: spike-results
-          path: /tmp/spike-results.json
+          path: /tmp/spike-results*.json

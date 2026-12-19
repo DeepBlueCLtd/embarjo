@@ -11,6 +11,8 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 page.on('console', (m) => console.log(m.text()));
 page.on('pageerror', (e) => console.log('pageerror ' + e.message));
+page.on('worker', (w) => w.on('console', (m) => console.log('worker: ' + m.text())));
+page.on('requestfailed', (r) => console.log('requestfailed ' + r.url() + ' ' + (r.failure() && r.failure().errorText)));
 await page.goto(url + '#auto');
 await page.waitForFunction(() => window.spikeDone === true, null, { timeout: 15 * 60 * 1000, polling: 1000 });
 const results = await page.evaluate(() => window.spikeResults);
