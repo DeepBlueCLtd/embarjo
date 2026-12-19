@@ -177,8 +177,11 @@ is rebuilt or deleted.</li>
 <li><strong>MOD-19 [Required]</strong> The helper&#39;s command-line tool runs a model locally through the
 same runner (<code>test</code>, with a trip or synthetic data), prints a script&#39;s code hash
 (<code>hash</code>), registers (<code>register</code>), lists the registry (<code>list</code>) and calls
-disable/enable/remove/revert, climatology install and mapping update on the running
-service, without an <code>Origin</code> header. It is pure Python plus packages also available in
+disable/enable/remove/revert, climatology install (<code>climatology-install &lt;file&gt;</code>, sent
+as a full path unless asked to keep it relative to the user data folder) and mapping
+update (<code>mapping-install [file]</code>, by default the user data folder&#39;s <code>mapping.csv</code>,
+REF-17; refused rows are printed as &quot;line N: reason&quot;) on the running service, without
+an <code>Origin</code> header. It is pure Python plus packages also available in
 a browser Python (Pyodide).</li>
 </ul>
 <h2 id="reference-data-for-models">Reference data for models</h2>
@@ -225,4 +228,4 @@ used.</li>
 <p>Fixture behaviours, which a runner implements natively: <code>scale</code> (<code>output = input × factor</code>), <code>cumsum</code> (running sum of <code>input</code> across chunks, kept in state), <code>fail</code> (raises
 in chunk number <code>atChunk</code>, counting from 1, otherwise outputs zeros), <code>annotate</code> (outputs
 zeros and emits one annotation of type <code>type</code> per chunk).</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4137f3e50d892dc8859ebbcfb3377f3b85e121c1/docs/spec/models/README.md"><code>docs/spec/models/README.md</code></a> at <code>4137f3e</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/53f63e648c81d82686fed6e4efeaadabcadb517f/docs/spec/models/README.md"><code>docs/spec/models/README.md</code></a> at <code>53f63e6</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

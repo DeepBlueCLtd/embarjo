@@ -120,12 +120,13 @@ EMBARJO_USER_DATA=/tmp/embarjo-user EMBARJO_DATA_ROOTS=/tmp/embarjo-trips uv run
 </tr>
 <tr>
 <td><code>climatology.py</code>, <code>arrow.py</code></td>
-<td>Synthetic climatology field; Arrow IPC writer</td>
+<td>Climatology fields (synthetic, or an installed NetCDF read with xarray) and their validation; Arrow IPC writer</td>
 </tr>
 </tbody></table>
 <p>Models run only inside <code>build_worker.py</code> (builds and registration trial runs), never in the
-service process. The climatology is served by our own code over the synthetic field until
-the scientists&#39; NetCDF arrives; pygeoapi then serves it through public configuration.</p>
+service process. The climatology is served by our own code (decision record 0006): the
+synthetic field until a NetCDF is installed with <code>embarjo-model climatology-install</code>, then
+that file, validated against the mapping and held in memory.</p>
 <h2 id="tests">Tests</h2>
 <ul>
 <li><code>uv run pytest service</code> covers what the shared suite cannot reach: hang detection,
@@ -134,4 +135,4 @@ restart recovery, <code>user.sqlite</code> schema versioning, the guard.</li>
 start the service as above, then
 <code>EMBARJO_SERVICE_URL=http://127.0.0.1:8743 pnpm vitest run --project contracts contracts/tests/service.test.ts</code>.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4137f3e50d892dc8859ebbcfb3377f3b85e121c1/service/README.md"><code>service/README.md</code></a> at <code>4137f3e</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/53f63e648c81d82686fed6e4efeaadabcadb517f/service/README.md"><code>service/README.md</code></a> at <code>53f63e6</code></p></main></body></html>

@@ -62,9 +62,13 @@ problems is <strong>[Incidental]</strong>.</li>
 <li><strong>REF-04 [Required]</strong> The mapping version is <code>&quot;map-&quot;</code> followed by the first 12
 hexadecimal digits of the SHA-256 of the file&#39;s text (UTF-8).</li>
 <li><strong>REF-05 [Required]</strong> <code>mapping-update</code> (command line only, JOB-03) with <code>mapping</code> (the
-file&#39;s text) answers <code>{ok: false, errors}</code> and changes nothing if any row is refused,
-otherwise installs it and answers <code>{ok: true, version}</code>. Installing a new version
+file&#39;s text) answers <code>{ok: false, errors}</code> and changes nothing if any row is refused
+or the mapping fails REF-15, otherwise installs it and answers <code>{ok: true, version}</code>. Installing a new version
 makes every built dataset stale (CAT-11); nothing is rebuilt by itself.</li>
+<li><strong>REF-17 [Required]</strong> On every start, if the user data folder has no <code>mapping.csv</code>,
+the text of the mapping in force is written there for scientists to edit. An existing
+<code>mapping.csv</code> is never overwritten. Editing it changes nothing until it is installed
+with <code>mapping-update</code> (REF-05).</li>
 </ul>
 <p>The default mapping, for the synthetic demo sensors:</p>
 <table>
@@ -172,14 +176,88 @@ an interval <code>a/b</code>, the months from a&#39;s to b&#39;s, wrapping past 
 open start (<code>..</code> or empty) is January and an open end December. A value that is not a
 time → 400 <code>InvalidParameter</code>.</p>
 </li>
-<li><p><strong>REF-10 [Required]</strong> <code>climatology-install</code> (command line only) with <code>path</code> answers
-<code>{ok: false, reasons}</code> today for every file: a non-NetCDF name or a missing file says
-so, and a real NetCDF is refused until the scientists&#39; variable list is agreed. The
-synthetic climatology stays in use.</p>
+<li><p><strong>REF-10 [Required]</strong> <code>climatology-install</code> (command line only, JOB-03) with <code>path</code>
+(a NetCDF file; a relative path is inside the user data folder) answers
+<code>{ok: false, reasons}</code> and changes nothing when the name does not end <code>.nc</code> (any
+case), there is no file there, or the file fails REF-13; otherwise it installs the
+file (REF-14) and answers <code>{ok: true, version, variables}</code> (the served variable names,
+sorted). Installing a new version makes every built dataset stale (CAT-11); nothing is
+rebuilt by itself.</p>
 </li>
 <li><p><strong>REF-12 [Required]</strong> This collection is the only way models and the build&#39;s
 climatology comparison get climatology values; how a build reads it is in
 <a href="../models/README.html">models</a> (MOD-20, MOD-21).</p>
+</li>
+<li><p><strong>REF-13 [Required]</strong> A climatology file is valid when all of these hold; every
+failure found is listed as a reason:</p>
+<ul>
+<li><p>it opens as NetCDF;</p>
+</li>
+<li><p>it has a latitude coordinate (named <code>lat</code>, <code>latitude</code> or <code>nav_lat</code>, any case, or with
+units <code>degrees_north</code>) and a longitude coordinate (<code>lon</code>, <code>longitude</code>, <code>nav_lon</code>, or
+units <code>degrees_east</code>), one-dimensional, without missing values, latitudes within
+−90 to 90 and longitudes within −180 to 360;</p>
+</li>
+<li><p>after longitudes of 180 or more are moved down by 360 and both axes are sorted, each
+axis is evenly spaced with distinct values (a regular grid);</p>
+</li>
+<li><p>it has a <code>time</code> coordinate whose values decode to dates, or an integer <code>month</code>
+coordinate, holding the 12 calendar months once each (in any order, any year);</p>
+</li>
+<li><p>every climatology variable the mapping in force names is a numeric variable on
+exactly time (or month) × latitude × longitude, with a <code>units</code> attribute equal to the
+unit of each parameter naming it, where spellings in this table count as the same
+unit:</p>
+<table>
+<thead>
+<tr>
+<th>Unit</th>
+<th>Also written</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>°C</code></td>
+<td><code>degC</code>, <code>deg_C</code>, <code>deg C</code>, <code>degree_C</code>, <code>degrees_C</code>, <code>degree_Celsius</code>, <code>degrees_Celsius</code>, <code>Celsius</code>, <code>celsius</code></td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td><code>PSU</code>, <code>psu</code>, <code>PSS-78</code>, <code>pss-78</code>, <code>PSS78</code></td>
+</tr>
+</tbody></table>
+</li>
+<li><p>it serves at least one variable, and its served variables hold at most 20 000 000
+values in all <strong>[Open]</strong> (OQ-24).</p>
+</li>
+</ul>
+<p>Variables with other dimensions are not served; a file whose mapped variable has a
+depth dimension is refused <strong>[Open]</strong> (OQ-23). The wording of reasons is
+<strong>[Incidental]</strong>.</p>
+</li>
+<li><p><strong>REF-14 [Required]</strong> The version of an installed file is its name without extension,
+lower-cased with each run of characters other than <code>a</code>–<code>z</code> and <code>0</code>–<code>9</code> replaced by one
+<code>-</code> (trimmed; <code>climatology</code> if nothing is left), then <code>-</code> and the first 12 hexadecimal
+digits of the SHA-256 of its bytes. The same bytes under the same name install as the
+same version. The file is copied into the user data folder and served from the next
+request on, without a restart; the previous installed copy is removed. Served values
+are the file&#39;s own, at the stored cell centres, ordered as in REF-13 (months 1–12, axes
+ascending): a lookup takes the nearest cell centre (a position exactly between two
+centres takes the larger coordinate), not-a-number (JSON <code>null</code>) where the file has no
+value or the position is more than half a cell beyond the grid. The collection&#39;s
+extent is the grid&#39;s outer cell edges; its title names the version; each parameter&#39;s
+unit symbol is the file&#39;s <code>units</code> attribute and its title the <code>long_name</code> (else
+<code>standard_name</code>, else the name). A <code>cube</code> or <code>area</code> box takes every cell whose centre
+lies within half a cell beyond the box (centre &gt; west − half, ≤ east + half; likewise
+south and north).</p>
+</li>
+<li><p><strong>REF-15 [Required]</strong> A mapping is refused, with the line of the parameter, when a
+<code>climatology_variable</code> it names is not served by the climatology in force, or is
+served in a unit that is not the parameter&#39;s (REF-13 table).</p>
+</li>
+<li><p><strong>REF-16 [Required]</strong> If the installed file is missing, unreadable, or no longer has
+the content its version names when the service starts, the collection answers every
+request with 503 <code>ClimatologyUnavailable</code> (naming the file) and <code>system-status</code> lists
+it under <code>missing_paths</code> with <code>kind: climatology</code> and the version as <code>owner</code>. No other
+climatology is served in its place; installing a file again clears it.</p>
 </li>
 </ul>
 <h2 id="basemap">Basemap</h2>
@@ -219,4 +297,4 @@ graticule is drawn by the client.</li>
 <td><code>httpScenario</code> (<a href="../conventions.html#http-scenarios">conventions</a>)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4137f3e50d892dc8859ebbcfb3377f3b85e121c1/docs/spec/reference-data/README.md"><code>docs/spec/reference-data/README.md</code></a> at <code>4137f3e</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/53f63e648c81d82686fed6e4efeaadabcadb517f/docs/spec/reference-data/README.md"><code>docs/spec/reference-data/README.md</code></a> at <code>53f63e6</code></p></main></body></html>

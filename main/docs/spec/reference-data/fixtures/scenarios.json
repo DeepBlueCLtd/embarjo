@@ -179,7 +179,7 @@
         "REF-11"
       ],
       "status": "required",
-      "title": "Installing a climatology file is refused until the real variable list is known",
+      "title": "Installing a file that is not NetCDF is refused",
       "given": {
         "headers": {
           "host": "127.0.0.1:8743",

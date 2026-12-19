@@ -1,6 +1,6 @@
 # Licence scan, embarjo 0.0.0-ci
 
-79 components; 0 need review.
+84 components; 0 need review.
 
 ## All components
 
@@ -9,6 +9,8 @@
 | annotated-doc | 0.0.7 | MIT |
 | annotated-types | 0.8.0 | MIT |
 | anyio | 4.16.0 | MIT |
+| certifi | 2026.11.20 | Mozilla Public License 2.0 (MPL 2.0) |
+| cftime | 1.6.7 | MIT |
 | click | 8.5.1 | BSD-3-Clause |
 | embarjo-helper | 0.1.0 | UNKNOWN |
 | embarjo-launcher | 0.1.0 | UNKNOWN |
@@ -16,8 +18,10 @@
 | fastapi | 0.167.0 | MIT |
 | h11 | 0.16.0 | MIT License |
 | idna | 3.21 | BSD-3-Clause |
+| netCDF4 | 1.7.6 | MIT |
 | numpy | 2.3.5 | BSD License |
 | opentelemetry-api | 1.46.1 | Apache-2.0 |
+| packaging | 26.4 | Apache-2.0 OR BSD-2-Clause |
 | pandas | 2.3.3 | BSD License |
 | pip | 26.1.2 | MIT |
 | pyarrow | 26.0.1 | Apache-2.0 |
@@ -30,6 +34,7 @@
 | typing_extensions | 4.16.0 | PSF-2.0 |
 | tzdata | 2026.6 | Apache-2.0 |
 | uvicorn | 0.56.0 | BSD-3-Clause |
+| xarray | 2026.12.0 | Apache-2.0 |
 | @petamoriken/float16 | 3.9.3 | MIT |
 | @types/node | 25.9.13 | MIT |
 | @types/rbush | 4.0.0 | MIT |

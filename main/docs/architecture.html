@@ -57,7 +57,7 @@ contract for previews and tests.</p>
   end
   subgraph Service[&quot;service/ (FastAPI, one process)&quot;]
     API[&quot;Features + CQL2&lt;br/&gt;Part 4 transactions&lt;br/&gt;Processes-style jobs&quot;]
-    EDR[&quot;pygeoapi (mounted)&lt;br/&gt;/collections/climatology/**&quot;]
+    EDR[&quot;Climatology EDR (xarray)&lt;br/&gt;/collections/climatology/**&quot;]
     Worker[&quot;Worker process&lt;br/&gt;imports · rebuilds · model runs&quot;]
   end
   subgraph Files[&quot;User data folder&quot;]
@@ -121,7 +121,7 @@ models in one worker, in chunks. Replay and view-time enrichment never run model
 </tr>
 <tr>
 <td><code>service/</code></td>
-<td>FastAPI app: Features + CQL2, transactions, <code>f=arrow</code>, overview levels, catalogue, tags, registry, job layer, local-request guard; mounts pygeoapi for climatology; the build worker</td>
+<td>FastAPI app: Features + CQL2, transactions, <code>f=arrow</code>, overview levels, catalogue, tags, registry, job layer, local-request guard; the climatology EDR collection; the build worker</td>
 <td>Python (uv)</td>
 <td>C-06 to C-11</td>
 </tr>
@@ -239,7 +239,7 @@ both CPython and Pyodide (AR-09).</li>
 </tr>
 <tr>
 <td>Climatology EDR</td>
-<td>Target: pygeoapi&#39;s ASGI app mounted at <code>/collections/climatology/**</code> with the stock xarray provider. <strong>Now:</strong> our own code serves the synthetic field behind the same paths until the scientists&#39; NetCDF arrives (R-01)</td>
+<td>Our own code at <code>/collections/climatology/**</code> (ADR 0006, the ADR 0001 fallback): the synthetic field until a NetCDF is installed, then the installed file read with xarray, validated against the mapping and held in memory</td>
 <td>§2.8</td>
 <td>AR-01, C-08</td>
 </tr>
@@ -257,7 +257,7 @@ helper library (<code>helper/src/embarjo_helper/climatology.py</code>) reads the
 loopback HTTP with one <code>cube</code> query per month the trip covers, over the trip&#39;s bounding
 box, and keeps it for the rest of the run. A changed climatology version or an unreadable
 collection fails the read; no stand-in values are used. Swapping our synthetic field for
-pygeoapi therefore changes nothing on the build side.</p>
+the climatology therefore changes nothing on the build side.</p>
 <pre class="mermaid">flowchart LR
   A[&quot;Group &amp; order&lt;br/&gt;file sequences&quot;] --&gt; B[&quot;Check continuity&lt;br/&gt;quarantine rows&quot;]
   B --&gt; C[&quot;Pair sensors&lt;br/&gt;±0.5 s&quot;]
@@ -296,10 +296,16 @@ the previous version stays until the new one is accepted.</p>
 <td>Scientists</td>
 </tr>
 <tr>
-<td>mapping, climatology</td>
-<td>Installed reference data</td>
+<td><code>mapping.csv</code></td>
+<td>The scientists&#39; editable copy of the mapping, written on first start (FR-17)</td>
+<td>Kept; never overwritten by start-up or upgrade</td>
+<td>Scientists; installed with <code>embarjo-model mapping-install</code></td>
+</tr>
+<tr>
+<td><code>climatology/&lt;version&gt;.nc</code></td>
+<td>The installed climatology (FR-16); the mapping and climatology versions in force are in <code>user.sqlite</code></td>
 <td>Kept; replacement marks datasets stale</td>
-<td>Helper CLI via processes</td>
+<td><code>embarjo-model climatology-install</code> via processes</td>
 </tr>
 <tr>
 <td><code>logs/</code></td>
@@ -425,8 +431,8 @@ never written directly.</p>
 first PR that builds the requirement-to-test matrix generator.</p>
 <hr>
 <h2 id="7-decided-and-open-choices">7. Decided and open choices</h2>
-<p><strong>Decided</strong> (see ADRs and the SRD): React + TypeScript; FastAPI; pygeoapi for climatology
-EDR only (ADR 0001); uPlot (vendored); OpenLayers; SQLite; Apache Arrow IPC for bulk
+<p><strong>Decided</strong> (see ADRs and the SRD): React + TypeScript; FastAPI; climatology EDR served by
+our own code over xarray (ADR 0001 fallback, ADR 0006, proposed); uPlot (vendored); OpenLayers; SQLite; Apache Arrow IPC for bulk
 data; simple-statistics, ml-matrix, ml-kmeans; Playwright; Ruff; TypeScript strict mode
 and ESLint; <strong>Vite</strong> for the client build; <strong>pnpm workspaces</strong> for TypeScript; <strong>uv</strong> for
 Python environments and the workspace.</p>
@@ -505,4 +511,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4137f3e50d892dc8859ebbcfb3377f3b85e121c1/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>4137f3e</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/53f63e648c81d82686fed6e4efeaadabcadb517f/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>53f63e6</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

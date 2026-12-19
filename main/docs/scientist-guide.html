@@ -105,8 +105,27 @@ change.</p>
 <p>A model that raises fails alone: its outputs are dropped, models that need them are
 skipped, and the other models&#39; results are kept. The analyst decides whether to keep the
 partial build. A model that makes no progress for 120 s [proposed] is treated as hung.</p>
+<h2 id="6-reference-data-the-mapping-and-the-climatology">6. Reference data: the mapping and the climatology</h2>
+<p>Both are installed from the command line, with the app running, and each install is
+checked first: a rejected file changes nothing and says why. A valid install marks
+datasets built on the old reference data stale; the analyst chooses when to rebuild.</p>
+<p><strong>Mapping</strong> (FR-17). The user data folder holds <code>mapping.csv</code>, your editable copy of the
+mapping in force (written on first start, never overwritten by the app or an upgrade).
+Edit it, then:</p>
+<pre><code>uv run embarjo-model mapping-install            # uses &lt;user data&gt;/mapping.csv
+uv run embarjo-model mapping-install other.csv  # or name a file</code></pre>
+<p>Errors come back with their line and reason, for example an unknown kind, a missing unit,
+or a climatology variable the installed climatology does not have, or has in another unit.</p>
+<p><strong>Climatology</strong> (FR-16). Drop the NetCDF file anywhere (the user data folder is a good
+place), then:</p>
+<pre><code>uv run embarjo-model climatology-install climatology/new-climatology.nc</code></pre>
+<p>The file must hold, for every climatology variable the mapping names, monthly values on
+time × latitude × longitude (no depth), in the parameter&#39;s unit (spellings such as
+<code>degC</code> for <code>°C</code> are accepted); a regular latitude/longitude grid (0–360 longitudes are
+fine); and the 12 calendar months once each. The app keeps its own copy in
+<code>climatology/</code> and serves it at once, without a restart.</p>
 <h2 id="examples">Examples</h2>
 <p><code>helper/examples/models/</code> holds the demo models: <code>surface_temp.py</code>,
 <code>front_detector.py</code>, <code>turn_rate.py</code>, and two deliberately bad ones, <code>bad_crash.py</code> and
 <code>bad_hang.py</code>.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4137f3e50d892dc8859ebbcfb3377f3b85e121c1/docs/scientist-guide.md"><code>docs/scientist-guide.md</code></a> at <code>4137f3e</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/53f63e648c81d82686fed6e4efeaadabcadb517f/docs/scientist-guide.md"><code>docs/scientist-guide.md</code></a> at <code>53f63e6</code></p></main></body></html>

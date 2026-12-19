@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:f4083a34-981c-4b5a-b1bc-a0d1e528f726",
+  "serialNumber": "urn:uuid:b584d085-706d-492a-a599-c7c32ee45b23",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-19T07:34:45Z",
+    "timestamp": "2026-12-19T07:54:54Z",
     "component": {
       "type": "application",
       "name": "embarjo",
@@ -43,6 +43,32 @@
       "name": "anyio",
       "version": "4.16.0",
       "purl": "pkg:pypi/anyio@4.16.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "certifi",
+      "version": "2026.11.20",
+      "purl": "pkg:pypi/certifi@2026.11.20",
+      "licenses": [
+        {
+          "license": {
+            "name": "Mozilla Public License 2.0 (MPL 2.0)"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "cftime",
+      "version": "1.6.7",
+      "purl": "pkg:pypi/cftime@1.6.7",
       "licenses": [
         {
           "license": {
@@ -144,6 +170,19 @@
     },
     {
       "type": "library",
+      "name": "netCDF4",
+      "version": "1.7.6",
+      "purl": "pkg:pypi/netCDF4@1.7.6",
+      "licenses": [
+        {
+          "license": {
+            "name": "MIT"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "numpy",
       "version": "2.3.5",
       "purl": "pkg:pypi/numpy@2.3.5",
@@ -164,6 +203,19 @@
         {
           "license": {
             "name": "Apache-2.0"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "packaging",
+      "version": "26.4",
+      "purl": "pkg:pypi/packaging@26.4",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0 OR BSD-2-Clause"
           }
         }
       ]
@@ -320,6 +372,19 @@
         {
           "license": {
             "name": "BSD-3-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "xarray",
+      "version": "2026.12.0",
+      "purl": "pkg:pypi/xarray@2026.12.0",
+      "licenses": [
+        {
+          "license": {
+            "name": "Apache-2.0"
           }
         }
       ]

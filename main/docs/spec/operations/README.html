@@ -98,7 +98,9 @@ No backup → an error naming the backups folder. Refused while the service is r
 <li><strong>OPR-07 [Required]</strong> <code>system-status</code> answers <code>{server_up: true, running_job, queued_jobs, recent_model_failures, free_disk_bytes, missing_paths}</code>: the running job
 document or null, the queued ones, the ten most recent model failures (<code>{dataset, model, message, time}</code>, newest first, at most 50 kept), free space in the user data
 folder, and <code>missing_paths</code>: <code>{kind: &quot;trip_folder&quot;, path, owner}</code> for each dataset (not
-deleted) whose import folder no longer exists and <code>{kind: &quot;script&quot;, path, owner: &quot;&lt;name&gt;@&lt;version&gt;&quot;}</code> for each registered script (not superseded) that is missing.</li>
+deleted) whose import folder no longer exists and <code>{kind: &quot;script&quot;, path, owner: &quot;&lt;name&gt;@&lt;version&gt;&quot;}</code> for each registered script (not superseded) that is missing,
+then <code>{kind: &quot;climatology&quot;, path, owner: &quot;&lt;version&gt;&quot;}</code> if the installed climatology
+file is missing (<a href="../reference-data/README.html">reference data</a>, REF-16).</li>
 <li><strong>OPR-08 [Required]</strong> The service logs to <code>logs/service.log</code>, rotating at 10 MB per file
 and keeping 5 files <strong>[proposed]</strong>; each file starts with the service version and its
 settings. Each build also writes its worker&#39;s output to the log folder. To report a
@@ -123,4 +125,4 @@ minimum (2 GB <strong>[proposed]</strong>) (JOB-10).</li>
 <td><code>backupBeforeUpgrade(databaseExists, previousVersion, version)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4137f3e50d892dc8859ebbcfb3377f3b85e121c1/docs/spec/operations/README.md"><code>docs/spec/operations/README.md</code></a> at <code>4137f3e</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/53f63e648c81d82686fed6e4efeaadabcadb517f/docs/spec/operations/README.md"><code>docs/spec/operations/README.md</code></a> at <code>53f63e6</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UUV Display Retrofit — API contract (draft v0.6) · embarjo</title><style>
+<title>UUV Display Retrofit — API contract (draft v0.7) · embarjo</title><style>
 :root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
 --ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
 *{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
@@ -35,15 +35,17 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 </style></head>
 <body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· main</span></b><a href="../../main/">App preview</a><a href="../../main/docs/">Documentation</a><a href="../../main/docs/#blog">Blog</a><a href="../../main/report/">Release report</a></nav></header>
 <div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
-<main><h1 id="uuv-display-retrofit--api-contract-draft-v06">UUV Display Retrofit — API contract (draft v0.6)</h1>
+<main><h1 id="uuv-display-retrofit--api-contract-draft-v07">UUV Display Retrofit — API contract (draft v0.7)</h1>
 <p><strong>Status:</strong> Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
-against both. <strong>The climatology EDR collection follows pygeoapi 0.24 conventions (it is
-served by a mounted pygeoapi); all other paths are our own implementation.</strong> The
+against both. <strong>The climatology EDR collection keeps the shape of pygeoapi 0.24&#39;s xarray
+provider but is served by our own code reading the installed NetCDF with xarray
+(decision record 0006, the fallback decision record 0001 allowed for); all other paths are
+our own implementation too.</strong> The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to <code>docs/srd.md</code> v1.0.
 <strong>Base URL:</strong> <code>http://127.0.0.1:8743/</code> (fixed origin). All responses JSON unless stated.
-<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.6</code>.</p>
+<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.7</code>.</p>
 <p>Items marked <strong>[vendor]</strong> are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked <strong>[verify]</strong> are details to confirm in the
 first contract tests.</p>
@@ -322,12 +324,19 @@ processes (§4).</p>
 <h3 id="27-basemap-ne-coastline-ne-land">2.7 Basemap: <code>ne-coastline</code>, <code>ne-land</code></h3>
 <p>Natural Earth, served as static GeoJSON features (no GDAL). The graticule is generated
 client-side.</p>
-<h3 id="28-climatology--ogc-api--edr-pygeoapi-mounted">2.8 <code>climatology</code> — OGC API – EDR (pygeoapi, mounted)</h3>
+<h3 id="28-climatology--ogc-api--edr-our-own-code-decision-record-0006">2.8 <code>climatology</code> — OGC API – EDR (our own code, decision record 0006)</h3>
 <ul>
-<li><code>GET /collections/climatology</code> lists parameters, units and the monthly time axis.</li>
-<li>Queries used: <code>position</code>, <code>area</code>, <code>cube</code> (CoverageJSON). Time is month-of-year.</li>
-<li>Ingest-time comparison reads the same collection through the same queries.</li>
+<li><code>GET /collections/climatology</code> lists parameters, units, the grid&#39;s extent, the monthly
+time axis and <code>x-uuv-climatology-version</code> <strong>[vendor]</strong>.</li>
+<li>Queries used: <code>position</code>, <code>area</code>, <code>cube</code> (CoverageJSON). Time is month-of-year. Cells
+are those of the installed grid (the synthetic field&#39;s 1° grid until one is installed);
+a cell with no value (land) is <code>null</code>.</li>
+<li>Models and the ingest-time comparison read the same collection through <code>cube</code>, once
+per build (FR-27).</li>
 <li>Reloaded after <code>climatology-install</code> without restarting the service (FR-16).</li>
+<li><code>503 ClimatologyUnavailable</code> when the installed file is missing, unreadable or changed
+since it was installed; no other field is served in its place. <code>system-status</code> lists
+it under <code>missing_paths</code> (<code>kind: climatology</code>).</li>
 </ul>
 <hr>
 <h2 id="3-queryables">3. Queryables</h2>
@@ -440,7 +449,7 @@ never by the analyst client (FR-20).</p>
 <td>client</td>
 <td>sync</td>
 <td>—</td>
-<td>Server up, running job and progress, queued jobs, recent model failures, disk space, <code>missing_paths</code> (registered scripts and trip folders whose paths no longer exist, FR-15)</td>
+<td>Server up, running job and progress, queued jobs, recent model failures, disk space, <code>missing_paths</code> (registered scripts, trip folders and the installed climatology whose paths no longer exist, FR-15)</td>
 </tr>
 <tr>
 <td><code>model-register</code></td>
@@ -467,15 +476,15 @@ never by the analyst client (FR-20).</p>
 <td><code>climatology-install</code></td>
 <td>command line</td>
 <td>sync</td>
-<td><code>path</code></td>
-<td>Validated version, or rejection reasons; datasets marked stale</td>
+<td><code>path</code> (a NetCDF; relative paths are in the user data folder)</td>
+<td><code>{ok: true, version, variables}</code>, or <code>{ok: false, reasons}</code>; datasets marked stale</td>
 </tr>
 <tr>
 <td><code>mapping-update</code></td>
 <td>command line</td>
 <td>sync</td>
-<td>mapping file</td>
-<td>Version, or rejection with line and reason; datasets marked stale</td>
+<td><code>mapping</code> (the file&#39;s text)</td>
+<td><code>{ok: true, version}</code>, or <code>{ok: false, errors: [{line, reason}]}</code> (including climatology variables not served, or in another unit); datasets marked stale</td>
 </tr>
 </tbody></table>
 <ul>
@@ -545,9 +554,16 @@ folder outside the configured data folders (<code>OutsideDataRoots</code> withdr
 gains <code>drives</code> and gives a <code>parent</code> up to the filesystem root; a folder the service
 cannot read gives 403 <code>NotReadable</code>.</p>
 </li>
+<li><p><strong>v0.7</strong> (19 December 2026): <code>climatology-install</code> installs a validated NetCDF instead
+of always refusing (FR-16); the EDR collection serves the installed grid, with <code>null</code>
+for cells without a value, and answers <code>503 ClimatologyUnavailable</code> if the installed
+file goes missing; <code>system-status</code> lists a missing installed climatology;
+<code>mapping-update</code> also rejects a mapping naming a climatology variable that is not
+served or is in another unit (FR-17).</p>
+</li>
 </ul>
 <h2 id="8-open-points">8. Open points</h2>
 <ul>
 <li><code>[verify]</code> items are confirmed by the first contract tests.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4137f3e50d892dc8859ebbcfb3377f3b85e121c1/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>4137f3e</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/53f63e648c81d82686fed6e4efeaadabcadb517f/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>53f63e6</code></p></main></body></html>

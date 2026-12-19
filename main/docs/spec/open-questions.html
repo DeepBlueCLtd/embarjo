@@ -130,6 +130,29 @@ marked <code>open</code> until they are settled.</p>
 <td>Unit conversion is dropped: the <code>unit_conversion</code> column leaves the mapping, the requirements, the spec and the code. No unit differences are expected between sensors and climatology (2026-12-17).</td>
 </tr>
 </tbody></table>
+<h2 id="open">Open</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Question</th>
+<th>Today</th>
+<th>Alternative</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>OQ-23</strong></td>
+<td>May a climatology have depth levels?</td>
+<td>Refused: only monthly surface means on time × latitude × longitude are accepted (REF-13).</td>
+<td>Accept a depth axis and look up the level nearest each row&#39;s depth (needs the scientists&#39; file, R-01).</td>
+</tr>
+<tr>
+<td><strong>OQ-24</strong></td>
+<td>How large may a climatology be?</td>
+<td>At most 20 000 000 values across served variables (about 160 MB in memory) [proposed] (REF-13).</td>
+<td>Another limit, once the scientists&#39; grid is known.</td>
+</tr>
+</tbody></table>
 <h2 id="as-asked">As asked</h2>
 <p>The questions as they were put, with the behaviour at the time, for the record.</p>
 <h3 id="filter-builder">Filter Builder</h3>
@@ -363,4 +386,4 @@ marked <code>open</code> until they are settled.</p>
 <td>Accept both in the service too (recommended), or refuse both.</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4137f3e50d892dc8859ebbcfb3377f3b85e121c1/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>4137f3e</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/53f63e648c81d82686fed6e4efeaadabcadb517f/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>53f63e6</code></p></main></body></html>
