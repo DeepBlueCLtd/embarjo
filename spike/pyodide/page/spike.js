@@ -174,10 +174,8 @@
     }
   });
   // Without isolation (GitHub Pages), install the header-adding service worker and reload.
-  // Chrome has JS Promise integration, so it needs no isolation and no service worker.
-  // Browsers without it (Safari) get isolation from the header-adding service worker.
-  const jspi = typeof WebAssembly !== 'undefined' && 'Suspending' in WebAssembly;
-  const noSw = location.search.includes('nosw') || jspi;
+  // Isolation (for SharedArrayBuffer) comes from a service worker that adds headers.
+  const noSw = location.search.includes('nosw');
   if (
     noSw &&
     navigator.serviceWorker &&

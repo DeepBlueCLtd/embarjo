@@ -37,19 +37,21 @@ async function boot({ indexURL, manifest }) {
   self.spikeAsyncGet = asyncGet;
   py.runPython(`
 import io, urllib.request, urllib.response
-from js import spikeAsyncGet, spikeSyncGet
+from js import spikeAsyncGet, spikeSyncGet, crossOriginIsolated
 from pyodide.ffi import can_run_sync, run_sync
 BRIDGE = []
 class _Bridge(urllib.request.BaseHandler):
     handler_order = 100
     def http_open(self, req):
         target = req.full_url.split("8743", 1)[1]
-        if can_run_sync():
-            BRIDGE.append("JS Promise integration")
-            status, body = run_sync(spikeAsyncGet(target)).to_py()
-        else:
+        # SharedArrayBuffer when isolated; JS Promise integration otherwise (in CI the
+        # latter never resumed inside a build, although a shallow self-test does).
+        if crossOriginIsolated or not can_run_sync():
             BRIDGE.append("SharedArrayBuffer")
             status, body = spikeSyncGet(target).to_py()
+        else:
+            BRIDGE.append("JS Promise integration")
+            status, body = run_sync(spikeAsyncGet(target)).to_py()
         if status >= 400:
             raise urllib.error.HTTPError(req.full_url, status, "error", {}, io.BytesIO(body.encode()))
         r = urllib.response.addinfourl(io.BytesIO(body.encode()), {}, req.full_url, status)

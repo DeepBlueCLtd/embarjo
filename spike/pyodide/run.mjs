@@ -17,7 +17,7 @@ page.on('requestfailed', (r) =>
 );
 await page.goto(url + '#auto');
 // The page may reload once to install its service worker, so poll across navigations.
-const end = Date.now() + 2 * 60 * 1000;
+const end = Date.now() + 3 * 60 * 1000;
 for (;;) {
   const done = await page.evaluate(() => window.spikeDone === true).catch(() => false);
   if (done) break;
