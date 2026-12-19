@@ -1,8 +1,8 @@
 {
   "target": "pr-22",
   "pr": 22,
-  "title": "Verification environment, steps 2 and 3: the tour page, inspectors and live specification checks",
-  "sha": "d9538e24e215434cc934607ee2101f4157be46a5",
-  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/50522350541",
-  "updated": "2026-12-19T18:21:14.821Z"
+  "title": "Verification environment, steps 2 to 5: the tour page with four processes, inspectors and live specification checks",
+  "sha": "cf10a1124f6d816aaf8c89d56821508cff3d6544",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/50522746526",
+  "updated": "2026-12-19T18:24:48.793Z"
 }
