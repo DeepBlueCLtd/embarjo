@@ -13,15 +13,15 @@ export const surfaceTemp: JsModel = {
   descriptor: {
     name: 'surface_temp',
     version: '1.0.0',
-    inputs: ['ctd_temperature', 'ctd_pressure'],
+    inputs: ['temperature', 'pressure'],
     outputs: [{ name: 'temperature', unit: '°C', kind: 'continuous' }],
     annotations: [],
     seed: 0,
   },
   source: 'surface_temp v1: T + 3*(1-exp(-p/1.0094/80))',
   process(chunk) {
-    const t = chunk.columns.ctd_temperature as Float64Array;
-    const p = chunk.columns.ctd_pressure as Float64Array;
+    const t = chunk.columns.temperature as Float64Array;
+    const p = chunk.columns.pressure as Float64Array;
     const out = new Float64Array(t.length);
     for (let i = 0; i < t.length; i++) out[i] = t[i]! + PROFILE(p[i]!);
     return { outputs: { temperature: out } };
@@ -121,7 +121,7 @@ export const turnRate: JsModel = {
   descriptor: {
     name: 'turn_rate',
     version: '1.0.0',
-    inputs: ['nav_heading'],
+    inputs: ['heading'],
     outputs: [
       { name: 'rate', unit: '°/s', kind: 'continuous' },
       { name: 'manoeuvre', unit: '', kind: 'categorical' },
@@ -132,7 +132,7 @@ export const turnRate: JsModel = {
   source: 'turn_rate v1: wrapped heading difference per second',
   process(chunk, raw) {
     const state = raw as { last?: number; lastT?: number };
-    const h = chunk.columns.nav_heading as Float64Array;
+    const h = chunk.columns.heading as Float64Array;
     const rate = new Float64Array(h.length).fill(NaN);
     const manoeuvre: (string | null)[] = new Array(h.length).fill(null);
     for (let i = 0; i < h.length; i++) {
@@ -157,7 +157,7 @@ export const badCrash: JsModel = {
   descriptor: {
     name: 'bad_crash',
     version: '1.0.0',
-    inputs: ['ctd_temperature'],
+    inputs: ['temperature'],
     outputs: [{ name: 'value', unit: '°C', kind: 'continuous' }],
     annotations: [],
     seed: 0,
@@ -177,7 +177,7 @@ export const badHang: JsModel = {
   descriptor: {
     name: 'bad_hang',
     version: '1.0.0',
-    inputs: ['ctd_temperature'],
+    inputs: ['temperature'],
     outputs: [{ name: 'value', unit: '°C', kind: 'continuous' }],
     annotations: [],
     seed: 0,

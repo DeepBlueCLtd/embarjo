@@ -23,22 +23,25 @@ START = datetime(2026, 3, 2, 6, 0, 0, tzinfo=UTC)
 
 
 def write_trip(folder: Path, rows: int = 1200) -> Path:
-    """Two sensors, two files each, 1 Hz. SYNTHETIC data, labelled as such."""
+    """Two sensor packs with the same instruments, two files each, 1 Hz (CON-03). The
+    second pack reads 0.3 °C warmer. SYNTHETIC data, labelled as such."""
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "README.txt").write_text("SYNTHETIC test trip; not real data\n")
     half = rows // 2
-    for part, (a, b) in enumerate([(0, half), (half, rows)], start=1):
-        nav = ["Time,Latitude,Longitude,Heading,Speed,Depth,Mode"]
-        ctd = ["Time,Latitude,Longitude,Temperature,Conductivity,Pressure"]
-        for i in range(a, b):
-            t = (START + timedelta(seconds=i)).strftime("%Y-%m-%dT%H:%M:%SZ")
-            lat, lon = 48.5 + i * 1e-5, -16.2 - i * 1e-5
-            mode = "survey" if i < rows * 0.7 else "transit"
-            nav.append(f"{t},{lat:.6f},{lon:.6f},{(250 + i * 0.3) % 360:.2f},1.5,20.0,{mode}")
-            temp = 13 + 2 * math.sin(i / 200)
-            ctd.append(f"{t},{lat:.6f},{lon:.6f},{temp:.4f},41.4,10.1")
-        (folder / f"NAV_{part:04d}.csv").write_text("\n".join(nav) + "\n")
-        (folder / f"CTD_{part:04d}.csv").write_text("\n".join(ctd) + "\n")
+    header = "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode"
+    for k, pack in enumerate(("PACK1", "PACK2")):
+        for part, (a, b) in enumerate([(0, half), (half, rows)], start=1):
+            lines = [header]
+            for i in range(a, b):
+                t = (START + timedelta(seconds=i)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                lat, lon = 48.5 + i * 1e-5, -16.2 - i * 1e-5
+                mode = "survey" if i < rows * 0.7 else "transit"
+                temp = 13 + 2 * math.sin(i / 200) + 0.3 * k
+                heading = (250 + i * 0.3) % 360
+                lines.append(
+                    f"{t},{lat:.6f},{lon:.6f},{temp:.4f},41.4,10.1,{heading:.2f},1.5,20.0,{mode}"
+                )
+            (folder / f"{pack}_{part:04d}.csv").write_text("\n".join(lines) + "\n")
     return folder
 
 

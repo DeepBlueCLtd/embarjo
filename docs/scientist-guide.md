@@ -13,19 +13,19 @@ from embarjo_helper import Chunk, Context, Result
 DESCRIPTOR = {
     "name": "surface_temp",          # lower case, digits, single underscores
     "version": "1.0.0",               # you set it; bump it when behaviour changes
-    "inputs": ["ctd_temperature", "ctd_pressure"],
+    "inputs": ["temperature", "pressure"],
     "outputs": [{"name": "temperature", "unit": "°C", "kind": "continuous"}],
     "annotations": [],                # annotation types the model may emit
     "seed": 0,                        # seeds ctx.rng
 }
 
 def process(chunk: Chunk, state: dict, ctx: Context) -> Result:
-    t, p = chunk["ctd_temperature"], chunk["ctd_pressure"]
+    t, p = chunk["temperature"], chunk["pressure"]
     return Result(outputs={"temperature": t + 3 * (1 - np.exp(-p / 1.0094 / 80))})
 ```
 
 - **Inputs** are parameter names. Measured ones are `{sensor}_{column}` (for example
-  `ctd_temperature`); another model's output is `{model}__{output}` (for example
+  `temperature`); another model's output is `{model}__{output}` (for example
   `surface_temp__temperature`). Models run in dependency order.
 - **Chunks** arrive in time order, about 10 000 rows each. `chunk.time` is seconds since
   the epoch, UTC; `chunk.lat`, `chunk.lon` and each input are NumPy arrays. Use
@@ -58,7 +58,7 @@ uv run embarjo-model test models/front_detector.py --with models/surface_temp.py
 
 This runs your model on synthetic data through the same chunked runner the import uses,
 prints a summary of each output, and checks the results are the same at chunk sizes of
-997, 4 000 and 10 000 rows. Use `--kind nav_heading=circular` for circular inputs.
+997, 4 000 and 10 000 rows. Use `--kind heading=circular` for circular inputs.
 
 ## 3. Register it
 

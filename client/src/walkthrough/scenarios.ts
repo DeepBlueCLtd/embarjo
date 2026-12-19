@@ -313,7 +313,7 @@ async function* querySteps(d: DatasetProperties): Scenario {
     variant: null,
     start: t0,
     end: t1,
-    properties: ['ctd_temperature'],
+    properties: ['temperature'],
     filter: null,
     rawFilter: false,
   };
@@ -346,7 +346,7 @@ async function* querySteps(d: DatasetProperties): Scenario {
         ...base,
         collection: 'observations',
         end: t0 + 3600,
-        filter: { op: '>', args: [{ property: 'ctd_temperature' }, 13] },
+        filter: { op: '>', args: [{ property: 'temperature' }, 13] },
       },
       what: 'first hour, warmer than 13 °C',
       narration:
@@ -386,7 +386,7 @@ async function* querySteps(d: DatasetProperties): Scenario {
 const TURN_RATE = {
   name: 'turn_rate',
   version: '1.0.0',
-  inputs: ['nav_heading'],
+  inputs: ['heading'],
   outputs: [
     { name: 'rate', unit: '°/s', kind: 'continuous' },
     { name: 'manoeuvre', unit: '', kind: 'categorical' },

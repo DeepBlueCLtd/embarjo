@@ -1,7 +1,7 @@
 {
   "$schema": "../../fixture.schema.json",
-  "operation": "parseSensor",
-  "description": "parseSensor(sensor, files, kinds): read one sensor's file sequence. expect.result: accepted times (UTC text), quarantined and dropped lines as [file, line], boundary issues, accepted rows per file, and each parameter's values (null for missing).",
+  "operation": "parsePack",
+  "description": "parsePack(pack, files, kinds): read one sensor pack's file sequence. expect.result: accepted times (UTC text), quarantined and dropped lines as [file, line], boundary issues, accepted rows per file, and each parameter's values (null for missing).",
   "cases": [
     {
       "id": "PS-01",
@@ -12,7 +12,7 @@
       "status": "required",
       "title": "Clean file",
       "given": {
-        "sensor": "ctd",
+        "pack": "ctd",
         "files": [
           {
             "name": "ctd_1.csv",
@@ -20,8 +20,8 @@
           }
         ],
         "kinds": {
-          "ctd_temperature": "continuous",
-          "ctd_mode": "categorical"
+          "temperature": "continuous",
+          "mode": "categorical"
         }
       },
       "expect": {
@@ -38,12 +38,12 @@
             "ctd_1.csv": 3
           },
           "columns": {
-            "ctd_temperature": [
+            "temperature": [
               10.5,
               null,
               11
             ],
-            "ctd_mode": [
+            "mode": [
               "survey",
               null,
               "transit"
@@ -60,7 +60,7 @@
       "status": "required",
       "title": "Each check quarantines with its line",
       "given": {
-        "sensor": "ctd",
+        "pack": "ctd",
         "files": [
           {
             "name": "ctd_1.csv",
@@ -68,8 +68,8 @@
           }
         ],
         "kinds": {
-          "ctd_temperature": "continuous",
-          "ctd_mode": "categorical"
+          "temperature": "continuous",
+          "mode": "categorical"
         }
       },
       "expect": {
@@ -115,12 +115,12 @@
             "ctd_1.csv": 3
           },
           "columns": {
-            "ctd_temperature": [
+            "temperature": [
               10.5,
               10.5,
               10.5
             ],
-            "ctd_mode": [
+            "mode": [
               "survey",
               "survey",
               "survey"
@@ -139,7 +139,7 @@
       "status": "required",
       "title": "Exact repeats at a file boundary are dropped",
       "given": {
-        "sensor": "ctd",
+        "pack": "ctd",
         "files": [
           {
             "name": "ctd_1.csv",
@@ -151,8 +151,8 @@
           }
         ],
         "kinds": {
-          "ctd_temperature": "continuous",
-          "ctd_mode": "categorical"
+          "temperature": "continuous",
+          "mode": "categorical"
         }
       },
       "expect": {
@@ -176,7 +176,7 @@
           ],
           "boundaries": [
             {
-              "sensor": "ctd",
+              "pack": "ctd",
               "after_file": "ctd_1.csv",
               "before_file": "ctd_2.csv",
               "kind": "overlap",
@@ -189,13 +189,13 @@
             "ctd_2.csv": 1
           },
           "columns": {
-            "ctd_temperature": [
+            "temperature": [
               10.5,
               10.5,
               10.5,
               10.5
             ],
-            "ctd_mode": [
+            "mode": [
               "survey",
               "survey",
               "survey",
@@ -213,7 +213,7 @@
       "status": "required",
       "title": "A non-identical repeat is quarantined",
       "given": {
-        "sensor": "ctd",
+        "pack": "ctd",
         "files": [
           {
             "name": "ctd_1.csv",
@@ -225,8 +225,8 @@
           }
         ],
         "kinds": {
-          "ctd_temperature": "continuous",
-          "ctd_mode": "categorical"
+          "temperature": "continuous",
+          "mode": "categorical"
         }
       },
       "expect": {
@@ -249,12 +249,12 @@
             "ctd_2.csv": 1
           },
           "columns": {
-            "ctd_temperature": [
+            "temperature": [
               10.5,
               10.5,
               10.5
             ],
-            "ctd_mode": [
+            "mode": [
               "survey",
               "survey",
               "survey"
@@ -271,7 +271,7 @@
       "status": "required",
       "title": "A gap at a file boundary",
       "given": {
-        "sensor": "ctd",
+        "pack": "ctd",
         "files": [
           {
             "name": "ctd_1.csv",
@@ -283,8 +283,8 @@
           }
         ],
         "kinds": {
-          "ctd_temperature": "continuous",
-          "ctd_mode": "categorical"
+          "temperature": "continuous",
+          "mode": "categorical"
         }
       },
       "expect": {
@@ -297,7 +297,7 @@
           "dropped": [],
           "boundaries": [
             {
-              "sensor": "ctd",
+              "pack": "ctd",
               "after_file": "ctd_1.csv",
               "before_file": "ctd_2.csv",
               "kind": "gap",
@@ -310,11 +310,11 @@
             "ctd_2.csv": 1
           },
           "columns": {
-            "ctd_temperature": [
+            "temperature": [
               10.5,
               10.5
             ],
-            "ctd_mode": [
+            "mode": [
               "survey",
               "survey"
             ]
@@ -330,7 +330,7 @@
       "status": "required",
       "title": "Quoted field with a comma, CRLF line ends",
       "given": {
-        "sensor": "ctd",
+        "pack": "ctd",
         "files": [
           {
             "name": "ctd_1.csv",
@@ -338,8 +338,8 @@
           }
         ],
         "kinds": {
-          "ctd_temperature": "continuous",
-          "ctd_mode": "categorical"
+          "temperature": "continuous",
+          "mode": "categorical"
         }
       },
       "expect": {
@@ -354,10 +354,10 @@
             "ctd_1.csv": 1
           },
           "columns": {
-            "ctd_temperature": [
+            "temperature": [
               1
             ],
-            "ctd_mode": [
+            "mode": [
               "a, b"
             ]
           }
@@ -372,7 +372,7 @@
       "status": "required",
       "title": "Columns by position, unknown parameter is numeric",
       "given": {
-        "sensor": "ctd",
+        "pack": "ctd",
         "files": [
           {
             "name": "ctd_1.csv",
@@ -380,8 +380,8 @@
           }
         ],
         "kinds": {
-          "ctd_temperature": "continuous",
-          "ctd_mode": "categorical"
+          "temperature": "continuous",
+          "mode": "categorical"
         }
       },
       "expect": {
@@ -396,7 +396,7 @@
             "ctd_1.csv": 1
           },
           "columns": {
-            "ctd_cond_ms_cm": [
+            "cond_ms_cm": [
               3.5
             ]
           }
@@ -411,7 +411,7 @@
       "status": "required",
       "title": "An empty latitude",
       "given": {
-        "sensor": "ctd",
+        "pack": "ctd",
         "files": [
           {
             "name": "ctd_1.csv",
@@ -419,8 +419,8 @@
           }
         ],
         "kinds": {
-          "ctd_temperature": "continuous",
-          "ctd_mode": "categorical"
+          "temperature": "continuous",
+          "mode": "categorical"
         }
       },
       "expect": {
@@ -438,8 +438,8 @@
             "ctd_1.csv": 0
           },
           "columns": {
-            "ctd_temperature": [],
-            "ctd_mode": []
+            "temperature": [],
+            "mode": []
           }
         }
       },

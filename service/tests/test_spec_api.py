@@ -17,6 +17,6 @@ def test_parameter_name(case: dict[str, Any]) -> None:
     """[AR-05] the parameter naming rule (API-12)."""
     g = case["given"]
     fn = {"normalise": lambda: normalise_name(g["raw"])}
-    fn["measured"] = lambda: measured_name(g["owner"], g["raw"])
+    fn["measured"] = lambda: measured_name(g["raw"])
     fn["derived"] = lambda: derived_name(g["owner"], g["raw"])
     assert {"result": fn[g["kind"]]()} == case["expect"]

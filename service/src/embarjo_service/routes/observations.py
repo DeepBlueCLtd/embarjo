@@ -17,7 +17,7 @@ from ..core import Core
 from ..cql2 import Env, Evaluator, NullEnv, NumEnv, SetEnv, validate
 from ..datafile import DatasetData, Rows
 from ..errors import ApiError
-from ..levels import LEVELS, RAW_FILTER_MAX_SECONDS, ROW_LIMIT, Level, build_level
+from ..levels import LEVELS, RAW_FILTER_MAX_SECONDS, ROW_LIMIT, Level, build_pack_level
 from ..timeutil import to_iso
 from ..web import Routes, json_response, read_json
 
@@ -77,8 +77,8 @@ async def parse_query(core: Core, collection: str, req: Request) -> Query:
     if f not in ("json", "arrow"):
         raise ApiError(400, "InvalidParameter", f"f={f} is not supported; use json or arrow")
     sortby = p.get("sortby")
-    if sortby and sortby not in ("time", "+time"):
-        raise ApiError(400, "InvalidParameter", "only sortby=time is supported")
+    if sortby and sortby not in ("time", "+time", "time,pack", "+time,+pack"):
+        raise ApiError(400, "InvalidParameter", "only sortby=time (then pack) is supported")
     raw: Any = None
     if req.method == "POST":
         lang = p.get("filter-lang")
@@ -96,8 +96,10 @@ async def parse_query(core: Core, collection: str, req: Request) -> Query:
         record = core.datasets.get(dataset)
         if record is None or record["status"] == "deleted_annotations_retained":
             raise ApiError(404, "NotFound", f"dataset {dataset} not found")
-        known = {"time", "geometry", *record["parameters"]}
-        text = {k for k, v in record["parameters"].items() if v["kind"] in ("categorical", "text")}
+        known = {"time", "geometry", "pack", *record["parameters"]}
+        text = {"pack"} | {
+            k for k, v in record["parameters"].items() if v["kind"] in ("categorical", "text")
+        }
     props = [x for x in p["properties"].split(",") if x] if p.get("properties") else None
     for prop in props or []:
         if prop not in known:
@@ -135,6 +137,8 @@ def row_lookup(rows: Rows) -> Any:
     def lookup(name: str) -> Env | None:
         if name == "time":
             return NumEnv(rows.time, rows.time)
+        if name == "pack":
+            return SetEnv(_sets(rows.pack))
         if name == "__lon":
             return NumEnv(rows.lon, rows.lon)
         if name == "__lat":
@@ -155,6 +159,8 @@ def bucket_lookup(level: Level) -> Any:
     def lookup(name: str) -> Env | None:
         if name == "time":
             return NumEnv(level.start, level.start + level.seconds - 1)
+        if name == "pack":
+            return SetEnv(_sets(level.pack))
         if name == "__lon":
             return NumEnv(level.lon, level.lon)
         if name == "__lat":
@@ -197,12 +203,13 @@ def raw_response(q: Query, data: DatasetData, params: list[str], req: Request) -
     names = [
         n
         for n in (q.properties or params)
-        if n not in ("time", "geometry") and (n in r.numeric or n in r.text)
+        if n not in ("time", "geometry", "pack") and (n in r.numeric or n in r.text)
     ]
     headers = {"x-uuv-number-matched": str(matched)}
     if q.format == "arrow":
         cols: list[Column] = [
             ("time", "time", r.time[idx]),
+            ("pack", "text", r.pack[idx]),
             ("lon", "number", r.lon[idx]),
             ("lat", "number", r.lat[idx]),
         ]
@@ -214,13 +221,17 @@ def raw_response(q: Query, data: DatasetData, params: list[str], req: Request) -
         return arrow_response(cols, headers)
     features = []
     for i in idx.tolist():
-        props: Doc = {"dataset": q.dataset, "time": to_iso(float(r.time[i]))}
+        props: Doc = {
+            "dataset": q.dataset,
+            "pack": str(r.pack[i]),
+            "time": to_iso(float(r.time[i])),
+        }
         for n in names:
             props[n] = _null(r.numeric[n][i]) if n in r.numeric else r.text[n][i]
         features.append(
             {
                 "type": "Feature",
-                "id": f"{q.dataset}:{_js_number(r.time[i])}",
+                "id": f"{q.dataset}:{r.pack[i]}:{_js_number(r.time[i])}",
                 "geometry": {"type": "Point", "coordinates": [float(r.lon[i]), float(r.lat[i])]},
                 "properties": props,
             }
@@ -265,13 +276,11 @@ def level_response(q: Query, data: DatasetData, collection: str, req: Request) -
             if len(sub)
             else np.zeros(0, dtype=bool)
         )
-        kept = Rows(
-            sub.time[keep], sub.lat[keep], sub.lon[keep],
-            {k: v[keep] for k, v in sub.numeric.items()},
-            {k: v[keep] for k, v in sub.text.items()},
-        )  # fmt: skip
+        kept = sub.take(keep)
         kinds = {k: c["kind"] for k, c in level.columns.items()}
-        level = build_level(kept.time, kept.lat, kept.lon, kept.numeric, kept.text, kinds, seconds)
+        level = build_pack_level(
+            kept.time, kept.pack, kept.lat, kept.lon, kept.numeric, kept.text, kinds, seconds
+        )
         mode = "exact"
     a = int(np.searchsorted(level.start, q.datetime[0] - seconds + 1, side="left"))
     b = int(np.searchsorted(level.start, q.datetime[1] + 1e-9, side="left"))
@@ -286,6 +295,7 @@ def level_response(q: Query, data: DatasetData, collection: str, req: Request) -
     if q.format == "arrow":
         cols: list[Column] = [
             ("bucket_start", "time", level.start[idx]),
+            ("pack", "text", level.pack[idx]),
             ("bucket_seconds", "int", np.full(len(idx), seconds)),
             ("n", "int", level.n[idx]),
             ("lon", "number", level.lon[idx]),
@@ -305,6 +315,7 @@ def level_response(q: Query, data: DatasetData, collection: str, req: Request) -
     for g in idx.tolist():
         props: Doc = {
             "dataset": q.dataset,
+            "pack": str(level.pack[g]),
             "bucket_start": to_iso(float(level.start[g])),
             "bucket_seconds": seconds,
             "n": int(level.n[g]),
@@ -323,7 +334,7 @@ def level_response(q: Query, data: DatasetData, collection: str, req: Request) -
         features.append(
             {
                 "type": "Feature",
-                "id": f"{q.dataset}:{seconds}:{_js_number(level.start[g])}",
+                "id": f"{q.dataset}:{level.pack[g]}:{seconds}:{_js_number(level.start[g])}",
                 "geometry": {
                     "type": "Point",
                     "coordinates": [float(level.lon[g]), float(level.lat[g])],
@@ -349,7 +360,14 @@ def _counts_json(c: dict[str, int]) -> str:
 
 
 def _slice_level(level: Level, a: int, b: int) -> Level:
-    out = Level(level.seconds, level.start[a:b], level.n[a:b], level.lat[a:b], level.lon[a:b])
+    out = Level(
+        level.seconds,
+        level.start[a:b],
+        level.n[a:b],
+        level.lat[a:b],
+        level.lon[a:b],
+        pack=level.pack[a:b],
+    )
     for name, c in level.columns.items():
         out.columns[name] = {k: (v if k == "kind" else v[a:b]) for k, v in c.items()}
     return out

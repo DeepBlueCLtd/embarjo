@@ -190,9 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     t.add_argument("--rows", type=int, default=20_000)
     t.add_argument("--chunk-rows", type=int, default=10_000)
-    t.add_argument(
-        "--kind", action="append", default=[], help="input kind, e.g. nav_heading=circular"
-    )
+    t.add_argument("--kind", action="append", default=[], help="input kind, e.g. heading=circular")
     t.set_defaults(fn=cmd_test)
     h = sub.add_parser("hash", help="print the code hash recorded at registration")
     h.add_argument("script")

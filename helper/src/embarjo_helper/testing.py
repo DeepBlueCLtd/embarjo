@@ -11,7 +11,7 @@ from collections.abc import Mapping, Sequence
 
 import numpy as np
 
-from .chunk import ClimatologyFn
+from .chunk import DEFAULT_PACK, ClimatologyFn
 from .loader import Model
 from .runner import RunResult, Table, run_models
 
@@ -20,14 +20,42 @@ SYNTHETIC_START = 1_767_225_600.0
 
 
 def synthetic_table(
-    inputs: Mapping[str, str], rows: int = 10_000, seed: int = 0, step: float = 1.0
+    inputs: Mapping[str, str],
+    rows: int = 10_000,
+    seed: int = 0,
+    step: float = 1.0,
+    packs: Sequence[str] = (DEFAULT_PACK,),
+    pack_offset: float = 0.0,
 ) -> Table:
-    """Synthetic paired data. ``inputs`` maps parameter name to kind.
+    """Synthetic pack readings. ``inputs`` maps parameter name to kind.
 
     Numeric inputs are smooth signals with noise and a few missing values (NaN), so models
     meet the NaN contract in testing; circular ones wrap at 360; categorical ones cycle
-    through three states.
+    through three states. Each pack in ``packs`` gets ``rows`` readings, the k-th pack's
+    clock starting ``k * pack_offset`` seconds after the first (CON-03: packs may start at
+    different times). Rows are ordered by time, then pack.
     """
+    parts: list[Table] = []
+    for k, pid in enumerate(packs):
+        part = _one_pack(inputs, rows, seed + k, step)
+        part.time = part.time + k * pack_offset
+        part.pack = np.full(rows, pid, dtype=object)
+        parts.append(part)
+    if len(parts) == 1:
+        return parts[0]
+    time = np.concatenate([p.time for p in parts])
+    pack = np.concatenate([p.pack for p in parts if p.pack is not None])
+    order = np.lexsort((pack.astype(str), time))
+    return Table(
+        time=time[order],
+        lat=np.concatenate([p.lat for p in parts])[order],
+        lon=np.concatenate([p.lon for p in parts])[order],
+        columns={name: np.concatenate([p.columns[name] for p in parts])[order] for name in inputs},
+        pack=pack[order],
+    )
+
+
+def _one_pack(inputs: Mapping[str, str], rows: int, seed: int, step: float) -> Table:
     rng = np.random.default_rng(seed)
     t = SYNTHETIC_START + np.arange(rows, dtype=np.float64) * step
     phase = np.arange(rows) / 600.0
@@ -77,8 +105,14 @@ def chunk_invariance(
             )
             if not same:
                 problems.append(f"{name}: differs between chunks of {base_size} and {size} rows")
-        a = [(x.model, x.annotation.type, x.annotation.time_start) for x in base.annotations]
-        b = [(x.model, x.annotation.type, x.annotation.time_start) for x in other.annotations]
+        a = sorted(
+            (x.model, x.pack or "", x.annotation.type, x.annotation.time_start)
+            for x in base.annotations
+        )
+        b = sorted(
+            (x.model, x.pack or "", x.annotation.type, x.annotation.time_start)
+            for x in other.annotations
+        )
         if a != b:
             problems.append(f"annotations differ between chunks of {base_size} and {size} rows")
     return problems

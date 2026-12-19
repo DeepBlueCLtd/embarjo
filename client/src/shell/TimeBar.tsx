@@ -157,7 +157,7 @@ function useOverview(ctx: Context) {
         variant: ctx.variant,
         start,
         end,
-        properties: param ? [param] : ['ctd_temperature'],
+        properties: param ? [param] : ['temperature'],
         filter: null,
         rawFilter: false,
       }),

@@ -394,8 +394,7 @@ class JobEngine:
         target = core.data_path(d["id"])
         core.cache.drop(target)
         src.replace(target)
-        record = {k: v for k, v in result["record"].items() if k != "offset_warning"}
-        d.update(record)
+        d.update(result["record"])
         d["format_version"] = datafile.FORMAT_VERSION
         d["climatology_version"] = core.climatology["version"]
         d["mapping_version"] = core.mapping_doc["version"]

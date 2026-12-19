@@ -53,7 +53,11 @@ def _collections() -> list[dict[str, Any]]:
             "description": "One feature per imported trip",
             "itemType": "feature",
         },
-        {"id": "observations", "title": "Observations (raw paired rows)", "itemType": "feature"},
+        {
+            "id": "observations",
+            "title": "Observations (one row per sensor pack reading)",
+            "itemType": "feature",
+        },
         *[
             {"id": name, "title": f"Observations, {s} s overview level", "itemType": "feature"}
             for s, name in LEVELS
@@ -161,6 +165,8 @@ def _queryables(core: Core, cid: str, dataset: str | None) -> dict[str, Any]:
         ]
         if dataset and not records:
             raise ApiError(404, "NotFound", f"dataset {dataset} not found")
+        packs = sorted({p["id"] for d in records for p in d.get("packs", [])})
+        props["pack"] = {"type": "string", "title": "Sensor pack", "enum": packs}
         for d in records:
             for name, p in d["parameters"].items():
                 q: dict[str, Any] = {
@@ -170,8 +176,6 @@ def _queryables(core: Core, cid: str, dataset: str | None) -> dict[str, Any]:
                     "x-uuv-kind": p["kind"],
                     "x-uuv-group": p["group"],
                 }
-                if p.get("sensor"):
-                    q["x-uuv-sensor"] = p["sensor"]
                 if p.get("model"):
                     q["x-uuv-model"] = p["model"]
                     q["x-uuv-model-version"] = p["model_version"]

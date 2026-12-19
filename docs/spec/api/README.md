@@ -108,7 +108,7 @@ flowchart LR
   then drop every combining mark, then `ß`→`ss`, `æ`→`ae`, `œ`→`oe`, `ø`→`o`, `đ` and
   `ð`→`d`, `þ`→`th`, `ł`→`l`, dotless `ı`→`i`); replace every run of characters other
   than `a`–`z` and `0`–`9` by one `_`; then remove leading and trailing `_`. A measured parameter is
-  `normaliseName(sensor) + "_" + normaliseName(column)`; a derived one is
+  `normaliseName(column)`, the same for every sensor pack; a derived one is
   `normaliseName(model) + "__" + normaliseName(output)`. Names come from this rule only;
   display names, units and kinds come from the parameter mapping, never from the name.
   So `Température` → `temperature` and `Straße` → `strasse`. Two columns of one file that

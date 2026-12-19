@@ -6,7 +6,7 @@ from embarjo_helper import Chunk, Context, Result
 DESCRIPTOR = {
     "name": "surface_temp",
     "version": "1.0.0",
-    "inputs": ["ctd_temperature", "ctd_pressure"],
+    "inputs": ["temperature", "pressure"],
     "outputs": [{"name": "temperature", "unit": "°C", "kind": "continuous"}],
     "annotations": [],
     "seed": 0,
@@ -14,7 +14,7 @@ DESCRIPTOR = {
 
 
 def process(chunk: Chunk, state: dict, ctx: Context) -> Result:
-    t = chunk["ctd_temperature"]
-    p = chunk["ctd_pressure"]
+    t = chunk["temperature"]
+    p = chunk["pressure"]
     # NaN in, NaN out: missing values are never filled.
     return Result(outputs={"temperature": t + 3 * (1 - np.exp(-p / 1.0094 / 80))})

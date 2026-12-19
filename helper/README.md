@@ -20,5 +20,5 @@ enforces this. Example models are in `helper/examples/models/`.
 ```
 uv sync                      # from the repository root
 uv run pytest                # helper tests
-uv run embarjo-model test helper/examples/models/turn_rate.py --kind nav_heading=circular
+uv run embarjo-model test helper/examples/models/turn_rate.py --kind heading=circular
 ```

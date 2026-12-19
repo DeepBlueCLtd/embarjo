@@ -25,7 +25,7 @@ from embarjo_helper import Chunk, Context, Result
 DESCRIPTOR = {
     "name": "clim_echo",
     "version": "1.0.0",
-    "inputs": ["ctd_temperature"],
+    "inputs": ["temperature"],
     "outputs": [{"name": "clim", "unit": "°C", "kind": "continuous"}],
     "annotations": [],
     "seed": 0,
@@ -71,7 +71,7 @@ def test_models_and_comparison_use_the_edr_collection(
     )
     table = pa.ipc.open_stream(arrow.content).read_all()
     echo = table.column("clim_echo__clim").to_numpy()
-    compared = table.column("climatology__ctd_temperature").to_numpy()
+    compared = table.column("climatology__temperature").to_numpy()
     assert np.isfinite(echo).all()
     np.testing.assert_array_equal(echo, compared)
 

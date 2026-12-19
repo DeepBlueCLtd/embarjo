@@ -20,18 +20,42 @@ ClimatologyFn = Callable[[str, FloatArray, FloatArray, FloatArray], FloatArray]
 Column = npt.NDArray[Any]
 
 
+#: The pack id used when data has no pack column (one pack).
+DEFAULT_PACK = "pack1"
+
+
 @dataclass
 class Chunk:
-    """A time-ordered chunk of the paired data (about 10 000 rows).
+    """A time-ordered chunk of pack readings (about 10 000 rows per pack).
 
-    ``time`` is seconds since the epoch, UTC. ``columns`` holds the inputs the model
-    asked for, by parameter name. A model never sees rows after the chunk (FR-22).
+    ``time`` is seconds since the epoch, UTC; ``pack`` is each row's sensor pack id.
+    ``columns`` holds the inputs the model asked for, by parameter name. A model never
+    sees rows after the chunk (FR-22).
+
+    A per-pack model (scope ``pack``) gets one pack's rows. A multi-pack model (scope
+    ``multi``) gets every pack's rows for the same time span, plus rows within the
+    alignment tolerance either side; ``core`` marks the rows inside the span, and
+    ``timeline`` names the pack whose rows its outputs follow (the first pack in id
+    order). It matches packs only with ``align`` (FR-23).
     """
 
     time: FloatArray
     lat: FloatArray
     lon: FloatArray
     columns: Mapping[str, Column]
+    pack: Column | None = None
+    core: npt.NDArray[np.bool_] | None = None
+    timeline: str | None = None
+
+    def __post_init__(self) -> None:
+        n = int(self.time.shape[0])
+        if self.pack is None:
+            self.pack = np.full(n, DEFAULT_PACK, dtype=object)
+        if self.core is None:
+            self.core = np.ones(n, dtype=bool)
+        if self.timeline is None:
+            present = sorted({str(p) for p in self.pack})
+            self.timeline = present[0] if present else DEFAULT_PACK
 
     def __len__(self) -> int:
         return int(self.time.shape[0])
@@ -39,12 +63,23 @@ class Chunk:
     def __getitem__(self, name: str) -> Column:
         return self.columns[name]
 
+    @property
+    def packs(self) -> list[str]:
+        """The pack ids present in this chunk, in id order."""
+        assert self.pack is not None
+        return sorted({str(p) for p in self.pack})
+
     def frame(self) -> pd.DataFrame:
         """The chunk as a pandas DataFrame indexed by UTC time (needs pandas)."""
         import pandas as pd
 
         index = pd.to_datetime((self.time * 1e9).astype(np.int64), unit="ns", utc=True)
-        data: dict[str, Any] = {"lat": self.lat, "lon": self.lon, **self.columns}
+        data: dict[str, Any] = {
+            "pack": self.pack,
+            "lat": self.lat,
+            "lon": self.lon,
+            **self.columns,
+        }
         return pd.DataFrame(data, index=index)
 
 

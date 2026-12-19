@@ -15,7 +15,7 @@ def front_table(rows: int = 20_000) -> Table:
     pressure = np.full(rows, 5.0)
     lat = (50 + np.arange(rows) * 1e-5).astype(np.float64)
     lon = (-10 + np.arange(rows) * 1e-5).astype(np.float64)
-    return Table(t, lat, lon, {"ctd_temperature": temp, "ctd_pressure": pressure})
+    return Table(t, lat, lon, {"temperature": temp, "pressure": pressure})
 
 
 def test_example_models_find_the_planted_front(examples: Path) -> None:
@@ -38,7 +38,7 @@ def test_results_do_not_depend_on_chunk_size(examples: Path) -> None:
     models = [load_model(examples / "surface_temp.py"), load_model(examples / "front_detector.py")]
     assert chunk_invariance(models, front_table(), sizes=(997, 4000, 10_000)) == []
     turn = [load_model(examples / "turn_rate.py")]
-    table = synthetic_table({"nav_heading": "circular"}, rows=15_000)
+    table = synthetic_table({"heading": "circular"}, rows=15_000)
     assert chunk_invariance(turn, table, sizes=(997, 10_000)) == []
 
 
@@ -130,6 +130,6 @@ def test_chunk_as_pandas_frame() -> None:
     table = front_table(200)
     chunk = Chunk(table.time, table.lat, table.lon, dict(table.columns))
     frame = chunk.frame()
-    assert list(frame.columns) == ["lat", "lon", "ctd_temperature", "ctd_pressure"]
+    assert list(frame.columns) == ["pack", "lat", "lon", "temperature", "pressure"]
     assert str(frame.index.dtype) == "datetime64[ns, UTC]"
     assert frame.index[0].isoformat() == "2026-01-01T00:00:00+00:00"

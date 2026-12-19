@@ -1,6 +1,10 @@
-"""Import steps (FR-04 to FR-06): group and order file sequences, check continuity,
-quarantine unreadable rows, drop exact repeats at file boundaries, pair the sensors.
+"""Import steps (FR-04 to FR-06): group and order each sensor pack's file sequence, check
+continuity, quarantine unreadable rows, drop exact repeats at file boundaries, and store
+one row per pack reading (FR-05, decision record 0007): packs are never matched here.
 Nothing is patched. Mirrors mock/src/ingest.ts; the contract tests keep them aligned.
+
+A pack is identified by the file-name prefix before the sequence number (assumed until
+real files arrive, SRD §9).
 """
 
 from __future__ import annotations
@@ -22,10 +26,6 @@ from .timeutil import from_iso, to_iso
 
 _FILE = re.compile(r"^([A-Za-z][A-Za-z0-9]*)_(\d+)\.csv$", re.I)
 REPEAT_WINDOW = 64
-PAIR_TOLERANCE = 0.5
-OFFSET_WARNING_SECONDS = 0.2  # [proposed] FR-05
-#: At most two sensors are paired (FR-05, OQ-07).
-MAX_SENSORS = 2
 
 
 def parse_file_name(name: str) -> tuple[str, int] | None:
@@ -50,25 +50,22 @@ def trip_files(folder: Path) -> list[Path]:
     return sorted(p for p in folder.iterdir() if p.is_file() and parse_file_name(p.name))
 
 
+def _header_names(path: Path) -> list[tuple[str, str]]:
+    first = path.read_bytes().decode("utf-8", errors="replace").replace("\r\n", "\n")
+    header = [h.strip() for h in next(csv.reader([first.split("\n", 1)[0]]))]
+    return [(h, measured_name(h)) for h in header[3:]]
+
+
 def trip_shape_problem(paths: list[Path]) -> tuple[str, str] | None:
-    """Refusals checked before any row is read (preview, import and build alike): more
-    than two sensors (OQ-07), or two columns of one sensor with one name (OQ-06)."""
-    groups = group_files(paths)
-    sensors = list(groups)
-    if len(sensors) > MAX_SENSORS:
-        extra = sensors[MAX_SENSORS:]
-        return (
-            "TooManySensors",
-            f"files from {len(sensors)} sensors ({', '.join(sensors)}); at most {MAX_SENSORS} "
-            f"are supported. Remove the files of {', '.join(extra)}",
-        )
-    for sensor, files in groups.items():
+    """Refusals checked before any row is read (preview, import and build alike): two
+    columns with one name (OQ-06), or packs that do not share the same columns (FR-02).
+    Any number of packs is accepted (decision record 0007)."""
+    columns: dict[str, set[str]] = {}
+    for pack, files in group_files(paths).items():
+        names: set[str] = set()
         for f in files:
-            first = f.read_bytes().decode("utf-8", errors="replace").replace("\r\n", "\n")
-            header = [h.strip() for h in next(csv.reader([first.split("\n", 1)[0]]))]
             seen: dict[str, str] = {}
-            for h in header[3:]:
-                name = measured_name(sensor, h)
+            for h, name in _header_names(f):
                 if name in seen:
                     return (
                         "ParameterNameClash",
@@ -76,12 +73,33 @@ def trip_shape_problem(paths: list[Path]) -> tuple[str, str] | None:
                         "rename one",
                     )
                 seen[name] = h
+            names |= set(seen)
+        columns[pack] = names
+    if len(columns) > 1:
+        first, *rest = columns
+        for pack in rest:
+            if columns[pack] != columns[first]:
+                only_first = sorted(columns[first] - columns[pack])
+                only_this = sorted(columns[pack] - columns[first])
+                detail = "; ".join(
+                    x
+                    for x in (
+                        f"{first} has {', '.join(only_first)}" if only_first else "",
+                        f"{pack} has {', '.join(only_this)}" if only_this else "",
+                    )
+                    if x
+                )
+                return (
+                    "PackColumnsDiffer",
+                    f"sensor packs {first} and {pack} do not have the same columns ({detail}); "
+                    "every pack must carry the same instruments",
+                )
     return None
 
 
 @dataclass
-class Sensor:
-    sensor: str
+class Pack:
+    pack: str
     files: list[dict[str, Any]]
     time: np.ndarray
     lat: np.ndarray
@@ -92,7 +110,7 @@ class Sensor:
 
 @dataclass
 class ParsedTrip:
-    sensors: list[Sensor] = field(default_factory=list)
+    packs: list[Pack] = field(default_factory=list)
     quarantined: list[dict[str, Any]] = field(default_factory=list)
     dropped: list[dict[str, Any]] = field(default_factory=list)
     boundaries: list[dict[str, Any]] = field(default_factory=list)
@@ -108,9 +126,9 @@ def _time(cell: str) -> float | None:
         return None
 
 
-def parse_sensor(
-    sensor: str, files: list[Path], mapping: dict[str, MappingEntry], trip: ParsedTrip
-) -> Sensor:
+def parse_pack(
+    pack: str, files: list[Path], mapping: dict[str, MappingEntry], trip: ParsedTrip
+) -> Pack:
     time: list[float] = []
     lat: list[float] = []
     lon: list[float] = []
@@ -126,7 +144,7 @@ def parse_sensor(
         header = [h.strip() for h in next(csv.reader([lines[0] if lines else ""]))]
         cols: list[tuple[str, bool]] = []
         for h in header[3:]:
-            name = measured_name(sensor, h)
+            name = measured_name(h)
             kind = mapping[name].kind if name in mapping else "continuous"
             cols.append((name, kind in ("continuous", "circular")))
         for name, is_num in cols:
@@ -193,7 +211,7 @@ def parse_sensor(
                 if gap != 0 or repeats > 0:
                     trip.boundaries.append(
                         {
-                            "sensor": sensor,
+                            "pack": pack,
                             "after_file": previous_name,
                             "before_file": f.name,
                             "kind": "gap" if gap > 0 else "overlap",
@@ -223,8 +241,8 @@ def parse_sensor(
         previous_tail = set(tail)
         previous_name = f.name
         info.append({"name": f.name, "hash": hashlib.sha256(raw_bytes).hexdigest(), "rows": rows})
-    return Sensor(
-        sensor=sensor,
+    return Pack(
+        pack=pack,
         files=info,
         time=np.asarray(time, dtype=np.float64),
         lat=np.asarray(lat, dtype=np.float64),
@@ -236,112 +254,62 @@ def parse_sensor(
 
 def parse_trip(folder: Path, mapping: dict[str, MappingEntry]) -> ParsedTrip:
     trip = ParsedTrip()
-    for sensor, files in group_files(trip_files(folder)).items():
-        s = parse_sensor(sensor, files, mapping, trip)
-        trip.total_rows += len(s.time)
-        trip.sensors.append(s)
+    for pack, files in group_files(trip_files(folder)).items():
+        p = parse_pack(pack, files, mapping, trip)
+        trip.total_rows += len(p.time)
+        trip.packs.append(p)
     trip.total_rows += len(trip.quarantined) + len(trip.dropped)
     return trip
 
 
 @dataclass
-class Paired:
+class Readings:
+    """One row per pack reading, ordered by time then pack (FR-05)."""
+
     time: np.ndarray
+    pack: np.ndarray
     lat: np.ndarray
     lon: np.ndarray
     numeric: dict[str, np.ndarray]
     text: dict[str, np.ndarray]
     spans: list[dict[str, Any]]
-    offset_warning: str | None
 
 
-def pair_sensors(sensors: list[Sensor]) -> Paired:
-    """FR-05: nearest reading of the other sensor within ±0.5 s; the first sensor gives time."""
-    if not sensors:
-        raise ValueError("no sensor files found")
+def combine_packs(packs: list[Pack]) -> Readings:
+    """FR-05: every pack's readings in one table keyed by (pack, time); no matching."""
+    if not packs:
+        raise ValueError("no sensor pack files found")
     spans: list[dict[str, Any]] = [
         {
-            "sensor": s.sensor,
-            "time_start": to_iso(float(s.time[0])) if len(s.time) else None,
-            "time_end": to_iso(float(s.time[-1])) if len(s.time) else None,
-            "offset_start": None,
-            "offset_end": None,
+            "id": p.pack,
+            "time_start": to_iso(float(p.time[0])) if len(p.time) else None,
+            "time_end": to_iso(float(p.time[-1])) if len(p.time) else None,
+            "rows": len(p.time),
         }
-        for s in sensors
+        for p in packs
     ]
-    a = sensors[0]
-    if len(sensors) == 1:
-        return Paired(
-            a.time,
-            a.lat,
-            a.lon,
-            a.numeric,
-            {k: np.array(v, dtype=object) for k, v in a.text.items()},
-            spans,
-            None,
-        )
-    b = sensors[1]
-    ra: list[int] = []
-    rb: list[int] = []
-    i = j = 0
-    na, nb = len(a.time), len(b.time)
-    at, bt = a.time.tolist(), b.time.tolist()
-    inf = math.inf
-    while i < na or j < nb:
-        ta = at[i] if i < na else inf
-        tb = bt[j] if j < nb else inf
-        if abs(ta - tb) <= PAIR_TOLERANCE:
-            tb2 = bt[j + 1] if j + 1 < nb else inf
-            if abs(ta - tb2) < abs(ta - tb):
-                ra.append(-1)
-                rb.append(j)
-                j += 1
-                continue
-            ra.append(i)
-            rb.append(j)
-            i += 1
-            j += 1
-        elif ta < tb:
-            ra.append(i)
-            rb.append(-1)
-            i += 1
-        else:
-            ra.append(-1)
-            rb.append(j)
-            j += 1
-    ia = np.asarray(ra)
-    ib = np.asarray(rb)
-    use_a = ia >= 0
-    time = np.where(use_a, a.time[np.maximum(ia, 0)], b.time[np.maximum(ib, 0)])
-    lat = np.where(use_a, a.lat[np.maximum(ia, 0)], b.lat[np.maximum(ib, 0)])
-    lon = np.where(use_a, a.lon[np.maximum(ia, 0)], b.lon[np.maximum(ib, 0)])
+    time = np.concatenate([p.time for p in packs])
+    pack = np.concatenate([np.full(len(p.time), p.pack, dtype=object) for p in packs])
+    order = np.lexsort((pack.astype(str), time))
+    num_names = sorted({k for p in packs for k in p.numeric})
+    txt_names = sorted({k for p in packs for k in p.text})
 
-    def pick_num(arr: np.ndarray, rows: np.ndarray) -> np.ndarray:
-        if arr.size == 0:
-            return np.full(rows.shape, np.nan)
-        return np.where(rows >= 0, arr[np.maximum(rows, 0)], np.nan)
-
-    def pick_text(arr: list[str | None], rows: np.ndarray) -> np.ndarray:
-        src = np.array([*arr, None], dtype=object)
-        out: np.ndarray = src[np.where(rows >= 0, rows, len(arr))]
+    def num(name: str) -> np.ndarray:
+        parts = [p.numeric.get(name, np.full(len(p.time), np.nan)) for p in packs]
+        out: np.ndarray = np.concatenate(parts)[order]
         return out
 
-    numeric = {k: pick_num(v, ia) for k, v in a.numeric.items()}
-    numeric.update({k: pick_num(v, ib) for k, v in b.numeric.items()})
-    text = {k: pick_text(v, ia) for k, v in a.text.items()}
-    text.update({k: pick_text(v, ib) for k, v in b.text.items()})
-    both = (ia >= 0) & (ib >= 0)
-    warning = None
-    if both.any():
-        offsets = b.time[ib[both]] - a.time[ia[both]]
-        k = min(60, len(offsets))
-        start, end = float(offsets[:k].mean()), float(offsets[-k:].mean())
-        for span in spans:
-            span["offset_start"] = round(start, 3)
-            span["offset_end"] = round(end, 3)
-        if abs(end - start) > OFFSET_WARNING_SECONDS:
-            warning = (
-                f"pairing offset changed by {end - start:.2f} s "
-                "between start and end of the overlap"
-            )
-    return Paired(time, lat, lon, numeric, text, spans, warning)
+    def txt(name: str) -> np.ndarray:
+        parts = [np.array(p.text.get(name, [None] * len(p.time)), dtype=object) for p in packs]
+        out: np.ndarray = np.concatenate(parts)[order]
+        return out
+
+    return Readings(
+        time=time[order],
+        pack=pack[order],
+        lat=np.concatenate([p.lat for p in packs])[order],
+        lon=np.concatenate([p.lon for p in packs])[order],
+        numeric={k: num(k) for k in num_names},
+        text={k: txt(k) for k in txt_names},
+        spans=spans,
+    )

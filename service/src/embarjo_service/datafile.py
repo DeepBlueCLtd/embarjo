@@ -1,7 +1,8 @@
 """Dataset files (architecture §3.3): one SQLite file per build, disposable, never migrated.
 
-Tables: ``meta``, ``obs`` (paired rows plus derived columns), ``lvl_{seconds}`` (overview
-levels), ``model_annotations``. A bump of ``FORMAT_VERSION`` makes datasets stale so they
+Tables: ``meta``, ``obs`` (one row per sensor pack reading, keyed by pack and time, plus
+derived columns; decision record 0007), ``lvl_{seconds}`` (overview levels, one row per
+pack per bucket), ``model_annotations``. A bump of ``FORMAT_VERSION`` makes datasets stale so they
 are rebuilt (AR-03). Readers load a file's columns once and keep a small cache.
 """
 
@@ -18,18 +19,21 @@ from typing import Any
 
 import numpy as np
 
-from .levels import LEVELS, Level, build_level
+from .levels import LEVELS, Level, build_pack_level
 
-FORMAT_VERSION = "1"
+FORMAT_VERSION = "2"  # 2: one row per sensor pack reading (decision record 0007)
 
 
 @dataclass
 class Rows:
+    """One row per pack reading, ordered by time then pack."""
+
     time: np.ndarray
     lat: np.ndarray
     lon: np.ndarray
     numeric: dict[str, np.ndarray]
     text: dict[str, np.ndarray]
+    pack: np.ndarray
 
     def __len__(self) -> int:
         return int(self.time.shape[0])
@@ -39,7 +43,21 @@ class Rows:
             self.time[a:b], self.lat[a:b], self.lon[a:b],
             {k: v[a:b] for k, v in self.numeric.items()},
             {k: v[a:b] for k, v in self.text.items()},
+            self.pack[a:b],
         )  # fmt: skip
+
+    def take(self, keep: np.ndarray) -> Rows:
+        """The rows selected by a boolean mask or index array."""
+        return Rows(
+            self.time[keep], self.lat[keep], self.lon[keep],
+            {k: v[keep] for k, v in self.numeric.items()},
+            {k: v[keep] for k, v in self.text.items()},
+            self.pack[keep],
+        )  # fmt: skip
+
+    @property
+    def packs(self) -> list[str]:
+        return sorted({str(p) for p in self.pack})
 
 
 @dataclass
@@ -60,7 +78,9 @@ def _nullable(a: np.ndarray) -> list[float | None]:
 
 def build_levels(rows: Rows, kinds: dict[str, str]) -> list[Level]:
     return [
-        build_level(rows.time, rows.lat, rows.lon, rows.numeric, rows.text, kinds, s)
+        build_pack_level(
+            rows.time, rows.pack, rows.lat, rows.lon, rows.numeric, rows.text, kinds, s
+        )
         for s, _ in LEVELS
     ]
 
@@ -78,19 +98,25 @@ def write(path: Path, data: DatasetData) -> None:
             [("format_version", FORMAT_VERSION), ("kinds", json.dumps(data.kinds))],
         )
         num, txt = list(r.numeric), list(r.text)
-        cols = ["time", "lat", "lon", *num, *txt]
-        types = ["REAL PRIMARY KEY", "REAL", "REAL", *["REAL"] * len(num), *["TEXT"] * len(txt)]
+        cols = ["pack", "time", "lat", "lon", *num, *txt]
+        types = ["TEXT", "REAL", "REAL", "REAL", *["REAL"] * len(num), *["TEXT"] * len(txt)]
         defs = ", ".join(f"{q(c)} {t}" for c, t in zip(cols, types, strict=True))
-        con.execute(f"CREATE TABLE obs ({defs})")
-        arrays: list[list[Any]] = [r.time.tolist(), r.lat.tolist(), r.lon.tolist()]
+        con.execute(f"CREATE TABLE obs ({defs}, PRIMARY KEY (pack, time))")
+        arrays: list[list[Any]] = [
+            [str(p) for p in r.pack],
+            r.time.tolist(),
+            r.lat.tolist(),
+            r.lon.tolist(),
+        ]
         arrays += [_nullable(r.numeric[k]) for k in num]
         arrays += [list(r.text[k]) for k in txt]
         con.executemany(
             f"INSERT INTO obs VALUES ({', '.join('?' * len(cols))})", zip(*arrays, strict=True)
         )
         for lv in data.levels:
-            lcols = ["bucket_start", "n", "lat", "lon"]
+            lcols = ["pack", "bucket_start", "n", "lat", "lon"]
             larrays: list[list[Any]] = [
+                [str(p) for p in lv.pack],
                 lv.start.tolist(),
                 lv.n.tolist(),
                 lv.lat.tolist(),
@@ -136,7 +162,7 @@ def read(path: Path) -> DatasetData:
         kinds: dict[str, str] = json.loads(
             con.execute("SELECT value FROM meta WHERE key='kinds'").fetchone()[0]
         )
-        cur = con.execute("SELECT * FROM obs ORDER BY time")
+        cur = con.execute("SELECT * FROM obs ORDER BY time, pack")
         names = [d[0] for d in cur.description]
         data = cur.fetchall()
         cols = list(zip(*data, strict=True)) if data else [()] * len(names)
@@ -147,12 +173,13 @@ def read(path: Path) -> DatasetData:
 
         rows = Rows(
             f64(by["time"]), f64(by["lat"]), f64(by["lon"]),
-            {k: f64(by[k]) for k in names[3:] if kinds.get(k) != "categorical"},
-            {k: np.array(by[k], dtype=object) for k in names[3:] if kinds.get(k) == "categorical"},
+            {k: f64(by[k]) for k in names[4:] if kinds.get(k) != "categorical"},
+            {k: np.array(by[k], dtype=object) for k in names[4:] if kinds.get(k) == "categorical"},
+            np.array(by["pack"], dtype=object),
         )  # fmt: skip
         levels: list[Level] = []
         for seconds, _ in LEVELS:
-            cur = con.execute(f"SELECT * FROM lvl_{seconds} ORDER BY bucket_start")
+            cur = con.execute(f"SELECT * FROM lvl_{seconds} ORDER BY bucket_start, pack")
             lnames = [d[0] for d in cur.description]
             ldata = cur.fetchall()
             lc = dict(
@@ -168,6 +195,7 @@ def read(path: Path) -> DatasetData:
                 np.array(lc["n"], dtype=np.int64),
                 f64(lc["lat"]),
                 f64(lc["lon"]),
+                pack=np.array(lc["pack"], dtype=object),
             )
             for name, kind in kinds.items():
                 if kind == "categorical" and f"{name}_mode" in lc:
