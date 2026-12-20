@@ -52,7 +52,9 @@ PC's.
   (`client/src/state/store.ts`, `client/src/data/dataLayer.ts`), imported through the
   `@client` alias; a probe that only listens reports what those do.
 - **Inspectors**: files as the service sees them (quarantined lines marked); an SQLite
-  file's tables, row counts and schema, with a read-only SQL box; a NetCDF file's
+  file's tables, row counts and schema, with a read-only SQL box (the counts are made
+  again at each step, after each burst of messages and whenever Run is pressed, so they
+  follow a file that is written to while it is open); a NetCDF file's
   dimensions and variables, with one plane as a heat map and the cell the build read
   marked; the registered models with each chunk's inputs and outputs; and any message
   in full. They

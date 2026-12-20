@@ -65,41 +65,69 @@ async function describeFile({ host, root, path }: At): Promise<TableInfo[]> {
     path,
     "SELECT type, name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type DESC, name",
   );
-  const out: TableInfo[] = [];
-  for (const [type, name, schema] of listed.rows as [string, string, string | null][]) {
-    let rows: number | null = null;
-    if (type === 'table')
-      rows = (await sql(host, root, path, `SELECT count(*) FROM ${quoted(name)}`))
-        .rows[0]![0] as number;
-    out.push({ type, name, schema, rows });
-  }
-  return out;
+  const found = listed.rows as [string, string, string | null][];
+  // Every table is counted by one statement, so the counts are of one moment.
+  const tables = found.filter(([type]) => type === 'table').map(([, name]) => name);
+  const counts = tables.length
+    ? ((
+        await sql(
+          host,
+          root,
+          path,
+          `SELECT ${tables.map((t) => `(SELECT count(*) FROM ${quoted(t)})`).join(', ')}`,
+        )
+      ).rows[0] as number[])
+    : [];
+  return found.map(([type, name, schema]) => ({
+    type,
+    name,
+    schema,
+    rows: type === 'table' ? (counts[tables.indexOf(name)] ?? null) : null,
+  }));
+}
+
+/** A value that follows `value` once it has stopped changing for `ms`. */
+function useSettled<T>(value: T, ms: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), ms);
+    return () => clearTimeout(timer);
+  }, [value, ms]);
+  return settled;
 }
 
 export function SqliteView(at: At & { sql?: string | null }) {
-  // Counts change as the tour moves on (a job row, a catalogue row): ask again each step.
+  // The file changes while it is open (a job row, a catalogue row, a build's
+  // annotations), and not only as the tour moves on: count again at each step, after
+  // each burst of messages (reading the file sends none), and whenever Run is pressed.
   const step = useTour((s) => s.step);
+  const heard = useSettled(
+    useTour((s) => s.events.length),
+    300,
+  );
+  const [asked, setAsked] = useState(0);
   const tables = useLoad(
     () => describeFile(at),
-    `sqlite:${at.root}:${at.path}:${step}`,
+    `sqlite:${at.root}:${at.path}:${step}:${heard}:${asked}`,
     `${at.root}:${at.path}`,
   );
   const [draft, setDraft] = useState('');
   const [statement, setStatement] = useState('');
   const result = useLoad<SqlResult>(
     statement ? () => sql(at.host, at.root, at.path, statement) : null,
-    `sql:${at.root}:${at.path}:${statement}:${step}`,
+    `sql:${at.root}:${at.path}:${statement}:${step}:${asked}`,
     `${at.root}:${at.path}:${statement}`,
   );
   const run = (text: string) => {
     setDraft(text);
     setStatement(text.trim());
+    setAsked((n) => n + 1);
   };
   // A statement the tour asked for is run as if the reader had typed it.
-  const asked = at.sql ?? null;
+  const wanted = at.sql ?? null;
   useEffect(() => {
-    if (asked) run(asked);
-  }, [asked]);
+    if (wanted) run(wanted);
+  }, [wanted]);
   const picked = tables.value?.find(
     (t) => statement === `SELECT * FROM ${quoted(t.name)} LIMIT 20`,
   );
@@ -130,7 +158,7 @@ export function SqliteView(at: At & { sql?: string | null }) {
                   `${t.name} (${t.type})`
                 )}
               </td>
-              <td>{t.rows?.toLocaleString('en-GB') ?? ''}</td>
+              <td data-rows-of={t.name}>{t.rows?.toLocaleString('en-GB') ?? ''}</td>
             </tr>
           ))}
         </tbody>
