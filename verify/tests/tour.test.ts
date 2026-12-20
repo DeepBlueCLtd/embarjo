@@ -50,6 +50,28 @@ describe('verification tour in the browser', () => {
           // The catalogue file, the climatology file and the dataset file open as the
           // steps that concern them are reached.
           if (n === 3 || n === 10) await page.waitForSelector('[data-testid=sqlite] .ve-open');
+          if (n === 3) {
+            // The catalogue file stays open while the build goes on writing to it: the
+            // row counts follow, without a step or a press, and agree with a count made
+            // by hand.
+            await page.waitForFunction(
+              () => Number(document.querySelector('[data-rows-of=docs]')?.textContent) > 1,
+              null,
+              { timeout: 240_000 },
+            );
+            await page.fill('.ve-sql textarea', 'SELECT count(*) FROM docs');
+            await page.click('.ve-sql button');
+            await page.waitForSelector('[data-testid=sql-result] td');
+            // The same statement, run again, is asked again.
+            await page.click('.ve-sql button');
+            await page.waitForFunction(
+              () =>
+                document.querySelector('[data-rows-of=docs]')?.textContent ===
+                document.querySelector('[data-testid=sql-result] td')?.textContent,
+              null,
+              { timeout: 30_000 },
+            );
+          }
           if (n === 8) await page.waitForSelector('[data-testid=heat-map]');
           if (n === 7) {
             await page.waitForSelector('[data-testid=model-source]');
