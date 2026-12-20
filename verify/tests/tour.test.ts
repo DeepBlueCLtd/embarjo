@@ -1,7 +1,8 @@
 /**
  * The tour, end to end, in headless Chromium (VV-14): the built page imports the bundled
  * synthetic trip through all eleven steps on the real service and build worker, then adds
- * a model and rebuilds, registers a model that hangs, and follows an analyst's query.
+ * a model and rebuilds, registers a model that hangs, follows an analyst's query, and saves
+ * and restores layouts and favourites in the browser's database.
  *
  * Runs when EMBARJO_PYODIDE_DIST names a built verification page (verify/dist).
  */
@@ -198,6 +199,37 @@ describe('verification tour in the browser', () => {
           }
         });
         await checked(34);
+
+        // Layouts and favourites (FR-48, FR-49): the client's own persistence code on the
+        // browser's database, a restart from what it kept, and nothing sent to the service.
+        await run('storage', 6, async (n) => {
+          if (n === 1) {
+            await page.waitForSelector('[data-testid=storage] [data-store=savedQueries]');
+            expect(await text('stores')).toContain('found none');
+          }
+          if (n === 2) {
+            expect(await text('favourite')).toContain('Warm water');
+            expect(await text('favourite')).toContain('after the write: 0');
+            await page.waitForSelector('[data-testid=storage] [data-record^=q-]');
+          }
+          if (n === 3) expect(await text('layout')).toContain('600 s window, Temperature >');
+          if (n === 4) {
+            expect(await text('offered')).toContain('Offered favourites: Warm water');
+            expect(await text('offered')).toContain('own: First ten minutes');
+            expect(await page.textContent('[data-panel=saved]')).toContain('Warm water');
+          }
+          if (n === 5) expect(await text('loaded')).toContain('1 chip');
+          if (n === 6) expect(await text('applied')).toContain('600 s window, Temperature >');
+        });
+        // The storage tap shows the client's reads and writes, and can be switched off.
+        const withStorage = await shown();
+        await page.locator('.ve-tap-storage input').uncheck();
+        expect(await shown()).toBeLessThan(withStorage);
+        // Storage is the page's own: the analyst client's database on this site is not made.
+        expect(
+          await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name)),
+        ).toEqual(['embarjo-verification-tour']);
+        await checked(39);
       } catch (e) {
         throw new Error(`${String(e)}\n${logs.slice(-30).join('\n')}`, { cause: e });
       } finally {

@@ -244,7 +244,7 @@ flowchart LR
     PH["Placeholder panels"]
     Real["Client's own store, filter model,<br/>data layer and API module"]
     Probe["Probe (listens only)"]
-    Log["Message log, four taps"]
+    Log["Message log, five taps"]
     Insp["Inspectors"]
   end
   Steps -- "live steps call" --> Real
@@ -252,6 +252,8 @@ flowchart LR
   Real -- "transport" --> Svc["Service (Web Worker 1)"]
   Real -. "state changes" .-> Probe
   Probe --> Log
+  Real -- "persistence code" --> IDB[("Browser database<br/>(own name on this page)")]
+  IDB -. "reads and writes" .-> Probe
   Svc -- "GET /_trace (waiting read)" --> Log
   Svc -- "/_inspect/ and the ordinary API" --> Insp
 ```
@@ -264,11 +266,15 @@ flowchart LR
   pause a worker. So the page does not perform the steps of the build: `trace.ts` places
   each trace event on the step it reports (by the worker's stage name or the event's
   kind), and the log shows the events of the steps the reader has reached.
-- Four processes share the page: import a trip; add a model and rebuild; a model that
-  hangs; an analyst's query. The last three start from the imported trip, in any order,
+- Five processes share the page: import a trip; add a model and rebuild; a model that
+  hangs; an analyst's query; layouts and favourites. The last four start from the imported trip, in any order,
   once each. Where a process needs the helper's command-line tool (a registration), the
   page sends the tool's request itself, without an `Origin` header
   (`verify/src/tour/models.ts` holds the two example descriptors it sends).
+- Layouts and favourites run on the client's own persistence code (`client/src/persist/`)
+  against the browser's real database. `verify/src/tour/storageProbe.ts` listens to its
+  reads and writes, opens the database under the page's own name so that the analyst
+  client's data on the same site is untouched, and empties it when the page loads.
 - Live specification checks (`verify/src/tour/checks.ts`) are predicates over what the
   page has observed. Each cites one rule ID of `docs/spec/` and links to it; none changes
   the run. The site gives every rule an anchor (`tools/site/build-site.mjs`).

@@ -8,6 +8,7 @@ import { canStart } from './run';
 import { useTour, visible, type LogEvent } from './state';
 import { at, place, PROCESSES, span, STEPS } from './steps';
 import { existsSync } from 'node:fs';
+import { storageLine } from './storageProbe';
 import { describe as line, placer, stepOf, tapOf, TAPS, type TraceEvent } from './trace';
 
 const LAST = span('import').last;
@@ -30,8 +31,8 @@ describe('verification tour', () => {
     ).toEqual([4, 5, 6, 7, 8, 9, 10]);
   });
 
-  test('[VV-14] four processes follow one another, each counted from its own first step', () => {
-    expect(PROCESSES.map((p) => p.id)).toEqual(['import', 'model', 'hang', 'query']);
+  test('[VV-14] five processes follow one another, each counted from its own first step', () => {
+    expect(PROCESSES.map((p) => p.id)).toEqual(['import', 'model', 'hang', 'query', 'storage']);
     expect(place(11)).toEqual({ index: 11, of: 11 });
     let expected = 12;
     for (const p of PROCESSES.slice(1)) {
@@ -364,7 +365,7 @@ describe('live specification checks', () => {
     ).toBeNull();
   });
 
-  const all = (process: 'model' | 'hang' | 'query') => upTo(span(process).last);
+  const all = (process: 'model' | 'hang' | 'query' | 'storage') => upTo(span(process).last);
   const registration = (failed: string | null) => ({
     ok: failed === null,
     checks: [
@@ -382,7 +383,7 @@ describe('live specification checks', () => {
       : {}),
     stale: failed === null ? [job.dataset as string] : undefined,
   });
-  const outcomes = async (o: Observed, process: 'model' | 'hang' | 'query') =>
+  const outcomes = async (o: Observed, process: 'model' | 'hang' | 'query' | 'storage') =>
     Object.fromEntries(
       (await judge(o, process, all(process))).map((r) => [
         `${r.check.rule}@${STEPS[r.check.step]!.id}`,
@@ -494,5 +495,94 @@ describe('live specification checks', () => {
       'OBS-01@query-filter': null,
     });
     expect((await outcomes(o(546), 'query'))['OBS-05@query-proof']).toBe(false);
+  });
+
+  test('[VV-14] [FR-49] the browser storage checks compare what the browser holds with the view', async () => {
+    const chip = { id: 'tour-chip', label: 'Temperature > 11.2', expr: {}, enabled: true };
+    const view = { contexts: [{ id: 'ctx-a', window: [0, 600] }], filters: [chip] };
+    const put = {
+      id: 'c1',
+      seq: 1,
+      time: '2026-03-02T06:00:01.000Z',
+      source: 'storage',
+      kind: 'put',
+      store: 'savedQueries',
+      step: at('store-favourite'),
+    } as LogEvent;
+    const request = (time: string) => ({
+      ...put,
+      id: `t${time}`,
+      time,
+      source: 'service',
+      kind: 'http',
+    });
+    const kept = (over: Partial<Observed['facts']['kept']> = {}) =>
+      ({
+        ...facts.kept,
+        favourite: { id: 'q-1', name: 'Warm water', filters: [chip] },
+        chips: JSON.stringify([chip]),
+        matched: 547,
+        layout: { id: 'user-1', name: 'First ten minutes', readOnly: false, view },
+        layoutView: JSON.stringify(view),
+        left: '{"contexts":[]}',
+        restart: {
+          view: '{"contexts":[]}',
+          queries: ['Warm water'],
+          presets: ['First ten minutes'],
+        },
+        loaded: {
+          chips: JSON.stringify([{ label: chip.label, expr: {}, enabled: true }]),
+          ids: ['tour-chip-abc'],
+          matched: 547,
+        },
+        ...over,
+      }) as Observed['facts']['kept'];
+    const o = (
+      over: Partial<Observed['facts']['kept']> = {},
+      events: LogEvent[] = [put],
+    ): Observed => ({
+      ...observed(0),
+      events,
+      facts: { ...facts, kept: kept(over) },
+    });
+    expect(await outcomes(o(), 'storage')).toEqual({
+      'WSP-13@store-favourite': true,
+      'WSP-14@store-favourite': true,
+      'WSP-12@store-layout': true,
+      'WSP-14@store-restart': true,
+      'WSP-13@store-load': true,
+    });
+    // A request to the service after the write, a view that came back different, a
+    // favourite not offered, chips loaded under the saved ids: each is a failure.
+    const late = await outcomes(o({}, [put, request('2026-03-02T06:00:02.000Z')]), 'storage');
+    expect(late['WSP-14@store-favourite']).toBe(false);
+    const early = await outcomes(o({}, [request('2026-03-02T06:00:00.500Z'), put]), 'storage');
+    expect(early['WSP-14@store-favourite']).toBe(true);
+    expect((await outcomes(o({ left: '{}' }), 'storage'))['WSP-14@store-restart']).toBe(false);
+    const none = { view: '{"contexts":[]}', queries: [], presets: ['First ten minutes'] };
+    expect((await outcomes(o({ restart: none }), 'storage'))['WSP-14@store-restart']).toBe(false);
+    const same = { ...kept().loaded!, ids: ['tour-chip'] };
+    expect((await outcomes(o({ loaded: same }), 'storage'))['WSP-13@store-load']).toBe(false);
+    expect((await outcomes(o({ layoutView: '{}' }), 'storage'))['WSP-12@store-layout']).toBe(false);
+    // Nothing is judged before the browser has been read.
+    expect(await outcomes({ ...observed(0), events: [] }, 'storage')).toEqual({
+      'WSP-13@store-favourite': null,
+      'WSP-14@store-favourite': null,
+      'WSP-12@store-layout': null,
+      'WSP-14@store-restart': null,
+      'WSP-13@store-load': null,
+    });
+  });
+
+  test('[VV-14] [FR-49] a read or write of browser storage has a tap and a line of text', () => {
+    expect(TAPS.map((t) => t.id)).toEqual(['client', 'storage', 'http', 'pipe', 'worker']);
+    expect(tapOf({ seq: 1, time: '', source: 'storage', kind: 'put' })).toBe('storage');
+    expect(storageLine('put', 'savedQueries', 'q-1', { name: 'Warm water' })).toBe(
+      'put savedQueries · q-1 “Warm water” · 21 bytes as JSON',
+    );
+    expect(storageLine('get', 'kv', 'session', null)).toBe('get kv · session → nothing kept');
+    expect(storageLine('get', 'kv', 'session', {})).toBe('get kv · session → found');
+    expect(storageLine('getAll', 'presets', null, [{}])).toBe('getAll presets → 1 record');
+    expect(storageLine('delete', 'presets', 'user-1', null)).toBe('delete presets · user-1');
   });
 });

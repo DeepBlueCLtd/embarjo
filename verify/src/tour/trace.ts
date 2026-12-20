@@ -1,5 +1,5 @@
 /**
- * Trace events as the tour reads them (contract §9): which of the four taps an event
+ * Trace events as the tour reads them (contract §9): which of the five taps an event
  * belongs to, which tour step it belongs to, and one line of text for the message log.
  */
 import { at, STEPS, type ProcessId } from './steps';
@@ -12,9 +12,10 @@ export interface TraceEvent {
   [key: string]: unknown;
 }
 
-/** The four places messages are tapped, in the order they sit in the system. */
+/** The five places messages are tapped, in the order they sit in the system. */
 export const TAPS = [
   { id: 'client', label: 'Inside the client' },
+  { id: 'storage', label: 'Client ⇄ browser storage' },
   { id: 'http', label: 'Client ⇄ service' },
   { id: 'pipe', label: 'Service ⇄ worker' },
   { id: 'worker', label: 'Inside the worker' },
@@ -23,6 +24,7 @@ export type Tap = (typeof TAPS)[number]['id'];
 
 export function tapOf(e: TraceEvent): Tap {
   if (e.source === 'client') return 'client';
+  if (e.source === 'storage') return 'storage';
   if (e.source === 'worker') return 'worker';
   return e.kind === 'http' ? 'http' : 'pipe';
 }

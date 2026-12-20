@@ -42,6 +42,94 @@ function Checklist({ r }: { r: Registration }) {
   );
 }
 
+const stored = (events: LogEvent[], kind: string, store: string) =>
+  events.filter((e) => e.source === 'storage' && e.kind === kind && e.store === store);
+const requests = (events: LogEvent[]) => events.filter((e) => e.kind === 'http');
+const window10 = (text: string | null) => {
+  const view = JSON.parse(text ?? 'null') as {
+    contexts: { window: [number, number] | null }[];
+    filters: { label: string }[];
+  } | null;
+  const w = view?.contexts[0]?.window;
+  return view
+    ? `${w ? `${n(Math.round(w[1] - w[0]))} s window` : 'no window'}, ${view.filters.length ? view.filters.map((f) => f.label).join(' AND ') : 'no filter'}`
+    : '';
+};
+
+/** What the browser storage process observed on a step. */
+function Kept({ id, here }: { id: string; here: LogEvent[] }) {
+  const k = useTour((s) => s.facts.kept);
+  const open = (store: string, label: string) => (
+    <button
+      type="button"
+      className="ve-open"
+      onClick={() => openInspector({ tab: 'storage', store })}
+    >
+      {label}
+    </button>
+  );
+  if (id === 'store-open' && k.stores)
+    return (
+      <>
+        <Table head={['Store', 'Records']} rows={k.stores.map((s) => [s.name, s.records])} />
+        <p data-testid="stores">
+          The client read {stored(here, 'getAll', 'presets').length ? 'its' : 'no'} saved layouts
+          and favourites and found none. {open('kv', 'Open the database')}
+        </p>
+      </>
+    );
+  if (id === 'store-favourite' && k.favourite) {
+    const put = stored(here, 'put', 'savedQueries').at(-1);
+    const after = put ? requests(here).filter((e) => e.time > put.time).length : null;
+    return (
+      <p data-testid="favourite">
+        Favourite <strong>{k.favourite.name}</strong> holds {k.favourite.filters.length} chip:{' '}
+        <code>{k.favourite.filters.map((f) => f.label).join(' AND ')}</code>, which matched{' '}
+        {k.matched === null ? '…' : n(k.matched)} rows. Requests to the service after the write:{' '}
+        <strong>{after ?? '…'}</strong>. {open('savedQueries', 'Open the record')}
+      </p>
+    );
+  }
+  if (id === 'store-layout' && k.layout)
+    return (
+      <p data-testid="layout">
+        Layout <strong>{k.layout.name}</strong> holds a copy of the view: {window10(k.layoutView)}.{' '}
+        {open('presets', 'Open the record')}
+      </p>
+    );
+  if (id === 'store-restart' && k.restart)
+    return (
+      <>
+        <Table
+          head={['', 'Before closing', 'After starting again']}
+          rows={[['View', window10(k.left), window10(k.restart.view)]]}
+        />
+        <p data-testid="offered">
+          Offered favourites: <strong>{k.restart.queries.join(', ') || 'none'}</strong>. Offered
+          layouts of the analyst’s own: <strong>{k.restart.presets.join(', ') || 'none'}</strong>.
+          The layouts shipped with the app are offered beside them; they are part of the app, not of
+          storage. {open('kv', 'Open the saved view')}
+        </p>
+      </>
+    );
+  if (id === 'store-load' && k.loaded)
+    return (
+      <p data-testid="loaded">
+        The context now has {k.loaded.ids.length} chip, a copy under a new id. The service reports{' '}
+        <strong>{k.loaded.matched === null ? '…' : n(k.loaded.matched)}</strong> rows; before the
+        restart the same filter matched {k.matched === null ? '…' : n(k.matched)}.
+      </p>
+    );
+  if (id === 'store-apply' && k.applied)
+    return (
+      <p data-testid="applied">
+        The view is now: <strong>{window10(k.applied.view)}</strong>.{' '}
+        {open('presets', 'Open the layout’s record')}
+      </p>
+    );
+  return null;
+}
+
 export function Facts() {
   const step = useTour((s) => s.step);
   const facts = useTour((s) => s.facts);
@@ -342,6 +430,7 @@ export function Facts() {
         </p>
       </>
     );
+  if (id?.startsWith('store-')) return <Kept id={id} here={here} />;
   if (id === 'query-map') {
     const cube = here.find((e) => e.kind === 'http' && e.path === '/collections/climatology/cube');
     return cube ? <p>{message(cube, 'Open the map’s request and its answer')}</p> : null;

@@ -27,6 +27,7 @@ export interface Observed {
     | 'proof'
     | 'matched'
     | 'dataset'
+    | 'kept'
   >;
   preview: TripPreview | null;
   job: JobInfo | null;
@@ -716,6 +717,85 @@ export const CHECKS: Check[] = [
           x[0] === Math.floor(west) + 0.5 &&
           x.every((v, i) => i === 0 || v - x[i - 1]! === 1),
         seen: `${doc.domain?.domainType ?? 'no domain'}; ranges ${ranges.join(', ')}; x from ${x[0]} in steps of 1 (west ${west})`,
+      };
+    },
+  },
+  {
+    rule: 'WSP-13',
+    slice: 'workspace',
+    step: at('store-favourite'),
+    looks: 'the favourite as the browser holds it, against the context’s chips when it was saved',
+    test(o) {
+      const { favourite, chips } = o.facts.kept;
+      if (!favourite || chips === null) return null;
+      return {
+        pass: favourite.name.length > 0 && JSON.stringify(favourite.filters) === chips,
+        seen: `“${favourite.name}” holds ${favourite.filters.map((f) => f.label).join(' AND ')}; the context had ${(JSON.parse(chips) as { label: string }[]).map((f) => f.label).join(' AND ')}`,
+      };
+    },
+  },
+  {
+    rule: 'WSP-14',
+    slice: 'workspace',
+    step: at('store-favourite'),
+    looks: 'where the favourite was written, and what was sent to the service after that write',
+    test(o) {
+      const here = o.events.filter((e) => e.step === at('store-favourite'));
+      const put = here.find(
+        (e) => e.source === 'storage' && e.kind === 'put' && e.store === 'savedQueries',
+      );
+      if (!put || !o.facts.kept.favourite) return null;
+      const after = here.filter((e) => e.kind === 'http' && e.time > put.time);
+      return {
+        pass: after.length === 0,
+        seen: `written to the browser’s ${put.store as string} store; ${after.length} request(s) to the service followed`,
+      };
+    },
+  },
+  {
+    rule: 'WSP-12',
+    slice: 'workspace',
+    step: at('store-layout'),
+    looks: 'the analyst’s layout as the browser holds it, against the view when it was saved',
+    test(o) {
+      const { layout, layoutView } = o.facts.kept;
+      if (!layout || layoutView === null) return null;
+      const same = JSON.stringify(layout.view) === layoutView;
+      return {
+        pass: same && layout.readOnly === false,
+        seen: `“${layout.name}” ${same ? 'holds the whole view' : 'differs from the view'}, ${layout.readOnly ? 'read-only' : 'the analyst’s own'}`,
+      };
+    },
+  },
+  {
+    rule: 'WSP-14',
+    slice: 'workspace',
+    step: at('store-restart'),
+    looks: 'the view after the client started again, against the view the analyst left',
+    test(o) {
+      const { left, restart, favourite, layout } = o.facts.kept;
+      if (left === null || !restart || !favourite || !layout) return null;
+      const offered =
+        restart.queries.includes(favourite.name) && restart.presets.includes(layout.name);
+      return {
+        pass: restart.view === left && offered,
+        seen: `the view is ${restart.view === left ? 'the same' : 'different'}; offered ${[...restart.queries, ...restart.presets].join(', ') || 'nothing'}`,
+      };
+    },
+  },
+  {
+    rule: 'WSP-13',
+    slice: 'workspace',
+    step: at('store-load'),
+    looks: 'the context’s chips after the favourite was loaded, against the favourite',
+    test(o) {
+      const { loaded, favourite, matched } = o.facts.kept;
+      if (!loaded || !favourite) return null;
+      const saved = favourite.filters.map(({ id: _id, ...rest }) => rest);
+      const fresh = loaded.ids.every((id) => !favourite.filters.some((f) => f.id === id));
+      return {
+        pass: loaded.chips === JSON.stringify(saved) && fresh && loaded.matched === matched,
+        seen: `${loaded.ids.length} chip(s), ${loaded.chips === JSON.stringify(saved) ? 'equal to the saved ones' : 'not the saved ones'}, ${fresh ? 'under new ids' : 'under the saved ids'}; ${loaded.matched === null ? 'no' : count(loaded.matched)} rows matched, ${matched === null ? 'no' : count(matched)} before`,
       };
     },
   },

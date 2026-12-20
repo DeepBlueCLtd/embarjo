@@ -4,7 +4,10 @@
  */
 import { useData } from '@client/data/dataLayer';
 import { conditionExpr } from '@client/shell/filterQuery';
-import { updateContext, useStore } from '@client/state/store';
+import type { SavedQuery } from '@client/persist/presetsStore';
+import { useSavedPresets } from '@client/persist/presetsStore';
+import type { Preset } from '@client/shell/presets';
+import { initialView, updateContext, useStore } from '@client/state/store';
 
 /** The context the placeholder panels belong to. */
 export const CONTEXT = 'ctx-a';
@@ -73,4 +76,42 @@ export function setWindow(seconds: number | null): void {
   const whole = tripSpan();
   if (!whole) return;
   updateContext(CONTEXT, { window: [whole[0], seconds === null ? whole[1] : whole[0] + seconds] });
+}
+
+/** The chips of the tour's context without their context: what a favourite keeps. */
+export const contextChips = () =>
+  useStore
+    .getState()
+    .view.filters.filter((f) => f.context === CONTEXT)
+    .map(({ context: _c, ...rest }) => rest);
+
+/**
+ * Load a favourite into the tour's context, as the filter bar's "Saved queries" menu
+ * does: the context's chips are replaced by copies of the saved ones under new ids.
+ */
+export function loadFavourite(query: SavedQuery): void {
+  useStore.getState().setView((v) => ({
+    ...v,
+    filters: [
+      ...v.filters.filter((f) => f.context !== CONTEXT),
+      ...query.filters.map((f) => ({
+        ...f,
+        id: `${f.id}-${Date.now().toString(36)}`,
+        context: CONTEXT,
+      })),
+    ],
+  }));
+}
+
+/** Apply one of the analyst's own layouts, as the app does: its view replaces this one. */
+export function applySaved(preset: Preset): void {
+  const view = preset.view;
+  if (view) useStore.getState().setView(() => structuredClone(view));
+}
+
+/** Drop what the client holds in memory of the view and of what was saved, as closing
+ * the tab does. The catalogue is left: the client would simply read it again. */
+export function forget(): void {
+  useSavedPresets.setState({ presets: [], queries: [], records: [] });
+  useStore.setState({ view: initialView(), past: [], future: [] });
 }

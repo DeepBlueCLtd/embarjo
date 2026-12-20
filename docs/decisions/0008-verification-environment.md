@@ -111,7 +111,7 @@ further processes (add a model and rebuild; a model that hangs; an analyst's que
 - **A short hang limit on the page.** The tour starts the service with a hang limit of
   10 seconds (120 on the PC, `?hang=` changes it) so that the hung model is stopped
   while the reader watches. The limit is a start-up setting, not a change to the code.
-- **Processes run once and in a fixed direction.** After the import, the other three
+- **Processes run once and in a fixed direction.** After the import, the other four
   processes can be started in any order, one at a time, each once; Restart gives a
   clean state. This follows the owner's forward-only rule and avoids undoing registry
   changes behind the reader's back.
@@ -120,6 +120,17 @@ further processes (add a model and rebuild; a model that hangs; an analyst's que
   hours of three packs is 21 600). The page shows the rule and the sum for the current
   window; the level path stays covered by the contract tests.
 
+- **Browser storage is real, but the page's own, and the restart is played.** The fifth
+  process (the owner's addition, 20 December 2026) runs the client's own persistence
+  code on the browser's database. Three things differ from the app. The database has
+  another name on this page, because the page and the analyst client are served from one
+  site and would otherwise share the analyst's data. It is emptied on every load, which
+  keeps the tour repeatable but means the page does not show data surviving a real
+  reload: "the client starts again" drops the client's in-memory view and saved lists
+  and runs its start-up reads again, in the same tab. And loading a favourite or
+  applying a saved layout is the page's copy of what the app's menus do, because that
+  logic sits inside the app's screen components and cannot be imported without them.
+  The layouts shipped with the app are named but not listed, for the same reason.
 - **The run-order picture is a re-enactment.** The worker reports the order it used, not
   how it reached it, so the optional animation of the ordering rule is worked out by the
   page. It is held to the specification's ordering fixtures by a test, and it shows

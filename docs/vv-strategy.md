@@ -63,9 +63,11 @@ features.
 - **VV-14 Verification environment.** A page on the project site runs the **real service
   and build worker in the browser** (Pyodide, two interpreters) on synthetic trips, so
   that the owner and stakeholders can walk through each process (first: import a trip;
-  then add a model and rebuild; then an analyst query) and open every artefact and
+  then add a model and rebuild; then an analyst query; then the layouts and favourites
+  the client keeps in the browser) and open every artefact and
   message on the way, with each step checked live against the system specification's
-  rules. It reads only the trace events and inspect routes of SRD FR-58. The contract
+  rules. It reads only the trace events and inspect routes of SRD FR-58 and, for browser
+  storage, the browser's own database. The contract
   tests run against this browser build as a third target, beside the mock and the
   service. It verifies the system's logic on Pyodide's library versions, not the product
   on Windows; the page says so (decision record 0008). Built in steps: the backend and a

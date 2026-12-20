@@ -2,7 +2,7 @@
 
 The backend of the verification environment (decision record 0008, VV-14): the **real**
 service and build worker running under Pyodide in two Web Workers, offered to a page as
-a transport, and the page people use: a tour of four processes, one at a time, with a
+a transport, and the page people use: a tour of five processes, one at a time, with a
 system diagram, a message log and inspectors. All data is synthetic. This is for the project
 site only; it is never part of the portable app.
 
@@ -22,7 +22,7 @@ node verify/serve.mjs                    # http://127.0.0.1:5183/ with the isola
 
 ## The tour page
 
-`index.html` walks through four processes. It can be read, and Next pressed, while
+`index.html` walks through five processes. It can be read, and Next pressed, while
 Python is still loading.
 
 | Process | Steps | What it shows |
@@ -31,8 +31,9 @@ Python is still loading.
 | 2 Add a model and rebuild | 8 | A registration refused from a browser and accepted from the command line, its checks and trial run, the trip flagged stale, a rebuild on request, the new parameters |
 | 3 A model that hangs | 4 | A script that never returns: its trial run stops answering, the service ends the worker's interpreter after the hang limit, the registration is refused |
 | 4 An analyst's query | 5 | Needs merged into one request, a narrower window, a filter as CQL2, the same count made on the dataset file with SQL, the map's climatology slice |
+| 5 Layouts and favourites | 6 | The client's browser database: a filter saved as a favourite, a layout saved, the client started again, the view restored and both offered, each then used |
 
-Processes 2 to 4 start from the imported trip, in any order, one at a time and once
+Processes 2 to 5 start from the imported trip, in any order, one at a time and once
 each (the buttons in the bar); Restart gives a clean state. The page starts the service
 with a hang limit of 10 seconds so that process 3 takes seconds; `?hang=120` gives the
 PC's.
@@ -45,12 +46,24 @@ PC's.
 - **Steps of a build** (4 to 10 of the import, 5 to 7 of the rebuild) are not performed by the page. The real worker runs
   them, far faster than anyone reads, and each step shows what the worker reported for
   that stage: the trace events of the import are placed on the step they belong to.
-- **Message log**, four taps: inside the client, client and service (HTTP), service and
-  worker (the JSON lines), inside the worker. Press a line to open it in full.
+- **Message log**, five taps: inside the client, client and browser storage, client and
+  service (HTTP), service and worker (the JSON lines), inside the worker. Press a line to open it in full.
 - **Placeholder panels** (filter, time controller, plot, table, map) and a data layer
   view. They run on the client's own state store, filter model and data layer
   (`client/src/state/store.ts`, `client/src/data/dataLayer.ts`), imported through the
   `@client` alias; a probe that only listens reports what those do.
+- **Browser storage** (`src/tour/storageProbe.ts`, `src/tour/Storage.tsx`): process 5
+  runs the client's own persistence code (`client/src/persist/`), so favourites (saved
+  queries), the analyst's own layouts (presets) and the last view are really written to
+  IndexedDB and read back. A probe that only listens reports each read and write as a
+  message. Two things differ from the app, both on purpose: the database is held under
+  another name (`embarjo-verification-tour`), so the page never touches what the analyst
+  client keeps on the same site, and it is deleted each time the page loads, so every
+  reader starts from empty storage. "The client starts again" is played without leaving
+  the page: the client's in-memory view and saved lists are dropped and its start-up
+  reads run again. Loading a favourite and applying a saved layout are the page's copies
+  of what the app's menus do, because those few lines live inside the app's screen
+  components. The Browser tab of the inspector shows every store and record.
 - **Inspectors**: files as the service sees them (quarantined lines marked); an SQLite
   file's tables, row counts and schema, with a read-only SQL box; a NetCDF file's
   dimensions and variables, with one plane as a heat map and the cell the build read
