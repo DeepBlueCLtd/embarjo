@@ -1,0 +1,59 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "datasetId",
+  "description": "datasetId(hashes): the dataset id for a set of file hashes. expect.result is the id.",
+  "cases": [
+    {
+      "id": "DI-01",
+      "rules": [
+        "IMP-03"
+      ],
+      "status": "required",
+      "title": "Order does not matter",
+      "given": {
+        "hashes": [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        ]
+      },
+      "expect": {
+        "result": "ds-5e9ae866add9a85d"
+      }
+    },
+    {
+      "id": "DI-02",
+      "rules": [
+        "IMP-03"
+      ],
+      "status": "required",
+      "title": "Same set, other order",
+      "given": {
+        "hashes": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        ]
+      },
+      "expect": {
+        "result": "ds-5e9ae866add9a85d"
+      }
+    },
+    {
+      "id": "DI-03",
+      "rules": [
+        "IMP-03"
+      ],
+      "status": "required",
+      "title": "A different set",
+      "given": {
+        "hashes": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "0123012301230123012301230123012301230123012301230123012301230123"
+        ]
+      },
+      "expect": {
+        "result": "ds-7bfa7ce229f863d4"
+      }
+    }
+  ]
+}

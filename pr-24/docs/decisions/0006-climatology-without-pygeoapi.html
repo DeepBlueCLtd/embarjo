@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0006. Climatology served by our own xarray reader (Spike 8 outcome) · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-24</span></b><a href="../../../pr-24/">App preview</a><a href="../../../pr-24/docs/">Documentation</a><a href="../../../pr-24/docs/#blog">Blog</a><a href="../../../pr-24/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="0006-climatology-served-by-our-own-xarray-reader-spike-8-outcome">0006. Climatology served by our own xarray reader (Spike 8 outcome)</h1>
+<p><strong>Status:</strong> Proposed, 19 December 2026; needs the owner&#39;s sign-off.
+<strong>Decides:</strong> how the climatology EDR collection is served once a real NetCDF is installed
+(SRD FR-16, FR-27, AR-01, C-08), settling the time-box in decision record 0001.</p>
+<h2 id="context">Context</h2>
+<p>Decision record 0001 kept pygeoapi only for the climatology, with its stock xarray EDR
+provider mounted at <code>/collections/climatology/**</code>, time-boxed to Spike 8, with a
+fallback of &quot;reading the NetCDF directly with xarray behind the same paths&quot; if the stock
+provider could not meet the needs, including reloading after an install.</p>
+<p>Spike 8 (19 December 2026) mounted pygeoapi 0.25.0 with the stock <code>xarray-edr</code> provider
+over a synthetic 1° monthly NetCDF and ran the contract&#39;s queries (§2.8):</p>
+<ul>
+<li><strong>No <code>area</code> query.</strong> The provider offers <code>position</code> and <code>cube</code> only; the contract and
+the client use <code>area</code>.</li>
+<li><strong><code>cube</code> misses small boxes and then fails.</strong> It selects cell centres inside the box,
+so a trip&#39;s box that lies within one cell (the usual case) selects nothing, and the
+provider then fails with an index error (HTTP 500). Our contract returns every cell the
+box touches.</li>
+<li><strong>Month semantics differ.</strong> <code>datetime</code> selects stored time stamps; the contract treats
+any time as its calendar month and allows intervals that wrap past December.</li>
+<li><strong>No climatology version</strong> in the collection description, which builds need to detect
+a climatology replaced under them (FR-16, FR-27); and units come back in another shape.</li>
+<li><strong>Reload</strong> works only by reopening the file on every request (pygeoapi&#39;s configuration
+is fixed at import). On Windows an open file cannot be replaced, so installing over a
+file in use would fail.</li>
+<li><strong>Weight.</strong> pygeoapi brings dozens of packages (Flask, SQLAlchemy, pyproj and others)
+into the portable folder for one collection.</li>
+</ul>
+<p>Making it fit would mean a custom provider or patching responses: coupling to pygeoapi
+internals, which decision record 0001 and <code>AGENTS.md</code> rule out.</p>
+<h2 id="decision">Decision</h2>
+<p>Take decision record 0001&#39;s fallback. Our service serves <code>/collections/climatology/**</code>
+itself (as it already did for the synthetic field):</p>
+<ul>
+<li><code>climatology-install</code> validates the NetCDF with <strong>xarray</strong> (netCDF4 engine) against the
+mapping: every climatology variable the mapping names must be present on
+time × latitude × longitude, in the parameter&#39;s unit (spelling variants such as <code>degC</code>
+for <code>°C</code> are the same unit); the grid must be regular; the time axis must hold the 12
+calendar months once each. 0–360 longitudes and descending latitudes are accepted as
+the same places.</li>
+<li>A valid file is copied into the user data folder (<code>climatology/&lt;version&gt;.nc</code>), read
+once into memory and swapped in under the service&#39;s lock: the collection reloads
+without a restart, and no file stays open. Its version is the file name and the first
+12 hex digits of its SHA-256.</li>
+<li>pygeoapi is not a dependency. xarray, netCDF4 and cftime are, pinned and hash-locked
+(NFR-12); no GDAL.</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>We own EDR conformance for this collection, as we already do for the others. The
+contract tests are the evidence.</li>
+<li>The response shape, the <code>area</code> query and month semantics stay as the contract and the
+mock already have them (contract v0.7 records the install and error behaviour).</li>
+<li><code>AGENTS.md</code>&#39;s pygeoapi rule now has nothing to apply to. It stays, in case pygeoapi
+returns.</li>
+<li><strong>Open, for the scientists&#39; file (R-01):</strong> depth levels are rejected (surface monthly
+means only); a file above 20 million values is rejected [proposed]. Both can be
+revisited once the real file is known.</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/7e20b988735d074842186abf63988a6523bea48c/docs/decisions/0006-climatology-without-pygeoapi.md"><code>docs/decisions/0006-climatology-without-pygeoapi.md</code></a> at <code>7e20b98</code></p></main></body></html>

@@ -1,0 +1,159 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "descriptive",
+  "description": "Descriptive statistics (ENR-03) of `values` (null is missing). Statistics that cannot be computed are null.",
+  "cases": [
+    {
+      "id": "DS-01",
+      "rules": [
+        "ENR-03",
+        "ENR-02"
+      ],
+      "status": "required",
+      "title": "Ten values",
+      "given": {
+        "values": [
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0,
+          6.0,
+          7.0,
+          8.0,
+          9.0,
+          10.0
+        ]
+      },
+      "expect": {
+        "result": {
+          "n": 10,
+          "excluded": 0,
+          "mean": 5.5,
+          "sd": 3.0276503540974917,
+          "min": 1.0,
+          "p05": 1.45,
+          "median": 5.5,
+          "p95": 9.549999999999999,
+          "max": 10.0
+        }
+      }
+    },
+    {
+      "id": "DS-02",
+      "rules": [
+        "ENR-03",
+        "ENR-02"
+      ],
+      "status": "required",
+      "title": "Missing values are excluded and counted",
+      "given": {
+        "values": [
+          3.0,
+          null,
+          1.0,
+          null,
+          2.0
+        ]
+      },
+      "expect": {
+        "result": {
+          "n": 3,
+          "excluded": 2,
+          "mean": 2.0,
+          "sd": 1.0,
+          "min": 1.0,
+          "p05": 1.1,
+          "median": 2.0,
+          "p95": 2.9,
+          "max": 3.0
+        }
+      }
+    },
+    {
+      "id": "DS-03",
+      "rules": [
+        "ENR-03",
+        "ENR-02"
+      ],
+      "status": "required",
+      "title": "One value has no standard deviation",
+      "given": {
+        "values": [
+          5.0
+        ]
+      },
+      "expect": {
+        "result": {
+          "n": 1,
+          "excluded": 0,
+          "mean": 5.0,
+          "sd": null,
+          "min": 5.0,
+          "p05": 5.0,
+          "median": 5.0,
+          "p95": 5.0,
+          "max": 5.0
+        }
+      }
+    },
+    {
+      "id": "DS-04",
+      "rules": [
+        "ENR-03",
+        "ENR-02"
+      ],
+      "status": "required",
+      "title": "No values",
+      "given": {
+        "values": [
+          null,
+          null
+        ]
+      },
+      "expect": {
+        "result": {
+          "n": 0,
+          "excluded": 2,
+          "mean": null,
+          "sd": null,
+          "min": null,
+          "p05": null,
+          "median": null,
+          "p95": null,
+          "max": null
+        }
+      }
+    },
+    {
+      "id": "DS-05",
+      "rules": [
+        "ENR-03",
+        "ENR-02"
+      ],
+      "status": "required",
+      "title": "Quantiles interpolate linearly between ranks",
+      "given": {
+        "values": [
+          10.0,
+          0.0,
+          30.0,
+          20.0
+        ]
+      },
+      "expect": {
+        "result": {
+          "n": 4,
+          "excluded": 0,
+          "mean": 15.0,
+          "sd": 12.909944487358056,
+          "min": 0.0,
+          "p05": 1.5000000000000002,
+          "median": 15.0,
+          "p95": 28.499999999999996,
+          "max": 30.0
+        }
+      }
+    }
+  ]
+}

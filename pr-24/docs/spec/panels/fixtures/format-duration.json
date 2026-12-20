@@ -1,0 +1,77 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "formatDuration",
+  "description": "Durations as shown (PAN-09).",
+  "cases": [
+    {
+      "id": "FD-01",
+      "rules": [
+        "PAN-09"
+      ],
+      "status": "incidental",
+      "title": "Under two minutes in seconds",
+      "given": {
+        "seconds": 59.6
+      },
+      "expect": {
+        "result": "60 s"
+      }
+    },
+    {
+      "id": "FD-02",
+      "rules": [
+        "PAN-09"
+      ],
+      "status": "incidental",
+      "title": "Two minutes",
+      "given": {
+        "seconds": 120
+      },
+      "expect": {
+        "result": "2 min"
+      }
+    },
+    {
+      "id": "FD-03",
+      "rules": [
+        "PAN-09"
+      ],
+      "status": "incidental",
+      "title": "Two hours",
+      "given": {
+        "seconds": 7200
+      },
+      "expect": {
+        "result": "2.0 h"
+      }
+    },
+    {
+      "id": "FD-04",
+      "rules": [
+        "PAN-09"
+      ],
+      "status": "incidental",
+      "title": "Two days",
+      "given": {
+        "seconds": 172800
+      },
+      "expect": {
+        "result": "2.0 days"
+      }
+    },
+    {
+      "id": "FD-05",
+      "rules": [
+        "PAN-09"
+      ],
+      "status": "incidental",
+      "title": "Just under two days",
+      "given": {
+        "seconds": 172799
+      },
+      "expect": {
+        "result": "48.0 h"
+      }
+    }
+  ]
+}
