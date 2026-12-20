@@ -1,0 +1,8 @@
+{
+  "target": "pr-23",
+  "pr": 23,
+  "title": "Verification tour: fix stale SQLite row counts",
+  "sha": "77e3e3dace1390d074e8f811e7bc38e5be831893",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/50604813266",
+  "updated": "2026-12-20T09:03:30.650Z"
+}

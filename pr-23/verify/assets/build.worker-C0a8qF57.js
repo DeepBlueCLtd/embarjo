@@ -1,0 +1,12 @@
+const e=`/lib/embarjo`;function t(e){return e.slice(0,e.lastIndexOf(`/`))||`/`}function n(e,n){for(let[r,i]of Object.entries(n))e.FS.mkdirTree(t(r)),e.FS.writeFile(r,i)}async function r(e){let t=await fetch(e);if(!t.ok)throw Error(`${e} answered ${t.status}`);return await t.json()}async function i(t,i,a,o,s){let c=await(await import(
+/* @vite-ignore */
+i+`pyodide.mjs`)).loadPyodide({indexURL:i});s(`Pyodide ${c.version} started; loading ${o.join(`, `)}`),await c.loadPackage(o,{messageCallback:()=>void 0});let l=await r(t+`bundle/`+a.code);return n(c,Object.fromEntries(Object.entries(l).map(([t,n])=>[`${e}/${t}`,n]))),c.runPython(`import os, sys\nsys.path.insert(0, "${e}")\nos.environ["EMBARJO_RESOURCES"] = "${e}"`),c}function a(e,t){if(!self.crossOriginIsolated)throw Error(`the page is not cross-origin isolated, so there is no SharedArrayBuffer`);let n=new SharedArrayBuffer(33554432),r=new Int32Array(n,0,2);e({t:`http`,url:t,buffer:n}),Atomics.wait(r,0,0);let i=r[0]-1,a=new TextDecoder().decode(new Uint8Array(n,8,i).slice());return[r[1],a]}let o,s,c,l;const u=(e,t=[])=>o.postMessage(e,t);async function d(e){c=await i(e.base,e.pyodide,e.manifest,e.manifest.packages.worker,e=>self.postMessage({op:`log`,text:`[build worker] ${e}`})),Object.assign(self,{embarjoHttpGet:e=>a(u,e)}),c.runPython(`
+import js
+from embarjo_service import hosted_worker
+
+hosted_worker.route_http(lambda url: tuple(js.embarjoHttpGet(url).to_py()))
+
+def run(spec, emit):
+    hosted_worker.run(spec, emit)
+`),s=c.globals.get(`run`),self.postMessage({op:`ready`})}async function f(e){if(await l,e.folder&&c.FS.analyzePath(e.folder).exists)for(let t of c.FS.readdir(e.folder))t!==`.`&&t!==`..`&&c.FS.unlink(`${e.folder}/${t}`);n(c,e.files);let r=JSON.parse(e.spec).out;r&&c.FS.mkdirTree(t(r)),s(e.spec,t=>u({t:`line`,id:e.id,line:t}));let i={};r&&c.FS.analyzePath(r).exists&&(i[r]=c.FS.readFile(r),c.FS.unlink(r)),u({t:`done`,id:e.id,files:i},Object.values(i).map(e=>e.buffer))}self.onmessage=e=>{o=e.ports[0],l=d(e.data),l.catch(e=>self.postMessage({op:`failed`,error:String(e)})),o.onmessage=e=>{f(e.data).catch(t=>{u({t:`line`,id:e.data.id,line:JSON.stringify({error:`build worker host: ${String(t)}`})}),u({t:`done`,id:e.data.id,files:{}})})}};
+//# sourceMappingURL=build.worker-C0a8qF57.js.map

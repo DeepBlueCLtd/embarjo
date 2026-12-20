@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Overview levels and resolution · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· pr-23</span></b><a href="../../../../pr-23/">App preview</a><a href="../../../../pr-23/docs/">Documentation</a><a href="../../../../pr-23/docs/#blog">Blog</a><a href="../../../../pr-23/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="overview-levels-and-resolution">Overview levels and resolution</h1>
+<p>A trip can hold millions of rows. Each dataset therefore also stores four <em>overview
+levels</em>, summaries in fixed time buckets, and the client asks for raw rows only when the
+window is short enough. This slice covers how levels are built and which resolution a
+query uses; how they are queried is in <a href="../observations/README.html">observations</a>.</p>
+<p>Traces to AR-05, FR-31, FR-34.</p>
+<pre class="mermaid">flowchart LR
+  W[Window w seconds, p packs] --&gt; A{w × p ≤ 200 000?}
+  A -- yes --&gt; RAW[Raw rows]
+  A -- no --&gt; B{&quot;⌈w / 10⌉ × p ≤ 200 000?&quot;}
+  B -- yes --&gt; L10[10 s level]
+  B -- no --&gt; C{&quot;⌈w / 60⌉ × p ≤ 200 000?&quot;}
+  C -- yes --&gt; L1m[1 min level]
+  C -- no --&gt; D{&quot;⌈w / 600⌉ × p ≤ 200 000?&quot;}
+  D -- yes --&gt; L10m[10 min level]
+  D -- no --&gt; L1h[1 h level]</pre>
+<h2 id="levels">Levels</h2>
+<ul>
+<li id="LVL-01" class="req"><p><a class="anchor" href="#LVL-01" aria-label="Link to LVL-01">#</a><strong>LVL-01 [Required]</strong> Four levels: <code>observations-10s</code>, <code>observations-1m</code>,
+<code>observations-10m</code>, <code>observations-1h</code>, with buckets of 10, 60, 600 and 3600 seconds.
+They are built after models and the climatology comparison have run, over measured and
+derived parameters alike, and stored with the dataset.</p>
+</li>
+<li id="LVL-02" class="req"><p><a class="anchor" href="#LVL-02" aria-label="Link to LVL-02">#</a><strong>LVL-02 [Required]</strong> Levels are built <strong>per pack</strong>: a row of pack <code>k</code> at time <code>t</code>
+(seconds since 1970-01-01 UTC) belongs to pack <code>k</code>&#39;s bucket starting at
+<code>floor(t / s) × s</code>. Only buckets holding at least one row exist; buckets are ordered by
+start, then pack id. Packs are never mixed in one bucket.</p>
+</li>
+<li id="LVL-03" class="req"><p><a class="anchor" href="#LVL-03" aria-label="Link to LVL-03">#</a><strong>LVL-03 [Required]</strong> Per bucket: <code>bucket_start</code>, <code>pack</code>, <code>bucket_seconds</code>, <code>n</code> (rows in it) and
+a position: the arithmetic mean of latitudes and the circular mean of longitudes
+(<code>atan2(Σ sin, Σ cos)</code> in degrees, so a track across ±180° does not average to 0).</p>
+</li>
+<li id="LVL-04" class="req"><p><a class="anchor" href="#LVL-04" aria-label="Link to LVL-04">#</a><strong>LVL-04 [Required]</strong> Per parameter, by kind (missing values are ignored; a bucket with
+no value has missing statistics):</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Stored as</th>
+<th>Statistics</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>continuous</td>
+<td><code>{name}_min</code>, <code>{name}_max</code>, <code>{name}_mean</code></td>
+<td>minimum, maximum, arithmetic mean</td>
+</tr>
+<tr>
+<td>circular (degrees)</td>
+<td><code>{name}_cmean</code>, <code>{name}_cspread</code></td>
+<td>circular mean and spread (LVL-05)</td>
+</tr>
+<tr>
+<td>categorical or text</td>
+<td><code>{name}_mode</code>, <code>{name}_counts</code></td>
+<td>most common value and a map value → count (LVL-06)</td>
+</tr>
+</tbody></table>
+<p>A numeric parameter without a kind is continuous.</p>
+</li>
+<li id="LVL-05" class="req"><p><a class="anchor" href="#LVL-05" aria-label="Link to LVL-05">#</a><strong>LVL-05 [Required]</strong> Circular statistics over the finite values <code>d₁…dₙ</code> in degrees:
+<code>S = Σ sin dᵢ</code>, <code>C = Σ cos dᵢ</code>, <code>R = √(S² + C²) / n</code>. Mean = <code>atan2(S, C)</code> in degrees,
+rounded to 6 decimals and brought into <code>[0, 360)</code>; spread = <code>1 − R</code>, rounded to 6
+decimals. No values: both missing. When values cancel exactly (<code>S = C = 0</code>) the mean is
+<code>0</code> <strong>[Incidental]</strong>.</p>
+</li>
+<li id="LVL-06" class="req"><p><a class="anchor" href="#LVL-06" aria-label="Link to LVL-06">#</a><strong>LVL-06 [Required]</strong> Mode and counts: count each value that is neither missing nor the
+empty string. The mode is the value with the highest count; ties go to the value that
+sorts first by character code. No values: mode missing, counts <code>{}</code>.</p>
+</li>
+<li id="LVL-07" class="req"><p><a class="anchor" href="#LVL-07" aria-label="Link to LVL-07">#</a><strong>LVL-07 [Required]</strong> On a level, a circular parameter&#39;s filter envelope is the whole
+circle <code>[0, 360]</code> whenever the bucket has a value (so bucket filtering keeps every such
+bucket), and a categorical parameter&#39;s envelope is the set of values present. See the
+Filter Builder slice, FB-38.</p>
+</li>
+</ul>
+<h2 id="choosing-a-resolution">Choosing a resolution</h2>
+<ul>
+<li id="LVL-08" class="req"><a class="anchor" href="#LVL-08" aria-label="Link to LVL-08">#</a><strong>LVL-08 [Required]</strong> For a window of <code>w</code> seconds over a dataset of <code>p</code> packs the
+client uses raw rows if <code>w / interval × p ≤ 200 000</code>, where <code>interval</code> is the recorder
+interval, 1 s (so about 55 hours for one pack, 28 hours for two); otherwise the finest
+level with <code>⌈w / s⌉ × p ≤ 200 000</code>; otherwise the 1 h level. Rows and buckets are
+counted across all packs requested.
+Recorders log at 1 Hz; the interval is one named value so faster data can be allowed
+later, but supporting it is not required.</li>
+<li id="LVL-09" class="req"><a class="anchor" href="#LVL-09" aria-label="Link to LVL-09">#</a><strong>LVL-09 [Required]</strong> Every panel states its resolution (raw or the level) and keeps its
+y-axis range when the resolution changes.</li>
+<li id="LVL-10" class="req"><a class="anchor" href="#LVL-10" aria-label="Link to LVL-10">#</a><strong>LVL-10 [Required]</strong> Exact filtering on a level (<code>raw-filter=true</code>) filters raw rows
+first and then summarises the kept rows with LVL-02 to LVL-06; it is offered for windows
+of at most 31 days. Longer windows filter the buckets (FB-38) and say so (FB-22).</li>
+</ul>
+<h2 id="fixtures">Fixtures</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Operation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="fixtures/resolution.json">resolution.json</a></td>
+<td><code>chooseResolution(windowSeconds, packs)</code>: <code>packs</code> defaults to 1; <code>result</code> is the collection id</td>
+</tr>
+<tr>
+<td><a href="fixtures/bucket-start.json">bucket-start.json</a></td>
+<td><code>bucketStart(t, seconds)</code></td>
+</tr>
+<tr>
+<td><a href="fixtures/circular.json">circular.json</a></td>
+<td><code>circularStats(degrees)</code>: <code>result</code> is <code>{cmean, cspread}</code></td>
+</tr>
+<tr>
+<td><a href="fixtures/mode.json">mode.json</a></td>
+<td><code>modeWithCounts(values)</code>: <code>result</code> is <code>{mode, counts}</code></td>
+</tr>
+<tr>
+<td><a href="fixtures/build-level.json">build-level.json</a></td>
+<td><code>buildLevel(seconds, rows, kinds)</code>: <code>rows</code> holds <code>time</code>, <code>lat</code>, <code>lon</code>, optionally <code>pack</code>, and named parameter columns (<code>null</code> for missing); <code>result</code> is the list of buckets, each with <code>start</code>, <code>n</code>, <code>lat</code>, <code>lon</code>, <code>pack</code> (when given) and per parameter its statistics</td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/77e3e3dace1390d074e8f811e7bc38e5be831893/docs/spec/levels/README.md"><code>docs/spec/levels/README.md</code></a> at <code>77e3e3d</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
