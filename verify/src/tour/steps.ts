@@ -1,6 +1,7 @@
 /**
  * The processes of the verification environment and their steps (decision record 0008):
- * import a trip, add a model and rebuild, a model that hangs, an analyst's query. A step
+ * import a trip, add a model and rebuild, a model that hangs, an analyst's query, and
+ * what the client keeps in the browser. A step
  * names what it lights up in the diagram and what the reader is told; what it does is in
  * run.ts. Steps are numbered through all processes; step 0 is the introduction, read
  * while Python loads.
@@ -8,6 +9,7 @@
 export type NodeId =
   | 'panels'
   | 'data-layer'
+  | 'browser-db'
   | 'api'
   | 'jobs'
   | 'user-db'
@@ -22,7 +24,7 @@ export type NodeId =
   | 'w-levels'
   | 'w-store';
 
-export type ProcessId = 'import' | 'model' | 'hang' | 'query';
+export type ProcessId = 'import' | 'model' | 'hang' | 'query' | 'storage';
 
 export interface Step {
   n: number;
@@ -270,11 +272,63 @@ const QUERY: Draft[] = [
   },
 ];
 
+const STORAGE: Draft[] = [
+  {
+    id: 'store-open',
+    title: 'The client opens its browser database',
+    mode: 'live',
+    lights: ['panels', 'browser-db'],
+    narration:
+      'The analyst’s own layouts, favourite filters and the view they last had are kept by the browser, not by the service. The page runs the client’s own start-up reads: the database is created by the client’s versioned migrations and, in a new browser, holds nothing. From here every change to the view is also saved for the next start. The database is open in the inspector.',
+  },
+  {
+    id: 'store-favourite',
+    title: 'The analyst saves a filter as a favourite',
+    mode: 'live',
+    lights: ['panels', 'data-layer', 'api', 'datasets', 'browser-db'],
+    narration:
+      'The analyst adds a filter, which the service answers as in any query, and then saves it under a name. The favourite is a named copy of this context’s chips, written to the browser. Saving it sends nothing to the service: the message log shows the write to storage and no request.',
+  },
+  {
+    id: 'store-layout',
+    title: 'The analyst saves a layout',
+    mode: 'live',
+    lights: ['panels', 'data-layer', 'api', 'datasets', 'browser-db'],
+    narration:
+      'The analyst narrows the window to ten minutes and saves what they have as a layout of their own. A saved layout holds a full copy of the view: contexts, window, filters and panel settings. On this page the docking arrangement in it is empty, because the panels here are placeholders.',
+  },
+  {
+    id: 'store-restart',
+    title: 'The client starts again',
+    mode: 'live',
+    lights: ['panels', 'data-layer', 'api', 'datasets', 'browser-db'],
+    narration:
+      'The analyst clears the filter, widens the window and closes the tab. The page then drops what the client held in memory, as closing the tab does, and runs the client’s start-up reads again. The view comes back as it was left, and the analyst is offered the favourites and layouts saved before.',
+  },
+  {
+    id: 'store-load',
+    title: 'The analyst picks the favourite',
+    mode: 'live',
+    lights: ['panels', 'data-layer', 'api', 'datasets', 'browser-db'],
+    narration:
+      'Loading a favourite replaces the chips of the context it is loaded into with copies of the saved ones. That is a change to the view like any other: the data layer sees it and asks the service again, and the same filter over the same window gives the same count as before the restart.',
+  },
+  {
+    id: 'store-apply',
+    title: 'The analyst picks the saved layout',
+    mode: 'live',
+    lights: ['panels', 'data-layer', 'api', 'datasets', 'browser-db'],
+    narration:
+      'Applying a saved layout puts its copy of the view in place of the current one: the ten-minute window and the filter are back together. The record in the browser is not changed by being used.',
+  },
+];
+
 export const PROCESSES: { id: ProcessId; title: string; steps: Draft[] }[] = [
   { id: 'import', title: 'Import a trip', steps: IMPORT },
   { id: 'model', title: 'Add a model and rebuild', steps: MODEL },
   { id: 'hang', title: 'A model that hangs', steps: HANG },
   { id: 'query', title: 'An analyst’s query', steps: QUERY },
+  { id: 'storage', title: 'Layouts and favourites', steps: STORAGE },
 ];
 
 export const STEPS: Step[] = PROCESSES.flatMap((p) =>

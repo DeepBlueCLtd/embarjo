@@ -8,6 +8,8 @@ import { fromIso, ORIGIN, type JobInfo } from '@embarjo/contracts';
 import { execute, fsList, getJob, listModels, setTransport, tripPreview } from '@client/api/api';
 import { refreshCatalogue } from '@client/app/sync';
 import { useData } from '@client/data/dataLayer';
+import { loadSaved, savePresetAs, saveQuery, useSavedPresets } from '@client/persist/presetsStore';
+import { restoreSession, startSessionSaving } from '@client/persist/session';
 import { updateContext, useStore } from '@client/state/store';
 import { startHost, type VerifyHost } from '../host';
 import { json, roots, sql } from './backend';
@@ -17,6 +19,7 @@ import {
   addEvent,
   openInspector,
   setFacts,
+  setKept,
   setTour,
   tour,
   type LogEvent,
@@ -24,7 +27,17 @@ import {
 } from './state';
 import { at, span, STEPS, type ProcessId } from './steps';
 import { placer, type TraceEvent } from './trace';
-import { chipSql, CONTEXT, setChip, setWindow } from './view';
+import { installStorageProbe, readRecord, readStores } from './storageProbe';
+import {
+  applySaved,
+  chipSql,
+  CONTEXT,
+  contextChips,
+  forget,
+  loadFavourite,
+  setChip,
+  setWindow,
+} from './view';
 
 let ready: Promise<VerifyHost> | null = null;
 let finished: Promise<void> = Promise.resolve();
@@ -53,6 +66,8 @@ async function follow(host: VerifyHost): Promise<void> {
 /** Start the two interpreters. The tour can be read, and Next pressed, before they answer. */
 export function start(options: { pyodide: string; hangSeconds: number }): Promise<VerifyHost> {
   startProbe();
+  // Before anything opens the client's browser database.
+  void installStorageProbe();
   setFacts({ hangSeconds: options.hangSeconds });
   const began = performance.now();
   const ticker = setInterval(() => {
@@ -199,6 +214,20 @@ async function seen(test: (e: LogEvent) => boolean): Promise<void> {
   }
 }
 
+const viewText = () => JSON.stringify(useStore.getState().view);
+/** The view is saved for the next start half a second after it last changed: wait until
+ * the browser holds the view as it now is. */
+async function sessionSaved(): Promise<void> {
+  for (let i = 0; i < 50; i++) {
+    if (JSON.stringify((await readRecord('kv', 'session')) ?? null) === viewText()) return;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error('the view was not saved to browser storage');
+}
+let savingSession = false;
+const FAVOURITE = 'Warm water';
+const LAYOUT = 'First ten minutes';
+
 const ACTIONS: Record<number, (host: VerifyHost) => Promise<void>> = {
   1: async (host) => {
     const top = await fsList(`${host.manifest.tripRoot}/demo-trips`);
@@ -239,6 +268,8 @@ const ACTIONS: Record<number, (host: VerifyHost) => Promise<void>> = {
     if (!d?.time_start || !d.time_end) throw new Error('the imported dataset is not ready');
     updateContext(CONTEXT, { dataset: d.id, window: [fromIso(d.time_start), fromIso(d.time_end)] });
     setTour({ pane: 'client' });
+    // The step ends once the panels have their rows, so that what it shows can be judged.
+    await settled();
   },
   [at('model-script')]: async () => {
     await readRegistry();
@@ -315,6 +346,100 @@ const ACTIONS: Record<number, (host: VerifyHost) => Promise<void>> = {
   [at('query-map')]: async () => {
     setTour({ mapSlice: true, pane: 'client' });
     await seen((e) => e.kind === 'http' && e.path === '/collections/climatology/cube');
+  },
+  [at('store-open')]: async () => {
+    await installStorageProbe();
+    openInspector({ tab: 'storage', store: null });
+    // The client's own start-up order: the last view, saving from now on, what was saved.
+    await restoreSession();
+    if (!savingSession) startSessionSaving();
+    savingSession = true;
+    await loadSaved();
+    setChip(false);
+    setTour({ mapSlice: false });
+    setWindow(null);
+    await settled();
+    setKept({
+      stores: (await readStores()).map((s) => ({ name: s.name, records: s.records.length })),
+    });
+  },
+  [at('store-favourite')]: async () => {
+    setChip(true);
+    setTour({ pane: 'client' });
+    const matched = await settled();
+    await saveQuery(FAVOURITE, CONTEXT);
+    const saved = useSavedPresets.getState().queries.find((q) => q.name === FAVOURITE);
+    if (!saved) throw new Error('the client does not list the favourite it saved');
+    setKept({
+      matched,
+      chips: JSON.stringify(contextChips()),
+      favourite: await readRecord('savedQueries', saved.id),
+    });
+    openInspector({ tab: 'storage', store: 'savedQueries' });
+  },
+  [at('store-layout')]: async () => {
+    setWindow(600);
+    await settled();
+    const saved = await savePresetAs(LAYOUT);
+    setKept({ layoutView: viewText(), layout: await readRecord('presets', saved.id) });
+    openInspector({ tab: 'storage', store: 'presets' });
+  },
+  [at('store-restart')]: async () => {
+    setChip(false);
+    setWindow(null);
+    await settled();
+    await sessionSaved();
+    const left = viewText();
+    setKept({ left });
+    addEvent(
+      'client',
+      'restart',
+      'the page drops the client’s view and its lists of what was saved, as closing the tab does',
+      tour().step,
+    );
+    forget();
+    await restoreSession();
+    await loadSaved();
+    const saved = useSavedPresets.getState();
+    setKept({
+      restart: {
+        view: viewText(),
+        queries: saved.queries.map((q) => q.name),
+        presets: saved.presets.map((p) => p.name),
+      },
+    });
+    setTour({ pane: 'client' });
+    await settled();
+    openInspector({ tab: 'storage', store: 'kv' });
+  },
+  [at('store-load')]: async () => {
+    const query = useSavedPresets.getState().queries.find((q) => q.name === FAVOURITE);
+    if (!query) throw new Error('the favourite was not offered');
+    loadFavourite(query);
+    setTour({ pane: 'client' });
+    const matched = await settled();
+    const chips = contextChips();
+    setKept({
+      loaded: {
+        chips: JSON.stringify(chips.map(({ id: _id, ...rest }) => rest)),
+        ids: chips.map((c) => c.id),
+        matched,
+      },
+    });
+  },
+  [at('store-apply')]: async () => {
+    const preset = useSavedPresets.getState().presets.find((p) => p.name === LAYOUT);
+    if (!preset) throw new Error('the saved layout was not offered');
+    applySaved(preset);
+    setTour({ pane: 'client' });
+    await settled();
+    setKept({
+      applied: {
+        view: viewText(),
+        record: JSON.stringify(await readRecord('presets', preset.id)),
+      },
+    });
+    openInspector({ tab: 'storage', store: 'presets' });
   },
 };
 

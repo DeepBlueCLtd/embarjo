@@ -9,6 +9,7 @@ import { listModels } from '@client/api/api';
 import { listFolder, readText, roots, type Entry, type Root, type TextRead } from './backend';
 import { AllChecks } from './Checks';
 import { NetcdfView, SqliteView } from './Data';
+import { StorageView } from './Storage';
 import { openInspector, useTour, useVisible, type Inspector as Open } from './state';
 import { clock, describe, tapOf, TAPS } from './trace';
 import { useLoad } from './useLoad';
@@ -296,6 +297,7 @@ interface HttpEvent {
 const TABS = [
   ['files', 'Files'],
   ['model', 'Models'],
+  ['storage', 'Browser'],
   ['message', 'Message'],
   ['checks', 'Checks'],
 ] as const;
@@ -310,7 +312,9 @@ export function InspectorPane() {
           ? { tab, name: null }
           : tab === 'message'
             ? { tab, id: null }
-            : { tab },
+            : tab === 'storage'
+              ? { tab, store: null }
+              : { tab },
     );
   return (
     <section className="ve-inspector" aria-label="Inspector">
@@ -329,6 +333,7 @@ export function InspectorPane() {
       <div className="ve-inspect-body">
         {open.tab === 'files' && <Files open={open} />}
         {open.tab === 'model' && <Models name={open.name} />}
+        {open.tab === 'storage' && <StorageView store={open.store} />}
         {open.tab === 'message' && <Message id={open.id} />}
         {open.tab === 'checks' && <AllChecks />}
       </div>

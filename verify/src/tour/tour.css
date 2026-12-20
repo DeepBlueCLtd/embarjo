@@ -5,6 +5,7 @@
   --paper: #f5f7fa;
   --lit: #ffb300;
   --client: #6a3fb5;
+  --storage: #a1245b;
   --http: #0b5cad;
   --pipe: #0a7d5a;
   --worker: #8a4a00;
@@ -388,6 +389,11 @@ code {
     12px ui-monospace,
     monospace;
 }
+.ve-entries button small,
+.ve-entries button span {
+  margin-left: 0.6em;
+  color: var(--soft);
+}
 .ve-text,
 .ve-source {
   font:
@@ -484,6 +490,9 @@ code {
 }
 .ve-tap-client {
   color: var(--client);
+}
+.ve-tap-storage {
+  color: var(--storage);
 }
 .ve-tap-http {
   color: var(--http);

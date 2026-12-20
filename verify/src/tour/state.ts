@@ -1,5 +1,7 @@
 /** The tour's own state: where the reader is, what has been observed, what is open. */
 import type { JobInfo, TripPreview } from '@embarjo/contracts';
+import type { SavedQuery } from '@client/persist/presetsStore';
+import type { Preset } from '@client/shell/presets';
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import type { VerifyHost } from '../host';
@@ -24,6 +26,7 @@ export type Inspector =
     }
   | { tab: 'model'; name: string | null }
   | { tab: 'message'; id: string | null }
+  | { tab: 'storage'; store: string | null }
   | { tab: 'checks' };
 
 /** The answer to a registration, as the service gave it. */
@@ -32,6 +35,28 @@ export interface Registration {
   checks: { check: string; ok: boolean; reason: string | null }[];
   entry?: { name: string; version: string; state: string; code_hash: string };
   stale?: string[];
+}
+
+/** What the browser storage process recorded as it went. Views are held as JSON text, so
+ * that two of them can be compared. */
+export interface Kept {
+  /** The stores of the client's database once it was opened, with their record counts. */
+  stores: { name: string; records: number }[] | null;
+  /** The favourite as the page read it back from the browser, the context's chips (less
+   * their context) when it was saved, and the rows the service said the filter matched. */
+  favourite: SavedQuery | null;
+  chips: string | null;
+  matched: number | null;
+  /** The saved layout as read back from the browser, and the view when it was saved. */
+  layout: Preset | null;
+  layoutView: string | null;
+  /** The view as the analyst left it, and what the next start-up read and offered. */
+  left: string | null;
+  restart: { view: string; queries: string[]; presets: string[] } | null;
+  /** The context's chips after the favourite was loaded, and the rows matched. */
+  loaded: { chips: string; ids: string[]; matched: number | null } | null;
+  /** The view after the saved layout was applied, and the record as it then stood. */
+  applied: { view: string; record: string } | null;
 }
 
 export interface Facts {
@@ -60,6 +85,7 @@ export interface Facts {
   /** What read-only SQL statements counted for the client's last queries: the rows in
    * the window, and those of them the filter keeps. */
   proof: { sql: string; count: number; inWindow: number } | null;
+  kept: Kept;
 }
 
 interface TourState {
@@ -95,7 +121,7 @@ export const useTour = create<TourState>(() => ({
   busy: false,
   error: null,
   events: [],
-  taps: { client: true, http: true, pipe: true, worker: true },
+  taps: { client: true, storage: true, http: true, pipe: true, worker: true },
   inspector: { tab: 'files', root: '', path: '', file: null, line: null },
   facts: {
     folder: null,
@@ -112,6 +138,18 @@ export const useTour = create<TourState>(() => ({
     hangSeconds: 120,
     matched: { window: null, filter: null },
     proof: null,
+    kept: {
+      stores: null,
+      favourite: null,
+      chips: null,
+      matched: null,
+      layout: null,
+      layoutView: null,
+      left: null,
+      restart: null,
+      loaded: null,
+      applied: null,
+    },
   },
   checks: [],
   pane: 'system',
@@ -123,6 +161,8 @@ export const setTour = useTour.setState;
 export const tour = useTour.getState;
 export const setFacts = (patch: Partial<Facts>) =>
   setTour((s) => ({ facts: { ...s.facts, ...patch } }));
+export const setKept = (patch: Partial<Kept>) =>
+  setTour((s) => ({ facts: { ...s.facts, kept: { ...s.facts.kept, ...patch } } }));
 export const openInspector = (inspector: Inspector) => setTour({ inspector, pane: 'inspect' });
 
 /** What may be shown: what was observed on the steps reached, or everything once the
@@ -155,7 +195,7 @@ export function addEvent(
   setTour((s) => ({ events: [...s.events, event] }));
 }
 
-/** A message from the client probe: the first of the four taps. */
+/** A message from the client probe: the first of the taps. */
 export const addClientEvent = (kind: string, text: string, data: Record<string, unknown> = {}) =>
   addEvent('client', kind, text, tour().step, data);
 

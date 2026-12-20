@@ -1,4 +1,4 @@
-/** The message log: everything observed at the four taps, up to the current step. */
+/** The message log: everything observed at the five taps, up to the current step. */
 import { useEffect, useMemo, useRef } from 'react';
 import { openInspector, setTour, useTour, useVisible } from './state';
 import { place, PROCESSES, STEPS } from './steps';

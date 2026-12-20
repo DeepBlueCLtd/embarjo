@@ -10,7 +10,17 @@ import type { Columns } from '@client/api/api';
 import { useContextData, useData } from '@client/data/dataLayer';
 import { contextFilter, effectiveWindow, useStore } from '@client/state/store';
 import { packCount, whyCollection } from './probe';
-import { chipLabel, chipOn, chipValue, CONTEXT, setChip, setWindow } from './view';
+import { useSavedPresets } from '@client/persist/presetsStore';
+import {
+  applySaved,
+  chipLabel,
+  chipOn,
+  chipValue,
+  CONTEXT,
+  loadFavourite,
+  setChip,
+  setWindow,
+} from './view';
 import { openInspector, setTour, useTour, useVisible } from './state';
 
 const utc = (t: number) => new Date(t * 1000).toISOString().slice(11, 19);
@@ -332,6 +342,31 @@ function DataLayer() {
   );
 }
 
+/** What the client offers from browser storage: the lists the real menus are filled from. */
+function SavedPanel() {
+  const queries = useSavedPresets((s) => s.queries);
+  const presets = useSavedPresets((s) => s.presets);
+  const list = (names: string[]) => (names.length ? names.join(', ') : 'none');
+  return (
+    <Panel
+      name="Saved"
+      input="what the client read from browser storage when it started, and has saved since"
+      output={`favourites: ${list(queries.map((q) => q.name))} · layouts: ${list(presets.map((p) => p.name))}`}
+    >
+      {queries.map((q) => (
+        <button key={q.id} type="button" onClick={() => loadFavourite(q)}>
+          Load favourite: {q.name}
+        </button>
+      ))}
+      {presets.map((p) => (
+        <button key={p.id} type="button" onClick={() => applySaved(p)}>
+          Apply layout: {p.name}
+        </button>
+      ))}
+    </Panel>
+  );
+}
+
 export function Placeholders() {
   return (
     <section className="ve-client" aria-label="Inside the client">
@@ -344,6 +379,7 @@ export function Placeholders() {
       <PlotPanel />
       <TablePanel />
       <MapPanel />
+      <SavedPanel />
     </section>
   );
 }

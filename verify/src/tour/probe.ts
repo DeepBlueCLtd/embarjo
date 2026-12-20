@@ -1,6 +1,6 @@
 /**
  * The client probe: it listens to the analyst client's own state store and data layer and
- * reports what they do, as the first of the four message taps. It only listens; it never
+ * reports what they do, as the first of the message taps. It only listens; it never
  * changes the view or asks for data.
  */
 import { chooseCollection, ROW_LIMIT } from '@embarjo/contracts';

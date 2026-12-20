@@ -35,6 +35,12 @@ const GROUPS: { title: string; note: string; boxes: Box[] }[] = [
         detail: 'needs → pump → one query at a time',
         open: () => setTour({ pane: 'client' }),
       },
+      {
+        id: 'browser-db',
+        title: 'Browser storage',
+        detail: 'layouts · favourites · last view',
+        open: () => openInspector({ tab: 'storage', store: null }),
+      },
     ],
   },
   {

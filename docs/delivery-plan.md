@@ -115,6 +115,8 @@ follow the SRD's ID rules.
   (3) SQLite and NetCDF inspectors, live specification checks, the journey in CI, the
   iPad layout; (4) add a model and rebuild, and the hung model; (5) the analyst query.
   All five steps are built (2 to 5 in one pull request, at the owner's request).
+  Added afterwards at the owner's request (20 December 2026): a fifth process, layouts
+  and favourites, showing what the client keeps in the browser's database.
 
 ## 4. Packaging and release
 
