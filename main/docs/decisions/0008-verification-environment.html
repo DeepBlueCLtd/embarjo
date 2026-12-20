@@ -148,7 +148,7 @@ still run only in the build worker.</p>
 10 seconds (120 on the PC, <code>?hang=</code> changes it) so that the hung model is stopped
 while the reader watches. The limit is a start-up setting, not a change to the code.</p>
 </li>
-<li><p><strong>Processes run once and in a fixed direction.</strong> After the import, the other three
+<li><p><strong>Processes run once and in a fixed direction.</strong> After the import, the other four
 processes can be started in any order, one at a time, each once; Restart gives a
 clean state. This follows the owner&#39;s forward-only rule and avoids undoing registry
 changes behind the reader&#39;s back.</p>
@@ -157,6 +157,18 @@ changes behind the reader&#39;s back.</p>
 when a window holds more than 200 000 rows, which a tour-sized trip never does (two
 hours of three packs is 21 600). The page shows the rule and the sum for the current
 window; the level path stays covered by the contract tests.</p>
+</li>
+<li><p><strong>Browser storage is real, but the page&#39;s own, and the restart is played.</strong> The fifth
+process (the owner&#39;s addition, 20 December 2026) runs the client&#39;s own persistence
+code on the browser&#39;s database. Three things differ from the app. The database has
+another name on this page, because the page and the analyst client are served from one
+site and would otherwise share the analyst&#39;s data. It is emptied on every load, which
+keeps the tour repeatable but means the page does not show data surviving a real
+reload: &quot;the client starts again&quot; drops the client&#39;s in-memory view and saved lists
+and runs its start-up reads again, in the same tab. And loading a favourite or
+applying a saved layout is the page&#39;s copy of what the app&#39;s menus do, because that
+logic sits inside the app&#39;s screen components and cannot be imported without them.
+The layouts shipped with the app are named but not listed, for the same reason.</p>
 </li>
 <li><p><strong>The run-order picture is a re-enactment.</strong> The worker reports the order it used, not
 how it reached it, so the optional animation of the ordering rule is worked out by the
@@ -272,4 +284,4 @@ in the spike, but a real build never resumed in Chrome. Not usable yet.</li>
 <li><strong>Committing Pyodide to the repository</strong>: 36 MB of binaries in a repository that will
 be public with its history. A pinned download is equivalent and reviewable.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/7bfdd4a2ecfce698e778e0557025c7932f5f620d/docs/decisions/0008-verification-environment.md"><code>docs/decisions/0008-verification-environment.md</code></a> at <code>7bfdd4a</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/339fa8410e614b1142cf57e727c0d6d26dc0ff87/docs/decisions/0008-verification-environment.md"><code>docs/decisions/0008-verification-environment.md</code></a> at <code>339fa84</code></p></main></body></html>

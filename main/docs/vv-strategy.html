@@ -97,9 +97,11 @@ project site, subject to the content check (delivery plan D-02).</li>
 <li id="VV-14" class="req"><a class="anchor" href="#VV-14" aria-label="Link to VV-14">#</a><strong>VV-14 Verification environment.</strong> A page on the project site runs the <strong>real service
 and build worker in the browser</strong> (Pyodide, two interpreters) on synthetic trips, so
 that the owner and stakeholders can walk through each process (first: import a trip;
-then add a model and rebuild; then an analyst query) and open every artefact and
+then add a model and rebuild; then an analyst query; then the layouts and favourites
+the client keeps in the browser) and open every artefact and
 message on the way, with each step checked live against the system specification&#39;s
-rules. It reads only the trace events and inspect routes of SRD FR-58. The contract
+rules. It reads only the trace events and inspect routes of SRD FR-58 and, for browser
+storage, the browser&#39;s own database. The contract
 tests run against this browser build as a third target, beside the mock and the
 service. It verifies the system&#39;s logic on Pyodide&#39;s library versions, not the product
 on Windows; the page says so (decision record 0008). Built in steps: the backend and a
@@ -166,4 +168,4 @@ another way, and its result is shown.</p>
 <td>The release workflow builds <code>app-&lt;version&gt;</code> and smoke-tests it</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/7bfdd4a2ecfce698e778e0557025c7932f5f620d/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>7bfdd4a</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/339fa8410e614b1142cf57e727c0d6d26dc0ff87/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>339fa84</code></p></main></body></html>

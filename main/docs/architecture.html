@@ -393,7 +393,7 @@ consumer of the contract, with two additions of its own:</p>
     PH[&quot;Placeholder panels&quot;]
     Real[&quot;Client's own store, filter model,&lt;br/&gt;data layer and API module&quot;]
     Probe[&quot;Probe (listens only)&quot;]
-    Log[&quot;Message log, four taps&quot;]
+    Log[&quot;Message log, five taps&quot;]
     Insp[&quot;Inspectors&quot;]
   end
   Steps -- &quot;live steps call&quot; --&gt; Real
@@ -401,6 +401,8 @@ consumer of the contract, with two additions of its own:</p>
   Real -- &quot;transport&quot; --&gt; Svc[&quot;Service (Web Worker 1)&quot;]
   Real -. &quot;state changes&quot; .-&gt; Probe
   Probe --&gt; Log
+  Real -- &quot;persistence code&quot; --&gt; IDB[(&quot;Browser database&lt;br/&gt;(own name on this page)&quot;)]
+  IDB -. &quot;reads and writes&quot; .-&gt; Probe
   Svc -- &quot;GET /_trace (waiting read)&quot; --&gt; Log
   Svc -- &quot;/_inspect/ and the ordinary API&quot; --&gt; Insp</pre>
 <ul>
@@ -412,11 +414,15 @@ so what the placeholder panels show is the client&#39;s real logic, not a copy. 
 pause a worker. So the page does not perform the steps of the build: <code>trace.ts</code> places
 each trace event on the step it reports (by the worker&#39;s stage name or the event&#39;s
 kind), and the log shows the events of the steps the reader has reached.</li>
-<li>Four processes share the page: import a trip; add a model and rebuild; a model that
-hangs; an analyst&#39;s query. The last three start from the imported trip, in any order,
+<li>Five processes share the page: import a trip; add a model and rebuild; a model that
+hangs; an analyst&#39;s query; layouts and favourites. The last four start from the imported trip, in any order,
 once each. Where a process needs the helper&#39;s command-line tool (a registration), the
 page sends the tool&#39;s request itself, without an <code>Origin</code> header
 (<code>verify/src/tour/models.ts</code> holds the two example descriptors it sends).</li>
+<li>Layouts and favourites run on the client&#39;s own persistence code (<code>client/src/persist/</code>)
+against the browser&#39;s real database. <code>verify/src/tour/storageProbe.ts</code> listens to its
+reads and writes, opens the database under the page&#39;s own name so that the analyst
+client&#39;s data on the same site is untouched, and empties it when the page loads.</li>
 <li>Live specification checks (<code>verify/src/tour/checks.ts</code>) are predicates over what the
 page has observed. Each cites one rule ID of <code>docs/spec/</code> and links to it; none changes
 the run. The site gives every rule an anchor (<code>tools/site/build-site.mjs</code>).</li>
@@ -634,4 +640,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/7bfdd4a2ecfce698e778e0557025c7932f5f620d/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>7bfdd4a</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/339fa8410e614b1142cf57e727c0d6d26dc0ff87/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>339fa84</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
