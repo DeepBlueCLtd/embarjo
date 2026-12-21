@@ -20,7 +20,14 @@ import type { DatasetRecord, JobRecord, MockCore } from '../core';
 import { datasetId, mappingVersion, nowIso } from '../core';
 import type { Router } from '../http';
 import { HttpError, json, readJson } from '../http';
-import { combinePacks, parseTrip, sha256, tripShapeProblem, type TripFile } from '../ingest';
+import {
+  numericColumns,
+  parseFileName,
+  quickLook,
+  sha256,
+  tripShapeProblem,
+  type TripFile,
+} from '../ingest';
 import type { JobEngine } from '../jobs';
 import { runModels, orderModels } from '../models';
 import { ROOT } from '../vfs';
@@ -408,23 +415,18 @@ async function preview(core: MockCore, folder: string): Promise<TripPreview> {
     throw new HttpError(400, 'NotATripFolder', `${folder} holds no trip files`);
   const files = core.vfs.files(folder);
   checkShape(files);
-  const parsed = await parseTrip(files, core.mapping());
-  const readings = combinePacks(parsed.packs);
-  const hashes = parsed.packs.flatMap((p) => p.files.map((f) => f.hash));
+  const tripFiles = files.filter((f) => parseFileName(f.name));
+  const hashes = await Promise.all(tripFiles.map((f) => sha256(f.text)));
   const existing = core.state.datasets[await datasetId(hashes)];
-  const estimated = estimateSize(readings.time.length, Object.keys(readings.numeric).length + 8);
+  // A quick look only (FR-02): the first and last timed line of each file. Rows are
+  // parsed, and quarantined rows and exact repeats found, by the import.
+  const { packs, boundaries } = quickLook(tripFiles);
+  const rows = packs.reduce((n, p) => n + p.estimated_rows, 0);
+  const estimated = estimateSize(rows, numericColumns(tripFiles, core.mapping()) + 8);
   return {
     folder,
-    packs: readings.spans.map((s) => ({
-      id: s.id,
-      files: parsed.packs.find((p) => p.pack === s.id)!.files.map((f) => f.name),
-      time_start: s.time_start,
-      time_end: s.time_end,
-      rows: s.rows,
-    })),
-    boundaries: parsed.boundaries,
-    dropped_repeats: parsed.dropped,
-    quarantined: parsed.quarantined,
+    packs,
+    boundaries,
     estimated_size_bytes: estimated,
     free_disk_bytes: core.freeDiskBytes,
     // Warn when the import would leave less than the minimum free (FR-09, OQ-11).

@@ -31,9 +31,10 @@ test('first run: empty catalogue, the app tour leads into importing a trip [V-06
   await dialog.getByLabel('Folder path').fill('/data/demo-trips/north-atlantic-short');
   await dialog.getByRole('button', { name: 'Go' }).click();
   const preview = dialog.getByTestId('trip-preview');
-  await expect(preview).toContainText('Rows quarantined so far');
-  await expect(preview.locator('b').first()).not.toHaveText('0');
-  await expect(preview).toContainText('exact repeats dropped');
+  // A quick look (FR-02): spans and estimated rows; rows are checked by the import.
+  await expect(preview).toContainText('Rows (estimated)');
+  await expect(preview).toContainText('gap of');
+  await expect(preview.getByTestId('preview-quick-note')).toContainText('counted by the import');
   await preview.getByRole('button', { name: 'Import' }).click();
   await expect(page.locator('.dataset .badge.ready')).toHaveCount(1, { timeout: 60_000 });
 

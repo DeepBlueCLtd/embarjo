@@ -9,7 +9,7 @@ export type Transport = (request: Request) => Promise<Response>;
 export const ORIGIN = 'http://127.0.0.1:8743';
 
 /** Contract version this package describes; reported as `x-uuv-api-version`. */
-export const API_VERSION = '0.9';
+export const API_VERSION = '0.10';
 
 /**
  * A Transport over HTTP to a base URL (default: the fixed origin). The body is read into

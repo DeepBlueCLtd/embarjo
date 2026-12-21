@@ -303,6 +303,13 @@ export interface BoundaryIssue {
   exact_repeats: number;
 }
 
+/** A gap or overlap between one file's last time and the next file's first (preview). */
+export type PreviewBoundary = Omit<BoundaryIssue, 'exact_repeats'>;
+
+/**
+ * A quick look at a trip folder: only the first and last timed line of each file is read.
+ * Quarantined rows and exact repeats are found by the import, not here.
+ */
 export interface TripPreview {
   folder: string;
   packs: {
@@ -310,11 +317,10 @@ export interface TripPreview {
     files: string[];
     time_start: Timestamp | null;
     time_end: Timestamp | null;
-    rows: number;
+    /** From each file's span at the recorder interval; the import counts the rows. */
+    estimated_rows: number;
   }[];
-  boundaries: BoundaryIssue[];
-  dropped_repeats: DroppedRepeat[];
-  quarantined: QuarantinedRow[];
+  boundaries: PreviewBoundary[];
   estimated_size_bytes: number;
   free_disk_bytes: number;
   low_disk_warning: boolean;

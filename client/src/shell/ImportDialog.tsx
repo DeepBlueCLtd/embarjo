@@ -166,6 +166,7 @@ export function ImportDialog() {
                 <th>Files (in order)</th>
                 <th>From</th>
                 <th>To</th>
+                <th>Rows (estimated)</th>
               </tr>
             </thead>
             <tbody>
@@ -177,6 +178,7 @@ export function ImportDialog() {
                   </td>
                   <td>{iso(s.time_start)}</td>
                   <td>{iso(s.time_end)}</td>
+                  <td>{s.estimated_rows.toLocaleString('en-GB')}</td>
                 </tr>
               ))}
             </tbody>
@@ -188,18 +190,13 @@ export function ImportDialog() {
               : preview.boundaries
                   .map(
                     (b) =>
-                      `${b.kind} of ${b.seconds} ${b.kind === 'gap' ? 's' : 'rows'} between ${b.after_file} and ${b.before_file}${b.exact_repeats ? ` (${b.exact_repeats} exact repeats dropped)` : ''}`,
+                      `${b.kind} of ${b.seconds} s between ${b.after_file} and ${b.before_file}`,
                   )
                   .join('; ')}
           </p>
-          <p>
-            Rows quarantined so far: <b>{preview.quarantined.length}</b>
-            {preview.quarantined.slice(0, 5).map((q, i) => (
-              <span key={i} className="muted">
-                {' '}
-                · {q.file}:{q.line} {q.reason}
-              </span>
-            ))}
+          <p className="muted" data-testid="preview-quick-note">
+            A quick look: only the start and end of each file is read. Rows that cannot be used, and
+            exact repeats at file boundaries, are counted by the import and listed in its summary.
           </p>
           <p>
             Estimated dataset size {formatBytes(preview.estimated_size_bytes)}; free disk space{' '}

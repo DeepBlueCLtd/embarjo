@@ -280,10 +280,12 @@ describe('live specification checks', () => {
       folder: '/data/trips/demo-trips/north-atlantic-short',
       packs: (
         packs.packs as { id: string; time_start: string; time_end: string; rows: number }[]
-      ).map((p) => ({ ...p, files: [`${p.id.toUpperCase()}_0001.csv`] })),
+      ).map(({ rows, ...p }) => ({
+        ...p,
+        estimated_rows: rows,
+        files: [`${p.id.toUpperCase()}_0001.csv`],
+      })),
       boundaries: [],
-      dropped_repeats: [],
-      quarantined: [{ file: 'PACK3_0002.csv', line: 502, reason: 'time does not increase' }],
       estimated_size_bytes: 4_094_933,
       free_disk_bytes: 2_048_000_000,
       low_disk_warning: false,

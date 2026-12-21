@@ -249,8 +249,11 @@ const ACTIONS: Record<number, (host: VerifyHost) => Promise<void>> = {
     openInspector({ tab: 'files', root: 'user', path: '', file: 'user.sqlite', line: null });
   },
   5: async (host) => {
-    const bad = tour().facts.preview?.quarantined[0];
-    if (bad) await openTripFile(host, bad.file, bad.line);
+    // The preview no longer reads rows: the line comes from the worker's own report.
+    const report = (e: LogEvent) => e.source === 'worker' && e.kind === 'quarantine';
+    await seen(report);
+    const first = tour().events.find(report)?.first as { file: string; line: number }[] | undefined;
+    if (first?.[0]) await openTripFile(host, first[0].file, first[0].line);
   },
   7: async () => openInspector({ tab: 'model', name: null }),
   8: async (host) => {

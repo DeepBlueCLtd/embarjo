@@ -163,11 +163,14 @@ export const CHECKS: Check[] = [
     rule: 'IMP-14',
     slice: 'import',
     step: 2,
-    looks: 'the preview: packs in order with files, span and rows; size, free space, warning',
+    looks:
+      'the preview: packs in order with files, span and estimated rows; size, free space, warning',
     test(o) {
       const p = o.preview;
       if (!p) return null;
-      const whole = p.packs.every((k) => k.files.length > 0 && k.rows >= 0 && 'time_start' in k);
+      const whole = p.packs.every(
+        (k) => k.files.length > 0 && k.estimated_rows >= 0 && 'time_start' in k,
+      );
       return {
         pass:
           whole &&
@@ -175,8 +178,8 @@ export const CHECKS: Check[] = [
           p.estimated_size_bytes > 0 &&
           p.free_disk_bytes > 0 &&
           typeof p.low_disk_warning === 'boolean' &&
-          Array.isArray(p.quarantined),
-        seen: `packs ${p.packs.map((k) => k.id).join(', ')}; ${p.quarantined.length} quarantined; ${count(p.estimated_size_bytes)} bytes estimated`,
+          Array.isArray(p.boundaries),
+        seen: `packs ${p.packs.map((k) => k.id).join(', ')}; ${count(p.packs.reduce((n, k) => n + k.estimated_rows, 0))} rows estimated; ${count(p.estimated_size_bytes)} bytes estimated`,
       };
     },
   },
@@ -346,12 +349,10 @@ export const CHECKS: Check[] = [
     test(o) {
       const set = worker(o, 'quarantine')[0];
       const status = o.job?.status;
-      if (!set || !o.preview || !status || ['accepted', 'queued', 'running'].includes(status))
-        return null;
-      const same = (set.rows as number) === o.preview.quarantined.length;
+      if (!set || !status || ['accepted', 'queued', 'running'].includes(status)) return null;
       return {
-        pass: status === 'successful' && same,
-        seen: `${set.rows as number} quarantined at build, ${o.preview.quarantined.length} in the preview; job ${status}`,
+        pass: status === 'successful',
+        seen: `${set.rows as number} quarantined at build; job ${status}`,
       };
     },
   },

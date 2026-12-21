@@ -5,7 +5,7 @@
 applies decision record 0007 (one row per sensor pack; models align packs). FR-58 added
 19 December 2026 (decision record 0008, awaiting sign-off). Pre-contract.
 **Owner:** project tech lead.
-**Related documents:** API contract `docs/api-contract.md` (v0.9);
+**Related documents:** API contract `docs/api-contract.md` (v0.10);
 decision records `docs/decisions/`; delivery plan `docs/delivery-plan.md`;
 verification and validation strategy `docs/vv-strategy.md`; `CONTRIBUTING.md`.
 Pre-1.0 history is summarised in `docs/history.md`; after that, see the git log.
@@ -180,10 +180,12 @@ Three parts on one PC, one origin:
   the trip a label. The picker opens on the most recently used folder. No upload or
   drag-and-drop.
 - **FR-02 Trip preview.** Before import the app shows: packs found, files per pack and
-  their order, time span per pack, gaps or overlaps at file boundaries (including exact
-  repeats that will be dropped), rows that will be quarantined so far, estimated dataset
-  size and free disk space, with a **warning if free space after the import would be below
-  2 GB**. The analyst confirms before the import starts. Any number of packs is accepted. A
+  their order, time span and estimated row count per pack, gaps or overlaps in time at
+  file boundaries, estimated dataset size and free disk space, with a **warning if free space after the import would be below
+  2 GB**. The preview is a quick look: it reads only the start and end of each file, so it answers
+  quickly however long the trip; rows to be quarantined and exact repeats are found and
+  reported by the import (FR-06). The analyst confirms before the import starts. Any
+  number of packs is accepted. A
   folder whose packs do not all have the same columns, or with two columns that get the
   same parameter name, is refused at preview and import with a message naming the cause.
 - **FR-03 Trip identity and duplicates.** A dataset's id is derived from the sorted set
@@ -207,7 +209,7 @@ Three parts on one PC, one origin:
   time span. **[S 5]**
 - **FR-06 Row quarantine.** A row that cannot be parsed, or that breaks time order, is
   **quarantined**: skipped, recorded with file name and line number, and listed in the
-  trip preview and the import summary. Within a pack's sequence, time must strictly
+  import summary. Within a pack's sequence, time must strictly
   increase. At a file boundary, rows that exactly repeat the previous file's last rows are
   dropped and reported, not quarantined. An empty latitude or longitude quarantines the
   row. Quarantined rows never fail the import, however many there are. Nothing is

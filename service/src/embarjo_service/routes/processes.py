@@ -17,7 +17,7 @@ from ..build_worker import estimate_size
 from ..climatology import InvalidClimatology, expected_variables, mapping_problems, read_netcdf
 from ..core import Core, dataset_id
 from ..errors import ApiError
-from ..ingest import combine_packs, file_hash, parse_trip, trip_files, trip_shape_problem
+from ..ingest import file_hash, numeric_columns, quick_look, trip_files, trip_shape_problem
 from ..jobs import JobEngine, job_doc
 from ..mapping import mapping_version, parse_mapping
 from ..timeutil import from_iso, now_iso
@@ -144,29 +144,19 @@ class Processes:
     def preview(self, folder: Path) -> Doc:
         core = self.core
         self.check_shape(folder)
-        parsed = parse_trip(folder, core.mapping())
-        readings = combine_packs(parsed.packs)
-        hashes = [f["hash"] for p in parsed.packs for f in p.files]
+        files = trip_files(folder)
         with core.lock:
-            existing = core.datasets.get(dataset_id(hashes))
-        estimated = estimate_size(len(readings.time), len(readings.numeric) + 8)
+            existing = core.datasets.get(dataset_id([file_hash(p) for p in files]))
+        # A quick look only (FR-02): the first and last timed line of each file. Rows are
+        # parsed, and quarantined rows and exact repeats found, by the import.
+        packs, boundaries = quick_look(files)
+        rows = sum(p["estimated_rows"] for p in packs)
+        estimated = estimate_size(rows, numeric_columns(files, core.mapping()) + 8)
         free = core.free_disk()
-        spans = {s["id"]: s for s in readings.spans}
         return {
             "folder": str(folder),
-            "packs": [
-                {
-                    "id": p.pack,
-                    "files": [f["name"] for f in p.files],
-                    "time_start": spans[p.pack]["time_start"],
-                    "time_end": spans[p.pack]["time_end"],
-                    "rows": spans[p.pack]["rows"],
-                }
-                for p in parsed.packs
-            ],
-            "boundaries": parsed.boundaries,
-            "dropped_repeats": parsed.dropped,
-            "quarantined": parsed.quarantined,
+            "packs": packs,
+            "boundaries": boundaries,
             "estimated_size_bytes": estimated,
             "free_disk_bytes": free,
             # Warn when the import would leave less than the minimum free (FR-09, OQ-11).

@@ -11,7 +11,9 @@ import type {
   DroppedRepeat,
   MappingEntry,
   PackSpan,
+  PreviewBoundary,
   QuarantinedRow,
+  TripPreview,
 } from '@embarjo/contracts';
 import { measuredName, RECORDER_INTERVAL_SECONDS, splitCsvLine, toIso } from '@embarjo/contracts';
 
@@ -315,4 +317,74 @@ export function combinePacks(packs: PackSeries[]): Readings {
     text,
     spans,
   };
+}
+
+// Quick look (FR-02) --------------------------------------------------------------------------
+
+/** The time of a data line, judged by its first field alone; null if blank or not UTC. */
+function lineTime(raw: string): number | null {
+  if (raw.trim() === '') return null;
+  const cell = splitCsvLine(raw)[0] ?? '';
+  const t = Date.parse(cell) / 1000;
+  return Number.isFinite(t) && cell.endsWith('Z') ? t : null;
+}
+
+/**
+ * What the preview shows, from each file's first and last timed line. Per pack, in id
+ * order: files in order, the span, and a row count estimated from the recorder interval;
+ * then the gaps and overlaps between one file's last time and the next file's first. No
+ * other row is read, so quarantined rows and exact repeats are found only by the import.
+ */
+export function quickLook(files: TripFile[]): {
+  packs: TripPreview['packs'];
+  boundaries: PreviewBoundary[];
+} {
+  const packs: TripPreview['packs'] = [];
+  const boundaries: PreviewBoundary[] = [];
+  for (const [pack, list] of groupFiles(files)) {
+    let start: number | null = null;
+    let end: number | null = null;
+    let rows = 0;
+    let previous: { name: string; last: number } | null = null;
+    for (const file of list) {
+      const lines = file.text.split(/\r?\n/);
+      let first: number | null = null;
+      let last: number | null = null;
+      for (let i = 1; i < lines.length && first === null; i++) first = lineTime(lines[i]!);
+      for (let i = lines.length - 1; i >= 1 && last === null; i--) last = lineTime(lines[i]!);
+      if (first === null || last === null) continue;
+      if (previous) {
+        const gap = first - previous.last - RECORDER_INTERVAL_SECONDS;
+        if (gap !== 0)
+          boundaries.push({
+            pack,
+            after_file: previous.name,
+            before_file: file.name,
+            kind: gap > 0 ? 'gap' : 'overlap',
+            seconds: Math.abs(gap),
+          });
+      }
+      start = start === null ? first : Math.min(start, first);
+      end = end === null ? last : Math.max(end, last);
+      rows += Math.max(0, Math.floor((last - first) / RECORDER_INTERVAL_SECONDS)) + 1;
+      previous = { name: file.name, last };
+    }
+    packs.push({
+      id: pack,
+      files: list.map((f) => f.name),
+      time_start: start === null ? null : toIso(start),
+      time_end: end === null ? null : toIso(end),
+      estimated_rows: rows,
+    });
+  }
+  return { packs, boundaries };
+}
+
+/** How many numeric parameters the trip's headers name (for the size estimate). */
+export function numericColumns(files: TripFile[], mapping: Map<string, MappingEntry>): number {
+  const names = new Set(files.flatMap((f) => headerNames(f).map((h) => h.name)));
+  return [...names].filter((n) => {
+    const kind = mapping.get(n)?.kind ?? 'continuous';
+    return kind === 'continuous' || kind === 'circular';
+  }).length;
 }

@@ -83,7 +83,7 @@ flowchart TD
 - **IMP-09 [Required]** Per file the record keeps its name, hash and accepted row count.
   A file that lacks a column other files have gives missing values for it.
 - **IMP-10 [Required]** Quarantined rows never fail an import, however many there are:
-  they are set aside, listed in the preview and kept in the dataset record. Before any
+  they are set aside, kept in the dataset record and listed in the import summary. Before any
   row is read, a folder is refused (400 at preview and import, a failed job at build)
   when:
 
@@ -112,14 +112,18 @@ flowchart TD
 ## Preview
 
 - **IMP-14 [Required]** Before import, a preview of a folder gives: per pack, in id
-  order, its id, files in order, time span and accepted row count; the boundary issues; the rows that would be dropped as repeats
-  and quarantined; an estimated dataset size; free disk space; a low-disk warning; and,
-  if the dataset id already exists, that dataset's id, label and status. Nothing is
-  written. The analyst confirms, gives a label, and chooses what to do with an existing
-  dataset (`open` or `rebuild`).
+  order, its id, files in order, time span and estimated row count, and the gaps and
+  overlaps between files (all from the quick look, IMP-20); an estimated dataset size;
+  free disk space; a low-disk warning; and, if the dataset id already exists, that
+  dataset's id and status. The preview does not report quarantined rows or exact
+  repeats: only the import reads every row (IMP-04 to IMP-08). Nothing is written. The
+  analyst confirms, gives a label, and chooses what to do with an existing dataset
+  (`open` or `rebuild`).
 - **IMP-15 [Required]** The low-disk warning shows when the space left after the import,
   `free − estimate`, would be under 2 GB. **[Incidental]** The size estimate is
-  `round(rows × (numeric parameters + 8) × 8 × 1.4)` bytes.
+  `round(rows × (numeric parameters + 8) × 8 × 1.4)` bytes, where `rows` is the sum of
+  the packs' estimated row counts and the numeric parameters are those named by the
+  files' headers.
 - **IMP-16 [Required]** Folders are listed by the service (`fs-list`): with no path, the
   configured data folders and recently used folders; with a path, its sub-folders and
   files and its parent (none at a filesystem root). Every response also names the PC's
@@ -128,6 +132,29 @@ flowchart TD
   points, not limits. A folder the service cannot read is refused (`NotReadable`).
   Hidden entries (names starting with `.`) and entries that cannot be inspected are left
   out. Pasted Windows paths are accepted.
+
+- **IMP-20 [Required]** The quick look reads, of each file, only its header, its first
+  timed line and its last timed line, so its cost does not grow with the length of the
+  trip. A *timed line* is a non-blank line after the header whose first field is a UTC
+  timestamp (IMP-05); nothing else on the line is examined, so a line the import would
+  quarantine for another reason still counts. A file with no timed line contributes
+  nothing. Per pack, with files in order:
+
+  1. `first`, `last` ← the times of the file's first and last timed lines.
+  2. The file's estimated rows are `max(0, floor((last − first) / interval)) + 1`, where
+     `interval` is the recorder interval, 1 s (IMP-08).
+  3. The pack's span starts at the earliest `first` and ends at the latest `last` (both
+     `null` if no file has a timed line); its estimated row count is the sum over its
+     files.
+  4. For each file after the pack's first file with a timed line,
+     `gap = first − previous_last − interval`, where `previous_last` belongs to the
+     nearest earlier file with a timed line. If `gap ≠ 0` a boundary is reported: pack,
+     that earlier file, this file, `kind` (`gap` if `gap > 0`, else `overlap`) and
+     `seconds` (`|gap|`).
+
+  The estimate is not the import's count: rows missing inside a file, quarantined rows
+  and repeats are not seen. A boundary here says nothing about whether overlapping rows
+  are exact repeats (IMP-07).
 
 ## After reading
 
@@ -154,4 +181,5 @@ flowchart TD
 | [dataset-id.json](fixtures/dataset-id.json) | `datasetId(hashes)` |
 | [parse-pack.json](fixtures/parse-pack.json) | `parsePack(pack, files, kinds)`: `files` is a list of `{name, text}`, `kinds` maps parameter to kind. `result` gives accepted `times`, `quarantined` lines `[file, line]`, `dropped` lines, `boundaries`, per-file `rows`, and named `columns` of values |
 | [combine.json](fixtures/combine.json) | `combinePacks(packs)`: `packs` maps pack id to its accepted times in seconds; `result` gives `rows` as `[pack, time]` in stored order and `spans` per pack in id order |
+| [quick-look.json](fixtures/quick-look.json) | `quickLook(files)`: `files` is a list of `{name, text}`; `result` gives `packs` (per pack in id order: `id`, `files`, `time_start`, `time_end`, `estimated_rows`) and `boundaries` (IMP-20) |
 | [trip-shape.json](fixtures/trip-shape.json) | `tripShape(files)`: `files` is a list of `{name, text}`; `result` is `null` or the refusal code (IMP-10) |

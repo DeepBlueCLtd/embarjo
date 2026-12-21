@@ -221,7 +221,7 @@ async function* importScenario(backend: Backend): Scenario {
     yield {
       title: 'A trip arrives as CSV files',
       source: 'live',
-      narration: `A synthetic trip has just been generated in this browser: ${files} CSV files from ${preview.packs.length} sensor packs, in the folder "${folder}". The service previews the folder before anything is imported: which files belong to which sensor pack, gaps, overlaps and rows it will quarantine.`,
+      narration: `A synthetic trip has just been generated in this browser: ${files} CSV files from ${preview.packs.length} sensor packs, in the folder "${folder}". The service previews the folder before anything is imported: which files belong to which sensor pack, each pack's time span, and gaps or overlaps between files. It reads only the start and end of each file; rows are checked by the import.`,
       active: {
         csv: `${files} files · ${preview.packs.map((s) => s.id).join(', ')}`,
         api: 'Previews the folder',
@@ -232,7 +232,7 @@ async function* importScenario(backend: Backend): Scenario {
         {
           from: 'api',
           to: 'client',
-          label: `${preview.quarantined.length} rows to quarantine`,
+          label: `about ${preview.packs.reduce((n, s) => n + s.estimated_rows, 0)} rows`,
         },
       ],
     };
