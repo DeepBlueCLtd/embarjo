@@ -50,9 +50,14 @@ def trip_files(folder: Path) -> list[Path]:
     return sorted(p for p in folder.iterdir() if p.is_file() and parse_file_name(p.name))
 
 
+def _text(raw: bytes) -> str:
+    return raw.decode("utf-8", errors="replace").rstrip("\r\n")
+
+
 def _header_names(path: Path) -> list[tuple[str, str]]:
-    first = path.read_bytes().decode("utf-8", errors="replace").replace("\r\n", "\n")
-    header = [h.strip() for h in next(csv.reader([first.split("\n", 1)[0]]))]
+    with path.open("rb") as f:  # the first line only: files may be long
+        first = _text(f.readline())
+    header = [h.strip() for h in next(csv.reader([first]))]
     return [(h, measured_name(h)) for h in header[3:]]
 
 
@@ -312,4 +317,100 @@ def combine_packs(packs: list[Pack]) -> Readings:
         numeric={k: num(k) for k in num_names},
         text={k: txt(k) for k in txt_names},
         spans=spans,
+    )
+
+
+# Quick look (FR-02): what the preview shows, from each file's first and last timed line.
+
+_TAIL_BLOCK = 65536
+
+
+def _line_time(raw: bytes) -> float | None:
+    """The time of a data line, judged by its first field alone; ``None`` if blank or
+    not a UTC timestamp. The rest of the line is not examined."""
+    line = _text(raw)
+    if not line.strip():
+        return None
+    return _time(next(csv.reader([line]))[0])
+
+
+def _first_time(path: Path) -> float | None:
+    with path.open("rb") as f:
+        f.readline()  # header
+        for raw in f:
+            t = _line_time(raw)
+            if t is not None:
+                return t
+    return None
+
+
+def _last_time(path: Path) -> float | None:
+    """Reads back from the end of the file in blocks, so a long file costs one block."""
+    with path.open("rb") as f:
+        header_end = len(f.readline())
+        pos = f.seek(0, 2)
+        rest = b""
+        while pos > header_end:
+            start = max(header_end, pos - _TAIL_BLOCK)
+            f.seek(start)
+            lines = (f.read(pos - start) + rest).split(b"\n")
+            pos = start
+            # The first piece may be the end of a line that starts in an earlier block.
+            rest = lines[0] if start > header_end else b""
+            for raw in reversed(lines[1:] if start > header_end else lines):
+                t = _line_time(raw)
+                if t is not None:
+                    return t
+    return None
+
+
+def quick_look(paths: list[Path]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Per pack, in id order: files in order, the span from the files' first and last
+    timed lines, and a row count estimated from the recorder interval; then the gaps
+    and overlaps between one file's last time and the next file's first. No other row
+    is read, so quarantined rows and exact repeats are found only by the import."""
+    packs: list[dict[str, Any]] = []
+    boundaries: list[dict[str, Any]] = []
+    for pack, files in group_files(paths).items():
+        start = end = None
+        rows = 0
+        previous: tuple[str, float] | None = None
+        for f in files:
+            first = _first_time(f)
+            last = _last_time(f) if first is not None else None
+            if first is None or last is None:
+                continue
+            if previous is not None:
+                gap = first - previous[1] - RECORDER_INTERVAL_SECONDS
+                if gap != 0:
+                    boundaries.append(
+                        {
+                            "pack": pack,
+                            "after_file": previous[0],
+                            "before_file": f.name,
+                            "kind": "gap" if gap > 0 else "overlap",
+                            "seconds": abs(gap),
+                        }
+                    )
+            start = first if start is None else min(start, first)
+            end = last if end is None else max(end, last)
+            rows += max(0, math.floor((last - first) / RECORDER_INTERVAL_SECONDS)) + 1
+            previous = (f.name, last)
+        packs.append(
+            {
+                "id": pack,
+                "files": [f.name for f in files],
+                "time_start": to_iso(start) if start is not None else None,
+                "time_end": to_iso(end) if end is not None else None,
+                "estimated_rows": rows,
+            }
+        )
+    return packs, boundaries
+
+
+def numeric_columns(paths: list[Path], mapping: dict[str, MappingEntry]) -> int:
+    """How many numeric parameters the trip's headers name (for the size estimate)."""
+    names = {name for p in paths for _h, name in _header_names(p)}
+    return sum(
+        1 for n in names if n not in mapping or mapping[n].kind in ("continuous", "circular")
     )

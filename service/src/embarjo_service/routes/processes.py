@@ -17,7 +17,7 @@ from ..build_worker import estimate_size
 from ..climatology import InvalidClimatology, expected_variables, mapping_problems, read_netcdf
 from ..core import Core, dataset_id
 from ..errors import ApiError
-from ..ingest import combine_packs, file_hash, parse_trip, trip_files, trip_shape_problem
+from ..ingest import file_hash, numeric_columns, quick_look, trip_files, trip_shape_problem
 from ..jobs import JobEngine, job_doc
 from ..mapping import mapping_version, parse_mapping
 from ..timeutil import from_iso, now_iso
@@ -141,53 +141,37 @@ class Processes:
         if problem:
             raise ApiError(400, problem[0], problem[1])
 
-    def imported_as(self, folder: Path) -> Doc | None:
-        """The dataset this folder's file set is already imported as, found from the file
-        hashes alone (FR-03); none for a new file set or a deleted dataset."""
-        did = dataset_id([file_hash(p) for p in trip_files(folder)])
+    def existing(self, files: list[Path]) -> Doc | None:
+        """The dataset these files were imported as, found from the file hashes alone
+        (FR-03), whatever its status; none for a new file set."""
+        did = dataset_id([file_hash(p) for p in files])
         with self.core.lock:
-            existing = self.core.datasets.get(did)
-            if existing is None or existing["status"] == "deleted_annotations_retained":
-                return None
-            return {"id": existing["id"], "status": existing["status"]}
+            found = self.core.datasets.get(did)
+            return {"id": found["id"], "status": found["status"]} if found else None
 
     def preview(self, folder: Path) -> Doc:
         core = self.core
         self.check_shape(folder)
-        # An imported file set is answered from its hashes: no row is read (contract §4).
-        imported = self.imported_as(folder)
-        if imported:
-            return {"folder": str(folder), "existing_dataset": imported}
-        parsed = parse_trip(folder, core.mapping())
-        readings = combine_packs(parsed.packs)
-        hashes = [f["hash"] for p in parsed.packs for f in p.files]
-        with core.lock:
-            existing = core.datasets.get(dataset_id(hashes))
-        estimated = estimate_size(len(readings.time), len(readings.numeric) + 8)
+        files = trip_files(folder)
+        # An imported file set is answered from its hashes alone (contract §4).
+        existing = self.existing(files)
+        if existing and existing["status"] != "deleted_annotations_retained":
+            return {"folder": str(folder), "existing_dataset": existing}
+        # A quick look only (FR-02): the first and last timed line of each file. Rows are
+        # parsed, and quarantined rows and exact repeats found, by the import.
+        packs, boundaries = quick_look(files)
+        rows = sum(p["estimated_rows"] for p in packs)
+        estimated = estimate_size(rows, numeric_columns(files, core.mapping()) + 8)
         free = core.free_disk()
-        spans = {s["id"]: s for s in readings.spans}
         return {
             "folder": str(folder),
-            "packs": [
-                {
-                    "id": p.pack,
-                    "files": [f["name"] for f in p.files],
-                    "time_start": spans[p.pack]["time_start"],
-                    "time_end": spans[p.pack]["time_end"],
-                    "rows": spans[p.pack]["rows"],
-                }
-                for p in parsed.packs
-            ],
-            "boundaries": parsed.boundaries,
-            "dropped_repeats": parsed.dropped,
-            "quarantined": parsed.quarantined,
+            "packs": packs,
+            "boundaries": boundaries,
             "estimated_size_bytes": estimated,
             "free_disk_bytes": free,
             # Warn when the import would leave less than the minimum free (FR-09, OQ-11).
             "low_disk_warning": free - estimated < core.settings.min_free_disk,
-            "existing_dataset": (
-                {"id": existing["id"], "status": existing["status"]} if existing else None
-            ),
+            "existing_dataset": existing,
         }
 
     # Async ------------------------------------------------------------------------------

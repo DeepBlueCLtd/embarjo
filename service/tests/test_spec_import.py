@@ -1,4 +1,4 @@
-"""[FR-03] [FR-04] [FR-05] [FR-06] Import steps against the system specification's fixtures
+"""[FR-02] [FR-03] [FR-04] [FR-05] [FR-06] Import steps against the system specification's fixtures
 (docs/spec/import/fixtures/). The mock runs the same fixtures in
 tools/tests/spec/import.test.mjs."""
 
@@ -10,6 +10,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+from embarjo_service import ingest
 from embarjo_service.core import dataset_id
 from embarjo_service.ingest import (
     Pack,
@@ -17,6 +18,7 @@ from embarjo_service.ingest import (
     combine_packs,
     group_files,
     parse_pack,
+    quick_look,
     trip_shape_problem,
 )
 from embarjo_service.mapping import MappingEntry
@@ -57,6 +59,23 @@ def test_trip_shape(case: dict[str, Any], tmp_path: Path) -> None:
         paths.append(p)
     problem = trip_shape_problem(paths)
     assert {"result": problem[0] if problem else None} == case["expect"]
+
+
+@pytest.mark.parametrize("block", [65536, 7])
+@pytest.mark.parametrize("case", cases("import", "quickLook"))
+def test_quick_look(
+    case: dict[str, Any], block: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """[FR-02] the preview's quick look at each file's first and last timed line (IMP-20).
+    The small block makes every line straddle the blocks the file's end is read in."""
+    monkeypatch.setattr(ingest, "_TAIL_BLOCK", block)
+    paths = []
+    for f in case["given"]["files"]:
+        p = tmp_path / f["name"]
+        p.write_bytes(f["text"].encode())
+        paths.append(p)
+    packs, boundaries = quick_look(paths)
+    assert {"result": {"packs": packs, "boundaries": boundaries}} == case["expect"]
 
 
 @pytest.mark.parametrize("case", cases("import", "parsePack", DIVERGES))

@@ -60,7 +60,7 @@ const IMPORT: Draft[] = [
     mode: 'live',
     lights: ['panels', 'api', 'trips'],
     narration:
-      'Before anything is built, the service reads the files and reports, for each sensor pack, its files, time span and rows, the rows it would set aside, and whether the disk has room for the dataset.',
+      'Before anything is built, the service takes a quick look: it reads only the start and end of each file and reports, for each sensor pack, its files, time span and an estimated row count, and whether the disk has room for the dataset. Rows are checked later, by the import.',
   },
   {
     title: 'Start the import job',

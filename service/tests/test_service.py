@@ -404,16 +404,16 @@ def test_preview_of_an_imported_trip_reads_no_rows(
     client: TestClient, trips: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """[FR-03] [FR-06] a file set that is already imported is recognised from its file
-    hashes: the preview answers with the existing dataset and parses nothing."""
+    hashes: the preview answers with the existing dataset and looks into no file."""
     folder = str(trips / "synthetic-a")
     before = execute(client, "trip-preview", {"folder": folder}).json()
     assert before["existing_dataset"] is None and before["packs"]
     d = import_trip(client, trips)
 
-    def no_parse(*_a: Any, **_k: Any) -> Any:
-        raise AssertionError("an imported trip must not be parsed for its preview")
+    def no_look(*_a: Any, **_k: Any) -> Any:
+        raise AssertionError("an imported trip must not be looked into for its preview")
 
-    monkeypatch.setattr("embarjo_service.routes.processes.parse_trip", no_parse)
+    monkeypatch.setattr("embarjo_service.routes.processes.quick_look", no_look)
     r = execute(client, "trip-preview", {"folder": folder})
     assert r.status_code == 200, r.text
     assert r.json() == {

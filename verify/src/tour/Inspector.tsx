@@ -17,7 +17,9 @@ import { useLoad } from './useLoad';
 type FilesOpen = Extract<Open, { tab: 'files' }>;
 
 function FileText({ open, text }: { open: FilesOpen; text: TextRead }) {
-  const quarantined = useTour((s) => s.facts.preview?.quarantined) ?? [];
+  // The preview reads no rows: quarantined lines are those the build worker reported.
+  const report = useVisible().find((e) => e.source === 'worker' && e.kind === 'quarantine');
+  const quarantined = (report?.first ?? []) as { file: string; line: number; reason: string }[];
   const bad = new Map(
     quarantined.filter((q) => q.file === open.file).map((q) => [q.line, q.reason]),
   );

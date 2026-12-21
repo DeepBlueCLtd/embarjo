@@ -21,7 +21,14 @@ import type { DatasetRecord, JobRecord, MockCore } from '../core';
 import { datasetId, mappingVersion, nowIso } from '../core';
 import type { Router } from '../http';
 import { HttpError, json, readJson } from '../http';
-import { combinePacks, parseTrip, sha256, tripShapeProblem, type TripFile } from '../ingest';
+import {
+  numericColumns,
+  parseFileName,
+  quickLook,
+  sha256,
+  tripShapeProblem,
+  type TripFile,
+} from '../ingest';
 import type { JobEngine } from '../jobs';
 import { runModels, orderModels } from '../models';
 import { ROOT } from '../vfs';
@@ -404,18 +411,14 @@ function checkShape(files: TripFile[]): void {
   if (problem) throw new HttpError(400, problem.code, problem.message);
 }
 
-/**
- * The dataset a file set is already imported as, found from the file hashes alone
- * (FR-03); none for a new file set or a deleted dataset.
- */
-async function importedAs(
+/** The dataset these files were imported as, from their hashes alone (FR-03), or null. */
+async function existingDataset(
   core: MockCore,
   files: TripFile[],
 ): Promise<ExistingTripPreview['existing_dataset'] | null> {
   const hashes = await Promise.all(files.map((f) => sha256(f.text)));
-  const existing = core.state.datasets[await datasetId(hashes)];
-  if (!existing || existing.status === 'deleted_annotations_retained') return null;
-  return { id: existing.id, status: existing.status };
+  const found = core.state.datasets[await datasetId(hashes)];
+  return found ? { id: found.id, status: found.status } : null;
 }
 
 async function preview(core: MockCore, folder: string): Promise<TripPreviewResult> {
@@ -423,31 +426,25 @@ async function preview(core: MockCore, folder: string): Promise<TripPreviewResul
     throw new HttpError(400, 'NotATripFolder', `${folder} holds no trip files`);
   const files = core.vfs.files(folder);
   checkShape(files);
-  // An imported file set is answered from its hashes: no row is read (contract §4).
-  const imported = await importedAs(core, files);
-  if (imported) return { folder, existing_dataset: imported };
-  const parsed = await parseTrip(files, core.mapping());
-  const readings = combinePacks(parsed.packs);
-  const hashes = parsed.packs.flatMap((p) => p.files.map((f) => f.hash));
-  const existing = core.state.datasets[await datasetId(hashes)];
-  const estimated = estimateSize(readings.time.length, Object.keys(readings.numeric).length + 8);
+  const tripFiles = files.filter((f) => parseFileName(f.name));
+  // An imported file set is answered from its hashes alone (contract §4).
+  const existing = await existingDataset(core, tripFiles);
+  if (existing && existing.status !== 'deleted_annotations_retained')
+    return { folder, existing_dataset: existing };
+  // A quick look only (FR-02): the first and last timed line of each file. Rows are
+  // parsed, and quarantined rows and exact repeats found, by the import.
+  const { packs, boundaries } = quickLook(tripFiles);
+  const rows = packs.reduce((n, p) => n + p.estimated_rows, 0);
+  const estimated = estimateSize(rows, numericColumns(tripFiles, core.mapping()) + 8);
   return {
     folder,
-    packs: readings.spans.map((s) => ({
-      id: s.id,
-      files: parsed.packs.find((p) => p.pack === s.id)!.files.map((f) => f.name),
-      time_start: s.time_start,
-      time_end: s.time_end,
-      rows: s.rows,
-    })),
-    boundaries: parsed.boundaries,
-    dropped_repeats: parsed.dropped,
-    quarantined: parsed.quarantined,
+    packs,
+    boundaries,
     estimated_size_bytes: estimated,
     free_disk_bytes: core.freeDiskBytes,
     // Warn when the import would leave less than the minimum free (FR-09, OQ-11).
     low_disk_warning: core.freeDiskBytes - estimated < MIN_FREE_DISK,
-    existing_dataset: existing ? { id: existing.id, status: existing.status } : null,
+    existing_dataset: existing,
   };
 }
 

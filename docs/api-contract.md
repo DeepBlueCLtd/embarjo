@@ -1,4 +1,4 @@
-# UUV Display Retrofit — API contract (draft v0.11)
+# UUV Display Retrofit — API contract (draft v0.12)
 
 **Status:** Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
@@ -9,7 +9,7 @@ our own implementation too.** The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to `docs/srd.md` v1.1.
 **Base URL:** `http://127.0.0.1:8743/` (fixed origin). All responses JSON unless stated.
-**API version:** reported in the landing page as `x-uuv-api-version: 0.11`.
+**API version:** reported in the landing page as `x-uuv-api-version: 0.12`.
 
 Items marked **[vendor]** are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked **[verify]** are details to confirm in the
@@ -208,7 +208,7 @@ never by the analyst client (FR-20).
 | Process | Caller | Mode | Inputs | Result |
 |---|---|---|---|---|
 | `fs-list` | client | sync | `path` (or none: configured roots and recent folders) | Folders and files at path, its `parent`, plus `roots`, `drives` (the PC's filesystem roots) and `recent`. Any folder on the PC may be listed; an unreadable one gives 403 `NotReadable` |
-| `trip-preview` | client | sync | `folder` | `packs`: per pack in id order its `id`, files in order, `time_start`, `time_end` and `rows`; boundary gaps/overlaps, exact repeats to be dropped, quarantined rows so far, estimated size, free disk space, `low_disk_warning` (free space after the import would be under 2 GB), existing dataset id (and its status) if the file set is already imported. Any number of packs. 400 `PackColumnsDiffer` (packs without the same columns, naming both packs and the columns) or `ParameterNameClash`; `trip-import` refuses the same folders. **Already imported:** after those refusals the files are hashed, and if the file set is a dataset whose status is not `deleted_annotations_retained`, the response is only `{folder, existing_dataset: {id, status}}`: no row is read and every other field is left out. Otherwise (a new file set, or a deleted dataset) the whole preview is returned and `existing_dataset` is null or the deleted dataset |
+| `trip-preview` | client | sync | `folder` | A quick look: only the first and last timed line of each file is read. `packs`: per pack in id order its `id`, files in order, `time_start`, `time_end` and `estimated_rows` (each file's span at the 1 Hz recorder interval); `boundaries`: gaps and overlaps in seconds between one file's last time and the next file's first; estimated size, free disk space, `low_disk_warning` (free space after the import would be under 2 GB), Quarantined rows and exact repeats are not reported here: the import finds them (§2.1 `quarantined`, `dropped_repeats`). Any number of packs. 400 `PackColumnsDiffer` (packs without the same columns, naming both packs and the columns) or `ParameterNameClash`; `trip-import` refuses the same folders. **Already imported:** after those refusals the files are hashed, and if the file set is a dataset whose status is not `deleted_annotations_retained`, the response is only `{folder, existing_dataset: {id, status}}`: no row is read and every other field is left out. Otherwise (a new file set, or a deleted dataset) the quick look is returned and `existing_dataset` is null or the deleted dataset |
 | `trip-import` | client | async | `folder`, `label`, `on_existing` (`open` · `rebuild`) | Dataset id |
 | `dataset-rebuild` | client | async | `dataset` | Dataset id |
 | `build-resolve` | client | sync | `dataset`, `choice` (`keep` · `discard`) | New status |
@@ -342,8 +342,16 @@ Not declared: case/accent-insensitive comparison, array functions, functions.
 - **v0.11** (21 December 2026). `trip-preview` answers a file set that is already
   imported (and not deleted) from its file hashes alone, with only `folder` and
   `existing_dataset`; the whole preview is no longer computed for it. Clients tell the
-  two answers apart by whether `packs` is present. (v0.10 is taken by the quick preview,
-  built separately.)
+  two answers apart by whether `packs` is present. (v0.10 was not issued.)
+
+- **v0.12** (21 December 2026): `trip-preview` becomes a quick look, so that previewing a
+  long trip no longer costs as much as importing it (owner's request). It reads only the
+  first and last timed line of each file. Per pack, `rows` is replaced by
+  `estimated_rows`; `boundaries` come from file end and start times only and lose
+  `exact_repeats` (an overlap's `seconds` is now a time, not a count of rows);
+  `dropped_repeats` and `quarantined` are removed from the preview. The import still
+  finds, records and reports them. The v0.11 short answer for a file set already
+  imported is unchanged. SRD FR-02 and FR-06 are reworded to match.
 
 ## 8. Open points
 

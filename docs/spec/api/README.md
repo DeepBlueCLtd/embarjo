@@ -26,7 +26,7 @@ flowchart LR
 
 - **API-01 [Required]** The service listens on `127.0.0.1` port `8743` only, and its
   origin is `http://127.0.0.1:8743`. If the port is taken, see the operations slice.
-- **API-02 [Required]** The API version is `0.11`. The landing page reports it as
+- **API-02 [Required]** The API version is `0.12`. The landing page reports it as
   `x-uuv-api-version`. A change to any behaviour in this specification that a client can
   see bumps the version.
 - **API-03 [Required]** Responses are JSON (`application/json`) unless a format parameter

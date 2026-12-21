@@ -2,7 +2,13 @@
 // steps. The service runs the same fixtures in service/tests/test_spec_import.py.
 import { toIso } from '../../../contracts/src/rules.ts';
 import { datasetId } from '../../../mock/src/core.ts';
-import { combinePacks, groupFiles, parsePack, tripShapeProblem } from '../../../mock/src/ingest.ts';
+import {
+  combinePacks,
+  groupFiles,
+  parsePack,
+  quickLook,
+  tripShapeProblem,
+} from '../../../mock/src/ingest.ts';
 import { runSlice } from '../../spec/run.mjs';
 
 const nullIfNaN = (v) => (typeof v === 'number' && Number.isNaN(v) ? null : v);
@@ -18,7 +24,8 @@ const series = (pack, times) => ({
   text: {},
 });
 
-runSlice('import', '[FR-03] [FR-04] [FR-05] [FR-06]', {
+runSlice('import', '[FR-02] [FR-03] [FR-04] [FR-05] [FR-06]', {
+  quickLook: ({ files }) => quickLook(files),
   groupFiles: ({ names }) =>
     Object.fromEntries(
       [...groupFiles(names.map((name) => ({ name, text: '' })))].map(([s, f]) => [

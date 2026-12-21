@@ -156,18 +156,18 @@ export function Facts() {
     return (
       <>
         <Table
-          head={['Pack', 'Files', 'From', 'To (UTC)', 'Rows']}
+          head={['Pack', 'Files', 'From', 'To (UTC)', 'Rows (estimated)']}
           rows={p.packs.map((k) => [
             k.id,
             k.files.length,
             hms(k.time_start),
             hms(k.time_end),
-            n(k.rows),
+            n(k.estimated_rows),
           ])}
         />
         <p>
-          {p.quarantined.length} row(s) would be quarantined. The dataset needs about{' '}
-          {n(p.estimated_size_bytes)} bytes and {n(p.free_disk_bytes)} are free
+          Only the start and end of each file was read; rows are checked by the import. The dataset
+          needs about {n(p.estimated_size_bytes)} bytes and {n(p.free_disk_bytes)} are free
           {p.low_disk_warning ? ': low disk warning.' : ', so there is no low disk warning.'}
         </p>
       </>

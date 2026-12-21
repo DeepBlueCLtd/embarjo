@@ -120,7 +120,7 @@ export function defineContractTests(target: Target): void {
     time_start: string;
     time_end: string;
     files: { files: { hash: string; name: string }[] }[];
-    packs: { rows: number }[];
+    packs: { rows: number; time_start: string; time_end: string }[];
     source_folder: string;
   };
   /** The preview of the suite's trip, taken before it was imported. */
@@ -230,22 +230,29 @@ export function defineContractTests(target: Target): void {
       expect(listing.parent).toBeNull();
       expect(body.drives).toContain(listing.path);
     });
-    test('[FR-02] [FR-06] trip preview lists files, boundaries, repeats and quarantined rows', async () => {
+    test('[FR-02] trip preview is a quick look: files, spans, estimated rows and boundaries', async () => {
       const body = previewBefore;
       expect(body.folder).toBe(dataset.source_folder);
       expect(body.packs.map((p: { id: string }) => p.id)).toEqual(['pack1', 'pack2', 'pack3']);
       expect(body.packs[0].files[0]).toMatch(/_0001\.csv$/);
       expect(body.packs[2].time_start).not.toBe(body.packs[0].time_start); // pack3 starts late
       expect(body.boundaries.some((b: { kind: string }) => b.kind === 'gap')).toBe(true);
-      expect(body.dropped_repeats.length).toBeGreaterThan(0);
-      expect(body.quarantined.length).toBeGreaterThan(0);
-      expect(body.quarantined[0]).toEqual(
-        expect.objectContaining({
-          file: expect.any(String),
-          line: expect.any(Number),
-          reason: expect.any(String),
-        }),
-      );
+      // Only the ends of each file are read: rows are estimated, and what the import
+      // finds by reading every row is not reported here.
+      expect(body.boundaries[0]).toEqual({
+        pack: expect.any(String),
+        after_file: expect.any(String),
+        before_file: expect.any(String),
+        kind: expect.stringMatching(/^(gap|overlap)$/),
+        seconds: expect.any(Number),
+      });
+      expect(body).not.toHaveProperty('quarantined');
+      expect(body).not.toHaveProperty('dropped_repeats');
+      for (const [i, p] of dataset.packs.entries()) {
+        expect(body.packs[i].time_start).toBe(p.time_start);
+        expect(body.packs[i].time_end).toBe(p.time_end);
+        expect(Math.abs(body.packs[i].estimated_rows - p.rows)).toBeLessThan(p.rows * 0.05);
+      }
       expect(body.existing_dataset).toBeNull();
       expect(body.free_disk_bytes).toBeGreaterThan(0);
     });
