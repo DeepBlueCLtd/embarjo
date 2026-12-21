@@ -41,7 +41,7 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 applies decision record 0007 (one row per sensor pack; models align packs). FR-58 added
 19 December 2026 (decision record 0008, awaiting sign-off). Pre-contract.
 <strong>Owner:</strong> project tech lead.
-<strong>Related documents:</strong> API contract <code>docs/api-contract.md</code> (v0.11);
+<strong>Related documents:</strong> API contract <code>docs/api-contract.md</code> (v0.12);
 decision records <code>docs/decisions/</code>; delivery plan <code>docs/delivery-plan.md</code>;
 verification and validation strategy <code>docs/vv-strategy.md</code>; <code>CONTRIBUTING.md</code>.
 Pre-1.0 history is summarised in <code>docs/history.md</code>; after that, see the git log.</p>
@@ -277,10 +277,12 @@ anywhere on the PC), or by <strong>pasting a path</strong> copied from Windows E
 the trip a label. The picker opens on the most recently used folder. No upload or
 drag-and-drop.</li>
 <li id="FR-02" class="req"><a class="anchor" href="#FR-02" aria-label="Link to FR-02">#</a><strong>FR-02 Trip preview.</strong> Before import the app shows: packs found, files per pack and
-their order, time span per pack, gaps or overlaps at file boundaries (including exact
-repeats that will be dropped), rows that will be quarantined so far, estimated dataset
-size and free disk space, with a <strong>warning if free space after the import would be below
-2 GB</strong>. The analyst confirms before the import starts. Any number of packs is accepted. A
+their order, time span and estimated row count per pack, gaps or overlaps in time at
+file boundaries, estimated dataset size and free disk space, with a <strong>warning if free space after the import would be below
+2 GB</strong>. The preview is a quick look: it reads only the start and end of each file, so it answers
+quickly however long the trip; rows to be quarantined and exact repeats are found and
+reported by the import (FR-06). The analyst confirms before the import starts. Any
+number of packs is accepted. A
 folder whose packs do not all have the same columns, or with two columns that get the
 same parameter name, is refused at preview and import with a message naming the cause.</li>
 <li id="FR-03" class="req"><a class="anchor" href="#FR-03" aria-label="Link to FR-03">#</a><strong>FR-03 Trip identity and duplicates.</strong> A dataset&#39;s id is derived from the sorted set
@@ -304,7 +306,7 @@ Import does <strong>not</strong> match packs to each other: matching is done by 
 time span. <strong>[S 5]</strong></li>
 <li id="FR-06" class="req"><a class="anchor" href="#FR-06" aria-label="Link to FR-06">#</a><strong>FR-06 Row quarantine.</strong> A row that cannot be parsed, or that breaks time order, is
 <strong>quarantined</strong>: skipped, recorded with file name and line number, and listed in the
-trip preview and the import summary. Within a pack&#39;s sequence, time must strictly
+import summary. Within a pack&#39;s sequence, time must strictly
 increase. At a file boundary, rows that exactly repeat the previous file&#39;s last rows are
 dropped and reported, not quarantined. An empty latitude or longitude quarantines the
 row. Quarantined rows never fail the import, however many there are. Nothing is
@@ -730,4 +732,4 @@ sandboxing of scientist models (scientists are trusted); GDAL; DuckDB; segment s
 observation data; IE11 and Edge Legacy; CSV upload or drag-and-drop import; a
 diagnostics-bundle button; capturing browser errors into server logs; analysts editing
 model annotations; automatic backups.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/39eaccb988af267700ccc78b664aa57e88388d50/docs/srd.md"><code>docs/srd.md</code></a> at <code>39eaccb</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/0b8c0617baf8de2f4042d1f0cedcf4fb132674e1/docs/srd.md"><code>docs/srd.md</code></a> at <code>0b8c061</code></p></main></body></html>

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UUV Display Retrofit — API contract (draft v0.11) · embarjo</title><style>
+<title>UUV Display Retrofit — API contract (draft v0.12) · embarjo</title><style>
 :root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
 --ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
 *{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
@@ -35,7 +35,7 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 </style></head>
 <body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· main</span></b><a href="../../main/">App preview</a><a href="../../main/docs/">Documentation</a><a href="../../main/docs/#blog">Blog</a><a href="../../main/report/">Release report</a></nav></header>
 <div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
-<main><h1 id="uuv-display-retrofit--api-contract-draft-v011">UUV Display Retrofit — API contract (draft v0.11)</h1>
+<main><h1 id="uuv-display-retrofit--api-contract-draft-v012">UUV Display Retrofit — API contract (draft v0.12)</h1>
 <p><strong>Status:</strong> Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
 against both. <strong>The climatology EDR collection keeps the shape of pygeoapi 0.24&#39;s xarray
@@ -45,7 +45,7 @@ our own implementation too.</strong> The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to <code>docs/srd.md</code> v1.1.
 <strong>Base URL:</strong> <code>http://127.0.0.1:8743/</code> (fixed origin). All responses JSON unless stated.
-<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.11</code>.</p>
+<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.12</code>.</p>
 <p>Items marked <strong>[vendor]</strong> are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked <strong>[verify]</strong> are details to confirm in the
 first contract tests.</p>
@@ -396,7 +396,7 @@ never by the analyst client (FR-20).</p>
 <td>client</td>
 <td>sync</td>
 <td><code>folder</code></td>
-<td><code>packs</code>: per pack in id order its <code>id</code>, files in order, <code>time_start</code>, <code>time_end</code> and <code>rows</code>; boundary gaps/overlaps, exact repeats to be dropped, quarantined rows so far, estimated size, free disk space, <code>low_disk_warning</code> (free space after the import would be under 2 GB), existing dataset id (and its status) if the file set is already imported. Any number of packs. 400 <code>PackColumnsDiffer</code> (packs without the same columns, naming both packs and the columns) or <code>ParameterNameClash</code>; <code>trip-import</code> refuses the same folders. <strong>Already imported:</strong> after those refusals the files are hashed, and if the file set is a dataset whose status is not <code>deleted_annotations_retained</code>, the response is only <code>{folder, existing_dataset: {id, status}}</code>: no row is read and every other field is left out. Otherwise (a new file set, or a deleted dataset) the whole preview is returned and <code>existing_dataset</code> is null or the deleted dataset</td>
+<td>A quick look: only the first and last timed line of each file is read. <code>packs</code>: per pack in id order its <code>id</code>, files in order, <code>time_start</code>, <code>time_end</code> and <code>estimated_rows</code> (each file&#39;s span at the 1 Hz recorder interval); <code>boundaries</code>: gaps and overlaps in seconds between one file&#39;s last time and the next file&#39;s first; estimated size, free disk space, <code>low_disk_warning</code> (free space after the import would be under 2 GB), Quarantined rows and exact repeats are not reported here: the import finds them (§2.1 <code>quarantined</code>, <code>dropped_repeats</code>). Any number of packs. 400 <code>PackColumnsDiffer</code> (packs without the same columns, naming both packs and the columns) or <code>ParameterNameClash</code>; <code>trip-import</code> refuses the same folders. <strong>Already imported:</strong> after those refusals the files are hashed, and if the file set is a dataset whose status is not <code>deleted_annotations_retained</code>, the response is only <code>{folder, existing_dataset: {id, status}}</code>: no row is read and every other field is left out. Otherwise (a new file set, or a deleted dataset) the quick look is returned and <code>existing_dataset</code> is null or the deleted dataset</td>
 </tr>
 <tr>
 <td><code>trip-import</code></td>
@@ -622,8 +622,16 @@ extension differs from v0.8 only in that landing-page field.</p>
 <li><p><strong>v0.11</strong> (21 December 2026). <code>trip-preview</code> answers a file set that is already
 imported (and not deleted) from its file hashes alone, with only <code>folder</code> and
 <code>existing_dataset</code>; the whole preview is no longer computed for it. Clients tell the
-two answers apart by whether <code>packs</code> is present. (v0.10 is taken by the quick preview,
-built separately.)</p>
+two answers apart by whether <code>packs</code> is present. (v0.10 was not issued.)</p>
+</li>
+<li><p><strong>v0.12</strong> (21 December 2026): <code>trip-preview</code> becomes a quick look, so that previewing a
+long trip no longer costs as much as importing it (owner&#39;s request). It reads only the
+first and last timed line of each file. Per pack, <code>rows</code> is replaced by
+<code>estimated_rows</code>; <code>boundaries</code> come from file end and start times only and lose
+<code>exact_repeats</code> (an overlap&#39;s <code>seconds</code> is now a time, not a count of rows);
+<code>dropped_repeats</code> and <code>quarantined</code> are removed from the preview. The import still
+finds, records and reports them. The v0.11 short answer for a file set already
+imported is unchanged. SRD FR-02 and FR-06 are reworded to match.</p>
 </li>
 </ul>
 <h2 id="8-open-points">8. Open points</h2>
@@ -793,4 +801,4 @@ path → 404 <code>NoSuchFile</code> (checked in that order).</p>
 <p>A backend serves the files it has. The mock holds trip files and the mapping file as
 text and no SQLite or NetCDF file, so there <code>sql</code> and <code>netcdf</code> can answer only
 <code>NoSuchFile</code>, <code>NotSqlite</code> or <code>NotNetcdf</code>.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/39eaccb988af267700ccc78b664aa57e88388d50/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>39eaccb</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/0b8c0617baf8de2f4042d1f0cedcf4fb132674e1/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>0b8c061</code></p></main></body></html>
