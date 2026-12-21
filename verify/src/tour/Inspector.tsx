@@ -7,6 +7,8 @@ import { useEffect, useRef } from 'react';
 import type { ModelRegistryProperties } from '@embarjo/contracts';
 import { listModels } from '@client/api/api';
 import { listFolder, readText, roots, type Entry, type Root, type TextRead } from './backend';
+import { ArrowView } from './Arrow';
+import { captureOf } from './arrow';
 import { AllChecks } from './Checks';
 import { NetcdfView, SqliteView } from './Data';
 import { StorageView } from './Storage';
@@ -251,6 +253,8 @@ const pretty = (text: unknown) => {
 
 function Message({ id }: { id: string | null }) {
   const e = useTour((s) => s.events.find((x) => x.id === id));
+  // An Arrow answer's bytes are not in the trace; the page kept and decoded them.
+  const decoded = useTour((s) => (e ? captureOf(e, s.events, s.arrow) : null));
   if (!e) return <p className="ve-empty">Press a line in the message log to open it here.</p>;
   const { id: _id, step, seq, time, source, kind, ...rest } = e;
   const http = kind === 'http' ? (rest as unknown as HttpEvent) : null;
@@ -277,8 +281,22 @@ function Message({ id }: { id: string | null }) {
             {Object.entries(http.response.headers).map(([k, v]) => `${k}: ${v}\n`)}
             {http.response.body
               ? `\n${pretty(http.response.body)}`
-              : '\n(binary or empty body: not shown)'}
+              : decoded
+                ? '\n(Arrow: a binary table)'
+                : '\n(binary or empty body: not shown)'}
           </pre>
+          {decoded && (
+            <p>
+              <button
+                type="button"
+                className="ve-open"
+                data-testid="open-arrow"
+                onClick={() => openInspector({ tab: 'arrow', id: decoded.id })}
+              >
+                See its {decoded.rows.toLocaleString('en-GB')} rows as a table
+              </button>
+            </p>
+          )}
         </>
       ) : (
         <pre className="ve-source">{pretty(rest)}</pre>
@@ -300,6 +318,7 @@ const TABS = [
   ['files', 'Files'],
   ['model', 'Models'],
   ['storage', 'Browser'],
+  ['arrow', 'Arrow'],
   ['message', 'Message'],
   ['checks', 'Checks'],
 ] as const;
@@ -316,7 +335,9 @@ export function InspectorPane() {
             ? { tab, id: null }
             : tab === 'storage'
               ? { tab, store: null }
-              : { tab },
+              : tab === 'arrow'
+                ? { tab, id: null }
+                : { tab },
     );
   return (
     <section className="ve-inspector" aria-label="Inspector">
@@ -336,6 +357,7 @@ export function InspectorPane() {
         {open.tab === 'files' && <Files open={open} />}
         {open.tab === 'model' && <Models name={open.name} />}
         {open.tab === 'storage' && <StorageView store={open.store} />}
+        {open.tab === 'arrow' && <ArrowView id={open.id} row={open.row ?? 0} />}
         {open.tab === 'message' && <Message id={open.id} />}
         {open.tab === 'checks' && <AllChecks />}
       </div>

@@ -74,6 +74,20 @@ PC's.
   read only the inspect routes and the ordinary API, so they would work against a
   service on a PC started with `EMBARJO_VERIFICATION=1`.
 
+- **Arrow inspector** (`src/tour/arrow.ts`, `src/tour/Arrow.tsx`): the client asks for
+  rows as Apache Arrow, and the trace gives a binary body's size only. So the page keeps
+  the bytes of each Arrow answer on their way through the transport (it only listens;
+  the client gets the same bytes, status and headers) and decodes them with the Arrow
+  library the client uses. The Arrow tab lists every such answer and shows its byte and
+  record-batch counts, the request's parameters, its schema (column, type, missing
+  values) and its rows, 50 to a page, with First, Previous, Next, Last and "Go to row".
+  Times are written as ISO 8601 UTC and a missing value as ∅. Only the page on show is
+  turned into text, so a 200 000-row answer costs a tablet no more than a small one. A
+  step that received an Arrow answer links to it beside the narration, and so does the
+  Message tab of the request. To bound memory, decoded answers are held up to 32 MB in
+  all (the newest always); an older one keeps its schema and counts and says that its
+  rows were let go. Unlike the other inspectors this one reads no inspect route: against
+  a service on a PC it would need the same listener on that page's transport.
 - **Live specification checks** (`src/tour/checks.ts`): each is a small predicate over
   what the tour has observed, cites one rule of `docs/spec/` by ID and links to its text
   on the project site. A check is judged only once its step is reached and its evidence
@@ -125,7 +139,7 @@ The suite drives the page in headless Chromium, so it needs Playwright's Chromiu
 | `src/syncHttp.ts` | The build worker's blocking climatology read, over a SharedArrayBuffer |
 | `src/python.ts` | Starting one interpreter from the vendored Pyodide with our sources |
 | `src/isolation.ts`, `public/coi.sw.js` | Cross-origin isolation where the server cannot send the headers (GitHub Pages) |
-| `src/tour/`, `index.html` | The tour page: `steps.ts` (the processes), `run.ts` (what each live step does), `view.ts` (the changes made to the client's view), `models.ts` (the registrations sent), `trace.ts` (which step and tap an event belongs to), `checks.ts` (the live specification checks), `probe.ts` and `viewProbe.ts` (the client probe), and the React parts |
+| `src/tour/`, `index.html` | The tour page: `steps.ts` (the processes), `run.ts` (what each live step does), `view.ts` (the changes made to the client's view), `models.ts` (the registrations sent), `trace.ts` (which step and tap an event belongs to), `checks.ts` (the live specification checks), `arrow.ts` (Arrow answers kept and decoded), `probe.ts` and `viewProbe.ts` (the client probe), and the React parts |
 | `src/check.ts`, `check.html` | The backend check page, which the contract tests drive |
 | `tests/tour.test.ts` | The whole tour in headless Chromium |
 | `build-bundle.ts` | Writes `public/bundle/`: Python sources, resources, synthetic trips |

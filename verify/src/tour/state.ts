@@ -5,6 +5,7 @@ import type { Preset } from '@client/shell/presets';
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import type { VerifyHost } from '../host';
+import type { ArrowCapture } from './arrow';
 import type { Result } from './checks';
 import type { Tap, TraceEvent } from './trace';
 
@@ -27,6 +28,8 @@ export type Inspector =
   | { tab: 'model'; name: string | null }
   | { tab: 'message'; id: string | null }
   | { tab: 'storage'; store: string | null }
+  /** An Arrow answer, decoded: `row` is a row to show, counted from 0. */
+  | { tab: 'arrow'; id: string | null; row?: number }
   | { tab: 'checks' };
 
 /** The answer to a registration, as the service gave it. */
@@ -107,6 +110,8 @@ interface TourState {
   busy: boolean;
   error: string | null;
   events: LogEvent[];
+  /** The Arrow answers the client has received, oldest first. */
+  arrow: ArrowCapture[];
   taps: Record<Tap, boolean>;
   inspector: Inspector;
   facts: Facts;
@@ -129,6 +134,7 @@ export const useTour = create<TourState>(() => ({
   busy: false,
   error: null,
   events: [],
+  arrow: [],
   taps: { client: true, storage: true, http: true, pipe: true, worker: true },
   inspector: { tab: 'files', root: '', path: '', file: null, line: null },
   facts: {

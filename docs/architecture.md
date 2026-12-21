@@ -256,7 +256,12 @@ flowchart LR
   IDB -. "reads and writes" .-> Probe
   Svc -- "GET /_trace (waiting read)" --> Log
   Svc -- "/_inspect/ and the ordinary API" --> Insp
+  Real -. "Arrow answers, kept as they pass the transport" .-> Insp
 ```
+
+- The Arrow inspector decodes each Arrow answer the client received (schema, counts,
+  rows a page at a time, times as ISO 8601 UTC). The trace carries no binary body, so
+  the page keeps those bytes itself, by listening at the transport.
 
 - It imports the analyst client's state store, filter model, data layer, catalogue
   refresh and API module from `client/src/` (alias `@client` in `verify/vite.config.ts`),

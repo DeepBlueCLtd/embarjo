@@ -812,3 +812,72 @@ code {
     transition: none;
   }
 }
+/* The Arrow inspector: a page of rows at a time, scrolled sideways for many columns. */
+.ve-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.3rem 0;
+  font-size: 0.8rem;
+}
+.ve-pager button,
+.ve-pager input {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 6px;
+  padding: 0.3rem 0.6rem;
+}
+.ve-pager button {
+  cursor: pointer;
+}
+.ve-pager button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ve-pager input {
+  width: 7rem;
+}
+.ve-arrow-rows {
+  -webkit-overflow-scrolling: touch;
+}
+.ve-arrow-rows table {
+  font:
+    12px ui-monospace,
+    monospace;
+  white-space: nowrap;
+  margin: 0;
+}
+.ve-arrow-rows thead th {
+  position: sticky;
+  top: 0;
+  background: #f1f4f8;
+}
+.ve-rownum,
+.ve-null {
+  color: var(--soft);
+}
+.ve-crumbs select {
+  max-width: 100%;
+}
+.ve-params {
+  font-size: 0.8rem;
+  margin: 0.2rem 0;
+}
+.ve-params summary {
+  cursor: pointer;
+  color: var(--http);
+}
+@media (pointer: coarse) {
+  .ve-pager button,
+  .ve-pager input {
+    min-height: 2.5rem;
+    padding-left: 0.8rem;
+    padding-right: 0.8rem;
+  }
+}
+.ve-arrow-rows thead th small {
+  display: block;
+  font-weight: 400;
+  color: var(--soft);
+}
