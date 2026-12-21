@@ -141,9 +141,23 @@ class Processes:
         if problem:
             raise ApiError(400, problem[0], problem[1])
 
+    def imported_as(self, folder: Path) -> Doc | None:
+        """The dataset this folder's file set is already imported as, found from the file
+        hashes alone (FR-03); none for a new file set or a deleted dataset."""
+        did = dataset_id([file_hash(p) for p in trip_files(folder)])
+        with self.core.lock:
+            existing = self.core.datasets.get(did)
+            if existing is None or existing["status"] == "deleted_annotations_retained":
+                return None
+            return {"id": existing["id"], "status": existing["status"]}
+
     def preview(self, folder: Path) -> Doc:
         core = self.core
         self.check_shape(folder)
+        # An imported file set is answered from its hashes: no row is read (contract §4).
+        imported = self.imported_as(folder)
+        if imported:
+            return {"folder": str(folder), "existing_dataset": imported}
         parsed = parse_trip(folder, core.mapping())
         readings = combine_packs(parsed.packs)
         hashes = [f["hash"] for p in parsed.packs for f in p.files]
