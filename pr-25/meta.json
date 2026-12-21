@@ -1,0 +1,8 @@
+{
+  "target": "pr-25",
+  "pr": 25,
+  "title": "trip-preview: skip the full parse for an already-imported trip",
+  "sha": "1ab0b9571e8ed1c694bfd700ce6189afc527515a",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/50815953962",
+  "updated": "2026-12-21T13:58:47.755Z"
+}

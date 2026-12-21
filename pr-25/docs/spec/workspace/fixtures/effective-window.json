@@ -1,0 +1,204 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "effectiveWindow",
+  "description": "The window a context shows (WSP-02), in epoch seconds.",
+  "cases": [
+    {
+      "id": "EW-01",
+      "rules": [
+        "WSP-02"
+      ],
+      "status": "required",
+      "title": "An absolute context uses its own window",
+      "given": {
+        "contexts": [
+          {
+            "id": "a",
+            "name": "Context A",
+            "colour": "#4e9af1",
+            "dataset": "ds-1",
+            "variant": null,
+            "window": [
+              100,
+              200
+            ],
+            "parent": null,
+            "offset": 0,
+            "selection": null,
+            "exactFilter": true
+          }
+        ],
+        "context": "a"
+      },
+      "expect": {
+        "result": [
+          100,
+          200
+        ]
+      }
+    },
+    {
+      "id": "EW-02",
+      "rules": [
+        "WSP-02"
+      ],
+      "status": "required",
+      "title": "A relative context follows its parent with an offset",
+      "given": {
+        "contexts": [
+          {
+            "id": "a",
+            "name": "Context A",
+            "colour": "#4e9af1",
+            "dataset": "ds-1",
+            "variant": null,
+            "window": [
+              100,
+              200
+            ],
+            "parent": null,
+            "offset": 0,
+            "selection": null,
+            "exactFilter": true
+          },
+          {
+            "id": "b",
+            "name": "Context A",
+            "colour": "#4e9af1",
+            "dataset": "ds-1",
+            "variant": null,
+            "window": [
+              0,
+              1
+            ],
+            "parent": "a",
+            "offset": 3600,
+            "selection": null,
+            "exactFilter": true
+          }
+        ],
+        "context": "b"
+      },
+      "expect": {
+        "result": [
+          3700,
+          3800
+        ]
+      }
+    },
+    {
+      "id": "EW-03",
+      "rules": [
+        "WSP-02"
+      ],
+      "status": "required",
+      "title": "A negative offset",
+      "given": {
+        "contexts": [
+          {
+            "id": "a",
+            "name": "Context A",
+            "colour": "#4e9af1",
+            "dataset": "ds-1",
+            "variant": null,
+            "window": [
+              100,
+              200
+            ],
+            "parent": null,
+            "offset": 0,
+            "selection": null,
+            "exactFilter": true
+          },
+          {
+            "id": "b",
+            "name": "Context A",
+            "colour": "#4e9af1",
+            "dataset": "ds-1",
+            "variant": null,
+            "window": null,
+            "parent": "a",
+            "offset": -50,
+            "selection": null,
+            "exactFilter": true
+          }
+        ],
+        "context": "b"
+      },
+      "expect": {
+        "result": [
+          50,
+          150
+        ]
+      }
+    },
+    {
+      "id": "EW-04",
+      "rules": [
+        "WSP-02"
+      ],
+      "status": "required",
+      "title": "No window until the parent has one",
+      "given": {
+        "contexts": [
+          {
+            "id": "a",
+            "name": "Context A",
+            "colour": "#4e9af1",
+            "dataset": "ds-1",
+            "variant": null,
+            "window": null,
+            "parent": null,
+            "offset": 0,
+            "selection": null,
+            "exactFilter": true
+          },
+          {
+            "id": "b",
+            "name": "Context A",
+            "colour": "#4e9af1",
+            "dataset": "ds-1",
+            "variant": null,
+            "window": null,
+            "parent": "a",
+            "offset": 10,
+            "selection": null,
+            "exactFilter": true
+          }
+        ],
+        "context": "b"
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "EW-05",
+      "rules": [
+        "WSP-02"
+      ],
+      "status": "required",
+      "title": "No window before a dataset is opened",
+      "given": {
+        "contexts": [
+          {
+            "id": "a",
+            "name": "Context A",
+            "colour": "#4e9af1",
+            "dataset": "ds-1",
+            "variant": null,
+            "window": null,
+            "parent": null,
+            "offset": 0,
+            "selection": null,
+            "exactFilter": true
+          }
+        ],
+        "context": "a"
+      },
+      "expect": {
+        "result": null
+      }
+    }
+  ]
+}
