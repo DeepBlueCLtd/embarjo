@@ -1,0 +1,107 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "contiguousRuns",
+  "description": "Contiguous runs (PAN-05) of a time column given its typical step: [start, end) row ranges.",
+  "cases": [
+    {
+      "id": "CR-01",
+      "rules": [
+        "PAN-05"
+      ],
+      "status": "required",
+      "title": "No gaps: one run",
+      "given": {
+        "time": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "step": 1
+      },
+      "expect": {
+        "result": [
+          [
+            0,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "id": "CR-02",
+      "rules": [
+        "PAN-05"
+      ],
+      "status": "required",
+      "title": "A step over 1.5 times the typical step starts a new run",
+      "given": {
+        "time": [
+          0,
+          1,
+          2,
+          5,
+          6,
+          10
+        ],
+        "step": 1
+      },
+      "expect": {
+        "result": [
+          [
+            0,
+            3
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            5,
+            6
+          ]
+        ]
+      }
+    },
+    {
+      "id": "CR-03",
+      "rules": [
+        "PAN-05"
+      ],
+      "status": "required",
+      "title": "Exactly 1.5 steps does not break",
+      "given": {
+        "time": [
+          0,
+          1,
+          2.5,
+          3.5
+        ],
+        "step": 1
+      },
+      "expect": {
+        "result": [
+          [
+            0,
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "id": "CR-04",
+      "rules": [
+        "PAN-05"
+      ],
+      "status": "required",
+      "title": "No rows: no runs",
+      "given": {
+        "time": [],
+        "step": 1
+      },
+      "expect": {
+        "result": []
+      }
+    }
+  ]
+}
