@@ -404,29 +404,40 @@ consumer of the contract, with two additions of its own:</p>
   Real -- &quot;persistence code&quot; --&gt; IDB[(&quot;Browser database&lt;br/&gt;(own name on this page)&quot;)]
   IDB -. &quot;reads and writes&quot; .-&gt; Probe
   Svc -- &quot;GET /_trace (waiting read)&quot; --&gt; Log
-  Svc -- &quot;/_inspect/ and the ordinary API&quot; --&gt; Insp</pre>
+  Svc -- &quot;/_inspect/ and the ordinary API&quot; --&gt; Insp
+  Real -. &quot;Arrow answers, kept as they pass the transport&quot; .-&gt; Insp</pre>
 <ul>
-<li>It imports the analyst client&#39;s state store, filter model, data layer, catalogue
+<li><p>The Arrow inspector decodes each Arrow answer the client received (schema, counts,
+rows a page at a time, times as ISO 8601 UTC). The trace carries no binary body, so
+the page keeps those bytes itself, by listening at the transport.</p>
+</li>
+<li><p>It imports the analyst client&#39;s state store, filter model, data layer, catalogue
 refresh and API module from <code>client/src/</code> (alias <code>@client</code> in <code>verify/vite.config.ts</code>),
 so what the placeholder panels show is the client&#39;s real logic, not a copy. Nothing in
-<code>client/</code> knows about the tour; the probe subscribes to the two stores from outside.</li>
-<li>A build finishes long before a reader has read one step, and the product has no way to
+<code>client/</code> knows about the tour; the probe subscribes to the two stores from outside.</p>
+</li>
+<li><p>A build finishes long before a reader has read one step, and the product has no way to
 pause a worker. So the page does not perform the steps of the build: <code>trace.ts</code> places
 each trace event on the step it reports (by the worker&#39;s stage name or the event&#39;s
-kind), and the log shows the events of the steps the reader has reached.</li>
-<li>Five processes share the page: import a trip; add a model and rebuild; a model that
+kind), and the log shows the events of the steps the reader has reached.</p>
+</li>
+<li><p>Five processes share the page: import a trip; add a model and rebuild; a model that
 hangs; an analyst&#39;s query; layouts and favourites. The last four start from the imported trip, in any order,
 once each. Where a process needs the helper&#39;s command-line tool (a registration), the
 page sends the tool&#39;s request itself, without an <code>Origin</code> header
-(<code>verify/src/tour/models.ts</code> holds the two example descriptors it sends).</li>
-<li>Layouts and favourites run on the client&#39;s own persistence code (<code>client/src/persist/</code>)
+(<code>verify/src/tour/models.ts</code> holds the two example descriptors it sends).</p>
+</li>
+<li><p>Layouts and favourites run on the client&#39;s own persistence code (<code>client/src/persist/</code>)
 against the browser&#39;s real database. <code>verify/src/tour/storageProbe.ts</code> listens to its
 reads and writes, opens the database under the page&#39;s own name so that the analyst
-client&#39;s data on the same site is untouched, and empties it when the page loads.</li>
-<li>Live specification checks (<code>verify/src/tour/checks.ts</code>) are predicates over what the
+client&#39;s data on the same site is untouched, and empties it when the page loads.</p>
+</li>
+<li><p>Live specification checks (<code>verify/src/tour/checks.ts</code>) are predicates over what the
 page has observed. Each cites one rule ID of <code>docs/spec/</code> and links to it; none changes
-the run. The site gives every rule an anchor (<code>tools/site/build-site.mjs</code>).</li>
-<li><code>verify/check.html</code> is the plain backend check that the contract tests drive.</li>
+the run. The site gives every rule an anchor (<code>tools/site/build-site.mjs</code>).</p>
+</li>
+<li><p><code>verify/check.html</code> is the plain backend check that the contract tests drive.</p>
+</li>
 </ul>
 <hr>
 <h2 id="4-client-client">4. Client (<code>client/</code>)</h2>
@@ -640,4 +651,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/24f5ed2859f55fabd54a59914def91fb28de1690/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>24f5ed2</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/28a3e628fc62a54bde2319c1556db0e1dd3ff878/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>28a3e62</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

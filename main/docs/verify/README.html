@@ -133,6 +133,21 @@ in full. They
 read only the inspect routes and the ordinary API, so they would work against a
 service on a PC started with <code>EMBARJO_VERIFICATION=1</code>.</p>
 </li>
+<li><p><strong>Arrow inspector</strong> (<code>src/tour/arrow.ts</code>, <code>src/tour/Arrow.tsx</code>): the client asks for
+rows as Apache Arrow, and the trace gives a binary body&#39;s size only. So the page keeps
+the bytes of each Arrow answer on their way through the transport (it only listens;
+the client gets the same bytes, status and headers) and decodes them with the Arrow
+library the client uses. The Arrow tab lists every such answer and shows its byte and
+record-batch counts, the request&#39;s parameters, its schema (column, type, missing
+values) and its rows, 50 to a page, with First, Previous, Next, Last and &quot;Go to row&quot;.
+Times are written as ISO 8601 UTC and a missing value as ∅. Only the page on show is
+turned into text, so a 200 000-row answer costs a tablet no more than a small one. A
+step that received an Arrow answer links to it beside the narration, and so does the
+Message tab of the request. To bound memory, decoded answers are held up to 32 MB in
+all (the newest always); an older one keeps its schema and counts and says that its
+rows were let go. Unlike the other inspectors this one reads no inspect route: against
+a service on a PC it would need the same listener on that page&#39;s transport.</p>
+</li>
 <li><p><strong>Live specification checks</strong> (<code>src/tour/checks.ts</code>): each is a small predicate over
 what the tour has observed, cites one rule of <code>docs/spec/</code> by ID and links to its text
 on the project site. A check is judged only once its step is reached and its evidence
@@ -201,7 +216,7 @@ EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project contracts contracts/t
 </tr>
 <tr>
 <td><code>src/tour/</code>, <code>index.html</code></td>
-<td>The tour page: <code>steps.ts</code> (the processes), <code>run.ts</code> (what each live step does), <code>view.ts</code> (the changes made to the client&#39;s view), <code>models.ts</code> (the registrations sent), <code>trace.ts</code> (which step and tap an event belongs to), <code>checks.ts</code> (the live specification checks), <code>probe.ts</code> and <code>viewProbe.ts</code> (the client probe), and the React parts</td>
+<td>The tour page: <code>steps.ts</code> (the processes), <code>run.ts</code> (what each live step does), <code>view.ts</code> (the changes made to the client&#39;s view), <code>models.ts</code> (the registrations sent), <code>trace.ts</code> (which step and tap an event belongs to), <code>checks.ts</code> (the live specification checks), <code>arrow.ts</code> (Arrow answers kept and decoded), <code>probe.ts</code> and <code>viewProbe.ts</code> (the client probe), and the React parts</td>
 </tr>
 <tr>
 <td><code>src/check.ts</code>, <code>check.html</code></td>
@@ -231,4 +246,4 @@ to the worker&#39;s and the dataset file copied back; nothing survives a reload.
 <li>A slow device is several times slower than a laptop; keep tour trips to an hour or two.</li>
 <li>The page must be cross-origin isolated, or a build cannot read climatology.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/24f5ed2859f55fabd54a59914def91fb28de1690/verify/README.md"><code>verify/README.md</code></a> at <code>24f5ed2</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/28a3e628fc62a54bde2319c1556db0e1dd3ff878/verify/README.md"><code>verify/README.md</code></a> at <code>28a3e62</code></p></main></body></html>
