@@ -243,7 +243,6 @@ describe('the run-order illustration', () => {
       'place',
       'resume',
       'place',
-      'placed-already',
       'visit',
       'place',
       'done',
@@ -252,6 +251,12 @@ describe('the run-order illustration', () => {
       'front_detector takes surface_temp__temperature, which surface_temp produces. So surface_temp must run first: front_detector waits.',
     );
     expect(caption(moves[2]!)).toBe('surface_temp waits for nothing: it runs 1st.');
+    // A model placed early, because another needed it, gets no second move when the name
+    // order reaches it: surface_temp appears once, where it is placed.
+    const mine = moves.filter(
+      (m) => (m.kind === 'visit' || m.kind === 'place') && m.model === 'surface_temp',
+    );
+    expect(mine).toEqual([{ kind: 'place', model: 'surface_temp', position: 1 }]);
     // The picture after each move: who waits, who is placed, which arrow is lit.
     expect(pictureAt(moves, 0)).toEqual({ placed: [], waiting: [], current: null, edge: null });
     expect(pictureAt(moves, 2)).toEqual({

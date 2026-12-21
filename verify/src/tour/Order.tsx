@@ -217,7 +217,8 @@ export function OrderPopup() {
           A model runs after every model whose output it takes as input. The models are taken in
           name order, and each is placed once the models it depends on are placed. The models below
           are the service’s registry as it stands; the moves are this page’s illustration of the
-          rule.
+          rule. A move is a step of the working out, not a run: each model runs once, in the place
+          it is given.
         </p>
         {registry.error && <p className="ve-bad">{registry.error}</p>}
         {models.length === 0 ? (
@@ -226,7 +227,7 @@ export function OrderPopup() {
           <>
             <Picture models={models} count={count} />
             <p className="ve-order-caption" data-testid="order-caption" aria-live="polite">
-              <b>{count === 0 ? 'Start' : `Move ${count} of ${moves.length}`}</b>{' '}
+              <b>{count === 0 ? 'Start' : `Working out, move ${count} of ${moves.length}`}</b>{' '}
               {count === 0
                 ? 'The models are lined up by name. The arrows show whose output is whose input.'
                 : caption(moves[count - 1]!)}
