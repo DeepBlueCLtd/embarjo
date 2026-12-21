@@ -83,7 +83,9 @@ PC's.
 - **Run-order illustration** (`src/tour/order.ts`, `src/tour/Order.tsx`): on the steps
   that run the models, a button in the description opens an animated picture of how the
   run order is worked out from each model's inputs and outputs, one move at a time
-  (play, pause, single move, start again). It reads the registry as it stands. The moves
+  (play, pause, single move, start again). It reads the registry as it stands. A move is
+  a step of the working out, not a run: when the name order reaches a model that already
+  has its place, the caption says which place and that it runs only once. The moves
   are the page's own re-enactment of specification rule MOD-06, not product code: a unit
   test holds them to the specification's ordering fixtures, and the popup ends by
   comparing its order with the one the service sent the build worker.
