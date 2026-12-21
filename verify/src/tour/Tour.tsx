@@ -1,6 +1,7 @@
 /** The verification page: process bar, system diagram, client flows, inspector, messages. */
 import { CheckBadge, StepChecks, useChecks } from './Checks';
 import { Diagram } from './Diagram';
+import { ArrowHere } from './Arrow';
 import { Facts } from './Facts';
 import { InspectorPane } from './Inspector';
 import { OrderPopup } from './Order';
@@ -135,6 +136,7 @@ export function Tour() {
           </p>
         )}
         <Facts />
+        <ArrowHere />
         <StepChecks />
         {ended && !busy && PROCESSES.some((p) => canStart(p.id, { visited, step, busy })) && (
           <p className="ve-hint">

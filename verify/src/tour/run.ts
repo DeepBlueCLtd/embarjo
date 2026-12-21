@@ -12,6 +12,7 @@ import { loadSaved, savePresetAs, saveQuery, useSavedPresets } from '@client/per
 import { restoreSession, startSessionSaving } from '@client/persist/session';
 import { updateContext, useStore } from '@client/state/store';
 import { startHost, type VerifyHost } from '../host';
+import { capturing } from './arrow';
 import { json, roots, sql } from './backend';
 import { BAD_HANG, TURN_RATE, type Registered } from './models';
 import { startProbe } from './probe';
@@ -89,7 +90,12 @@ export function start(options: { pyodide: string; hangSeconds: number }): Promis
     },
   })
     .then((host) => {
-      setTransport(host.transport);
+      // The client's requests pass through a listener that keeps each Arrow answer.
+      setTransport(
+        capturing(host.transport, (c) =>
+          setTour((s) => ({ arrow: [...s.arrow, { ...c, step: s.step }] })),
+        ),
+      );
       setTour({
         host,
         boot: {

@@ -132,6 +132,30 @@ describe('verification tour in the browser', () => {
           { timeout: 120_000 },
         );
         await page.waitForSelector('[data-testid=plot]');
+        // The rows of that result, decoded from Arrow: schema, counts, a page of rows
+        // with times as ISO 8601 UTC, and the next page (FR-58).
+        await page.click('[data-testid=arrow-here] .ve-open');
+        await page.waitForSelector('[data-testid=arrow-rows] tbody tr');
+        expect(await page.textContent('[data-testid=arrow-meta]')).toMatch(
+          /[\d,]+ bytes · 1 record batch · [\d,]+ rows × \d+ columns/,
+        );
+        const schema = await page.locator('[data-testid=arrow-schema] tbody tr').allTextContents();
+        expect(schema.some((r) => r.includes('timestamp (ms, UTC)'))).toBe(true);
+        expect(schema.some((r) => r.startsWith('pack'))).toBe(true);
+        const firstRow = page.locator('[data-testid=arrow-rows] tbody tr').first().locator('td');
+        expect(await firstRow.nth(0).textContent()).toBe('1');
+        expect(await firstRow.nth(1).textContent()).toMatch(
+          /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/,
+        );
+        expect(await page.locator('[data-testid=arrow-rows] tbody tr').count()).toBeLessThanOrEqual(
+          50,
+        );
+        expect(await page.textContent('[data-testid=arrow-range]')).toMatch(/^Rows 1 to 50 of /);
+        await page.click('.ve-pager button:has-text("Next")');
+        await page.waitForFunction(() =>
+          document.querySelector('[data-testid=arrow-range]')?.textContent?.startsWith('Rows 51 '),
+        );
+        expect(await firstRow.nth(0).textContent()).toBe('51');
         // Every live specification check was judged, and none failed.
         const checked = async (atLeast: number) => {
           await page.waitForFunction(
