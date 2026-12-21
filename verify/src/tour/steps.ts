@@ -86,9 +86,9 @@ const IMPORT: Draft[] = [
   {
     title: 'One row per pack reading',
     mode: 'reveal',
-    lights: ['w-packs'],
+    lights: ['w-packs', 'datasets'],
     narration:
-      'Each sensor pack keeps its own rows, tagged with its pack. Nothing is paired at import: a model that needs readings from several packs aligns them itself.',
+      'Each sensor pack keeps its own rows, tagged with its pack. Nothing is paired at import: readings that packs took at the same moment stay separate rows, and a model that needs several packs aligns them itself. The build has already ended, so the inspector shows those rows as the dataset file now holds them.',
   },
   {
     title: 'Run the models',

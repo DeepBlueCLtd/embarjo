@@ -100,6 +100,18 @@ describe('verification tour in the browser', () => {
             await page.keyboard.press('Escape');
             await page.waitForSelector('[data-testid=order-popup]', { state: 'detached' });
           }
+          if (n === 6) {
+            // The pack step reads the stored rows back from the dataset file (FR-04).
+            await page.waitForFunction(() =>
+              /moments more than one pack/.test(
+                document.querySelector('[data-testid=pack-rows]')?.textContent ?? '',
+              ),
+            );
+            const cells = page.locator('[data-testid=sqlite] .ve-grid td');
+            await cells.first().waitFor();
+            const packs = (await cells.allTextContents()).filter((t) => /^pack\d$/.test(t));
+            expect(new Set(packs).size).toBeGreaterThan(1);
+          }
           if (n === 10) {
             await page.waitForSelector('[data-testid=stored]');
             expect(await page.textContent('[data-testid=stored]')).toContain('successful');
@@ -134,7 +146,7 @@ describe('verification tour in the browser', () => {
           const failed = await page.locator('.ve-inspect-body .ve-fail').allTextContents();
           expect(failed, 'failed specification checks').toEqual([]);
         };
-        await checked(17);
+        await checked(18);
         // A read-only SQL statement runs against the dataset file; a write is refused.
         await page.click('[data-node=datasets]');
         await page.click('.ve-entries button:has-text(".sqlite")');
@@ -220,7 +232,7 @@ describe('verification tour in the browser', () => {
             expect(await text('proof')).toContain(inFile.toLocaleString('en-GB'));
           }
         });
-        await checked(34);
+        await checked(35);
 
         // Layouts and favourites (FR-48, FR-49): the client's own persistence code on the
         // browser's database, a restart from what it kept, and nothing sent to the service.
@@ -251,7 +263,7 @@ describe('verification tour in the browser', () => {
         expect(
           await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name)),
         ).toEqual(['embarjo-verification-tour']);
-        await checked(39);
+        await checked(40);
       } catch (e) {
         throw new Error(`${String(e)}\n${logs.slice(-30).join('\n')}`, { cause: e });
       } finally {

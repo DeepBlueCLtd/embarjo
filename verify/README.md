@@ -27,7 +27,7 @@ Python is still loading.
 
 | Process | Steps | What it shows |
 |---|---|---|
-| 1 Import a trip | 11 | Folder, preview, job, the build stage by stage, the analyst's first query |
+| 1 Import a trip | 11 | Folder, preview, job, the build stage by stage (at the pack stage, each pack's rows counted in the dataset file and the rows around a shared moment listed), the analyst's first query |
 | 2 Add a model and rebuild | 8 | A registration refused from a browser and accepted from the command line, its checks and trial run, the trip flagged stale, a rebuild on request, the new parameters |
 | 3 A model that hangs | 4 | A script that never returns: its trial run stops answering, the service ends the worker's interpreter after the hang limit, the registration is refused |
 | 4 An analyst's query | 5 | Needs merged into one request, a narrower window, a filter as CQL2, the same count made on the dataset file with SQL, the map's climatology slice |

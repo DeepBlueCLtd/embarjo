@@ -228,6 +228,16 @@ let savingSession = false;
 const FAVOURITE = 'Warm water';
 const LAYOUT = 'First ten minutes';
 
+/** The observation rows of a dataset file, per pack. */
+const PER_PACK =
+  'SELECT pack, count(*) AS rows, min(time) AS first, max(time) AS last FROM obs GROUP BY pack ORDER BY pack';
+/** The moments more than one pack has a row for: how many, and the first. */
+const SHARED_MOMENTS =
+  'SELECT count(*), min(time) FROM (SELECT time FROM obs GROUP BY time HAVING count(*) > 1)';
+/** The first rows from a moment on, in time order and then pack order. */
+const sampleRows = (columns: string[], from: number) =>
+  `SELECT strftime('%H:%M:%S', time, 'unixepoch') AS utc, ${columns.join(', ')} FROM obs WHERE time >= ${from} ORDER BY time, pack LIMIT 9`;
+
 const ACTIONS: Record<number, (host: VerifyHost) => Promise<void>> = {
   1: async (host) => {
     const top = await fsList(`${host.manifest.tripRoot}/demo-trips`);
@@ -256,6 +266,29 @@ const ACTIONS: Record<number, (host: VerifyHost) => Promise<void>> = {
     await seen(report);
     const first = tour().events.find(report)?.first as { file: string; line: number }[] | undefined;
     if (first?.[0]) await openTripFile(host, first[0].file, first[0].line);
+  },
+  6: async (host) => {
+    // The build ran ahead of the reader: its file can be read now, by read-only SQL.
+    await finished;
+    const file = `datasets/${tour().facts.dataset}.sqlite`;
+    const ask = async (text: string) => (await sql(host, 'user', file, text)).rows;
+    const packs = (await ask(PER_PACK)) as [string, number, number, number][];
+    const shared = (await ask(SHARED_MOMENTS))[0] as [number, number | null];
+    // Columns a later stage adds (a model's output, the climatology comparison) carry a
+    // double underscore: this stage is shown without them.
+    const columns = (await sql(host, 'user', file, 'SELECT * FROM obs LIMIT 0')).columns;
+    const statement = sampleRows(
+      columns.filter((c) => !c.includes('__')).map((c) => `"${c}"`),
+      shared[1] ?? packs[0]?.[2] ?? 0,
+    );
+    setFacts({
+      stored: {
+        packs: packs.map(([id, rows, first, last]) => ({ id, rows, first, last })),
+        shared: shared[0],
+        sql: statement,
+      },
+    });
+    datasetFile(statement);
   },
   7: async () => openInspector({ tab: 'model', name: null }),
   8: async (host) => {
