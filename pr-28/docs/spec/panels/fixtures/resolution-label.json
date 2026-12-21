@@ -1,0 +1,67 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "resolutionLabel",
+  "description": "How a panel states its resolution (PAN-03).",
+  "cases": [
+    {
+      "id": "RL-01",
+      "rules": [
+        "PAN-03"
+      ],
+      "status": "required",
+      "title": "Raw rows",
+      "given": {
+        "collection": "observations",
+        "bucketSeconds": 1
+      },
+      "expect": {
+        "result": "Raw rows"
+      }
+    },
+    {
+      "id": "RL-02",
+      "rules": [
+        "PAN-03"
+      ],
+      "status": "required",
+      "title": "Seconds",
+      "given": {
+        "collection": "observations-10s",
+        "bucketSeconds": 10
+      },
+      "expect": {
+        "result": "10 s overview (mean, min–max)"
+      }
+    },
+    {
+      "id": "RL-03",
+      "rules": [
+        "PAN-03"
+      ],
+      "status": "required",
+      "title": "Minutes",
+      "given": {
+        "collection": "observations-10m",
+        "bucketSeconds": 600
+      },
+      "expect": {
+        "result": "10 min overview (mean, min–max)"
+      }
+    },
+    {
+      "id": "RL-04",
+      "rules": [
+        "PAN-03"
+      ],
+      "status": "required",
+      "title": "Hours",
+      "given": {
+        "collection": "observations-1h",
+        "bucketSeconds": 3600
+      },
+      "expect": {
+        "result": "1 h overview (mean, min–max)"
+      }
+    }
+  ]
+}

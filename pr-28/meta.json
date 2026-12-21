@@ -1,0 +1,8 @@
+{
+  "target": "pr-28",
+  "pr": 28,
+  "title": "Tour: run-order picture no longer reads as running a model twice",
+  "sha": "2e094cb59835f8627b5b8bb0cf3a076e88df888e",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/50831709162",
+  "updated": "2026-12-21T15:20:12.374Z"
+}
