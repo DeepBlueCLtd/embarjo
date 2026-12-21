@@ -237,7 +237,9 @@ const ACTIONS: Record<number, (host: VerifyHost) => Promise<void>> = {
     await openTripFile(host, null, null);
   },
   2: async () => {
-    setFacts({ preview: await tripPreview(tour().facts.folder!) });
+    const preview = await tripPreview(tour().facts.folder!);
+    if (!('packs' in preview)) throw new Error('the trip is already imported');
+    setFacts({ preview });
   },
   3: async () => {
     const started = await execute('trip-import', {

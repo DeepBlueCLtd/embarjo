@@ -4,7 +4,8 @@ import type {
   ProcessId,
   RegistrationCheck,
   SystemStatus,
-  TripPreview,
+  ExistingTripPreview,
+  TripPreviewResult,
 } from '@embarjo/contracts';
 import {
   ANALYST_PROCESSES,
@@ -403,11 +404,28 @@ function checkShape(files: TripFile[]): void {
   if (problem) throw new HttpError(400, problem.code, problem.message);
 }
 
-async function preview(core: MockCore, folder: string): Promise<TripPreview> {
+/**
+ * The dataset a file set is already imported as, found from the file hashes alone
+ * (FR-03); none for a new file set or a deleted dataset.
+ */
+async function importedAs(
+  core: MockCore,
+  files: TripFile[],
+): Promise<ExistingTripPreview['existing_dataset'] | null> {
+  const hashes = await Promise.all(files.map((f) => sha256(f.text)));
+  const existing = core.state.datasets[await datasetId(hashes)];
+  if (!existing || existing.status === 'deleted_annotations_retained') return null;
+  return { id: existing.id, status: existing.status };
+}
+
+async function preview(core: MockCore, folder: string): Promise<TripPreviewResult> {
   if (!core.vfs.isTripFolder(folder))
     throw new HttpError(400, 'NotATripFolder', `${folder} holds no trip files`);
   const files = core.vfs.files(folder);
   checkShape(files);
+  // An imported file set is answered from its hashes: no row is read (contract §4).
+  const imported = await importedAs(core, files);
+  if (imported) return { folder, existing_dataset: imported };
   const parsed = await parseTrip(files, core.mapping());
   const readings = combinePacks(parsed.packs);
   const hashes = parsed.packs.flatMap((p) => p.files.map((f) => f.hash));

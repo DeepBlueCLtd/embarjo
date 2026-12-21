@@ -119,7 +119,7 @@
         "response": {
           "status": 200,
           "contains": {
-            "x-uuv-api-version": "0.9",
+            "x-uuv-api-version": "0.11",
             "links": [
               {
                 "rel": "conformance",

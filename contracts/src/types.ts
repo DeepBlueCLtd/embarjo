@@ -321,6 +321,18 @@ export interface TripPreview {
   existing_dataset: { id: string; status: DatasetStatus } | null;
 }
 
+/**
+ * The answer for a file set that is already imported (and not deleted): found from the
+ * file hashes alone, so nothing about the rows is reported.
+ */
+export interface ExistingTripPreview {
+  folder: string;
+  existing_dataset: { id: string; status: DatasetStatus };
+}
+
+/** What `trip-preview` returns: the whole preview, or the short answer above. */
+export type TripPreviewResult = TripPreview | ExistingTripPreview;
+
 export interface ModelFailure {
   dataset: string;
   model: string;

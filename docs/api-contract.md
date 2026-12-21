@@ -1,4 +1,4 @@
-# UUV Display Retrofit — API contract (draft v0.9)
+# UUV Display Retrofit — API contract (draft v0.11)
 
 **Status:** Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
@@ -9,7 +9,7 @@ our own implementation too.** The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to `docs/srd.md` v1.1.
 **Base URL:** `http://127.0.0.1:8743/` (fixed origin). All responses JSON unless stated.
-**API version:** reported in the landing page as `x-uuv-api-version: 0.9`.
+**API version:** reported in the landing page as `x-uuv-api-version: 0.11`.
 
 Items marked **[vendor]** are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked **[verify]** are details to confirm in the
@@ -208,7 +208,7 @@ never by the analyst client (FR-20).
 | Process | Caller | Mode | Inputs | Result |
 |---|---|---|---|---|
 | `fs-list` | client | sync | `path` (or none: configured roots and recent folders) | Folders and files at path, its `parent`, plus `roots`, `drives` (the PC's filesystem roots) and `recent`. Any folder on the PC may be listed; an unreadable one gives 403 `NotReadable` |
-| `trip-preview` | client | sync | `folder` | `packs`: per pack in id order its `id`, files in order, `time_start`, `time_end` and `rows`; boundary gaps/overlaps, exact repeats to be dropped, quarantined rows so far, estimated size, free disk space, `low_disk_warning` (free space after the import would be under 2 GB), existing dataset id (and its status) if the file set is already imported. Any number of packs. 400 `PackColumnsDiffer` (packs without the same columns, naming both packs and the columns) or `ParameterNameClash`; `trip-import` refuses the same folders |
+| `trip-preview` | client | sync | `folder` | `packs`: per pack in id order its `id`, files in order, `time_start`, `time_end` and `rows`; boundary gaps/overlaps, exact repeats to be dropped, quarantined rows so far, estimated size, free disk space, `low_disk_warning` (free space after the import would be under 2 GB), existing dataset id (and its status) if the file set is already imported. Any number of packs. 400 `PackColumnsDiffer` (packs without the same columns, naming both packs and the columns) or `ParameterNameClash`; `trip-import` refuses the same folders. **Already imported:** after those refusals the files are hashed, and if the file set is a dataset whose status is not `deleted_annotations_retained`, the response is only `{folder, existing_dataset: {id, status}}`: no row is read and every other field is left out. Otherwise (a new file set, or a deleted dataset) the whole preview is returned and `existing_dataset` is null or the deleted dataset |
 | `trip-import` | client | async | `folder`, `label`, `on_existing` (`open` · `rebuild`) | Dataset id |
 | `dataset-rebuild` | client | async | `dataset` | Dataset id |
 | `build-resolve` | client | sync | `dataset`, `choice` (`keep` · `discard`) | New status |
@@ -338,6 +338,12 @@ Not declared: case/accent-insensitive comparison, array functions, functions.
   under `/_inspect/`, present only when the service is started with it. The landing page
   gains `x-uuv-verification`. Nothing else changes, and a backend started without the
   extension differs from v0.8 only in that landing-page field.
+
+- **v0.11** (21 December 2026). `trip-preview` answers a file set that is already
+  imported (and not deleted) from its file hashes alone, with only `folder` and
+  `existing_dataset`; the whole preview is no longer computed for it. Clients tell the
+  two answers apart by whether `packs` is present. (v0.10 is taken by the quick preview,
+  built separately.)
 
 ## 8. Open points
 

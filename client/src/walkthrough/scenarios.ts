@@ -217,6 +217,7 @@ async function* importScenario(backend: Backend): Scenario {
     const run = new Date().toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
     const folder = await backend.mock.addTrip(demoSpec(run, Date.now() % 1000));
     const preview = await tripPreview(folder);
+    if (!('packs' in preview)) throw new Error(`${folder} is already imported`);
     const files = preview.packs.reduce((n, s) => n + s.files.length, 0);
     yield {
       title: 'A trip arrives as CSV files',

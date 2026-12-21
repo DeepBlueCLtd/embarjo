@@ -117,6 +117,13 @@ flowchart TD
   if the dataset id already exists, that dataset's id, label and status. Nothing is
   written. The analyst confirms, gives a label, and chooses what to do with an existing
   dataset (`open` or `rebuild`).
+- **IMP-19 [Required]** A folder whose file set is already imported is not previewed.
+  After the refusals of IMP-10, the dataset id is worked out from the file hashes
+  (IMP-03) and, if a dataset with that id exists and is not deleted, the answer is only
+  the folder and that dataset's id and status: no row is read, and no packs, boundary
+  issues, repeats, quarantined rows, size estimate or disk figures are given. A new file
+  set, or one whose dataset was deleted with its annotations retained, gets the whole
+  preview of IMP-14. The analyst is offered `open` or `rebuild` and no import.
 - **IMP-15 [Required]** The low-disk warning shows when the space left after the import,
   `free − estimate`, would be under 2 GB. **[Incidental]** The size estimate is
   `round(rows × (numeric parameters + 8) × 8 × 1.4)` bytes.
