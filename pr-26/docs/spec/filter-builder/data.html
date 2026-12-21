@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Data structures · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· pr-26</span></b><a href="../../../../pr-26/">App preview</a><a href="../../../../pr-26/docs/">Documentation</a><a href="../../../../pr-26/docs/#blog">Blog</a><a href="../../../../pr-26/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="data-structures">Data structures</h1>
+<pre class="mermaid">classDiagram
+  class FilterChip {
+    id: string
+    context: string
+    label: string
+    expr: Expression
+    enabled: boolean
+    source: builder | slider
+  }
+  class Query {
+    combinator: and | or
+    negate: boolean
+  }
+  class Condition {
+    parameter: string
+    op: string
+    value: string
+    value2: string
+  }
+  class QueryableProperty {
+    type: string
+    title: string
+  }
+  FilterChip &quot;1&quot; --&gt; &quot;1&quot; Expression : holds
+  Query &quot;1&quot; *-- &quot;0..*&quot; Condition : conditions (items)
+  Query &quot;1&quot; *-- &quot;0..*&quot; Query : conditions (nested groups)
+  Query ..&gt; Expression : buildExpression
+  Expression ..&gt; Query : readExpression
+  Condition ..&gt; QueryableProperty : parameter names one</pre>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Schema</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Condition</td>
+<td><a href="schemas/condition.schema.json">condition.schema.json</a></td>
+<td>Values are kept as the text the analyst typed. <code>value2</code> is used only by <code>between</code>.</td>
+</tr>
+<tr>
+<td>Query</td>
+<td><a href="schemas/query.schema.json">query.schema.json</a></td>
+<td>What the builder popup edits. Its items (at least one) are conditions or nested groups, which are queries themselves, to any depth (FB-08). Never stored: a chip stores only its expression and label.</td>
+</tr>
+<tr>
+<td>Expression</td>
+<td><a href="schemas/expression.schema.json">expression.schema.json</a></td>
+<td>CQL2-JSON. The schema covers the subset this slice produces and evaluates.</td>
+</tr>
+<tr>
+<td>FilterChip</td>
+<td><a href="schemas/filter-chip.schema.json">filter-chip.schema.json</a></td>
+<td>Belongs to one context; lives in the saved view.</td>
+</tr>
+<tr>
+<td>QueryableProperty</td>
+<td><a href="schemas/queryable.schema.json">queryable.schema.json</a></td>
+<td>One entry of a trip&#39;s queryables, as the service publishes it.</td>
+</tr>
+</tbody></table>
+<h2 id="expression-shape">Expression shape</h2>
+<p>An expression is <code>{&quot;op&quot;: &lt;operator&gt;, &quot;args&quot;: [&lt;operand&gt;, …]}</code>. An operand is a property
+reference <code>{&quot;property&quot;: &lt;name&gt;}</code>, a number, a string, a list of those (for <code>in</code>), or
+another expression. Examples:</p>
+<pre><code>{ &quot;op&quot;: &quot;&gt;&quot;, &quot;args&quot;: [{ &quot;property&quot;: &quot;depth&quot; }, 20] }
+{ &quot;op&quot;: &quot;between&quot;, &quot;args&quot;: [{ &quot;property&quot;: &quot;depth&quot; }, 10, 40] }
+{ &quot;op&quot;: &quot;in&quot;, &quot;args&quot;: [{ &quot;property&quot;: &quot;label&quot; }, [&quot;calm&quot;, &quot;rough&quot;]] }
+{ &quot;op&quot;: &quot;isNull&quot;, &quot;args&quot;: [{ &quot;property&quot;: &quot;temp&quot; }] }
+{ &quot;op&quot;: &quot;not&quot;, &quot;args&quot;: [{ &quot;op&quot;: &quot;or&quot;, &quot;args&quot;: [
+  { &quot;op&quot;: &quot;&lt;&quot;, &quot;args&quot;: [{ &quot;property&quot;: &quot;depth&quot; }, 5] },
+  { &quot;op&quot;: &quot;isNull&quot;, &quot;args&quot;: [{ &quot;property&quot;: &quot;temp&quot; }] }
+] }] }</code></pre>
+<h2 id="envelopes-service-side">Envelopes (service side)</h2>
+<table>
+<thead>
+<tr>
+<th>Envelope</th>
+<th>Built from</th>
+<th>Rows</th>
+<th>Buckets</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Interval <code>[lo, hi]</code></td>
+<td>Numeric parameter</td>
+<td><code>lo = hi = value</code></td>
+<td><code>lo = min</code>, <code>hi = max</code></td>
+</tr>
+<tr>
+<td>Set of strings</td>
+<td>Text or categorical parameter</td>
+<td>One value</td>
+<td>Every value present</td>
+</tr>
+<tr>
+<td>Null</td>
+<td>No value (missing, empty or not-a-number)</td>
+<td></td>
+<td>Bucket with no values</td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/21ea1374feaaed67e0f5fd7db7abbcde80acf424/docs/spec/filter-builder/data.md"><code>docs/spec/filter-builder/data.md</code></a> at <code>21ea137</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

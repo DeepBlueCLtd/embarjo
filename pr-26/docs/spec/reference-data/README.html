@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reference data · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· pr-26</span></b><a href="../../../../pr-26/">App preview</a><a href="../../../../pr-26/docs/">Documentation</a><a href="../../../../pr-26/docs/#blog">Blog</a><a href="../../../../pr-26/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="reference-data">Reference data</h1>
+<p>Three kinds of reference data ship with the system and can be replaced by scientists
+through the command-line tool: the <strong>parameter mapping</strong> (what each measured column is),
+the <strong>climatology</strong> (expected monthly values, for anomalies) and the <strong>basemap</strong> (land
+and coastline). This slice covers their formats, validation, versions and how they are
+served. How a build uses them is in <a href="../import/README.html">import</a>; how a change marks
+datasets stale is in <a href="../catalogue/README.html">catalogue</a> (CAT-11).</p>
+<p>Traces to FR-12, FR-16 to FR-18.</p>
+<h2 id="parameter-mapping">Parameter mapping</h2>
+<ul>
+<li id="REF-01" class="req"><a class="anchor" href="#REF-01" aria-label="Link to REF-01">#</a><strong>REF-01 [Required]</strong> The mapping is a UTF-8 CSV file with the header
+<code>parameter,display_name,unit,kind,climatology_variable,definition</code> and one row per
+measured parameter. <code>kind</code> is one of <code>continuous</code>, <code>circular</code>, <code>categorical</code>, <code>text</code>.
+<code>climatology_variable</code> names a climatology variable to compare against (or is empty);
+the climatology is in the parameter&#39;s unit, so there is no unit conversion. Quoted
+fields may contain commas; <code>\r\n</code> reads as <code>\n</code>.</li>
+<li id="REF-02" class="req"><a class="anchor" href="#REF-02" aria-label="Link to REF-02">#</a><strong>REF-02 [Required]</strong> Validation reports <code>{line, reason}</code> per bad row (the header is
+line 1; blank lines are skipped but counted). A wrong header is the only error and
+stops validation. A row is refused, with one reason, when: it has the wrong number of
+fields; its <code>parameter</code> breaks the naming rule (unchanged by <code>normaliseName</code>, API-12);
+the parameter is listed again (the first row wins); <code>kind</code> is unknown; a <code>continuous</code>
+or <code>circular</code> parameter has no unit. Which reason is given when a row has several
+problems is <strong>[Incidental]</strong>.</li>
+<li id="REF-03" class="req"><a class="anchor" href="#REF-03" aria-label="Link to REF-03">#</a><strong>REF-03</strong> Withdrawn (unit conversion was dropped).</li>
+<li id="REF-04" class="req"><a class="anchor" href="#REF-04" aria-label="Link to REF-04">#</a><strong>REF-04 [Required]</strong> The mapping version is <code>&quot;map-&quot;</code> followed by the first 12
+hexadecimal digits of the SHA-256 of the file&#39;s text (UTF-8).</li>
+<li id="REF-05" class="req"><a class="anchor" href="#REF-05" aria-label="Link to REF-05">#</a><strong>REF-05 [Required]</strong> <code>mapping-update</code> (command line only, JOB-03) with <code>mapping</code> (the
+file&#39;s text) answers <code>{ok: false, errors}</code> and changes nothing if any row is refused
+or the mapping fails REF-15, otherwise installs it and answers <code>{ok: true, version}</code>. Installing a new version
+makes every built dataset stale (CAT-11); nothing is rebuilt by itself.</li>
+<li id="REF-17" class="req"><a class="anchor" href="#REF-17" aria-label="Link to REF-17">#</a><strong>REF-17 [Required]</strong> On every start, if the user data folder has no <code>mapping.csv</code>,
+the text of the mapping in force is written there for scientists to edit. An existing
+<code>mapping.csv</code> is never overwritten. Editing it changes nothing until it is installed
+with <code>mapping-update</code> (REF-05).</li>
+</ul>
+<p>The default mapping, for the synthetic demo sensor packs (every pack carries these):</p>
+<table>
+<thead>
+<tr>
+<th>parameter</th>
+<th>display_name</th>
+<th>unit</th>
+<th>kind</th>
+<th>climatology_variable</th>
+<th>definition</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>temperature</code></td>
+<td>Temperature</td>
+<td>°C</td>
+<td>continuous</td>
+<td>temperature</td>
+<td>In-situ sea water temperature measured by each sensor pack</td>
+</tr>
+<tr>
+<td><code>conductivity</code></td>
+<td>Conductivity</td>
+<td>mS/cm</td>
+<td>continuous</td>
+<td></td>
+<td>Electrical conductivity of sea water</td>
+</tr>
+<tr>
+<td><code>pressure</code></td>
+<td>Pressure</td>
+<td>dbar</td>
+<td>continuous</td>
+<td></td>
+<td>Sea water pressure</td>
+</tr>
+<tr>
+<td><code>heading</code></td>
+<td>Heading</td>
+<td>°</td>
+<td>circular</td>
+<td></td>
+<td>Vehicle heading relative to true north</td>
+</tr>
+<tr>
+<td><code>speed</code></td>
+<td>Speed</td>
+<td>m/s</td>
+<td>continuous</td>
+<td></td>
+<td>Speed over ground</td>
+</tr>
+<tr>
+<td><code>depth</code></td>
+<td>Depth</td>
+<td>m</td>
+<td>continuous</td>
+<td></td>
+<td>Vehicle depth below the surface</td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td>Mode</td>
+<td></td>
+<td>categorical</td>
+<td></td>
+<td>Vehicle operating mode</td>
+</tr>
+</tbody></table>
+<h2 id="climatology">Climatology</h2>
+<ul>
+<li id="REF-06" class="req"><p><a class="anchor" href="#REF-06" aria-label="Link to REF-06">#</a><strong>REF-06 [Incidental]</strong> Until the scientists&#39; climatology file is installed, a
+synthetic climatology stands in (version <code>synthetic-clim-1</code>), with variables
+<code>temperature</code> (°C) and <code>salinity</code> (unit <code>1</code>). For latitude φ, longitude λ and month m
+(1 to 12), on the 1° cell centres φc = ⌊φ⌋ + 0.5 and λc = ⌊λ⌋ + 0.5, with
+s = cos(2π (m − 8) / 12) × (1 if φ ≥ 0 else −1):</p>
+<pre><code>temperature = round3(max(−1.8, 28 − 0.3 |φc| + 2.5 s + 0.4 sin(π λc / 60)))
+salinity    = round3(34.5 + 0.6 cos(π φc / 90) + 0.1 s)
+round3(x)   = ⌊1000 x + 0.5⌋ / 1000</code></pre>
+<p>Any other variable has no value. The month of a time is its UTC calendar month.</p>
+</li>
+<li id="REF-07" class="req"><p><a class="anchor" href="#REF-07" aria-label="Link to REF-07">#</a><strong>REF-07 [Required]</strong> <code>GET /collections/climatology</code> describes an OGC API EDR
+collection: <code>id</code>, <code>title</code>, the whole globe as its extent, the 12 month times
+(<code>2000-MM-15T00:00:00Z</code>) as its temporal values, <code>x-uuv-climatology-version</code>,
+<code>data_queries</code> <code>position</code>, <code>area</code> and <code>cube</code>, <code>parameter_names</code> (each with its unit
+symbol and title) and <code>output_formats: [&quot;CoverageJSON&quot;]</code>.</p>
+</li>
+<li id="REF-08" class="req"><p><a class="anchor" href="#REF-08" aria-label="Link to REF-08">#</a><strong>REF-08 [Required]</strong> Queries answer CoverageJSON with one range per requested
+parameter (<code>parameter-name</code>, comma-separated; default all; unknown → 400
+<code>InvalidParameter</code>):</p>
+<ul>
+<li><code>position?coords=POINT(lon lat)</code>: a <code>PointSeries</code> with axes <code>x</code>, <code>y</code> and <code>t</code>, range
+axis <code>t</code>.</li>
+<li><code>area?coords=POLYGON((lon lat, …))</code>: the polygon&#39;s bounding box as for <code>cube</code>.</li>
+<li><code>cube?bbox=west,south,east,north</code>: a <code>Grid</code> whose <code>x</code> values run from ⌊west⌋ + 0.5 in
+steps of 1 while at most east + 0.5, and <code>y</code> likewise from south to north; range
+axes <code>t</code>, <code>y</code>, <code>x</code>, values in that order.
+Malformed <code>coords</code> or <code>bbox</code> → 400 <code>InvalidParameter</code>; more than 500 000 cells
+(columns × rows × months) → 400 <code>TooLarge</code>.</li>
+</ul>
+</li>
+<li id="REF-09" class="req"><p><a class="anchor" href="#REF-09" aria-label="Link to REF-09">#</a><strong>REF-09 [Required]</strong> <code>datetime</code> selects months: absent, all 12; one time, its month;
+an interval <code>a/b</code>, the months from a&#39;s to b&#39;s, wrapping past December, at most 12; an
+open start (<code>..</code> or empty) is January and an open end December. A value that is not a
+time → 400 <code>InvalidParameter</code>.</p>
+</li>
+<li id="REF-10" class="req"><p><a class="anchor" href="#REF-10" aria-label="Link to REF-10">#</a><strong>REF-10 [Required]</strong> <code>climatology-install</code> (command line only, JOB-03) with <code>path</code>
+(a NetCDF file; a relative path is inside the user data folder) answers
+<code>{ok: false, reasons}</code> and changes nothing when the name does not end <code>.nc</code> (any
+case), there is no file there, or the file fails REF-13; otherwise it installs the
+file (REF-14) and answers <code>{ok: true, version, variables}</code> (the served variable names,
+sorted). Installing a new version makes every built dataset stale (CAT-11); nothing is
+rebuilt by itself.</p>
+</li>
+<li id="REF-12" class="req"><p><a class="anchor" href="#REF-12" aria-label="Link to REF-12">#</a><strong>REF-12 [Required]</strong> This collection is the only way models and the build&#39;s
+climatology comparison get climatology values; how a build reads it is in
+<a href="../models/README.html">models</a> (MOD-20, MOD-21).</p>
+</li>
+<li id="REF-13" class="req"><p><a class="anchor" href="#REF-13" aria-label="Link to REF-13">#</a><strong>REF-13 [Required]</strong> A climatology file is valid when all of these hold; every
+failure found is listed as a reason:</p>
+<ul>
+<li><p>it opens as NetCDF;</p>
+</li>
+<li><p>it has a latitude coordinate (named <code>lat</code>, <code>latitude</code> or <code>nav_lat</code>, any case, or with
+units <code>degrees_north</code>) and a longitude coordinate (<code>lon</code>, <code>longitude</code>, <code>nav_lon</code>, or
+units <code>degrees_east</code>), one-dimensional, without missing values, latitudes within
+−90 to 90 and longitudes within −180 to 360;</p>
+</li>
+<li><p>after longitudes of 180 or more are moved down by 360 and both axes are sorted, each
+axis is evenly spaced with distinct values (a regular grid);</p>
+</li>
+<li><p>it has a <code>time</code> coordinate whose values decode to dates, or an integer <code>month</code>
+coordinate, holding the 12 calendar months once each (in any order, any year);</p>
+</li>
+<li><p>every climatology variable the mapping in force names is a numeric variable on
+exactly time (or month) × latitude × longitude, with a <code>units</code> attribute equal to the
+unit of each parameter naming it, where spellings in this table count as the same
+unit:</p>
+<table>
+<thead>
+<tr>
+<th>Unit</th>
+<th>Also written</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>°C</code></td>
+<td><code>degC</code>, <code>deg_C</code>, <code>deg C</code>, <code>degree_C</code>, <code>degrees_C</code>, <code>degree_Celsius</code>, <code>degrees_Celsius</code>, <code>Celsius</code>, <code>celsius</code></td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td><code>PSU</code>, <code>psu</code>, <code>PSS-78</code>, <code>pss-78</code>, <code>PSS78</code></td>
+</tr>
+</tbody></table>
+</li>
+<li><p>it serves at least one variable, and its served variables hold at most 20 000 000
+values in all <strong>[Open]</strong> (OQ-24).</p>
+</li>
+</ul>
+<p>Variables with other dimensions are not served; a file whose mapped variable has a
+depth dimension is refused <strong>[Open]</strong> (OQ-23). The wording of reasons is
+<strong>[Incidental]</strong>.</p>
+</li>
+<li id="REF-14" class="req"><p><a class="anchor" href="#REF-14" aria-label="Link to REF-14">#</a><strong>REF-14 [Required]</strong> The version of an installed file is its name without extension,
+lower-cased with each run of characters other than <code>a</code>–<code>z</code> and <code>0</code>–<code>9</code> replaced by one
+<code>-</code> (trimmed; <code>climatology</code> if nothing is left), then <code>-</code> and the first 12 hexadecimal
+digits of the SHA-256 of its bytes. The same bytes under the same name install as the
+same version. The file is copied into the user data folder and served from the next
+request on, without a restart; the previous installed copy is removed. Served values
+are the file&#39;s own, at the stored cell centres, ordered as in REF-13 (months 1–12, axes
+ascending): a lookup takes the nearest cell centre (a position exactly between two
+centres takes the larger coordinate), not-a-number (JSON <code>null</code>) where the file has no
+value or the position is more than half a cell beyond the grid. The collection&#39;s
+extent is the grid&#39;s outer cell edges; its title names the version; each parameter&#39;s
+unit symbol is the file&#39;s <code>units</code> attribute and its title the <code>long_name</code> (else
+<code>standard_name</code>, else the name). A <code>cube</code> or <code>area</code> box takes every cell whose centre
+lies within half a cell beyond the box (centre &gt; west − half, ≤ east + half; likewise
+south and north).</p>
+</li>
+<li id="REF-15" class="req"><p><a class="anchor" href="#REF-15" aria-label="Link to REF-15">#</a><strong>REF-15 [Required]</strong> A mapping is refused, with the line of the parameter, when a
+<code>climatology_variable</code> it names is not served by the climatology in force, or is
+served in a unit that is not the parameter&#39;s (REF-13 table).</p>
+</li>
+<li id="REF-16" class="req"><p><a class="anchor" href="#REF-16" aria-label="Link to REF-16">#</a><strong>REF-16 [Required]</strong> If the installed file is missing, unreadable, or no longer has
+the content its version names when the service starts, the collection answers every
+request with 503 <code>ClimatologyUnavailable</code> (naming the file) and <code>system-status</code> lists
+it under <code>missing_paths</code> with <code>kind: climatology</code> and the version as <code>owner</code>. No other
+climatology is served in its place; installing a file again clears it.</p>
+</li>
+</ul>
+<h2 id="basemap">Basemap</h2>
+<ul>
+<li id="REF-11" class="req"><a class="anchor" href="#REF-11" aria-label="Link to REF-11">#</a><strong>REF-11 [Required]</strong> <code>GET /collections/ne-land/items</code> and
+<code>/collections/ne-coastline/items</code> return the Natural Earth 1:110 m land polygons and
+coastlines (public domain) as one GeoJSON feature collection each, unpaged, with
+coordinates rounded to 4 decimals and properties reduced to <code>featurecla</code>. The
+graticule is drawn by the client.</li>
+</ul>
+<h2 id="fixtures">Fixtures</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Operation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="fixtures/parse-mapping.json">parse-mapping.json</a></td>
+<td><code>parseMapping(text)</code>: <code>parameters</code> accepted in file order, <code>errorLines</code> the lines reported</td>
+</tr>
+<tr>
+<td><a href="fixtures/mapping-version.json">mapping-version.json</a></td>
+<td><code>mappingVersion(text)</code></td>
+</tr>
+<tr>
+<td><a href="fixtures/climatology.json">climatology.json</a></td>
+<td><code>climatologyValue(variable, lat, lon, month)</code>, null for no value</td>
+</tr>
+<tr>
+<td><a href="fixtures/http.json">http.json</a></td>
+<td><code>httpExchange</code> (as in the <a href="../api/README.html">HTTP API</a>)</td>
+</tr>
+<tr>
+<td><a href="fixtures/scenarios.json">scenarios.json</a></td>
+<td><code>httpScenario</code> (<a href="../conventions.html#http-scenarios">conventions</a>)</td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/21ea1374feaaed67e0f5fd7db7abbcde80acf424/docs/spec/reference-data/README.md"><code>docs/spec/reference-data/README.md</code></a> at <code>21ea137</code></p></main></body></html>
