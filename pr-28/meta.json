@@ -2,7 +2,7 @@
   "target": "pr-28",
   "pr": 28,
   "title": "Tour: run-order picture no longer reads as running a model twice",
-  "sha": "2e094cb59835f8627b5b8bb0cf3a076e88df888e",
-  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/50831709162",
-  "updated": "2026-12-21T15:20:12.374Z"
+  "sha": "540c5e353c866ea7eb4aee43fa17104fab06c568",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/50832096860",
+  "updated": "2026-12-21T15:21:26.035Z"
 }
