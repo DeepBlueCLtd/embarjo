@@ -1,0 +1,1223 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "runModels",
+  "description": "The chunked model runner (MOD-07 to MOD-10).",
+  "cases": [
+    {
+      "id": "MR-01",
+      "rules": [
+        "MOD-07"
+      ],
+      "status": "required",
+      "title": "One model, one output per row",
+      "given": {
+        "rows": {
+          "time": [
+            0.0,
+            1.0,
+            2.0,
+            3.0,
+            4.0
+          ],
+          "lat": [
+            50.0,
+            50.0,
+            50.0,
+            50.0,
+            50.0
+          ],
+          "lon": [
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0
+          ],
+          "columns": {
+            "temperature": [
+              1.0,
+              2.0,
+              3.0,
+              4.0,
+              5.0
+            ]
+          }
+        },
+        "chunkRows": 2,
+        "models": [
+          {
+            "name": "s",
+            "version": "1",
+            "inputs": [
+              "temperature"
+            ],
+            "outputs": [
+              {
+                "name": "o",
+                "unit": "",
+                "kind": "continuous"
+              }
+            ],
+            "annotations": [],
+            "seed": 0,
+            "behaviour": {
+              "kind": "scale",
+              "factor": 2
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "outputs": {
+            "s__o": [
+              2,
+              4,
+              6,
+              8,
+              10
+            ]
+          },
+          "outcomes": [
+            [
+              "s",
+              "ok"
+            ]
+          ],
+          "annotations": {}
+        }
+      }
+    },
+    {
+      "id": "MR-02",
+      "rules": [
+        "MOD-07"
+      ],
+      "status": "required",
+      "title": "State carries across chunks; the result does not depend on chunk size",
+      "given": {
+        "rows": {
+          "time": [
+            0.0,
+            1.0,
+            2.0,
+            3.0,
+            4.0
+          ],
+          "lat": [
+            50.0,
+            50.0,
+            50.0,
+            50.0,
+            50.0
+          ],
+          "lon": [
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0
+          ],
+          "columns": {
+            "temperature": [
+              1.0,
+              2.0,
+              3.0,
+              4.0,
+              5.0
+            ]
+          }
+        },
+        "chunkRows": 2,
+        "models": [
+          {
+            "name": "c",
+            "version": "1",
+            "inputs": [
+              "temperature"
+            ],
+            "outputs": [
+              {
+                "name": "o",
+                "unit": "",
+                "kind": "continuous"
+              }
+            ],
+            "annotations": [],
+            "seed": 0,
+            "behaviour": {
+              "kind": "cumsum"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "outputs": {
+            "c__o": [
+              1,
+              3,
+              6,
+              10,
+              15
+            ]
+          },
+          "outcomes": [
+            [
+              "c",
+              "ok"
+            ]
+          ],
+          "annotations": {}
+        }
+      }
+    },
+    {
+      "id": "MR-03",
+      "rules": [
+        "MOD-06",
+        "MOD-07"
+      ],
+      "status": "required",
+      "title": "A model reads an earlier model's output in the same chunk",
+      "given": {
+        "rows": {
+          "time": [
+            0.0,
+            1.0,
+            2.0,
+            3.0,
+            4.0
+          ],
+          "lat": [
+            50.0,
+            50.0,
+            50.0,
+            50.0,
+            50.0
+          ],
+          "lon": [
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0
+          ],
+          "columns": {
+            "temperature": [
+              1.0,
+              2.0,
+              3.0,
+              4.0,
+              5.0
+            ]
+          }
+        },
+        "chunkRows": 2,
+        "models": [
+          {
+            "name": "b",
+            "version": "1",
+            "inputs": [
+              "a__o"
+            ],
+            "outputs": [
+              {
+                "name": "o",
+                "unit": "",
+                "kind": "continuous"
+              }
+            ],
+            "annotations": [],
+            "seed": 0,
+            "behaviour": {
+              "kind": "cumsum"
+            }
+          },
+          {
+            "name": "a",
+            "version": "1",
+            "inputs": [
+              "temperature"
+            ],
+            "outputs": [
+              {
+                "name": "o",
+                "unit": "",
+                "kind": "continuous"
+              }
+            ],
+            "annotations": [],
+            "seed": 0,
+            "behaviour": {
+              "kind": "scale",
+              "factor": 10
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "outputs": {
+            "a__o": [
+              10,
+              20,
+              30,
+              40,
+              50
+            ],
+            "b__o": [
+              10,
+              30,
+              60,
+              100,
+              150
+            ]
+          },
+          "outcomes": [
+            [
+              "a",
+              "ok"
+            ],
+            [
+              "b",
+              "ok"
+            ]
+          ],
+          "annotations": {}
+        }
+      }
+    },
+    {
+      "id": "MR-04",
+      "rules": [
+        "MOD-09"
+      ],
+      "status": "required",
+      "title": "A failing model loses all its outputs; dependants are skipped; others continue",
+      "given": {
+        "rows": {
+          "time": [
+            0.0,
+            1.0,
+            2.0,
+            3.0,
+            4.0
+          ],
+          "lat": [
+            50.0,
+            50.0,
+            50.0,
+            50.0,
+            50.0
+          ],
+          "lon": [
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0
+          ],
+          "columns": {
+            "temperature": [
+              1.0,
+              2.0,
+              3.0,
+              4.0,
+              5.0
+            ]
+          }
+        },
+        "chunkRows": 2,
+        "models": [
+          {
+            "name": "f",
+            "version": "1",
+            "inputs": [
+              "temperature"
+            ],
+            "outputs": [
+              {
+                "name": "o",
+                "unit": "",
+                "kind": "continuous"
+              }
+            ],
+            "annotations": [],
+            "seed": 0,
+            "behaviour": {
+              "kind": "fail",
+              "atChunk": 2
+            }
+          },
+          {
+            "name": "g",
+            "version": "1",
+            "inputs": [
+              "f__o"
+            ],
+            "outputs": [
+              {
+                "name": "o",
+                "unit": "",
+                "kind": "continuous"
+              }
+            ],
+            "annotations": [],
+            "seed": 0,
+            "behaviour": {
+              "kind": "scale",
+              "factor": 1
+            }
+          },
+          {
+            "name": "h",
+            "version": "1",
+            "inputs": [
+              "temperature"
+            ],
+            "outputs": [
+              {
+                "name": "o",
+                "unit": "",
+                "kind": "continuous"
+              }
+            ],
+            "annotations": [],
+            "seed": 0,
+            "behaviour": {
+              "kind": "scale",
+              "factor": 1
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "outputs": {
+            "h__o": [
+              1.0,
+              2.0,
+              3.0,
+              4.0,
+              5.0
+            ]
+          },
+          "outcomes": [
+            [
+              "f",
+              "failed"
+            ],
+            [
+              "g",
+              "skipped"
+            ],
+            [
+              "h",
+              "ok"
+            ]
+          ],
+          "annotations": {}
+        }
+      }
+    },
+    {
+      "id": "MR-05",
+      "rules": [
+        "MOD-09"
+      ],
+      "status": "required",
+      "title": "A model whose input is not in the dataset fails",
+      "given": {
+        "rows": {
+          "time": [
+            0.0,
+            1.0,
+            2.0,
+            3.0,
+            4.0
+          ],
+          "lat": [
+            50.0,
+            50.0,
+            50.0,
+            50.0,
+            50.0
+          ],
+          "lon": [
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0
+          ],
+          "columns": {
+            "temperature": [
+              1.0,
+              2.0,
+              3.0,
+              4.0,
+              5.0
+            ]
+          }
+        },
+        "chunkRows": 10,
+        "models": [
+          {
+            "name": "a",
+            "version": "1",
+            "inputs": [
+              "pressure"
+            ],
+            "outputs": [
+              {
+                "name": "o",
+                "unit": "",
+                "kind": "continuous"
+              }
+            ],
+            "annotations": [],
+            "seed": 0,
+            "behaviour": {
+              "kind": "scale",
+              "factor": 1
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "outputs": {},
+          "outcomes": [
+            [
+              "a",
+              "failed"
+            ]
+          ],
+          "annotations": {}
+        }
+      }
+    },
+    {
+      "id": "MR-06",
+      "rules": [
+        "MOD-07"
+      ],
+      "status": "required",
+      "title": "Annotations of a model that ends ok are kept, one per chunk here",
+      "given": {
+        "rows": {
+          "time": [
+            0.0,
+            1.0,
+            2.0,
+            3.0,
+            4.0
+          ],
+          "lat": [
+            50.0,
+            50.0,
+            50.0,
+            50.0,
+            50.0
+          ],
+          "lon": [
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0
+          ],
+          "columns": {
+            "temperature": [
+              1.0,
+              2.0,
+              3.0,
+              4.0,
+              5.0
+            ]
+          }
+        },
+        "chunkRows": 2,
+        "models": [
+          {
+            "name": "n",
+            "version": "1",
+            "inputs": [
+              "temperature"
+            ],
+            "outputs": [
+              {
+                "name": "o",
+                "unit": "",
+                "kind": "continuous"
+              }
+            ],
+            "annotations": [
+              "front"
+            ],
+            "seed": 0,
+            "behaviour": {
+              "kind": "annotate",
+              "type": "front"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "outputs": {
+            "n__o": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "outcomes": [
+            [
+              "n",
+              "ok"
+            ]
+          ],
+          "annotations": {
+            "n": 3
+          }
+        }
+      }
+    },
+    {
+      "id": "MR-07",
+      "rules": [
+        "MOD-09"
+      ],
+      "status": "required",
+      "title": "Annotations of a failed model are dropped",
+      "given": {
+        "rows": {
+          "time": [
+            0.0,
+            1.0,
+            2.0,
+            3.0,
+            4.0
+          ],
+          "lat": [
+            50.0,
+            50.0,
+            50.0,
+            50.0,
+            50.0
+          ],
+          "lon": [
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0
+          ],
+          "columns": {
+            "temperature": [
+              1.0,
+              2.0,
+              3.0,
+              4.0,
+              5.0
+            ]
+          }
+        },
+        "chunkRows": 2,
+        "models": [
+          {
+            "name": "n",
+            "version": "1",
+            "inputs": [
+              "temperature"
+            ],
+            "outputs": [
+              {
+                "name": "o",
+                "unit": "",
+                "kind": "continuous"
+              }
+            ],
+            "annotations": [
+              "front"
+            ],
+            "seed": 0,
+            "behaviour": {
+              "kind": "annotate",
+              "type": "front"
+            }
+          },
+          {
+            "name": "z",
+            "version": "1",
+            "inputs": [
+              "n__o"
+            ],
+            "outputs": [
+              {
+                "name": "o",
+                "unit": "",
+                "kind": "continuous"
+              }
+            ],
+            "annotations": [],
+            "seed": 0,
+            "behaviour": {
+              "kind": "fail",
+              "atChunk": 3
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "outputs": {
+            "n__o": [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "outcomes": [
+            [
+              "n",
+              "ok"
+            ],
+            [
+              "z",
+              "failed"
+            ]
+          ],
+          "annotations": {
+            "n": 3
+          }
+        }
+      }
+    },
+    {
+      "id": "MR-08",
+      "rules": [
+        "MOD-07"
+      ],
+      "status": "required",
+      "title": "An annotation whose type the descriptor does not declare",
+      "given": {
+        "rows": {
+          "time": [
+            0.0,
+            1.0,
+            2.0,
+            3.0,
+            4.0
+          ],
+          "lat": [
+            50.0,
+            50.0,
+            50.0,
+            50.0,
+            50.0
+          ],
+          "lon": [
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0
+          ],
+          "columns": {
+            "temperature": [
+              1.0,
+              2.0,
+              3.0,
+              4.0,
+              5.0
+            ]
+          }
+        },
+        "chunkRows": 10,
+        "models": [
+          {
+            "name": "n",
+            "version": "1",
+            "inputs": [
+              "temperature"
+            ],
+            "outputs": [
+              {
+                "name": "o",
+                "unit": "",
+                "kind": "continuous"
+              }
+            ],
+            "annotations": [
+              "front"
+            ],
+            "seed": 0,
+            "behaviour": {
+              "kind": "annotate",
+              "type": "eddy"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "outputs": {},
+          "outcomes": [
+            [
+              "n",
+              "failed"
+            ]
+          ],
+          "annotations": {}
+        }
+      },
+      "note": "OQ-16 decided: the model fails, in the service and the mock; its outputs and annotations are dropped."
+    },
+    {
+      "id": "MR-09",
+      "rules": [
+        "MOD-07"
+      ],
+      "status": "required",
+      "title": "An empty trip runs each model once over an empty chunk",
+      "given": {
+        "rows": {
+          "time": [],
+          "lat": [],
+          "lon": [],
+          "columns": {
+            "temperature": []
+          }
+        },
+        "chunkRows": 2,
+        "models": [
+          {
+            "name": "s",
+            "version": "1",
+            "inputs": [
+              "temperature"
+            ],
+            "outputs": [
+              {
+                "name": "o",
+                "unit": "",
+                "kind": "continuous"
+              }
+            ],
+            "annotations": [],
+            "seed": 0,
+            "behaviour": {
+              "kind": "scale",
+              "factor": 2
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "outputs": {
+            "s__o": []
+          },
+          "outcomes": [
+            [
+              "s",
+              "ok"
+            ]
+          ],
+          "annotations": {}
+        }
+      }
+    },
+    {
+      "id": "MR-10",
+      "rules": [
+        "MOD-07",
+        "MOD-22"
+      ],
+      "status": "required",
+      "title": "A per-pack model keeps separate state for each pack; outputs land on that pack's rows",
+      "given": {
+        "rows": {
+          "time": [
+            0,
+            0,
+            1,
+            1,
+            2,
+            2
+          ],
+          "pack": [
+            "a",
+            "b",
+            "a",
+            "b",
+            "a",
+            "b"
+          ],
+          "lat": [
+            50.0,
+            50.0,
+            50.0,
+            50.0,
+            50.0,
+            50.0
+          ],
+          "lon": [
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0
+          ],
+          "columns": {
+            "temperature": [
+              1,
+              10,
+              2,
+              20,
+              3,
+              30
+            ]
+          }
+        },
+        "chunkRows": 1,
+        "models": [
+          {
+            "name": "c",
+            "version": "1",
+            "inputs": [
+              "temperature"
+            ],
+            "outputs": [
+              {
+                "name": "o",
+                "unit": "",
+                "kind": "continuous"
+              }
+            ],
+            "annotations": [],
+            "seed": 0,
+            "behaviour": {
+              "kind": "cumsum"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "outputs": {
+            "c__o": [
+              1,
+              10,
+              3,
+              30,
+              6,
+              60
+            ]
+          },
+          "outcomes": [
+            [
+              "c",
+              "ok"
+            ]
+          ],
+          "annotations": {}
+        }
+      }
+    },
+    {
+      "id": "MR-11",
+      "rules": [
+        "MOD-22",
+        "MOD-23",
+        "MOD-24"
+      ],
+      "status": "required",
+      "title": "A multi-pack model writes the first pack's rows only; other packs' rows stay empty",
+      "given": {
+        "rows": {
+          "time": [
+            0,
+            0.3,
+            1,
+            1.3,
+            2,
+            2.3
+          ],
+          "pack": [
+            "a",
+            "b",
+            "a",
+            "b",
+            "a",
+            "b"
+          ],
+          "lat": [
+            50.0,
+            50.0,
+            50.0,
+            50.0,
+            50.0,
+            50.0
+          ],
+          "lon": [
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0
+          ],
+          "columns": {
+            "temperature": [
+              1,
+              10,
+              2,
+              20,
+              3,
+              30
+            ]
+          }
+        },
+        "chunkRows": 10,
+        "models": [
+          {
+            "name": "m",
+            "version": "1",
+            "inputs": [
+              "temperature"
+            ],
+            "outputs": [
+              {
+                "name": "o",
+                "unit": "",
+                "kind": "continuous"
+              }
+            ],
+            "annotations": [],
+            "seed": 0,
+            "behaviour": {
+              "kind": "packSum"
+            },
+            "scope": "multi"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "outputs": {
+            "m__o": [
+              11,
+              null,
+              22,
+              null,
+              33,
+              null
+            ]
+          },
+          "outcomes": [
+            [
+              "m",
+              "ok"
+            ]
+          ],
+          "annotations": {}
+        }
+      }
+    },
+    {
+      "id": "MR-12",
+      "rules": [
+        "MOD-23",
+        "MOD-24"
+      ],
+      "status": "required",
+      "title": "Readings just across a chunk edge are still matched (the overlap)",
+      "given": {
+        "rows": {
+          "time": [
+            0,
+            0.3,
+            1,
+            1.3,
+            2,
+            2.3
+          ],
+          "pack": [
+            "a",
+            "b",
+            "a",
+            "b",
+            "a",
+            "b"
+          ],
+          "lat": [
+            50.0,
+            50.0,
+            50.0,
+            50.0,
+            50.0,
+            50.0
+          ],
+          "lon": [
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0
+          ],
+          "columns": {
+            "temperature": [
+              1,
+              10,
+              2,
+              20,
+              3,
+              30
+            ]
+          }
+        },
+        "chunkRows": 1,
+        "models": [
+          {
+            "name": "m",
+            "version": "1",
+            "inputs": [
+              "temperature"
+            ],
+            "outputs": [
+              {
+                "name": "o",
+                "unit": "",
+                "kind": "continuous"
+              }
+            ],
+            "annotations": [],
+            "seed": 0,
+            "behaviour": {
+              "kind": "packSum"
+            },
+            "scope": "multi"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "outputs": {
+            "m__o": [
+              11,
+              null,
+              22,
+              null,
+              33,
+              null
+            ]
+          },
+          "outcomes": [
+            [
+              "m",
+              "ok"
+            ]
+          ],
+          "annotations": {}
+        }
+      }
+    },
+    {
+      "id": "MR-13",
+      "rules": [
+        "MOD-23",
+        "MOD-24"
+      ],
+      "status": "required",
+      "title": "A pack with no reading within the tolerance adds nothing",
+      "given": {
+        "rows": {
+          "time": [
+            0,
+            1,
+            1.2,
+            2
+          ],
+          "pack": [
+            "a",
+            "a",
+            "b",
+            "a"
+          ],
+          "lat": [
+            50.0,
+            50.0,
+            50.0,
+            50.0
+          ],
+          "lon": [
+            -4.0,
+            -4.0,
+            -4.0,
+            -4.0
+          ],
+          "columns": {
+            "temperature": [
+              1,
+              2,
+              20,
+              3
+            ]
+          }
+        },
+        "chunkRows": 10,
+        "models": [
+          {
+            "name": "m",
+            "version": "1",
+            "inputs": [
+              "temperature"
+            ],
+            "outputs": [
+              {
+                "name": "o",
+                "unit": "",
+                "kind": "continuous"
+              }
+            ],
+            "annotations": [],
+            "seed": 0,
+            "behaviour": {
+              "kind": "packSum"
+            },
+            "scope": "multi"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "outputs": {
+            "m__o": [
+              1,
+              22,
+              null,
+              3
+            ]
+          },
+          "outcomes": [
+            [
+              "m",
+              "ok"
+            ]
+          ],
+          "annotations": {}
+        }
+      }
+    }
+  ]
+}
