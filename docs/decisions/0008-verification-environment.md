@@ -6,7 +6,8 @@ this record awaits sign-off with the contract and requirement changes it brings
 (API contract v0.9 §9, SRD FR-58, V&V strategy VV-14).
 **Builds on:** decision records 0001 (our own service), 0006 (climatology through our
 own EDR collection) and 0007 (sensor packs). A spike (two interpreters in one tab, not
-merged) supplied the measurements.
+merged) supplied the measurements; its findings are kept in
+[the spike report](../spikes/pyodide-two-interpreters.md).
 
 ## Context
 

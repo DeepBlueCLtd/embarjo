@@ -277,7 +277,10 @@ const GROUPS = [
     'Requirements and verification',
     ['docs/srd.md', 'docs/vv-strategy.md', 'docs/delivery-plan.md'],
   ],
-  ['Design', ['docs/architecture.md', 'docs/api-contract.md', /^docs\/decisions\//]],
+  [
+    'Design',
+    ['docs/architecture.md', 'docs/api-contract.md', /^docs\/decisions\//, /^docs\/spikes\//],
+  ],
   [
     'System specification',
     ['docs/spec/README.md', 'docs/spec/conventions.md', 'docs/spec/glossary.md', /^docs\/spec\//],
