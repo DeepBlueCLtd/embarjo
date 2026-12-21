@@ -404,6 +404,7 @@ recorded as an ADR in `docs/decisions/`.
 | Trace events or the inspect routes (FR-58) | `docs/api-contract.md` §9, then `service/src/embarjo_service/trace.py` and `routes/verification.py`, `mock/src/trace.ts` and `mock/src/routes/verification.ts`, the suite's `verification` area, and `docs/spec/verification/README.md` |
 | How a build worker is started and read | `service/src/embarjo_service/runner.py` (PC), `service/src/embarjo_service/hosted.py` (browser) |
 | The service in the browser, its page, the Pyodide version | `verify/README.md`, `tools/pyodide/lock.json` |
+| What the two-Pyodide spike measured on real devices (timings, memory, isolation lessons) | `docs/spikes/pyodide-two-interpreters.md` |
 | Why something was decided | `docs/decisions/`, then `docs/history.md` |
 | A term | `docs/glossary.md` |
 
