@@ -27,6 +27,7 @@ export interface Observed {
     | 'proof'
     | 'matched'
     | 'dataset'
+    | 'stored'
     | 'kept'
   >;
   preview: TripPreview | null;
@@ -264,6 +265,29 @@ export const CHECKS: Check[] = [
       if (!e) return null;
       const ids = (e.packs as Pack[]).map((p) => p.id);
       return { pass: sorted(ids), seen: ids.join(', ') };
+    },
+  },
+  {
+    rule: 'IMP-11',
+    slice: 'import',
+    step: 6,
+    looks:
+      'the rows of each pack in the dataset file, against the rows the worker accepted, and the moments that more than one pack has a row for',
+    test(o) {
+      const e = worker(o, 'packs')[0];
+      const file = o.facts.stored;
+      if (!e || !file) return null;
+      const accepted = (e.packs as Pack[]).filter((p) => p.rows > 0);
+      const kept =
+        accepted.length === file.packs.length &&
+        accepted.every((p, i) => p.id === file.packs[i]!.id && p.rows === file.packs[i]!.rows);
+      return {
+        pass: kept,
+        seen:
+          file.packs.map((p) => `${p.id} ${count(p.rows)}`).join(', ') +
+          ` in the file (accepted ${accepted.map((p) => count(p.rows)).join(', ')}); ` +
+          `${count(file.shared)} moments with a row from more than one pack`,
+      };
     },
   },
   {

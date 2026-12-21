@@ -1,11 +1,29 @@
 /** What a step observed, as small tables beside the narration. Nothing here is computed
  * by the page: each value comes from a response or a trace event. */
 import type { ReactNode } from 'react';
-import { openInspector, useTour, useVisible, type LogEvent, type Registration } from './state';
+import {
+  openInspector,
+  useTour,
+  useVisible,
+  type Facts as Observed,
+  type LogEvent,
+  type Registration,
+} from './state';
 import { STEPS } from './steps';
 
 const n = (v: number) => v.toLocaleString('en-GB');
 const hms = (iso: string | null) => (iso ? iso.slice(11, 19) : '');
+
+/** Open the dataset file on the rows the pack step counted. */
+const datasetRows = (facts: Observed) =>
+  openInspector({
+    tab: 'files',
+    root: 'user',
+    path: 'datasets',
+    file: `${facts.dataset}.sqlite`,
+    line: null,
+    sql: facts.stored?.sql ?? null,
+  });
 
 function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
@@ -220,13 +238,33 @@ export function Facts() {
     const e = of(events, 'packs')[0];
     if (!e) return WAITING;
     const packs = e.packs as { id: string; time_start: string; time_end: string; rows: number }[];
+    const file = facts.stored;
+    const inFile = (id: string) => file?.packs.find((p) => p.id === id)?.rows;
     return (
       <>
         <Table
-          head={['Pack', 'From', 'To (UTC)', 'Rows']}
-          rows={packs.map((k) => [k.id, hms(k.time_start), hms(k.time_end), n(k.rows)])}
+          head={['Pack', 'From', 'To (UTC)', 'Rows accepted', 'Rows in the file']}
+          rows={packs.map((k) => [
+            k.id,
+            hms(k.time_start),
+            hms(k.time_end),
+            n(k.rows),
+            file ? n(inFile(k.id) ?? 0) : '…',
+          ])}
         />
-        <p>{n(e.rows as number)} rows in all.</p>
+        <p data-testid="pack-rows">
+          {n(e.rows as number)} rows in all.
+          {file && (
+            <>
+              {' '}
+              At {n(file.shared)} moments more than one pack has a reading; each is still a row of
+              its own.{' '}
+              <button type="button" className="ve-open" onClick={() => datasetRows(facts)}>
+                Open the rows around the first
+              </button>
+            </>
+          )}
+        </p>
       </>
     );
   }

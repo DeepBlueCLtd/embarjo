@@ -347,9 +347,10 @@ describe('live specification checks', () => {
   test('[VV-14] the checks pass on the recorded import, except those needing the first query', async () => {
     const results = await judge(observed(21507), 'import', upTo(LAST));
     expect(results).toHaveLength(CHECKS.filter((c) => processOf(c) === 'import').length);
-    // The recording stops when the build ends, before the client's first data request.
+    // The recording stops when the build ends, before the client's first data request,
+    // and holds no read of the dataset file.
     const unjudged = results.filter((r) => r.outcome === null).map((r) => r.check.rule);
-    expect(unjudged.sort()).toEqual(['LVL-08', 'OBS-08', 'OBS-10']);
+    expect(unjudged.sort()).toEqual(['IMP-11', 'LVL-08', 'OBS-08', 'OBS-10']);
     const failed = results.filter((r) => r.outcome && !r.outcome.pass);
     expect(failed.map((r) => `${r.check.rule}: ${r.outcome!.seen}`)).toEqual([]);
   });
@@ -365,6 +366,32 @@ describe('live specification checks', () => {
     expect(
       (await judge(narrowed, 'import', upTo(LAST))).find((r) => r.check.rule === 'OBS-04')!.outcome,
     ).toBeNull();
+  });
+
+  test('[VV-14] [FR-04] the pack rows read from the dataset file are judged against the rows accepted', async () => {
+    const accepted = packs.packs as { id: string; rows: number }[];
+    const read = (lost: number): Observed => ({
+      ...observed(21507),
+      facts: {
+        ...facts,
+        stored: {
+          packs: accepted.map((p, i) => ({
+            id: p.id,
+            rows: p.rows - (i === 0 ? lost : 0),
+            first: 0,
+            last: 0,
+          })),
+          shared: 7000,
+          sql: '',
+        },
+      },
+    });
+    const outcome = async (lost: number) =>
+      (await judge(read(lost), 'import', upTo(6))).find((r) => r.check.rule === 'IMP-11')!.outcome;
+    expect(await outcome(0)).toMatchObject({ pass: true });
+    expect((await outcome(0))!.seen).toContain('7,000 moments');
+    // A row that went missing between the worker and the file fails the check.
+    expect(await outcome(1)).toMatchObject({ pass: false });
   });
 
   const all = (process: 'model' | 'hang' | 'query' | 'storage') => upTo(span(process).last);

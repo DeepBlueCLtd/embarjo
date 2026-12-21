@@ -63,6 +63,14 @@ export interface Facts {
   folder: string | null;
   files: string[];
   preview: TripPreview | null;
+  /** The observation rows of the imported dataset file, counted per pack by read-only
+   * SQL statements once the build had ended; `shared` is the number of moments at which
+   * more than one pack has a row, and `sql` lists the rows around the first of them. */
+  stored: {
+    packs: { id: string; rows: number; first: number; last: number }[];
+    shared: number;
+    sql: string;
+  } | null;
   /** The job of the process the reader is in. */
   job: JobInfo | null;
   dataset: string | null;
@@ -127,6 +135,7 @@ export const useTour = create<TourState>(() => ({
     folder: null,
     files: [],
     preview: null,
+    stored: null,
     job: null,
     dataset: null,
     registry: [],
