@@ -19,7 +19,7 @@ Traces to FR-04, FR-08 to FR-10, FR-21, FR-24, FR-25, FR-28, AR-08, NFR-06.
   | Process | Mode | Caller | Inputs | Result |
   |---|---|---|---|---|
   | `fs-list` | sync | client | `path?` | IMP-16 |
-  | `trip-preview` | sync | client | `folder` | IMP-14 |
+  | `trip-preview` | sync | client | `folder` | a quick look that reads no rows: IMP-14, IMP-20 |
   | `trip-import` | async | client | `folder`, `label`, `on_existing?` | job, or the existing dataset |
   | `dataset-rebuild` | async | client | `dataset` | job |
   | `cold-start-run` | async | client | `dataset`, `start_time`, `window`, `label` | job (variant id in results) |
