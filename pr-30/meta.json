@@ -1,0 +1,8 @@
+{
+  "target": "pr-30",
+  "pr": 30,
+  "title": "Archive the two-Pyodide spike's findings before closing PR 19",
+  "sha": "904d2d3141e8f46d8fc998c84937b90832094ee5",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/50851419458",
+  "updated": "2026-12-21T16:58:38.357Z"
+}

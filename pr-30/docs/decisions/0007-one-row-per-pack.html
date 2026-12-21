@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0007. One row per sensor pack; models align packs themselves · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-30</span></b><a href="../../../pr-30/">App preview</a><a href="../../../pr-30/docs/">Documentation</a><a href="../../../pr-30/docs/#blog">Blog</a><a href="../../../pr-30/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="0007-one-row-per-sensor-pack-models-align-packs-themselves">0007. One row per sensor pack; models align packs themselves</h1>
+<p><strong>Status:</strong> Accepted by the owner, 17 December 2026 (written by the owner as their own
+record, then numbered 0003; renumbered here because 0003 was already taken). Applied to
+the requirements and contract on 19 December 2026 (SRD v1.1, API contract v0.8).
+<strong>Implemented</strong> 19 December 2026 (service, helper, mock, client, system specification).
+<strong>Supersedes:</strong> sensor pairing at import (SRD FR-05 v1.0), the <code>{sensor}_{column}</code> naming
+rule (API contract v0.7) and the &quot;more than two sensors is refused&quot; decision (system
+specification open question OQ-07).</p>
+<h2 id="context">Context</h2>
+<p>SRD v1.0 pairs the two sensors at import: each row of the readings table joins both
+sensors&#39; values, matched to the nearest reading within ±0.5 s, with measured columns
+prefixed by sensor. Adding a third sensor pack would change the table layout, the
+naming rule, the queryables and every model descriptor that names an input.</p>
+<p>We expect more sensor packs. All packs carry the <strong>same instruments</strong> (the same columns)
+and are always mounted on the <strong>same vehicle</strong>.</p>
+<h2 id="decision">Decision</h2>
+<ol>
+<li><strong>Store one row per pack reading.</strong> Each dataset has one readings table keyed by
+<code>(pack, time)</code>, with the pack&#39;s own position and the shared instrument columns. A new
+pack adds rows, never columns. Derived values and overview levels are keyed the same
+way (<code>pack</code> plus <code>time</code> or bucket start).</li>
+<li><strong>Import does not match packs.</strong> It orders each pack&#39;s file sequence, checks time
+continuity per pack, and quarantines failing rows as before. Any number of packs is
+accepted; a folder whose packs do not share the same columns is refused.</li>
+<li><strong>Overview levels are built per pack and per time bucket.</strong></li>
+<li><strong>Models choose their scope.</strong><ul>
+<li><code>scope = &quot;pack&quot;</code> (default): the runner calls the model once per pack stream, with
+separate state. Outputs land on that pack&#39;s rows.</li>
+<li><code>scope = &quot;multi&quot;</code>: the model receives all packs&#39; rows for the same time span and
+calls the helper library&#39;s <code>align(chunk, tolerance=0.5)</code> to match them. Its
+outputs follow the timeline of the <strong>first pack in id order</strong> (owner&#39;s choice, 19
+December; the owner&#39;s draft had the descriptor name a pack, but pack ids differ
+between trips).</li>
+</ul>
+</li>
+<li><strong>Alignment lives in one place.</strong> <code>align</code> matches on time only (packs share a
+vehicle), nearest reading within the tolerance, and leaves gaps empty; on a tie the
+earlier reading wins (owner&#39;s choice, 19 December). Models do not write their own alignment.</li>
+<li><strong>The runner chunks by time, not row count</strong>, so every pack&#39;s rows for a span arrive
+together; multi-pack models get an overlap of ±tolerance at chunk edges.</li>
+<li><strong>API.</strong> Parameters lose the sensor prefix (<code>temperature</code>; derived
+<code>{model}__{output}</code>). <code>pack</code> is a queryable; packs are selected by CQL2
+(<code>pack IN (&#39;A&#39;,&#39;B&#39;)</code>). The catalogue lists each pack and its time span. The
+200 000-row raw limit counts rows across all packs requested.</li>
+<li><strong>Client.</strong> Plot and data grid gain a pack selector; colour by pack is the default.
+Cross-pack scatter (pack A against pack B) uses a multi-pack model&#39;s outputs, or a
+later server-side <code>align=</code> option reusing the same helper; it is not in the MVP.</li>
+</ol>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>Adding packs needs no schema, naming or model changes; per-pack models (such as the
+outlier model) work unchanged for any number of packs.</li>
+<li>Per-parameter validity flags sit naturally on each pack&#39;s rows.</li>
+<li>One alignment implementation, verified once, including chunk edges and ties.</li>
+<li>Cost: cross-pack comparisons need a multi-pack model or a later server option. A
+filter tests one row, so it can no longer combine two packs&#39; values; view-time
+enrichments across packs would need alignment in the browser, which this record rules
+out, so they wait for the <code>align=</code> option.</li>
+<li>Cost: raw windows hold fewer seconds when several packs are requested.</li>
+<li>The pairing-offset drift warning goes; CON-03 says the clocks do not drift.</li>
+<li>Saved state that names parameters (filters, presets and workspaces in IndexedDB;
+registered model inputs in <code>user.sqlite</code>) uses the old prefixed names and needs a
+migration in the implementation PR. Dataset files are rebuilt (new format version).</li>
+<li>If packs are ever mounted on separate vehicles, <code>align</code> needs a distance limit
+as well as the time tolerance; revisit this record then.</li>
+</ul>
+<h2 id="open-points">Open points</h2>
+<p>Listed in SRD §9: how a pack is identified in its files or folder (assumed, by the
+owner&#39;s choice on 19 December, to be the file-name prefix before the sequence number,
+until real files arrive); whether annotations
+carry a pack; whether filters may ever compare packs.</p>
+<h2 id="changes-when-implemented">Changes when implemented</h2>
+<ul>
+<li><strong>Service, mock, helper:</strong> ingest, dataset format version, runner scope and time
+chunks, <code>align</code>, catalogue packs, per-pack levels, unprefixed names.</li>
+<li><strong>Client:</strong> pack selector and colour by pack in plots, pack column in the data table,
+migration of saved names.</li>
+<li><strong>System specification:</strong> the import, observations, levels, models, catalogue,
+filter-builder, panels and enrichments slices, and OQ-07.</li>
+<li><strong>Delivery plan:</strong> re-run Spike 5 on this layout; synthetic generator produces N packs
+with the same columns.</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/904d2d3141e8f46d8fc998c84937b90832094ee5/docs/decisions/0007-one-row-per-pack.md"><code>docs/decisions/0007-one-row-per-pack.md</code></a> at <code>904d2d3</code></p></main></body></html>

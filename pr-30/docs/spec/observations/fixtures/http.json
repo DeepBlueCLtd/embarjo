@@ -1,0 +1,204 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "httpExchange",
+  "description": "httpExchange(method, path, headers, body?) on a service holding no datasets, as in the API slice.",
+  "cases": [
+    {
+      "id": "OH-01",
+      "rules": [
+        "OBS-02"
+      ],
+      "status": "required",
+      "title": "dataset is required",
+      "given": {
+        "method": "GET",
+        "path": "/collections/observations/items",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "MissingParameter"
+        }
+      }
+    },
+    {
+      "id": "OH-02",
+      "rules": [
+        "OBS-02"
+      ],
+      "status": "required",
+      "title": "limit above 200 000",
+      "given": {
+        "method": "GET",
+        "path": "/collections/observations/items?dataset=x&limit=200001",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "OH-03",
+      "rules": [
+        "OBS-02"
+      ],
+      "status": "required",
+      "title": "limit zero",
+      "given": {
+        "method": "GET",
+        "path": "/collections/observations-1m/items?dataset=x&limit=0",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "OH-04",
+      "rules": [
+        "OBS-02"
+      ],
+      "status": "required",
+      "title": "Unsupported format",
+      "given": {
+        "method": "GET",
+        "path": "/collections/observations/items?dataset=x&f=csv",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "OH-05",
+      "rules": [
+        "OBS-02"
+      ],
+      "status": "required",
+      "title": "Unsupported sort",
+      "given": {
+        "method": "GET",
+        "path": "/collections/observations/items?dataset=x&sortby=-time",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "OH-06",
+      "rules": [
+        "OBS-02"
+      ],
+      "status": "required",
+      "title": "CQL2 text by GET",
+      "given": {
+        "method": "GET",
+        "path": "/collections/observations/items?dataset=x&filter=a%3D1",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "UnsupportedFilterLanguage"
+        }
+      }
+    },
+    {
+      "id": "OH-07",
+      "rules": [
+        "OBS-02"
+      ],
+      "status": "required",
+      "title": "raw-filter on raw rows",
+      "given": {
+        "method": "GET",
+        "path": "/collections/observations/items?dataset=x&raw-filter=true",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "OH-08",
+      "rules": [
+        "OBS-02"
+      ],
+      "status": "required",
+      "title": "Unknown dataset",
+      "given": {
+        "method": "GET",
+        "path": "/collections/observations-10s/items?dataset=nope",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "code": "NotFound"
+        }
+      }
+    },
+    {
+      "id": "OH-09",
+      "rules": [
+        "OBS-02"
+      ],
+      "status": "required",
+      "title": "POST with another filter language",
+      "given": {
+        "method": "POST",
+        "path": "/collections/observations/items?dataset=x&filter-lang=cql2-text",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        },
+        "body": {
+          "op": "=",
+          "args": [
+            1,
+            1
+          ]
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    }
+  ]
+}
