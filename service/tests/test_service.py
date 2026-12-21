@@ -398,3 +398,30 @@ def test_picker_browses_anywhere_on_the_pc(client: TestClient, tmp_path: Path) -
     assert top["parent"] is None
     r = execute(client, "trip-preview", {"folder": str(elsewhere / "trip-b")})
     assert r.status_code == 200, r.text
+
+
+def test_preview_of_an_imported_trip_reads_no_rows(
+    client: TestClient, trips: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """[FR-03] [FR-06] a file set that is already imported is recognised from its file
+    hashes: the preview answers with the existing dataset and looks into no file."""
+    folder = str(trips / "synthetic-a")
+    before = execute(client, "trip-preview", {"folder": folder}).json()
+    assert before["existing_dataset"] is None and before["packs"]
+    d = import_trip(client, trips)
+
+    def no_look(*_a: Any, **_k: Any) -> Any:
+        raise AssertionError("an imported trip must not be looked into for its preview")
+
+    monkeypatch.setattr("embarjo_service.routes.processes.quick_look", no_look)
+    r = execute(client, "trip-preview", {"folder": folder})
+    assert r.status_code == 200, r.text
+    assert r.json() == {
+        "folder": before["folder"],
+        "existing_dataset": {"id": d["id"], "status": "ready"},
+    }
+    monkeypatch.undo()
+    assert execute(client, "dataset-delete", {"dataset": d["id"]}).status_code == 200
+    after = execute(client, "trip-preview", {"folder": folder}).json()
+    assert after["existing_dataset"] == {"id": d["id"], "status": "deleted_annotations_retained"}
+    assert after["packs"] == before["packs"]

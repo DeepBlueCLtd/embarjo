@@ -4,7 +4,8 @@ import type {
   ProcessId,
   RegistrationCheck,
   SystemStatus,
-  TripPreview,
+  ExistingTripPreview,
+  TripPreviewResult,
 } from '@embarjo/contracts';
 import {
   ANALYST_PROCESSES,
@@ -410,14 +411,26 @@ function checkShape(files: TripFile[]): void {
   if (problem) throw new HttpError(400, problem.code, problem.message);
 }
 
-async function preview(core: MockCore, folder: string): Promise<TripPreview> {
+/** The dataset these files were imported as, from their hashes alone (FR-03), or null. */
+async function existingDataset(
+  core: MockCore,
+  files: TripFile[],
+): Promise<ExistingTripPreview['existing_dataset'] | null> {
+  const hashes = await Promise.all(files.map((f) => sha256(f.text)));
+  const found = core.state.datasets[await datasetId(hashes)];
+  return found ? { id: found.id, status: found.status } : null;
+}
+
+async function preview(core: MockCore, folder: string): Promise<TripPreviewResult> {
   if (!core.vfs.isTripFolder(folder))
     throw new HttpError(400, 'NotATripFolder', `${folder} holds no trip files`);
   const files = core.vfs.files(folder);
   checkShape(files);
   const tripFiles = files.filter((f) => parseFileName(f.name));
-  const hashes = await Promise.all(tripFiles.map((f) => sha256(f.text)));
-  const existing = core.state.datasets[await datasetId(hashes)];
+  // An imported file set is answered from its hashes alone (contract §4).
+  const existing = await existingDataset(core, tripFiles);
+  if (existing && existing.status !== 'deleted_annotations_retained')
+    return { folder, existing_dataset: existing };
   // A quick look only (FR-02): the first and last timed line of each file. Rows are
   // parsed, and quarantined rows and exact repeats found, by the import.
   const { packs, boundaries } = quickLook(tripFiles);
@@ -431,7 +444,7 @@ async function preview(core: MockCore, folder: string): Promise<TripPreview> {
     free_disk_bytes: core.freeDiskBytes,
     // Warn when the import would leave less than the minimum free (FR-09, OQ-11).
     low_disk_warning: core.freeDiskBytes - estimated < MIN_FREE_DISK,
-    existing_dataset: existing ? { id: existing.id, status: existing.status } : null,
+    existing_dataset: existing,
   };
 }
 

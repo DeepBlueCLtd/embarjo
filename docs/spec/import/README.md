@@ -114,11 +114,18 @@ flowchart TD
 - **IMP-14 [Required]** Before import, a preview of a folder gives: per pack, in id
   order, its id, files in order, time span and estimated row count, and the gaps and
   overlaps between files (all from the quick look, IMP-20); an estimated dataset size;
-  free disk space; a low-disk warning; and, if the dataset id already exists, that
-  dataset's id and status. The preview does not report quarantined rows or exact
+  free disk space; a low-disk warning; and, if the dataset was deleted with its annotations
+  retained, that dataset's id and status (IMP-19 covers a file set still imported). The preview does not report quarantined rows or exact
   repeats: only the import reads every row (IMP-04 to IMP-08). Nothing is written. The
   analyst confirms, gives a label, and chooses what to do with an existing dataset
   (`open` or `rebuild`).
+- **IMP-19 [Required]** A folder whose file set is already imported is not previewed.
+  After the refusals of IMP-10, the dataset id is worked out from the file hashes
+  (IMP-03) and, if a dataset with that id exists and is not deleted, the answer is only
+  the folder and that dataset's id and status: no file is looked into, and no packs,
+  boundaries, size estimate or disk figures are given. A new file
+  set, or one whose dataset was deleted with its annotations retained, gets the whole
+  preview of IMP-14. The analyst is offered `open` or `rebuild` and no import.
 - **IMP-15 [Required]** The low-disk warning shows when the space left after the import,
   `free − estimate`, would be under 2 GB. **[Incidental]** The size estimate is
   `round(rows × (numeric parameters + 8) × 8 × 1.4)` bytes, where `rows` is the sum of

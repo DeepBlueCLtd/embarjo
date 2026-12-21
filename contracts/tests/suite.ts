@@ -123,11 +123,15 @@ export function defineContractTests(target: Target): void {
     packs: { rows: number; time_start: string; time_end: string }[];
     source_folder: string;
   };
+  /** The preview of the suite's trip, taken before it was imported. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let previewBefore: any;
 
   beforeAll(async () => {
     if (!target.areas.has('import')) return;
     folders = await findTripFolders(c);
     const folder = folders.find((f) => /north-atlantic-short/.test(f)) ?? folders[0]!;
+    previewBefore = await (await c.exec('trip-preview', { folder })).json();
     const r = await c.exec('trip-import', { folder, label: 'Contract test trip (synthetic)' });
     expect(r.status).toBe(201);
     const job = await c.waitJob(r.headers.get('location')!);
@@ -227,7 +231,8 @@ export function defineContractTests(target: Target): void {
       expect(body.drives).toContain(listing.path);
     });
     test('[FR-02] trip preview is a quick look: files, spans, estimated rows and boundaries', async () => {
-      const body = await (await c.exec('trip-preview', { folder: dataset.source_folder })).json();
+      const body = previewBefore;
+      expect(body.folder).toBe(dataset.source_folder);
       expect(body.packs.map((p: { id: string }) => p.id)).toEqual(['pack1', 'pack2', 'pack3']);
       expect(body.packs[0].files[0]).toMatch(/_0001\.csv$/);
       expect(body.packs[2].time_start).not.toBe(body.packs[0].time_start); // pack3 starts late
@@ -248,8 +253,16 @@ export function defineContractTests(target: Target): void {
         expect(body.packs[i].time_end).toBe(p.time_end);
         expect(Math.abs(body.packs[i].estimated_rows - p.rows)).toBeLessThan(p.rows * 0.05);
       }
-      expect(body.existing_dataset).toEqual({ id: dataset.id, status: 'ready' });
+      expect(body.existing_dataset).toBeNull();
       expect(body.free_disk_bytes).toBeGreaterThan(0);
+    });
+    test('[FR-03] [FR-06] the preview of an imported file set is only the folder and the existing dataset', async () => {
+      const r = await c.exec('trip-preview', { folder: dataset.source_folder });
+      expect(r.status).toBe(200);
+      expect(await r.json()).toEqual({
+        folder: dataset.source_folder,
+        existing_dataset: { id: dataset.id, status: 'ready' },
+      });
     });
     test('[FR-03] the dataset id is stable and a duplicate import is refused without a choice', async () => {
       const r = await c.exec('trip-import', { folder: dataset.source_folder, label: 'again' });
@@ -301,6 +314,10 @@ export function defineContractTests(target: Target): void {
       const annId = (await ann.json()).id;
       const del = await (await c.exec('dataset-delete', { dataset: id })).json();
       expect(del.status).toBe('deleted_annotations_retained');
+      // A deleted dataset can be imported again, so its folder gets the whole preview.
+      const preview = await (await c.exec('trip-preview', { folder })).json();
+      expect(preview.existing_dataset).toEqual({ id, status: 'deleted_annotations_retained' });
+      expect(preview.packs.length).toBeGreaterThan(0);
       expect((await c.getJson(`/collections/annotations/items/${annId}`)).properties.orphaned).toBe(
         true,
       );

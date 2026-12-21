@@ -17,7 +17,7 @@ import type {
   SystemStatus,
   TagProperties,
   Transport,
-  TripPreview,
+  TripPreviewResult,
 } from '@embarjo/contracts';
 import { ORIGIN } from '@embarjo/contracts';
 import { tableFromIPC } from 'apache-arrow';
@@ -106,7 +106,8 @@ export const getQueryables = (dataset: string) =>
 export const getConformance = () => getJson<{ conformsTo: string[] }>('/conformance');
 export const systemStatus = () => executeSync<SystemStatus>('system-status');
 export const fsList = (path?: string) => executeSync<FsListResult>('fs-list', path ? { path } : {});
-export const tripPreview = (folder: string) => executeSync<TripPreview>('trip-preview', { folder });
+export const tripPreview = (folder: string) =>
+  executeSync<TripPreviewResult>('trip-preview', { folder });
 export const listModels = async () =>
   (
     await getJson<FeatureCollection<ModelRegistryProperties>>('/collections/models/items')

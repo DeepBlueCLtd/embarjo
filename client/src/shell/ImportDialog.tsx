@@ -5,7 +5,7 @@
  * the footer and never takes the screen (FR-08).
  */
 import { useEffect, useRef, useState } from 'react';
-import type { FsListResult, TripPreview } from '@embarjo/contracts';
+import type { FsListResult, TripPreviewResult } from '@embarjo/contracts';
 import { execute, fsList, tripPreview } from '../api/api';
 import { nudge, refreshCatalogue } from '../app/sync';
 import { useStore } from '../state/store';
@@ -19,7 +19,10 @@ export function ImportDialog() {
   const [listing, setListing] = useState<FsListResult | null>(null);
   const [path, setPath] = useState('');
   const [label, setLabel] = useState('');
-  const [preview, setPreview] = useState<TripPreview | null>(null);
+  const [answer, setPreview] = useState<TripPreviewResult | null>(null);
+  // A file set that is already imported gets a short answer with no preview of its rows.
+  const preview = answer && 'packs' in answer ? answer : null;
+  const imported = answer && !('packs' in answer) ? answer : null;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // The analyst may type a path before the first listing arrives; never overwrite it.
@@ -74,12 +77,12 @@ export function ImportDialog() {
   if (!open) return null;
   const close = () => useUi.setState({ importOpen: false });
   const start = async (onExisting?: 'open' | 'rebuild') => {
-    if (!preview) return;
+    if (!answer) return;
     setBusy(true);
     try {
       const r = await execute<{ dataset: string }>('trip-import', {
-        folder: preview.folder,
-        label: label || preview.folder,
+        folder: answer.folder,
+        label: label || answer.folder,
         ...(onExisting ? { on_existing: onExisting } : {}),
       });
       if ('result' in r) {
@@ -156,6 +159,21 @@ export function ImportDialog() {
       </div>
       {error && <p className="bad">{error}</p>}
       {busy && <p className="muted">Checking the trip…</p>}
+      {imported && (
+        <section className="preview" data-testid="trip-preview">
+          <h3>Already imported</h3>
+          <div className="row">
+            <span>This file set is already imported ({imported.existing_dataset.status}).</span>
+            <span className="spacer" />
+            <button disabled={busy} onClick={() => void start('open')}>
+              Open existing
+            </button>
+            <button disabled={busy} onClick={() => void start('rebuild')}>
+              Rebuild
+            </button>
+          </div>
+        </section>
+      )}
       {preview && (
         <section className="preview" data-testid="trip-preview">
           <h3>Trip preview</h3>
@@ -215,22 +233,9 @@ export function ImportDialog() {
               />
             </label>
             <span className="spacer" />
-            {preview.existing_dataset &&
-            preview.existing_dataset.status !== 'deleted_annotations_retained' ? (
-              <>
-                <span>This file set is already imported ({preview.existing_dataset.status}).</span>
-                <button disabled={busy} onClick={() => void start('open')}>
-                  Open existing
-                </button>
-                <button disabled={busy} onClick={() => void start('rebuild')}>
-                  Rebuild
-                </button>
-              </>
-            ) : (
-              <button className="primary" disabled={busy || !label} onClick={() => void start()}>
-                Import
-              </button>
-            )}
+            <button className="primary" disabled={busy || !label} onClick={() => void start()}>
+              Import
+            </button>
           </div>
         </section>
       )}

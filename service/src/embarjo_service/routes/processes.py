@@ -141,12 +141,22 @@ class Processes:
         if problem:
             raise ApiError(400, problem[0], problem[1])
 
+    def existing(self, files: list[Path]) -> Doc | None:
+        """The dataset these files were imported as, found from the file hashes alone
+        (FR-03), whatever its status; none for a new file set."""
+        did = dataset_id([file_hash(p) for p in files])
+        with self.core.lock:
+            found = self.core.datasets.get(did)
+            return {"id": found["id"], "status": found["status"]} if found else None
+
     def preview(self, folder: Path) -> Doc:
         core = self.core
         self.check_shape(folder)
         files = trip_files(folder)
-        with core.lock:
-            existing = core.datasets.get(dataset_id([file_hash(p) for p in files]))
+        # An imported file set is answered from its hashes alone (contract §4).
+        existing = self.existing(files)
+        if existing and existing["status"] != "deleted_annotations_retained":
+            return {"folder": str(folder), "existing_dataset": existing}
         # A quick look only (FR-02): the first and last timed line of each file. Rows are
         # parsed, and quarantined rows and exact repeats found, by the import.
         packs, boundaries = quick_look(files)
@@ -161,9 +171,7 @@ class Processes:
             "free_disk_bytes": free,
             # Warn when the import would leave less than the minimum free (FR-09, OQ-11).
             "low_disk_warning": free - estimated < core.settings.min_free_disk,
-            "existing_dataset": (
-                {"id": existing["id"], "status": existing["status"]} if existing else None
-            ),
+            "existing_dataset": existing,
         }
 
     # Async ------------------------------------------------------------------------------
