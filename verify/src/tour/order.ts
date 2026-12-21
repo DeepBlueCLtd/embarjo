@@ -15,8 +15,6 @@ export interface OrderModel {
 export type Move =
   /** Take the next model in name order. */
   | { kind: 'visit'; model: string }
-  /** It was already placed, when another model needed it. */
-  | { kind: 'placed-already'; model: string; position: number }
   /** One of its inputs is another model's output: that model goes first. */
   | { kind: 'needs'; model: string; input: string; from: string }
   /** Nothing (more) to wait for: it takes the next place. */
@@ -66,14 +64,9 @@ export function orderMoves(models: OrderModel[]): { moves: Move[]; order: string
   };
 
   for (const m of [...models].sort((a, b) => byCodePoint(a.name, b.name))) {
-    if (state.get(m.name) === 'placed') {
-      moves.push({
-        kind: 'placed-already',
-        model: m.name,
-        position: order.indexOf(m.name) + 1,
-      });
-      continue;
-    }
+    // Already placed, when another model needed it: no move, so that the picture never
+    // comes back to a model that has its place.
+    if (state.get(m.name) === 'placed') continue;
     moves.push({ kind: 'visit', model: m.name });
     if (!visit(m, [])) return { moves, order: null };
   }
@@ -86,8 +79,6 @@ export function caption(move: Move): string {
   switch (move.kind) {
     case 'visit':
       return `Next by name: ${move.model}. Do any of its inputs come from another model?`;
-    case 'placed-already':
-      return `Next by name: ${move.model}. It already has its place (${ordinal(move.position)}), because another model needed it. It is not placed again, and runs only once.`;
     case 'needs':
       return `${move.model} takes ${move.input}, which ${move.from} produces. So ${move.from} must run first: ${move.model} waits.`;
     case 'place':
@@ -120,7 +111,7 @@ export function pictureAt(
   let edge: { model: string; from: string } | null = null;
   for (const move of moves.slice(0, count)) {
     edge = null;
-    if (move.kind === 'visit' || move.kind === 'placed-already') current = move.model;
+    if (move.kind === 'visit') current = move.model;
     else if (move.kind === 'needs') {
       waiting.push(move.model);
       current = move.from;

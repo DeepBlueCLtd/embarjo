@@ -243,7 +243,6 @@ describe('the run-order illustration', () => {
       'place',
       'resume',
       'place',
-      'placed-already',
       'visit',
       'place',
       'done',
@@ -252,12 +251,12 @@ describe('the run-order illustration', () => {
       'front_detector takes surface_temp__temperature, which surface_temp produces. So surface_temp must run first: front_detector waits.',
     );
     expect(caption(moves[2]!)).toBe('surface_temp waits for nothing: it runs 1st.');
-    // Meeting a placed model again by name is not a second run, and the caption says so.
-    expect(moves[5]).toEqual({ kind: 'placed-already', model: 'surface_temp', position: 1 });
-    expect(caption(moves[5]!)).toBe(
-      'Next by name: surface_temp. It already has its place (1st), because another model needed it. It is not placed again, and runs only once.',
+    // A model placed early, because another needed it, gets no second move when the name
+    // order reaches it: surface_temp appears once, where it is placed.
+    const mine = moves.filter(
+      (m) => (m.kind === 'visit' || m.kind === 'place') && m.model === 'surface_temp',
     );
-    expect(order?.filter((name) => name === 'surface_temp')).toHaveLength(1);
+    expect(mine).toEqual([{ kind: 'place', model: 'surface_temp', position: 1 }]);
     // The picture after each move: who waits, who is placed, which arrow is lit.
     expect(pictureAt(moves, 0)).toEqual({ placed: [], waiting: [], current: null, edge: null });
     expect(pictureAt(moves, 2)).toEqual({
