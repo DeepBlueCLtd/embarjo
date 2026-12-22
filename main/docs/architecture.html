@@ -452,8 +452,8 @@ the run. The site gives every rule an anchor (<code>tools/site/build-site.mjs</c
 </thead>
 <tbody><tr>
 <td>Shell</td>
-<td>Dockable panels, contexts, presets, status footer and panel, themes, shortcuts, help and tours</td>
-<td>C-01, FR-29, FR-39, FR-40, FR-50, FR-51</td>
+<td>One layout that gives each scope its own place (decision record 0009): top bar (app and session), contexts rail (a card per context: dataset, window, filters, sliders), dock of panels, time strip (a lane per context, replay once), status footer. Also the Datasets browser, presets, status panel, themes, shortcuts, help and tours</td>
+<td>C-01, FR-13, FR-29, FR-30, FR-39, FR-40, FR-50, FR-51</td>
 </tr>
 <tr>
 <td>Data layer</td>
@@ -462,7 +462,7 @@ the run. The site gives every rule an anchor (<code>tools/site/build-site.mjs</c
 </tr>
 <tr>
 <td>Panels</td>
-<td>Plot (uPlot, vendored, plus own raster scatter and lasso), Map (OpenLayers, own clipping and graticule, canvas fallback), Annotations Gantt, Data table, Parameter slider panel, Filter Builder</td>
+<td>Plot (uPlot, vendored, plus own raster scatter and lasso), Track stack (uPlot, shared axis and cursor), Map (OpenLayers, own clipping and graticule, canvas fallback), Annotations Gantt, Data table, Parameter slider panel, Filter Builder</td>
 <td>C-03, FR-32–35</td>
 </tr>
 <tr>
@@ -565,6 +565,8 @@ strict; Vitest for TypeScript unit and contract tests; contract tests in TypeScr
 an in-process mock adapter and an HTTP adapter; <code>[FR-01]</code>-style requirement tags in test
 titles; Zustand for client state; dockview for docking; <code>apache-arrow</code> for Arrow
 decoding; one TypeScript synthetic generator in <code>synth/</code>.</p>
+<p><strong>Proposed</strong> in decision record 0009 (awaiting the owner&#39;s sign-off): the screen layout
+by scope, the Datasets browser in place of a Datasets panel, context colour as a frame.</p>
 <p><strong>Proposed</strong> in decision record 0008 (awaiting the owner&#39;s sign-off): the verification
 extension as a vendor section of the contract, off by default; the job runner seam; the
 service and build worker under Pyodide in two interpreters; Pyodide vendored and
@@ -599,6 +601,10 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 <tr>
 <td>A panel</td>
 <td><code>client/</code> panels, its tour, and its Playwright journey</td>
+</tr>
+<tr>
+<td>The screen layout: top bar, contexts rail, time strip, Datasets browser</td>
+<td><code>client/src/shell/App.tsx</code> and the parts it lays out, <code>client/src/shell/layout.css</code>; why: <code>docs/decisions/0009-screen-layout.md</code></td>
 </tr>
 <tr>
 <td>The stakeholder walkthrough (D-13)</td>
@@ -655,4 +661,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/8752fe325503d962727d3a7f43620a4f629c82b7/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>8752fe3</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c04f2a2a5551241c07e44b4721fda4cbca101548/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>c04f2a2</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

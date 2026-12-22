@@ -36,8 +36,8 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 <body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· main</span></b><a href="../../../../main/">App preview</a><a href="../../../../main/docs/">Documentation</a><a href="../../../../main/docs/#blog">Blog</a><a href="../../../../main/report/">Release report</a></nav></header>
 <div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
 <main><h1 id="workspace">Workspace</h1>
-<p>The analyst&#39;s workspace in the browser: <em>contexts</em> (what data a group of panels shows),
-the time window, replay, the dockable layout, undo, presets, saved queries,
+<p>The analyst&#39;s workspace in the browser: the screen&#39;s layout, <em>contexts</em> (what data a
+group of panels shows), the time window, replay, the dockable layout, undo, presets, saved queries,
 data-of-interest records, copy state, browser persistence, shortcuts, tours and the
 status footer. Everything here is held in the browser; the server is only read. Panels
 are in <a href="../panels/README.html">panels</a>; filters in the
@@ -65,19 +65,24 @@ are in <a href="../panels/README.html">panels</a>; filters in the
 <code>exactFilter</code> (use exact filtering where offered, default on, FB rules). A new context
 is named &quot;Context A&quot;, &quot;Context B&quot;, … by its position and coloured in turn from
 <code>#4e9af1 #f1a34e #5cc46b #d65db1 #e0d04f #5fd4d4</code> <strong>[Incidental]</strong>. A fresh workspace
-has one context and no filters.</li>
+has one context and no filters. The view also holds <code>loaded</code>, the list of dataset ids
+loaded for analysis (PAN-18); a view saved without it reads as an empty list. The
+datasets offered in a context&#39;s dataset list are the loaded ones plus any a context
+already shows.</li>
 <li id="WSP-02" class="req"><a class="anchor" href="#WSP-02" aria-label="Link to WSP-02">#</a><strong>WSP-02 [Required]</strong> A context is <em>absolute</em> (its own window) or <em>relative</em>: its
 parent must be absolute, and its window is the parent&#39;s shifted by <code>offset</code> seconds.
 A relative context has no window while its parent has none.</li>
 <li id="WSP-03" class="req"><a class="anchor" href="#WSP-03" aria-label="Link to WSP-03">#</a><strong>WSP-03 [Required]</strong> Opening a dataset in a context sets its dataset, clears its
 variant and selection, sets the window to the whole trip and resets the replay
 position to 0.</li>
-<li id="WSP-04" class="req"><a class="anchor" href="#WSP-04" aria-label="Link to WSP-04">#</a><strong>WSP-04 [Required]</strong> The time bar sets the window of the first context: dragging the
-range or its ends, dragging a new range on the overview strip (at least 60 s), typing
-start or end times (UTC unless a zone is given), zooming (wheel ×1.25 or ×0.8 about the
-pointer; buttons halve or double) and picking a data-of-interest record. The window
-is kept inside the trip&#39;s span and at least 60 s long. The overview strip shows data
-coverage and annotations, optionally one parameter. A drag is one undo step.</li>
+<li id="WSP-04" class="req"><a class="anchor" href="#WSP-04" aria-label="Link to WSP-04">#</a><strong>WSP-04 [Required]</strong> Each absolute context sets its own window: on its lane of the
+time strip (WSP-18) by dragging the range or its ends, dragging a new range (at least
+60 s) or turning the wheel (×1.25 or ×0.8 about the pointer); on its card by typing
+start or end times (UTC unless a zone is given), buttons that halve or double it or
+take the whole trip, and picking a data-of-interest record. A relative context&#39;s
+window cannot be edited (WSP-02). The window is kept inside the trip&#39;s span and at
+least 60 s long. A lane shows the trip&#39;s data coverage and annotations, optionally
+one parameter. A drag is one undo step.</li>
 </ul>
 <h2 id="replay">Replay</h2>
 <ul>
@@ -130,8 +135,8 @@ two, whether the second is relative to the first by one hour). Applying one keep
 existing contexts up to that number, clears filters and sliders, builds the panels and
 opens the chosen dataset (or the first context&#39;s, or the first ready one). Analysts
 &quot;save as&quot; their own presets, which hold a full copy of the view. The shipped presets
-are <strong>[Incidental]</strong> (provisional until analysts review them): trip overview (datasets,
-temperature time series, map), front survey, climatology comparison, compare two
+are <strong>[Incidental]</strong> (provisional until analysts review them): trip overview
+(temperature time series, map), front survey, climatology comparison, compare two
 windows.</li>
 <li id="WSP-13" class="req"><a class="anchor" href="#WSP-13" aria-label="Link to WSP-13">#</a><strong>WSP-13 [Required]</strong> A saved query is a named copy of one context&#39;s filter chips;
 loading it into a context replaces that context&#39;s chips. A data-of-interest record is
@@ -151,8 +156,9 @@ Ctrl+Y or Ctrl+Shift+Z redo; F add a filter; I import a trip; S status panel; ? 
 and shortcuts; T app tour. Cmd counts as Ctrl. The in-app help lists them.</li>
 <li id="WSP-16" class="req"><a class="anchor" href="#WSP-16" aria-label="Link to WSP-16">#</a><strong>WSP-16 [Required]</strong> Tours: a tour is a list of steps, each pointing at a named
 element with a title and body; they do not depend on live data. The app tour starts
-by itself the first time and leads to importing a trip when the catalogue is empty; it
-can be restarted from help. Each panel has its own tour. Finished tours are remembered
+by itself the first time; when the catalogue is empty its second step is &quot;Load data&quot;,
+where a first trip is imported. It can be restarted from the app menu. A tour&#39;s card
+is always wholly on screen. Each panel has its own tour. Finished tours are remembered
 in the browser. A test fails if a panel has no tour or a step points at nothing.</li>
 <li id="WSP-17" class="req"><a class="anchor" href="#WSP-17" aria-label="Link to WSP-17">#</a><strong>WSP-17 [Required]</strong> The status footer always shows the app version, the first
 context&#39;s dataset label, window, context name, preset name and time zone. It changes
@@ -161,6 +167,32 @@ failed import, a build awaiting keep or discard (shown until resolved). It opens
 status panel (server up, running job and progress, queued jobs, recent model failures,
 disk space, missing paths). The catalogue and status are refreshed every 4 s, every
 0.7 s while a job runs or is queued, and soon after starting a job.</li>
+</ul>
+<h2 id="screen-layout">Screen layout</h2>
+<pre class="mermaid">flowchart TB
+  top[&quot;Top bar: app and session&quot;]
+  subgraph middle[&quot; &quot;]
+    direction LR
+    rail[&quot;Contexts rail: Load data, one card per context&quot;]
+    dock[&quot;Dock of panels, or the Datasets browser over it&quot;]
+  end
+  strip[&quot;Time strip: a lane per context, replay once&quot;]
+  footer[&quot;Status footer&quot;]
+  top --&gt; middle --&gt; strip --&gt; footer</pre>
+<ul>
+<li id="WSP-18" class="req"><a class="anchor" href="#WSP-18" aria-label="Link to WSP-18">#</a><strong>WSP-18 [Required]</strong> The screen gives each scope one place. The <strong>top bar</strong> holds
+what belongs to the session and the app: the layout (preset) menu, undo and redo, add
+panel, annotations (a drawer beside the dock), status, and one menu with time zone,
+theme, the app tour, guide and shortcuts, copy state, export and import of browser
+data. The <strong>contexts rail</strong> at the left starts with &quot;Load data&quot; (PAN-18) and holds one
+card per context, in the context&#39;s colour: dataset (loaded ones only), run variant,
+window start and end, zoom and whole-trip buttons, data of interest, that context&#39;s
+filter chips with &quot;add filter&quot;, and its range sliders (PAN-16) on request; below the
+cards, add a context, add a context relative to the first, and saved queries. The
+rail can be narrowed to a strip of context letters <strong>[Incidental]</strong>. The <strong>time
+strip</strong> along the bottom has one lane per context (WSP-04) and the replay controls
+once (WSP-05). The <strong>status footer</strong> is last (WSP-17). The dock of panels fills the
+rest. There is one layout only.</li>
 </ul>
 <h2 id="fixtures">Fixtures</h2>
 <table>
@@ -191,4 +223,4 @@ disk space, missing paths). The catalogue and status are refreshed every 4 s, ev
 <td><code>nextAnnotation(windowStart, position, starts, direction)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/8752fe325503d962727d3a7f43620a4f629c82b7/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>8752fe3</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c04f2a2a5551241c07e44b4721fda4cbca101548/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>c04f2a2</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

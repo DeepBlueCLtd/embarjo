@@ -48,6 +48,7 @@ are in <a href="../enrichments/README.html">enrichments</a>.</p>
   end
   W --&gt; DL[Data layer: one query per context]
   DL --&gt; P1[Plot]
+  DL --&gt; P6[Track stack]
   DL --&gt; P2[Map]
   DL --&gt; P3[Table]
   DL --&gt; P4[Statistics]
@@ -55,11 +56,11 @@ are in <a href="../enrichments/README.html">enrichments</a>.</p>
   P1 &amp; P2 &amp; P3 --&gt;|select| W</pre>
 <h2 id="shared-behaviour">Shared behaviour</h2>
 <ul>
-<li id="PAN-01" class="req"><a class="anchor" href="#PAN-01" aria-label="Link to PAN-01">#</a><strong>PAN-01 [Required]</strong> Panel types, in this order in the &quot;add panel&quot; list: Datasets,
-Plot, Map, Data table, Annotations, Sliders, Statistics. Any number of each may be
-open. Every panel except Datasets binds to a context, shown by the context&#39;s colour
-badge, and can be moved to another context. A panel with no dataset in its context
-says &quot;Open a trip in this context from the Datasets panel.&quot;</li>
+<li id="PAN-01" class="req"><a class="anchor" href="#PAN-01" aria-label="Link to PAN-01">#</a><strong>PAN-01 [Required]</strong> Panel types, in this order in the &quot;add panel&quot; list: Plot, Track
+stack, Map, Data table, Annotations, Sliders, Statistics. Any number of each may be
+open. Every panel binds to a context and can be moved to another context. A panel with
+no dataset in its context says &quot;Choose a dataset for this context: use Load data in the
+Contexts panel.&quot; The catalogue of datasets is not a panel (PAN-18).</li>
 <li id="PAN-02" class="req"><a class="anchor" href="#PAN-02" aria-label="Link to PAN-02">#</a><strong>PAN-02 [Required]</strong> A panel declares the parameters it needs; the data layer fetches
 the union for each context in one query (WSP-08). Raw rows carry a parameter under its
 name; an overview level carries <code>&lt;name&gt;_mean</code>, <code>_min</code>, <code>_max</code> (continuous),
@@ -102,7 +103,7 @@ recently used parameters first. Labels read &quot;<title> [<unit>]&quot;.</li>
 </ul>
 <h2 id="panel-types">Panel types</h2>
 <ul>
-<li id="PAN-12" class="req"><a class="anchor" href="#PAN-12" aria-label="Link to PAN-12">#</a><strong>PAN-12 [Required]</strong> <strong>Map</strong>: a small always-visible toolbar with projection (Web
+<li id="PAN-12" class="req"><a class="anchor" href="#PAN-12" aria-label="Link to PAN-12">#</a><strong>PAN-12 [Required]</strong> <strong>Map</strong>: settings (PAN-21) with projection (Web
 Mercator, equirectangular, polar stereographic north and south) and overlays (track,
 graticule, annotations, climatology heatmap of temperature or salinity, off by
 default). The projection defaults to polar north when the trip&#39;s latitude is above
@@ -149,11 +150,40 @@ mean with a window of 600 s by default, regression, correlation matrix, k-means 
 k = 3 by default) over chosen parameters of the context&#39;s data in view, for one chosen
 pack (the first in id order by default; mixing packs would count each moment once per
 pack), recomputed when the view changes; settings saved, results not; &quot;n of N points&quot; when down-sampled.</li>
-<li id="PAN-18" class="req"><a class="anchor" href="#PAN-18" aria-label="Link to PAN-18">#</a><strong>PAN-18 [Required]</strong> <strong>Datasets</strong>: the catalogue with each trip&#39;s label, span,
-status, stale flag and running job; actions open (in a context, with the whole trip as
-the window), import, relabel, delete (asks first), rebuild now (or later, for a stale
-dataset), keep or discard a build awaiting a choice, start and delete cold-start
-variants, and open a variant in a context.</li>
+<li id="PAN-18" class="req"><a class="anchor" href="#PAN-18" aria-label="Link to PAN-18">#</a><strong>PAN-18 [Required]</strong> <strong>Datasets browser</strong>: a page over the dock, not a panel, opened
+and closed with a large &quot;Load data&quot; control at the top of the contexts rail (WSP-18).
+It lists every dataset in the catalogue with its label, span, size, a text search and
+a choice of all, loaded, not loaded, stale or needing attention. Each row shows two
+states: <em>loaded</em> or <em>not loaded</em> in this session (WSP-01), and its build state
+(current, stale, partial, building, failed, deleted with annotations kept, sources
+missing) with any running job. Choosing a row shows its details (packs and their
+spans, source files, rows set aside, run variants, versions) and the management
+actions: relabel, delete (asks first), rebuild now (or later, for a stale dataset),
+keep or discard a build awaiting a choice, start and delete cold-start variants. The
+page also starts the import of a new trip. Loading a dataset adds it to the loaded
+list; the first dataset loaded while the first context has none also opens in that
+context (WSP-03). A dataset shown by a context cannot be unloaded.</li>
+<li id="PAN-19" class="req"><a class="anchor" href="#PAN-19" aria-label="Link to PAN-19">#</a><strong>PAN-19 [Required]</strong> <strong>Track stack</strong>: one or more numeric parameters, each drawn as
+its own track, stacked on one shared time axis; zooming or selecting on one track
+applies to all, and one cursor crosses every track. Packs are chosen and coloured as
+on the plot (PAN-13). Two thin lanes under the tracks show where rows are present
+after the context&#39;s filters, and where the trip&#39;s time-ranged annotations lie. The
+presence lane is drawn from gaps between the returned rows (PAN-05), so it does not
+tell rows a filter excluded from rows never recorded <strong>[Incidental]</strong>.</li>
+<li id="PAN-20" class="req"><a class="anchor" href="#PAN-20" aria-label="Link to PAN-20">#</a><strong>PAN-20 [Required]</strong> Frames. Every panel is framed in its context&#39;s colour and names
+the context in its header. Context colour is never used for a line, a point or a
+track; colour inside a panel belongs to the data. Packs are coloured in id order from
+<code>#2fc4ad #b98cf5 #a8c937 #f2708f #9aa3ad</code>, cycling <strong>[Incidental]</strong>: none is a
+context colour (WSP-01). The map&#39;s track is drawn in its pack&#39;s colour unless coloured
+by a parameter.</li>
+<li id="PAN-21" class="req"><a class="anchor" href="#PAN-21" aria-label="Link to PAN-21">#</a><strong>PAN-21 [Required]</strong> Header and settings. A panel header is one row: title, context,
+resolution, selection actions, a settings control, help, save as image, close. On the
+plot, track stack, map, statistics and data table the panel&#39;s settings are hidden
+until the settings control is pressed; opening a panel&#39;s tour opens them. Tools are
+not settings and stay visible: the map&#39;s &quot;Draw area&quot;. While the context has a
+selection, every panel of that context shows on its frame what is selected (the length
+of a time range, or &quot;Area selected&quot;) with zoom to it (time ranges only), annotate it,
+and clear it.</li>
 </ul>
 <h2 id="fixtures">Fixtures</h2>
 <table>
@@ -196,4 +226,4 @@ variants, and open a variant in a context.</li>
 <td><code>formatDuration(seconds)</code>, <code>formatNumber(x)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/8752fe325503d962727d3a7f43620a4f629c82b7/docs/spec/panels/README.md"><code>docs/spec/panels/README.md</code></a> at <code>8752fe3</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c04f2a2a5551241c07e44b4721fda4cbca101548/docs/spec/panels/README.md"><code>docs/spec/panels/README.md</code></a> at <code>c04f2a2</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

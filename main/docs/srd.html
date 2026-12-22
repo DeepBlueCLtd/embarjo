@@ -39,7 +39,9 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 <h2 id="uuv-display-retrofit--version-11-draft">UUV Display Retrofit — Version 1.1 (draft)</h2>
 <p><strong>Status:</strong> Founding draft for the repository, 10 December 2026; v1.1, 19 December 2026,
 applies decision record 0007 (one row per sensor pack; models align packs). FR-58 added
-19 December 2026 (decision record 0008, awaiting sign-off). Pre-contract.
+19 December 2026 (decision record 0008, awaiting sign-off). FR-13, FR-29, FR-30, FR-32,
+FR-33 and FR-35 reworded 22 December 2026 for the screen layout of decision record 0009
+(awaiting sign-off). Pre-contract.
 <strong>Owner:</strong> project tech lead.
 <strong>Related documents:</strong> API contract <code>docs/api-contract.md</code> (v0.12);
 decision records <code>docs/decisions/</code>; delivery plan <code>docs/delivery-plan.md</code>;
@@ -346,7 +348,12 @@ derived at ingest for each measured parameter with a climatology counterpart. <s
 <li id="FR-13" class="req"><a class="anchor" href="#FR-13" aria-label="Link to FR-13">#</a><strong>FR-13 Dataset catalogue.</strong> Lists each imported trip: label, source folder, files,
 packs and their time spans, models (name, version and code hash) and reference-data versions, state
 (ready, partial, stale, building, failed, deleted with annotations retained) and disk
-usage. Analysts can view one dataset or several at once (one per context).</li>
+usage. Analysts can view one dataset or several at once (one per context). The
+catalogue is shown in a <strong>Datasets browser</strong>, a page opened with <strong>Load data</strong> at the
+top of the contexts rail, not as a panel: choosing data is separate from analysing it.
+Each dataset is also <strong>loaded</strong> or <strong>not loaded</strong> for the session; only loaded datasets
+are offered in a context&#39;s dataset list, and the loaded list is saved with the view
+(decision record 0009).</li>
 <li id="FR-14" class="req"><a class="anchor" href="#FR-14" aria-label="Link to FR-14">#</a><strong>FR-14 Relabel and delete.</strong> Analysts can relabel and delete datasets. Deleting removes
 the dataset file but <strong>keeps its manual annotations</strong> (keyed by source file hashes),
 shown as &quot;deleted, annotations retained&quot;; they reattach if the trip is re-imported
@@ -455,17 +462,21 @@ removed when their dataset is rebuilt or deleted.</li>
 <h3 id="55-exploration-and-display">5.5 Exploration and display</h3>
 <ul>
 <li id="FR-29" class="req"><a class="anchor" href="#FR-29" aria-label="Link to FR-29">#</a><strong>FR-29 Contexts.</strong> Contexts hold dataset, time window, filters, selection and run
-variant. Panels bind to one context, shown by a colour badge. Contexts are absolute or
-relative (absolute parent only).</li>
+variant. Each context has <strong>one card in a rail at the left</strong> holding all of these, so a
+context&#39;s state is in one place. Panels bind to one context, shown by a <strong>frame in the
+context&#39;s colour</strong> and its name. Context colour is never used for lines or points:
+colour inside a panel stays free for data (packs, a colour scale). Contexts are
+absolute or relative (absolute parent only).</li>
 <li id="FR-30" class="req"><a class="anchor" href="#FR-30" aria-label="Link to FR-30">#</a><strong>FR-30 Time window.</strong> Time is the window, not a filter: chosen with a zoomable range
 slider, typed times or a saved data-of-interest record. The overview strip shows
-coverage and annotations, with an optional parameter. <strong>Replay controls sit on the
-time slider.</strong></li>
+coverage and annotations, with an optional parameter. One <strong>time strip</strong> along the
+bottom holds a lane for each context; <strong>replay controls sit on the time strip, once</strong>,
+because one clock drives every context (FR-41).</li>
 <li id="FR-31" class="req"><a class="anchor" href="#FR-31" aria-label="Link to FR-31">#</a><strong>FR-31 Resolution display.</strong> Panels state their resolution (raw or overview level) and
 keep the y-axis range when switching.</li>
-<li id="FR-32" class="req"><a class="anchor" href="#FR-32" aria-label="Link to FR-32">#</a><strong>FR-32 Filter Builder.</strong> Graphical CQL2 builder. The current query is shown as a
-<strong>line of filter chips fixed across the top</strong>, each chip coloured by its context and
-drawn as its parts (parameter, operator, value, AND/OR/NOT), with small controls to
+<li id="FR-32" class="req"><a class="anchor" href="#FR-32" aria-label="Link to FR-32">#</a><strong>FR-32 Filter Builder.</strong> Graphical CQL2 builder. The current query is shown as
+<strong>filter chips on each context&#39;s card</strong>, always visible while the rail is open, each
+chip drawn as its parts (parameter, operator, value, AND/OR/NOT), with small controls to
 edit (also by double-click) and remove it; building and editing happen in a popup,
 which shows the filter as chips too. A filter may hold <strong>groups</strong> to any depth, each
 with its own AND/OR and NOT; a group is drawn as one bracketed chip and opened for
@@ -476,17 +487,24 @@ a filter selects whole buckets and may over-include, and the panel says so. <str
 range sliders side by side</strong> (the panel widens as sliders are added). Each slider has a
 parameter drop-down, a small histogram of that parameter and a remove button. Sliders
 combine with AND; dragging a slider updates its own filter chip in the Filter Builder.
-OR and other logic stay in the full builder.</li>
+OR and other logic stay in the full builder. The same sliders can be opened on the
+context&#39;s card, without adding a panel.</li>
 <li id="FR-34" class="req"><a class="anchor" href="#FR-34" aria-label="Link to FR-34">#</a><strong>FR-34 Exact filtering on overview levels.</strong> Exact filtering (contract <code>raw-filter</code>,
 in SQLite) is offered for windows up to [31 days, proposed]; beyond that the panel
 states that bucket filtering is in use.</li>
-<li id="FR-35" class="req"><a class="anchor" href="#FR-35" aria-label="Link to FR-35">#</a><strong>FR-35 Panels.</strong> Any number of panels of each type, linked selection by default.<ul>
+<li id="FR-35" class="req"><a class="anchor" href="#FR-35" aria-label="Link to FR-35">#</a><strong>FR-35 Panels.</strong> Any number of panels of each type, linked selection by default.
+A panel&#39;s settings fold behind a <strong>Settings</strong> control so that a panel header is one
+row; tools stay visible. Actions on the selection (zoom to it, annotate it, clear it)
+sit on the frame of every panel of that context.<ul>
+<li><strong>Track stack:</strong> several parameters as stacked tracks on one shared time axis and
+cursor, with thin lanes for where data is present and where annotations lie.</li>
 <li><strong>Plot:</strong> scatter, time series, error bars, colour by Z or cluster. Parameter
 selectors are inside each plot, as a <strong>searchable pop-up</strong> grouped into measured and
 derived, with recently used parameters first. A <strong>pack selector</strong> chooses which packs
 are shown; colour by pack is the default. Plotting one pack against another uses a
 multi-pack model&#39;s outputs.</li>
-<li><strong>Map:</strong> a <strong>small always-visible toolbar</strong> (projection, overlays); runtime-switchable
+<li><strong>Map:</strong> projection and overlays in its settings, with <strong>Draw area</strong> always
+visible; runtime-switchable
 projections incl. polar; track; climatology heatmap as polygons; annotations;
 basemap; canvas fallback without WebGL. <strong>[S 7]</strong></li>
 <li><strong>Annotations Gantt</strong> with a list for non-temporal annotations.</li>
@@ -732,4 +750,4 @@ sandboxing of scientist models (scientists are trusted); GDAL; DuckDB; segment s
 observation data; IE11 and Edge Legacy; CSV upload or drag-and-drop import; a
 diagnostics-bundle button; capturing browser errors into server logs; analysts editing
 model annotations; automatic backups.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/8752fe325503d962727d3a7f43620a4f629c82b7/docs/srd.md"><code>docs/srd.md</code></a> at <code>8752fe3</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c04f2a2a5551241c07e44b4721fda4cbca101548/docs/srd.md"><code>docs/srd.md</code></a> at <code>c04f2a2</code></p></main></body></html>
