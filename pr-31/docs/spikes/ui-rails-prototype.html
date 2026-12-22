@@ -93,9 +93,9 @@ and its journeys are as before.</p>
 <td>Folded behind <strong>Settings</strong> on plot, track stack, map, statistics and table</td>
 </tr>
 <tr>
-<td>Trip catalogue</td>
-<td>A panel type</td>
-<td>The <strong>Trips</strong> page</td>
+<td>Choosing data</td>
+<td>The Datasets panel, a panel type</td>
+<td>The <strong>Datasets browser</strong>, opened with <strong>Load data</strong> at the top of the Contexts panel</td>
 </tr>
 <tr>
 <td>Annotations</td>
@@ -112,6 +112,18 @@ so that none is the blue or orange of the first two contexts.</li>
 <li><strong>Selection actions sit on the frame.</strong> Zoom and Annotate appear on the header of every
 panel on that context when a time range is selected, not in one panel&#39;s toolbar.</li>
 </ul>
+<h3 id="datasets-browser">Datasets browser</h3>
+<p>Choosing which dataset to view is separate from analysing it, so this shell has no
+Datasets panel. <strong>Load data</strong> opens a browser that lists every dataset the backend reports
+from its datasets folder, with search and filters (loaded, not loaded, stale, needs
+attention). Each row shows two states: whether it is <strong>loaded</strong> in this session, and its
+build state (current, stale, partial, building, failed, deleted with annotations kept,
+sources missing). A details pane shows packs, source files, rows set aside, run variants
+and versions, and holds the management actions (rebuild, cold start, relabel, delete,
+summary) and <strong>Import a new trip</strong>.</p>
+<p>Loading a dataset makes it available in the context dropdowns; only loaded datasets are
+listed there. The first dataset loaded also opens in the first context. A dataset in use
+by a context cannot be unloaded. The loaded list is part of the saved view.</p>
 <p>It also adds an experimental <strong>Track stack</strong> panel, offered only in this shell: several
 parameters as stacked tracks on one shared time axis and cursor, with two thin lanes
 showing where data is present after the context&#39;s filters and where annotations lie.</p>
@@ -127,7 +139,7 @@ hides the filters.</li>
 <li>No journeys cover the rails shell.</li>
 </ul>
 <h2 id="if-it-is-adopted">If it is adopted</h2>
-<p>The trip catalogue leaving the panel set, the footer wording and the folded settings each
+<p>The Datasets panel leaving the panel set, the loaded list in the saved view, the footer wording and the folded settings each
 change behaviour the requirements and the system specification describe (FR-35, FR-50,
 the panels and workspace slices). Those edits, the tours and the journeys belong to the
 change that makes this the default, with the owner&#39;s sign-off.</p>
@@ -135,4 +147,4 @@ change that makes this the default, with the owner&#39;s sign-off.</p>
 <p>The shipped presets listed each panel&#39;s settings flat, but the plot, map and statistics
 panels read theirs under a key of their own, so every preset opened with empty plots. This
 change fixes that for both shells (<code>client/src/shell/presets.ts</code>).</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/6cd53748aa953c18b731b6ede1dae7d1dc20ec05/docs/spikes/ui-rails-prototype.md"><code>docs/spikes/ui-rails-prototype.md</code></a> at <code>6cd5374</code></p></main><script src="../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/ca0d08462282257e443abb9e9b3377fe538576af/docs/spikes/ui-rails-prototype.md"><code>docs/spikes/ui-rails-prototype.md</code></a> at <code>ca0d084</code></p></main><script src="../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
