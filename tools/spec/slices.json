@@ -85,6 +85,11 @@
     "client/src/shell/presets.ts",
     "client/src/shell/shortcuts.ts",
     "client/src/shell/TimeBar.tsx",
+    "client/src/shell/TimeStrip.tsx",
+    "client/src/shell/Rail.tsx",
+    "client/src/shell/TopBar.tsx",
+    "client/src/shell/App.tsx",
+    "client/src/shell/appTour.ts",
     "client/src/shell/StatusFooter.tsx",
     "client/src/shell/annotationNav.ts",
     "client/src/shell/actions.ts",
@@ -92,7 +97,13 @@
     "client/src/tours/",
     "client/src/data/dataLayer.ts"
   ],
-  "panels": ["client/src/panels/", "client/src/util/format.ts"],
+  "panels": [
+    "client/src/panels/",
+    "client/src/util/format.ts",
+    "client/src/shell/PanelFrame.tsx",
+    "client/src/shell/DatasetsBrowser.tsx",
+    "client/src/shell/DatasetRow.tsx"
+  ],
   "enrichments": [
     "client/src/panels/common/enrich.ts",
     "client/src/panels/common/enrich.worker.ts",

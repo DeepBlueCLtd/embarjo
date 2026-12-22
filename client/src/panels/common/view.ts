@@ -61,4 +61,4 @@ export function useElementSize(ref: RefObject<HTMLElement | null>): {
 }
 
 /** Shown when a context has no dataset yet. */
-export const NO_DATASET = 'Open a trip in this context from the Datasets panel.';
+export const NO_DATASET = 'Choose a dataset for this context: use Load data in the Contexts panel.';

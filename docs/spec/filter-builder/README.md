@@ -1,8 +1,8 @@
 # Filter Builder slice
 
 An analyst narrows what every panel of a context shows by adding filters such as
-"depth > 20 AND salinity between 34 and 35". Each filter is a **chip** in a line across the
-top of the window. The enabled chips of a context are combined, sent with every data query
+"depth > 20 AND salinity between 34 and 35". Each filter is a **chip** on its context's
+card in the contexts rail. The enabled chips of a context are combined, sent with every data query
 for that context, and evaluated by the service on raw rows or on overview buckets. Results
 are a mask.
 

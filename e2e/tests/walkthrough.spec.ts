@@ -124,9 +124,9 @@ test('[D-13] the walkthrough fits a tablet held landscape without scrolling', as
   expect(scroll).toBeLessThanOrEqual(height);
 });
 
-test('[D-13] the Help menu opens the walkthrough in a new tab', async ({ page }) => {
+test('[D-13] the app menu opens the walkthrough in a new tab', async ({ page }) => {
   await openWithDemo(page);
-  await page.getByRole('button', { name: /^Help/ }).click();
+  await page.locator('.app-header').getByRole('button', { name: 'Menu' }).click();
   const [tab] = await Promise.all([
     page.context().waitForEvent('page'),
     page.locator('.menu-items button', { hasText: 'How it works' }).click(),

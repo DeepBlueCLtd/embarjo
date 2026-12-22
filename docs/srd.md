@@ -3,7 +3,9 @@
 
 **Status:** Founding draft for the repository, 10 December 2026; v1.1, 19 December 2026,
 applies decision record 0007 (one row per sensor pack; models align packs). FR-58 added
-19 December 2026 (decision record 0008, awaiting sign-off). Pre-contract.
+19 December 2026 (decision record 0008, awaiting sign-off). FR-13, FR-29, FR-30, FR-32,
+FR-33 and FR-35 reworded 22 December 2026 for the screen layout of decision record 0009
+(awaiting sign-off). Pre-contract.
 **Owner:** project tech lead.
 **Related documents:** API contract `docs/api-contract.md` (v0.12);
 decision records `docs/decisions/`; delivery plan `docs/delivery-plan.md`;
@@ -249,7 +251,12 @@ Three parts on one PC, one origin:
 - **FR-13 Dataset catalogue.** Lists each imported trip: label, source folder, files,
   packs and their time spans, models (name, version and code hash) and reference-data versions, state
   (ready, partial, stale, building, failed, deleted with annotations retained) and disk
-  usage. Analysts can view one dataset or several at once (one per context).
+  usage. Analysts can view one dataset or several at once (one per context). The
+  catalogue is shown in a **Datasets browser**, a page opened with **Load data** at the
+  top of the contexts rail, not as a panel: choosing data is separate from analysing it.
+  Each dataset is also **loaded** or **not loaded** for the session; only loaded datasets
+  are offered in a context's dataset list, and the loaded list is saved with the view
+  (decision record 0009).
 - **FR-14 Relabel and delete.** Analysts can relabel and delete datasets. Deleting removes
   the dataset file but **keeps its manual annotations** (keyed by source file hashes),
   shown as "deleted, annotations retained"; they reattach if the trip is re-imported
@@ -357,17 +364,21 @@ the client only shows their consequences.
 ### 5.5 Exploration and display
 
 - **FR-29 Contexts.** Contexts hold dataset, time window, filters, selection and run
-  variant. Panels bind to one context, shown by a colour badge. Contexts are absolute or
-  relative (absolute parent only).
+  variant. Each context has **one card in a rail at the left** holding all of these, so a
+  context's state is in one place. Panels bind to one context, shown by a **frame in the
+  context's colour** and its name. Context colour is never used for lines or points:
+  colour inside a panel stays free for data (packs, a colour scale). Contexts are
+  absolute or relative (absolute parent only).
 - **FR-30 Time window.** Time is the window, not a filter: chosen with a zoomable range
   slider, typed times or a saved data-of-interest record. The overview strip shows
-  coverage and annotations, with an optional parameter. **Replay controls sit on the
-  time slider.**
+  coverage and annotations, with an optional parameter. One **time strip** along the
+  bottom holds a lane for each context; **replay controls sit on the time strip, once**,
+  because one clock drives every context (FR-41).
 - **FR-31 Resolution display.** Panels state their resolution (raw or overview level) and
   keep the y-axis range when switching.
-- **FR-32 Filter Builder.** Graphical CQL2 builder. The current query is shown as a
-  **line of filter chips fixed across the top**, each chip coloured by its context and
-  drawn as its parts (parameter, operator, value, AND/OR/NOT), with small controls to
+- **FR-32 Filter Builder.** Graphical CQL2 builder. The current query is shown as
+  **filter chips on each context's card**, always visible while the rail is open, each
+  chip drawn as its parts (parameter, operator, value, AND/OR/NOT), with small controls to
   edit (also by double-click) and remove it; building and editing happen in a popup,
   which shows the filter as chips too. A filter may hold **groups** to any depth, each
   with its own AND/OR and NOT; a group is drawn as one bracketed chip and opened for
@@ -378,17 +389,24 @@ the client only shows their consequences.
   range sliders side by side** (the panel widens as sliders are added). Each slider has a
   parameter drop-down, a small histogram of that parameter and a remove button. Sliders
   combine with AND; dragging a slider updates its own filter chip in the Filter Builder.
-  OR and other logic stay in the full builder.
+  OR and other logic stay in the full builder. The same sliders can be opened on the
+  context's card, without adding a panel.
 - **FR-34 Exact filtering on overview levels.** Exact filtering (contract `raw-filter`,
   in SQLite) is offered for windows up to [31 days, proposed]; beyond that the panel
   states that bucket filtering is in use.
 - **FR-35 Panels.** Any number of panels of each type, linked selection by default.
+  A panel's settings fold behind a **Settings** control so that a panel header is one
+  row; tools stay visible. Actions on the selection (zoom to it, annotate it, clear it)
+  sit on the frame of every panel of that context.
+  - **Track stack:** several parameters as stacked tracks on one shared time axis and
+    cursor, with thin lanes for where data is present and where annotations lie.
   - **Plot:** scatter, time series, error bars, colour by Z or cluster. Parameter
     selectors are inside each plot, as a **searchable pop-up** grouped into measured and
     derived, with recently used parameters first. A **pack selector** chooses which packs
     are shown; colour by pack is the default. Plotting one pack against another uses a
     multi-pack model's outputs.
-  - **Map:** a **small always-visible toolbar** (projection, overlays); runtime-switchable
+  - **Map:** projection and overlays in its settings, with **Draw area** always
+    visible; runtime-switchable
     projections incl. polar; track; climatology heatmap as polygons; annotations;
     basemap; canvas fallback without WebGL. **[S 7]**
   - **Annotations Gantt** with a list for non-temporal annotations.

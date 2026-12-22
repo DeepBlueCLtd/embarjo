@@ -1,5 +1,5 @@
 /** Renders the active tour step over its target (FR-40). */
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { endTour, stepTour, tourTarget, useTour } from '../tours/tour';
 
 export function TourOverlay() {
@@ -13,9 +13,16 @@ export function TourOverlay() {
     const t = setInterval(update, 300);
     return () => clearInterval(t);
   }, [step, active]);
+  // Keep the whole card on screen whatever its length: measure it, then clamp.
+  const card = useRef<HTMLDivElement>(null);
+  const [cardHeight, setCardHeight] = useState(180);
+  useLayoutEffect(() => {
+    const h = card.current?.offsetHeight;
+    if (h && h !== cardHeight) setCardHeight(h);
+  }, [step, rect, cardHeight]);
   if (!active || !step) return null;
   const top = rect
-    ? Math.min(rect.bottom + 10, window.innerHeight - 180)
+    ? Math.max(10, Math.min(rect.bottom + 10, window.innerHeight - cardHeight - 10))
     : window.innerHeight / 2 - 80;
   const left = rect
     ? Math.min(Math.max(rect.left, 10), window.innerWidth - 380)
@@ -34,6 +41,7 @@ export function TourOverlay() {
         />
       )}
       <div
+        ref={card}
         className="tour-card"
         style={{ top, left }}
         role="dialog"

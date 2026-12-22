@@ -1,16 +1,16 @@
 /**
- * Rails shell prototype: the Datasets browser. Choosing what to look at is separate from
+ * the Datasets browser. Choosing what to look at is separate from
  * analysing it, so the catalogue is not a panel. The browser lists every dataset the
  * backend reports with its state; loading one makes it available in the context
  * dropdowns. Opened with the Load data button at the top of the Contexts panel.
  */
 import type { DatasetProperties } from '@embarjo/contracts';
 import { useMemo, useState } from 'react';
-import { DatasetRow } from '../../panels/datasets';
-import { loadedDatasets, useStore } from '../../state/store';
-import { formatBytes, formatDuration, formatTime } from '../../util/format';
-import { openDataset } from '../actions';
-import { useUi } from '../ui';
+import { DatasetRow } from './DatasetRow';
+import { loadedDatasets, useStore } from '../state/store';
+import { formatBytes, formatDuration, formatTime } from '../util/format';
+import { openDataset } from './actions';
+import { useUi } from './ui';
 import { contextLetter } from './Rail';
 
 type Tone = 'ok' | 'warn' | 'bad' | 'busy' | 'off';
@@ -73,7 +73,7 @@ export function DatasetsBrowser() {
     setView((v) => ({ ...v, loaded: (v.loaded ?? []).filter((x) => x !== d.id) }));
 
   return (
-    <div className="rails-page datasets-browser" data-testid="datasets-browser">
+    <div className="app-page datasets-browser" data-testid="datasets-browser">
       <header className="db-head">
         <div>
           <h2>Datasets</h2>
@@ -87,7 +87,7 @@ export function DatasetsBrowser() {
         <button onClick={() => useUi.setState({ importOpen: true })} data-tour="datasets-import">
           Import a new trip…
         </button>
-        <button className="primary" onClick={() => useUi.setState({ railsPage: 'workspace' })}>
+        <button className="primary" onClick={() => useUi.setState({ page: 'workspace' })}>
           Done
         </button>
       </header>

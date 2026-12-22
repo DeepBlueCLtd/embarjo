@@ -80,7 +80,7 @@ export function QueryTokens({
   );
 }
 
-/** The filter chips, all of them or one context's (the rails shell lists them per context). */
+/** The filter chips, all of them or one context's (the Contexts panel lists them per context). */
 export function FilterChips({ contextId }: { contextId?: string }) {
   const view = useStore((s) => s.view);
   const setView = useStore((s) => s.setView);
@@ -224,24 +224,5 @@ export function SavedQueries() {
         </optgroup>
       )}
     </select>
-  );
-}
-
-export function FilterBar() {
-  return (
-    <div className="filterbar" data-tour="app-filters">
-      <b className="filterbar-title">Filters</b>
-      <FilterChips />
-      <button
-        className="add-filter"
-        data-tour="app-add-filter"
-        onClick={() => useUi.setState({ filterEdit: { id: null } })}
-        title="Build a filter (F)"
-      >
-        + Filter
-      </button>
-      <span className="spacer" />
-      <SavedQueries />
-    </div>
   );
 }

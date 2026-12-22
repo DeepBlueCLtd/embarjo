@@ -8,7 +8,6 @@ import type { View } from '../state/store';
 import { newContext, useStore } from '../state/store';
 import { addPanel, applyLayout, dockApi } from './Dock';
 import { openDataset } from './actions';
-import { RAILS } from './rails/flag';
 
 export interface PresetPanel {
   type: string;
@@ -34,12 +33,10 @@ export const PRESETS: Preset[] = [
   {
     id: 'trip-overview',
     name: 'Trip overview (provisional)',
-    description:
-      'The trip catalogue, a temperature plot and the track map: a first look at a trip.',
+    description: 'A temperature plot and the track map: a first look at a trip.',
     readOnly: true,
     contexts: 1,
     panels: [
-      { type: 'datasets', context: 0 },
       {
         type: 'plot',
         context: 0,
@@ -162,8 +159,6 @@ function buildPanels(panels: PresetPanel[]): void {
   let previous: string | null = null;
   const settings: Record<string, Record<string, unknown>> = {};
   for (const p of panels) {
-    // The rails shell has a Datasets browser in place of the catalogue panel.
-    if (RAILS && p.type === 'datasets') continue;
     const id = addPanel(p.type, ctxIds[p.context] ?? ctxIds[0] ?? null);
     if (!id) continue;
     const panel = api.getPanel(id);

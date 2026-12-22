@@ -1,16 +1,15 @@
 /**
- * Datasets panel (FR-11, FR-13, FR-14, FR-28): the catalogue with each trip's state,
- * open, relabel, delete, rebuild now or later, keep or discard, cold-start variants.
+ * One dataset in the Datasets browser (FR-11, FR-13, FR-14, FR-28): its state and the
+ * actions on it: relabel, delete, rebuild now or later, keep or discard, cold-start variants.
  */
 import { useState } from 'react';
 import type { DatasetProperties } from '@embarjo/contracts';
-import { execute, executeSync } from '../../api/api';
-import { nudge, refreshCatalogue } from '../../app/sync';
-import { useStore } from '../../state/store';
-import { openDataset } from '../../shell/actions';
-import { useUi } from '../../shell/ui';
-import { formatBytes, formatTime, parseIsoTime } from '../../util/format';
-import type { PanelDefinition, PanelProps } from '../registry';
+import { execute, executeSync } from '../api/api';
+import { nudge, refreshCatalogue } from '../app/sync';
+import { useStore } from '../state/store';
+import { openDataset } from './actions';
+import { useUi } from './ui';
+import { formatBytes, formatTime, parseIsoTime } from '../util/format';
 
 const iso = (t: number) => new Date(t * 1000).toISOString().replace('.000Z', 'Z');
 
@@ -248,58 +247,3 @@ export function DatasetRow({ d, manageOnly }: { d: DatasetProperties; manageOnly
     </li>
   );
 }
-
-function DatasetsPanel(_props: PanelProps) {
-  const datasets = useStore((s) => s.session.datasets);
-  return (
-    <div className="datasets-panel">
-      <div className="panel-toolbar" data-tour="datasets-toolbar">
-        <b>{datasets.length} trips</b>
-        <span className="spacer" />
-        <button
-          className="primary"
-          onClick={() => useUi.setState({ importOpen: true })}
-          data-tour="datasets-import"
-        >
-          Import trip…
-        </button>
-      </div>
-      {datasets.length === 0 && (
-        <p className="empty-state" data-tour="datasets-list">
-          No trips yet. Import a trip folder to start.
-        </p>
-      )}
-      <ul className="dataset-list" data-tour="datasets-list">
-        {datasets.map((f) => (
-          <DatasetRow key={f.id} d={f.properties} />
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-export const panel: PanelDefinition = {
-  type: 'datasets',
-  icon: 'M2 3.5h12v3H2zM2 9.5h12v3H2z',
-  title: 'Datasets',
-  description: 'The trip catalogue: open, relabel, delete, rebuild, cold start',
-  component: DatasetsPanel,
-  usesContext: false,
-  tour: [
-    {
-      target: 'datasets-list',
-      title: 'The catalogue',
-      body: 'Each imported trip with its state: ready, partial, stale, building, failed, or deleted with annotations retained.',
-    },
-    {
-      target: 'datasets-import',
-      title: 'Import',
-      body: 'Import another trip folder. A preview shows files, gaps and quarantined rows before anything is imported.',
-    },
-    {
-      target: 'panel-help',
-      title: 'Stale datasets',
-      body: 'After a model, mapping or climatology change, datasets are marked stale but stay viewable. You choose Rebuild now or later.',
-    },
-  ],
-};

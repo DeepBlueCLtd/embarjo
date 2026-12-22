@@ -4,14 +4,11 @@
  */
 import { useCallback } from 'react';
 import { SUMMARY_FILTER_WARNING, useContextData } from '../../data/dataLayer';
-import { annotateSelection } from '../../shell/AnnotateDialog';
-import { updateContext } from '../../state/store';
-import { formatDuration } from '../../util/format';
 import { ParameterPicker } from '../common/ParameterPicker';
 import { PackSelector, shownPacks, usePacks } from '../common/packs';
 import { isNumericKind, useParameters } from '../common/params';
 import { resolutionLabel } from '../common/series';
-import { NO_DATASET, setSelection, useContext } from '../common/view';
+import { NO_DATASET, useContext } from '../common/view';
 import type { PanelDefinition, PanelProps } from '../registry';
 import { Scatter } from './Scatter';
 import { TimeSeries } from './TimeSeries';
@@ -30,7 +27,6 @@ function PlotPanel({ panelId, contextId }: PanelProps) {
         );
   const data = useContextData(panelId, contextId, needed);
   const onYRange = useCallback((r: [number, number]) => set({ yRange: r }, false), [set]);
-  const sel = ctx?.selection?.time ?? null;
   const packs = usePacks(contextId);
   const shown = shownPacks(packs, settings.packs);
   return (
@@ -116,27 +112,6 @@ function PlotPanel({ panelId, contextId }: PanelProps) {
           <button onClick={() => set({ yRange: null })} title="Fit the y-axis to the data in view">
             Fit y
           </button>
-        )}
-        {sel && contextId && (
-          <span className="selection-tools" data-tour="plot-selection">
-            <span className="muted small">{formatDuration(sel[1] - sel[0])} selected</span>
-            <button
-              onClick={() =>
-                updateContext(contextId, { window: [sel[0], sel[1]], selection: null })
-              }
-              title="Make the selection the context's time window"
-            >
-              Zoom
-            </button>
-            <button onClick={() => annotateSelection(contextId)}>Annotate…</button>
-            <button
-              className="icon"
-              aria-label="Clear selection"
-              onClick={() => setSelection(contextId, null)}
-            >
-              ×
-            </button>
-          </span>
         )}
       </div>
       <div className="plot-status muted small" data-tour="plot-resolution">
@@ -230,7 +205,7 @@ export const panel: PanelDefinition = {
     {
       target: 'panel-context',
       title: 'Context',
-      body: 'The colour badge shows which context this plot follows. Change it here.',
+      body: 'The coloured frame and this name show which context the plot follows. Change it here. Line colour is left for sensor packs.',
     },
   ],
 };

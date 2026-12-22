@@ -451,39 +451,3 @@ export function OverviewParameterSelect({ ctx }: { ctx: Context }) {
     </select>
   );
 }
-
-function ContextTimeRow({ ctx, master }: { ctx: Context; master: boolean }) {
-  const { span } = useContextWindow(ctx);
-  if (!ctx.dataset || !span) {
-    return (
-      <div className="time-row empty">
-        <span className="swatch" style={{ background: ctx.colour }} /> {ctx.name}: choose a dataset
-      </div>
-    );
-  }
-  return (
-    <div className="time-row">
-      <span className="swatch" style={{ background: ctx.colour }} title={ctx.name} />
-      <WindowInput ctx={ctx} edge={0} />
-      <OverviewCanvas ctx={ctx} />
-      <WindowInput ctx={ctx} edge={1} />
-      <div className="time-tools">
-        <WindowZoom ctx={ctx} />
-        <DataOfInterestSelect ctx={ctx} />
-        <OverviewParameterSelect ctx={ctx} />
-        {master && <ReplayControls />}
-      </div>
-    </div>
-  );
-}
-
-export function TimeBar() {
-  const contexts = useStore((s) => s.view.contexts);
-  return (
-    <div className="timebar" data-tour="app-timebar">
-      {contexts.map((c, i) => (
-        <ContextTimeRow key={c.id} ctx={c} master={i === 0} />
-      ))}
-    </div>
-  );
-}

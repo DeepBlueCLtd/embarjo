@@ -293,9 +293,9 @@ flowchart LR
 
 | Part | Responsibility | SRD |
 |---|---|---|
-| Shell | Dockable panels, contexts, presets, status footer and panel, themes, shortcuts, help and tours | C-01, FR-29, FR-39, FR-40, FR-50, FR-51 |
+| Shell | One layout that gives each scope its own place (decision record 0009): top bar (app and session), contexts rail (a card per context: dataset, window, filters, sliders), dock of panels, time strip (a lane per context, replay once), status footer. Also the Datasets browser, presets, status panel, themes, shortcuts, help and tours | C-01, FR-13, FR-29, FR-30, FR-39, FR-40, FR-50, FR-51 |
 | Data layer | The only code that talks to the API. One query at a time; per context, chooses raw rows or an overview level (≤ 200 000 rows); holds each context's window | C-02, AR-05, FR-31 |
-| Panels | Plot (uPlot, vendored, plus own raster scatter and lasso), Map (OpenLayers, own clipping and graticule, canvas fallback), Annotations Gantt, Data table, Parameter slider panel, Filter Builder | C-03, FR-32–35 |
+| Panels | Plot (uPlot, vendored, plus own raster scatter and lasso), Track stack (uPlot, shared axis and cursor), Map (OpenLayers, own clipping and graticule, canvas fallback), Annotations Gantt, Data table, Parameter slider panel, Filter Builder | C-03, FR-32–35 |
 | Enrichment engine | Web Worker: simple-statistics, ml-matrix, ml-kmeans, own rolling statistics; point budgets; NaN contract | C-04, FR-43, FR-44 |
 | Client persistence | IndexedDB with versioned migrations, `persist()`, export/import of all browser-held data | C-05, FR-15, FR-49 |
 
@@ -375,6 +375,9 @@ an in-process mock adapter and an HTTP adapter; `[FR-01]`-style requirement tags
 titles; Zustand for client state; dockview for docking; `apache-arrow` for Arrow
 decoding; one TypeScript synthetic generator in `synth/`.
 
+**Proposed** in decision record 0009 (awaiting the owner's sign-off): the screen layout
+by scope, the Datasets browser in place of a Datasets panel, context colour as a frame.
+
 **Proposed** in decision record 0008 (awaiting the owner's sign-off): the verification
 extension as a vendor section of the contract, off by default; the job runner seam; the
 service and build worker under Pyodide in two interpreters; Pyodide vendored and
@@ -394,6 +397,7 @@ recorded as an ADR in `docs/decisions/`.
 | Behaviour, as a reimplementer would need it (D-15) | `docs/spec/README.md`; slice sources are listed in `tools/spec/slices.json` |
 | An endpoint, parameter or status code | `docs/api-contract.md`, then both `service/` and `mock/`, then `contracts/` |
 | A panel | `client/` panels, its tour, and its Playwright journey |
+| The screen layout: top bar, contexts rail, time strip, Datasets browser | `client/src/shell/App.tsx` and the parts it lays out, `client/src/shell/layout.css`; why: `docs/decisions/0009-screen-layout.md` |
 | The stakeholder walkthrough (D-13) | `client/walkthrough.html`, `client/src/walkthrough/` |
 | The query lab, a standalone blog demonstrator of query-builder designs (D-03) | `client/querylab.html`, `client/src/querylab/`, post in `docs/blog/query-builders.md` |
 | Import, sensor packs, quarantine, overview levels | `service/` build worker |

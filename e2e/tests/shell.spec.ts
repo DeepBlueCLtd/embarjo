@@ -33,9 +33,11 @@ test('an import never takes the screen; the footer flags it and opens its summar
   await expect(footer).not.toHaveClass(/attention/);
   const calm = await footer.evaluate((e) => getComputedStyle(e).boxShadow);
 
-  await addPanel(page, 'Datasets');
-  await page.locator('.app-header').getByRole('button', { name: 'Import trip…' }).click();
+  await page.getByRole('button', { name: /Load data/ }).click();
+  await page.getByRole('button', { name: 'Import a new trip…' }).click();
   const dialog = page.getByTestId('import-dialog');
+  // The picker opens on a folder by itself; wait for it before typing a path over it.
+  await expect(dialog.getByRole('list', { name: 'Folder contents' })).toBeVisible();
   await dialog.getByLabel('Folder path').fill('/data/demo-trips/north-atlantic-short');
   await dialog.getByRole('button', { name: 'Go' }).click();
   await dialog.getByTestId('trip-preview').getByRole('button', { name: 'Import' }).click();
@@ -61,7 +63,7 @@ test('an import never takes the screen; the footer flags it and opens its summar
   expect(errors).toEqual([]);
 });
 
-test('the time window is set by typed times, zoom and whole trip; replay sits on the time bar [V-06] [FR-30]', async ({
+test('the time window is set by typed times, zoom and whole trip; replay sits once on the time strip [V-06] [FR-30]', async ({
   page,
 }) => {
   await openWithDemo(page);
@@ -84,11 +86,12 @@ test('the time window is set by typed times, zoom and whole trip; replay sits on
   await page.getByRole('button', { name: 'Whole trip' }).click();
   expect(await windowInputs(page)).toEqual([start, end]);
 
-  // The overview strip and the replay controls are on the time bar.
-  const bar = page.locator('.timebar');
-  await expect(bar.getByLabel('Context A time window over the trip')).toBeVisible();
-  await expect(bar.getByRole('button', { name: 'Play' })).toBeVisible();
-  await expect(bar.getByLabel('Data of interest')).toBeVisible();
+  // The context's lane and the replay controls are on the time strip; saved windows are
+  // on the context's card.
+  const strip = page.locator('.timebar');
+  await expect(strip.getByLabel('Context A time window over the trip')).toBeVisible();
+  await expect(strip.getByRole('button', { name: 'Play' })).toHaveCount(1);
+  await expect(page.locator('.rail').getByLabel('Data of interest')).toBeVisible();
 });
 
 test('undo and redo cover browser-held changes; deleting an annotation asks first [V-06] [FR-38] [FR-39]', async ({
@@ -101,7 +104,7 @@ test('undo and redo cover browser-held changes; deleting an annotation asks firs
   const [zoomed] = await windowInputs(page);
   expect(zoomed).not.toBe(start);
 
-  // The header button and the keyboard shortcuts both undo and redo.
+  // The top bar's buttons and the keyboard shortcuts both undo and redo.
   await page.getByRole('button', { name: 'Undo' }).click();
   expect((await windowInputs(page))[0]).toBe(start);
   await page.getByRole('button', { name: 'Redo' }).click();
@@ -121,7 +124,7 @@ test('undo and redo cover browser-held changes; deleting an annotation asks firs
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.4, box.y + box.height / 2, { steps: 5 });
   await page.mouse.up();
-  await page.locator('.plot-panel').getByRole('button', { name: 'Annotate…' }).click();
+  await page.locator('.frame-selection').getByRole('button', { name: 'Annotate…' }).click();
   const dialog = page.getByTestId('annotate-dialog');
   await dialog.getByLabel('Note').fill('Synthetic test note: undo check');
   await dialog.getByLabel('Add tag').fill('Eddy');
@@ -165,14 +168,14 @@ test('keyboard shortcuts act and are listed in the in-app help [V-06] [FR-39]', 
 });
 
 /**
- * Choose an item of the Help menu. The menu closes when the pointer leaves it, which also
- * happens if the header moves under a still pointer while data loads; so open it again
+ * Choose an item of the app menu. The menu closes when the pointer leaves it, which also
+ * happens if the top bar moves under a still pointer while data loads; so open it again
  * until the item has been pressed.
  */
 async function fromHelp(page: Page, item: string | RegExp): Promise<void> {
-  const help = page.locator('.app-header').getByRole('button', { name: 'Help' });
+  const menu = page.locator('.app-header').getByRole('button', { name: 'Menu' });
   await expect(async () => {
-    if ((await help.getAttribute('aria-expanded')) !== 'true') await help.click();
+    if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();
     await page.getByRole('button', { name: item }).click({ timeout: 2000 });
   }).toPass({ timeout: 30_000 });
 }

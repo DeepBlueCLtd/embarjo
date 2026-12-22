@@ -13,26 +13,42 @@ export function watchErrors(page: Page): string[] {
   return errors;
 }
 
+/** Open the Datasets browser with the Load data button, unless it is already open. */
+export async function openBrowser(page: Page): Promise<void> {
+  const browser = page.getByTestId('datasets-browser');
+  if (!(await browser.isVisible())) await page.getByRole('button', { name: /Load data/ }).click();
+  await expect(browser).toBeVisible();
+}
+
+/** The Datasets browser's rows whose build state is current. */
+export function currentDatasets(page: Page) {
+  return page.locator('[data-testid^="db-row-"] .db-state.tone-ok');
+}
+
 /**
- * Open the app with the three synthetic demo trips, add the Datasets panel (the app
- * starts with no panels) and wait until the trips are ready.
+ * Open the app with the three synthetic demo trips and wait, in the Datasets browser,
+ * until all three are built.
  */
 export async function openWithDemo(page: Page): Promise<void> {
   await skipTours(page);
   await page.goto('./');
-  await addPanel(page, 'Datasets');
-  await expect(page.locator('.dataset .badge.ready')).toHaveCount(3, { timeout: 90_000 });
+  await openBrowser(page);
+  await expect(currentDatasets(page)).toHaveCount(3, { timeout: 90_000 });
 }
 
 export function datasetRow(page: Page, text: string) {
-  return page.locator('.dataset', { hasText: text });
+  return page.locator('[data-testid^="db-row-"]', { hasText: text });
 }
 
-/** Open a demo trip in Context A. */
+/** Load a demo trip in the Datasets browser and choose it in Context A. */
 export async function openTrip(page: Page, text: string): Promise<void> {
-  await datasetRow(page, text)
-    .getByRole('button', { name: /Open in Context A/ })
-    .click();
+  await openBrowser(page);
+  const load = datasetRow(page, text).getByRole('button', { name: 'Load', exact: true });
+  if (await load.count()) await load.click();
+  await page.getByTestId('datasets-browser').getByRole('button', { name: 'Done' }).click();
+  const choice = page.getByLabel('Context A dataset');
+  const value = await choice.locator('option', { hasText: text }).getAttribute('value');
+  await choice.selectOption(value!);
   await expect(page.locator('.status-footer')).toContainText(text);
 }
 
@@ -45,7 +61,7 @@ export async function pickParams(page: Page, testId: string, names: RegExp[]): P
   await page.locator('.app-header .brand').click();
 }
 
-/** Add a panel with the header's Add panel button. */
+/** Add a panel with the top bar's Add panel button. */
 export async function addPanel(page: Page, title: string): Promise<void> {
   await page.locator('.app-header').getByRole('button', { name: 'Add panel' }).click();
   await page
