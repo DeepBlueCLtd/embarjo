@@ -5,7 +5,7 @@
 applies decision record 0007 (one row per sensor pack; models align packs). FR-58 added
 19 December 2026 (decision record 0008, awaiting sign-off). FR-13, FR-29, FR-30, FR-32,
 FR-33 and FR-35 reworded 22 December 2026 for the screen layout of decision record 0009
-(awaiting sign-off). Pre-contract.
+(accepted by the owner). Pre-contract.
 **Owner:** project tech lead.
 **Related documents:** API contract `docs/api-contract.md` (v0.12);
 decision records `docs/decisions/`; delivery plan `docs/delivery-plan.md`;

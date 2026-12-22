@@ -375,8 +375,9 @@ an in-process mock adapter and an HTTP adapter; `[FR-01]`-style requirement tags
 titles; Zustand for client state; dockview for docking; `apache-arrow` for Arrow
 decoding; one TypeScript synthetic generator in `synth/`.
 
-**Proposed** in decision record 0009 (awaiting the owner's sign-off): the screen layout
-by scope, the Datasets browser in place of a Datasets panel, context colour as a frame.
+**Decided** in decision record 0009 (accepted by the owner, 22 December 2026): the screen
+layout by scope, the Datasets browser in place of a Datasets panel, context colour as a
+frame.
 
 **Proposed** in decision record 0008 (awaiting the owner's sign-off): the verification
 extension as a vendor section of the contract, off by default; the job runner seam; the

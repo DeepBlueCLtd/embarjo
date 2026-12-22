@@ -1,8 +1,8 @@
 # 0009. One screen layout, organised by scope
 
-**Status:** Proposed, 22 December 2026. The owner chose the approach, tried it as an
-opt-in prototype and asked for it to become the default the same day; this record awaits
-the owner's sign-off.
+**Status:** Accepted by the owner, 22 December 2026. The owner chose the approach, tried
+it as an opt-in prototype, asked for it to become the default and accepted this record
+the same day.
 **Decides:** how the analyst's screen is organised (SRD FR-13, FR-29, FR-30, FR-32, FR-33,
 FR-35), and where choosing data lives.
 
