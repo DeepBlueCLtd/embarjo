@@ -1,0 +1,105 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "operatorLabel",
+  "description": "operatorLabel(op): the label shown for an operator. expect.result is the label.",
+  "cases": [
+    {
+      "id": "OL-01",
+      "rules": [
+        "FB-05"
+      ],
+      "status": "incidental",
+      "title": "Label for isNull",
+      "given": {
+        "op": "isNull"
+      },
+      "expect": {
+        "result": "is empty"
+      }
+    },
+    {
+      "id": "OL-02",
+      "rules": [
+        "FB-05"
+      ],
+      "status": "incidental",
+      "title": "Label for <>",
+      "given": {
+        "op": "<>"
+      },
+      "expect": {
+        "result": "≠"
+      }
+    },
+    {
+      "id": "OL-03",
+      "rules": [
+        "FB-05"
+      ],
+      "status": "incidental",
+      "title": "Label for >=",
+      "given": {
+        "op": ">="
+      },
+      "expect": {
+        "result": "≥"
+      }
+    },
+    {
+      "id": "OL-04",
+      "rules": [
+        "FB-05"
+      ],
+      "status": "incidental",
+      "title": "Label for <=",
+      "given": {
+        "op": "<="
+      },
+      "expect": {
+        "result": "≤"
+      }
+    },
+    {
+      "id": "OL-05",
+      "rules": [
+        "FB-05"
+      ],
+      "status": "incidental",
+      "title": "Label for >",
+      "given": {
+        "op": ">"
+      },
+      "expect": {
+        "result": ">"
+      }
+    },
+    {
+      "id": "OL-06",
+      "rules": [
+        "FB-05"
+      ],
+      "status": "incidental",
+      "title": "Label for between",
+      "given": {
+        "op": "between"
+      },
+      "expect": {
+        "result": "between"
+      }
+    },
+    {
+      "id": "OL-07",
+      "rules": [
+        "FB-05"
+      ],
+      "status": "incidental",
+      "title": "Label for like",
+      "given": {
+        "op": "like"
+      },
+      "expect": {
+        "result": "like"
+      }
+    }
+  ]
+}
