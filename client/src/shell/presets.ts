@@ -8,6 +8,7 @@ import type { View } from '../state/store';
 import { newContext, useStore } from '../state/store';
 import { addPanel, applyLayout, dockApi } from './Dock';
 import { openDataset } from './actions';
+import { RAILS } from './rails/flag';
 
 export interface PresetPanel {
   type: string;
@@ -142,6 +143,17 @@ export const PRESETS: Preset[] = [
   },
 ];
 
+/** Panels keep their settings under a key of their own; a preset's recipe lists them flat. */
+const SETTINGS_KEY: Record<string, string> = { plot: 'plot', map: 'map', statistics: 'stats' };
+
+export function presetSettings(
+  type: string,
+  settings: Record<string, unknown>,
+): Record<string, unknown> {
+  const key = SETTINGS_KEY[type];
+  return key ? { [key]: settings } : settings;
+}
+
 function buildPanels(panels: PresetPanel[]): void {
   const api = dockApi();
   if (!api) return;
@@ -150,6 +162,8 @@ function buildPanels(panels: PresetPanel[]): void {
   let previous: string | null = null;
   const settings: Record<string, Record<string, unknown>> = {};
   for (const p of panels) {
+    // In the rails shell the trip catalogue is a page, not a panel.
+    if (RAILS && p.type === 'datasets') continue;
     const id = addPanel(p.type, ctxIds[p.context] ?? ctxIds[0] ?? null);
     if (!id) continue;
     const panel = api.getPanel(id);
@@ -161,7 +175,7 @@ function buildPanels(panels: PresetPanel[]): void {
           p.direction === 'below' ? 'bottom' : p.direction === 'within' ? 'center' : 'right',
       });
     }
-    if (p.settings) settings[id] = p.settings;
+    if (p.settings) settings[id] = presetSettings(p.type, p.settings);
     previous = id;
   }
   useStore.getState().setView((v) => ({

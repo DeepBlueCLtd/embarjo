@@ -10,6 +10,7 @@ import { useSavedPresets } from '../persist/presetsStore';
 import { useStore } from '../state/store';
 import { addPanel } from './Dock';
 import { PRESETS, applyPreset } from './presets';
+import { RAILS } from './rails/flag';
 import { useUi } from './ui';
 
 export function PanelIcon({ d, size = 16 }: { d?: string; size?: number }) {
@@ -33,7 +34,7 @@ export function PanelIcon({ d, size = 16 }: { d?: string; size?: number }) {
 export function PanelTiles({ onPick }: { onPick?: (p: PanelDefinition) => void }) {
   return (
     <div className="panel-tiles" data-testid="panel-tiles">
-      {PANELS.map((p) => (
+      {PANELS.filter((p) => !(RAILS && p.type === 'datasets')).map((p) => (
         <button
           key={p.type}
           className="panel-tile"

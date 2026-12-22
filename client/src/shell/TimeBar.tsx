@@ -61,7 +61,7 @@ export function stepCursor(seconds: number): void {
   );
 }
 
-function ReplayControls() {
+export function ReplayControls() {
   const playing = useStore((s) => s.session.playing);
   const replay = useStore((s) => s.view.replay);
   const setView = useStore((s) => s.setView);
@@ -181,22 +181,40 @@ function useOverview(ctx: Context) {
   return { overview, param, d };
 }
 
-function ContextTimeRow({ ctx, master }: { ctx: Context; master: boolean }) {
+/** A context's window over its trip, and the ways to change it. */
+export function useContextWindow(ctx: Context) {
   const view = useStore((s) => s.view);
-  const { overview, param, d } = useOverview(ctx);
-  const records = useSavedPresets((s) => s.records);
-  const queryables = useStore((s) => (ctx.dataset ? s.session.queryables[ctx.dataset] : undefined));
+  const d = useStore((s) => s.session.datasets.find((x) => x.id === ctx.dataset)?.properties);
+  const window = effectiveWindow(view, ctx);
+  const span: [number, number] | null =
+    d?.time_start && d.time_end
+      ? [Date.parse(d.time_start) / 1000, Date.parse(d.time_end) / 1000]
+      : null;
+  const editable = !ctx.parent && !!span;
+  const setWindow = (w: [number, number], undoable = true) => {
+    if (!span) return;
+    const a = Math.max(span[0], Math.min(w[0], w[1] - 60));
+    const b = Math.min(span[1], Math.max(w[1], a + 60));
+    updateContext(ctx.id, { window: [Math.round(a), Math.round(b)] }, undoable);
+  };
+  const zoom = (factor: number, centre?: number) => {
+    if (!window) return;
+    const c = centre ?? (window[0] + window[1]) / 2;
+    setWindow([c - (c - window[0]) * factor, c + (window[1] - c) * factor]);
+  };
+  return { span, window, editable, setWindow, zoom, position: view.replay.position };
+}
+
+/** The overview strip of one context: coverage, annotations, the window and the cursor. */
+export function OverviewCanvas({ ctx }: { ctx: Context }) {
+  const { overview } = useOverview(ctx);
+  const { span, window, editable, setWindow, zoom, position } = useContextWindow(ctx);
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{
     mode: 'pan' | 'start' | 'end' | 'new';
     x0: number;
     w0: [number, number];
   } | null>(null);
-  const window = effectiveWindow(view, ctx);
-  const span: [number, number] | null =
-    d?.time_start && d.time_end
-      ? [Date.parse(d.time_start) / 1000, Date.parse(d.time_end) / 1000]
-      : null;
   const theme = useStore((s) => s.prefs.theme);
 
   useEffect(() => {
@@ -257,12 +275,185 @@ function ContextTimeRow({ ctx, master }: { ctx: Context; master: boolean }) {
       g.strokeStyle = ctx.colour;
       g.lineWidth = 2 * devicePixelRatio;
       g.strokeRect(x(window[0]), 1, x(window[1]) - x(window[0]), h - 2);
-      const cursor = window[0] + view.replay.position;
+      const cursor = window[0] + position;
       g.fillStyle = '#ff4d4d';
       g.fillRect(x(cursor) - devicePixelRatio, 0, 2 * devicePixelRatio, h);
     }
   });
 
+  if (!span) return null;
+  const toTime = (clientX: number) => {
+    const r = canvas.current!.getBoundingClientRect();
+    return span[0] + ((clientX - r.left) / r.width) * (span[1] - span[0]);
+  };
+  return (
+    <canvas
+      ref={canvas}
+      className="overview"
+      data-tour="app-slider"
+      aria-label={`${ctx.name} time window over the trip`}
+      onWheel={(e) => editable && zoom(e.deltaY > 0 ? 1.25 : 0.8, toTime(e.clientX))}
+      onPointerDown={(e) => {
+        if (!editable || !window) return;
+        const t = toTime(e.clientX);
+        const r = canvas.current!.getBoundingClientRect();
+        const px = (span[1] - span[0]) / r.width;
+        const mode =
+          Math.abs(t - window[0]) < 6 * px
+            ? 'start'
+            : Math.abs(t - window[1]) < 6 * px
+              ? 'end'
+              : t > window[0] && t < window[1]
+                ? 'pan'
+                : 'new';
+        drag.current = { mode, x0: t, w0: window };
+        (e.target as HTMLElement).setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        const dr = drag.current;
+        if (!dr) return;
+        const t = toTime(e.clientX);
+        const dt = t - dr.x0;
+        if (dr.mode === 'pan') setWindow([dr.w0[0] + dt, dr.w0[1] + dt], false);
+        else if (dr.mode === 'start') setWindow([t, dr.w0[1]], false);
+        else if (dr.mode === 'end') setWindow([dr.w0[0], t], false);
+        else if (Math.abs(dt) > 60) setWindow([Math.min(dr.x0, t), Math.max(dr.x0, t)], false);
+      }}
+      onPointerUp={() => {
+        if (drag.current && window) setWindow(window, true);
+        drag.current = null;
+      }}
+    />
+  );
+}
+
+/** A typed start or end time of a context's window. */
+export function WindowInput({ ctx, edge }: { ctx: Context; edge: 0 | 1 }) {
+  const { window, editable, setWindow } = useContextWindow(ctx);
+  return (
+    <input
+      className="time-input"
+      aria-label={`${ctx.name} window ${edge === 0 ? 'start' : 'end'}`}
+      key={`${edge}${window?.[edge]}`}
+      defaultValue={window ? formatTime(window[edge], 'UTC') : ''}
+      disabled={!editable}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && window) {
+          const t = parseIsoTime(e.currentTarget.value);
+          if (!Number.isNaN(t)) setWindow(edge === 0 ? [t, window[1]] : [window[0], t]);
+        }
+      }}
+    />
+  );
+}
+
+/** Zoom in, zoom out, whole trip, and the window's length. */
+export function WindowZoom({ ctx }: { ctx: Context }) {
+  const { span, window, editable, setWindow, zoom } = useContextWindow(ctx);
+  return (
+    <>
+      <button
+        className="icon"
+        disabled={!editable}
+        onClick={() => zoom(0.5)}
+        title="Zoom in"
+        aria-label="Zoom in"
+      >
+        +
+      </button>
+      <button
+        className="icon"
+        disabled={!editable}
+        onClick={() => zoom(2)}
+        title="Zoom out"
+        aria-label="Zoom out"
+      >
+        −
+      </button>
+      <button
+        className="icon"
+        disabled={!editable}
+        onClick={() => span && setWindow(span)}
+        title="Whole trip"
+        aria-label="Whole trip"
+      >
+        ↔
+      </button>
+      <span className="muted">{window ? formatDuration(window[1] - window[0]) : ''}</span>
+    </>
+  );
+}
+
+/** Jump to a saved data-of-interest record, or save the current window as one (FR-49). */
+export function DataOfInterestSelect({ ctx }: { ctx: Context }) {
+  const { window, editable, setWindow } = useContextWindow(ctx);
+  const records = useSavedPresets((s) => s.records);
+  return (
+    <select
+      aria-label="Data of interest"
+      value=""
+      disabled={!editable}
+      onChange={(e) => {
+        const v = e.target.value;
+        if (v === '__save' && window) {
+          const dataset = ctx.dataset!;
+          const span = window;
+          void askText('Save data of interest', 'Label for this record').then((label) => {
+            if (label) void saveDataOfInterest({ label, dataset, window: span });
+          });
+        } else {
+          const r = records.find((x) => x.id === v);
+          if (r) setWindow(r.window);
+        }
+      }}
+    >
+      <option value="">Data of interest…</option>
+      {records
+        .filter((r) => r.dataset === ctx.dataset)
+        .map((r) => (
+          <option key={r.id} value={r.id}>
+            {r.label}
+          </option>
+        ))}
+      <option value="__save">Save current window…</option>
+    </select>
+  );
+}
+
+/** The parameter drawn on a context's overview strip. */
+export function OverviewParameterSelect({ ctx }: { ctx: Context }) {
+  const queryables = useStore((s) => (ctx.dataset ? s.session.queryables[ctx.dataset] : undefined));
+  const param = useStore(
+    (s) => (s.view.panelSettings[`timebar-${ctx.id}`]?.parameter as string | undefined) ?? '',
+  );
+  return (
+    <select
+      aria-label="Overview parameter"
+      value={param}
+      onChange={(e) =>
+        useStore.getState().setView((v) => ({
+          ...v,
+          panelSettings: {
+            ...v.panelSettings,
+            [`timebar-${ctx.id}`]: { parameter: e.target.value },
+          },
+        }))
+      }
+    >
+      <option value="">Overview: coverage only</option>
+      {Object.entries(queryables?.properties ?? {})
+        .filter(([, p]) => p['x-uuv-kind'] === 'continuous' || p['x-uuv-kind'] === 'circular')
+        .map(([k, p]) => (
+          <option key={k} value={k}>
+            {p.title}
+          </option>
+        ))}
+    </select>
+  );
+}
+
+function ContextTimeRow({ ctx, master }: { ctx: Context; master: boolean }) {
+  const { span } = useContextWindow(ctx);
   if (!ctx.dataset || !span) {
     return (
       <div className="time-row empty">
@@ -270,166 +461,16 @@ function ContextTimeRow({ ctx, master }: { ctx: Context; master: boolean }) {
       </div>
     );
   }
-  const toTime = (clientX: number) => {
-    const r = canvas.current!.getBoundingClientRect();
-    return span[0] + ((clientX - r.left) / r.width) * (span[1] - span[0]);
-  };
-  const setWindow = (w: [number, number], undoable = true) => {
-    const a = Math.max(span[0], Math.min(w[0], w[1] - 60));
-    const b = Math.min(span[1], Math.max(w[1], a + 60));
-    updateContext(ctx.id, { window: [Math.round(a), Math.round(b)] }, undoable);
-  };
-  const zoom = (factor: number, centre?: number) => {
-    if (!window) return;
-    const c = centre ?? (window[0] + window[1]) / 2;
-    setWindow([c - (c - window[0]) * factor, c + (window[1] - c) * factor]);
-  };
-  const editable = !ctx.parent;
   return (
     <div className="time-row">
       <span className="swatch" style={{ background: ctx.colour }} title={ctx.name} />
-      <input
-        className="time-input"
-        aria-label={`${ctx.name} window start`}
-        key={`s${window?.[0]}`}
-        defaultValue={window ? formatTime(window[0], 'UTC') : ''}
-        disabled={!editable}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && window) {
-            const t = parseIsoTime(e.currentTarget.value);
-            if (!Number.isNaN(t)) setWindow([t, window[1]]);
-          }
-        }}
-      />
-      <canvas
-        ref={canvas}
-        className="overview"
-        data-tour="app-slider"
-        aria-label={`${ctx.name} time window over the trip`}
-        onWheel={(e) => editable && zoom(e.deltaY > 0 ? 1.25 : 0.8, toTime(e.clientX))}
-        onPointerDown={(e) => {
-          if (!editable || !window) return;
-          const t = toTime(e.clientX);
-          const r = canvas.current!.getBoundingClientRect();
-          const px = (span[1] - span[0]) / r.width;
-          const mode =
-            Math.abs(t - window[0]) < 6 * px
-              ? 'start'
-              : Math.abs(t - window[1]) < 6 * px
-                ? 'end'
-                : t > window[0] && t < window[1]
-                  ? 'pan'
-                  : 'new';
-          drag.current = { mode, x0: t, w0: window };
-          (e.target as HTMLElement).setPointerCapture(e.pointerId);
-        }}
-        onPointerMove={(e) => {
-          const dr = drag.current;
-          if (!dr) return;
-          const t = toTime(e.clientX);
-          const dt = t - dr.x0;
-          if (dr.mode === 'pan') setWindow([dr.w0[0] + dt, dr.w0[1] + dt], false);
-          else if (dr.mode === 'start') setWindow([t, dr.w0[1]], false);
-          else if (dr.mode === 'end') setWindow([dr.w0[0], t], false);
-          else if (Math.abs(dt) > 60) setWindow([Math.min(dr.x0, t), Math.max(dr.x0, t)], false);
-        }}
-        onPointerUp={() => {
-          if (drag.current && window) setWindow(window, true);
-          drag.current = null;
-        }}
-      />
-      <input
-        className="time-input"
-        aria-label={`${ctx.name} window end`}
-        key={`e${window?.[1]}`}
-        defaultValue={window ? formatTime(window[1], 'UTC') : ''}
-        disabled={!editable}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && window) {
-            const t = parseIsoTime(e.currentTarget.value);
-            if (!Number.isNaN(t)) setWindow([window[0], t]);
-          }
-        }}
-      />
+      <WindowInput ctx={ctx} edge={0} />
+      <OverviewCanvas ctx={ctx} />
+      <WindowInput ctx={ctx} edge={1} />
       <div className="time-tools">
-        <button
-          className="icon"
-          disabled={!editable}
-          onClick={() => zoom(0.5)}
-          title="Zoom in"
-          aria-label="Zoom in"
-        >
-          +
-        </button>
-        <button
-          className="icon"
-          disabled={!editable}
-          onClick={() => zoom(2)}
-          title="Zoom out"
-          aria-label="Zoom out"
-        >
-          −
-        </button>
-        <button
-          className="icon"
-          disabled={!editable}
-          onClick={() => setWindow(span)}
-          title="Whole trip"
-          aria-label="Whole trip"
-        >
-          ↔
-        </button>
-        <span className="muted">{window ? formatDuration(window[1] - window[0]) : ''}</span>
-        <select
-          aria-label="Data of interest"
-          value=""
-          disabled={!editable}
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v === '__save' && window) {
-              const dataset = ctx.dataset!;
-              const span = window;
-              void askText('Save data of interest', 'Label for this record').then((label) => {
-                if (label) void saveDataOfInterest({ label, dataset, window: span });
-              });
-            } else {
-              const r = records.find((x) => x.id === v);
-              if (r) setWindow(r.window);
-            }
-          }}
-        >
-          <option value="">Data of interest…</option>
-          {records
-            .filter((r) => r.dataset === ctx.dataset)
-            .map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.label}
-              </option>
-            ))}
-          <option value="__save">Save current window…</option>
-        </select>
-        <select
-          aria-label="Overview parameter"
-          value={param}
-          onChange={(e) =>
-            useStore.getState().setView((v) => ({
-              ...v,
-              panelSettings: {
-                ...v.panelSettings,
-                [`timebar-${ctx.id}`]: { parameter: e.target.value },
-              },
-            }))
-          }
-        >
-          <option value="">Overview: coverage only</option>
-          {Object.entries(queryables?.properties ?? {})
-            .filter(([, p]) => p['x-uuv-kind'] === 'continuous' || p['x-uuv-kind'] === 'circular')
-            .map(([k, p]) => (
-              <option key={k} value={k}>
-                {p.title}
-              </option>
-            ))}
-        </select>
+        <WindowZoom ctx={ctx} />
+        <DataOfInterestSelect ctx={ctx} />
+        <OverviewParameterSelect ctx={ctx} />
         {master && <ReplayControls />}
       </div>
     </div>

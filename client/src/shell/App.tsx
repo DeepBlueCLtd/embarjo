@@ -20,6 +20,8 @@ import { AnnotateDialog } from './AnnotateDialog';
 import { AskDialog } from './Ask';
 import { EmptyDock } from './AddPanel';
 import { FilterDialog } from './FilterDialog';
+import { RailsShell } from './rails/RailsApp';
+import { RAILS } from './rails/flag';
 
 export function App() {
   const theme = useStore((s) => s.prefs.theme);
@@ -56,12 +58,18 @@ export function App() {
       );
   };
   return (
-    <div className="app">
-      <Header />
-      <FilterBar />
-      <TimeBar />
-      <Dock onReady={onReady} empty={EmptyDock} />
-      <StatusFooter />
+    <div className={RAILS ? 'app rails' : 'app'}>
+      {RAILS ? (
+        <RailsShell onReady={onReady} />
+      ) : (
+        <>
+          <Header />
+          <FilterBar />
+          <TimeBar />
+          <Dock onReady={onReady} empty={EmptyDock} />
+          <StatusFooter />
+        </>
+      )}
       <StatusPanel />
       <ImportDialog />
       <HelpDialog />

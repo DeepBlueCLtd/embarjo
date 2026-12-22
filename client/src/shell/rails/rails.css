@@ -1,0 +1,359 @@
+/* Rails shell prototype: each scope has one edge. Top = app and session, left = contexts,
+   bottom = time, middle = panels. Context colour frames panels; it never colours data. */
+.app.rails {
+  grid-template-rows: auto 1fr auto auto;
+}
+.rails-top {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.rails-top .brand {
+  white-space: nowrap;
+}
+.rails-top button.on,
+.rails-places button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.rails-top button.attention {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.rails-places {
+  display: flex;
+}
+.rails-places button {
+  border-radius: 0;
+}
+.rails-places button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.rails-places button:last-child {
+  border-radius: 0 4px 4px 0;
+  border-left: none;
+}
+.menu-items.align-right {
+  left: auto;
+  right: 0;
+}
+.menu-items hr {
+  width: 100%;
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 2px 0;
+}
+
+.rails-body {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  min-height: 0;
+}
+.rails-main {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+}
+.rails-main > .dock {
+  grid-area: 1 / 1;
+}
+
+/* Left rail: contexts */
+.rail {
+  width: 292px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+}
+.rail.collapsed {
+  width: 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+.rail-dot {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid;
+  background: transparent;
+  font-weight: 700;
+}
+.rail-head,
+.rail-foot {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+}
+.rail-foot {
+  border-top: 1px solid var(--border);
+}
+.rail-foot select {
+  width: 100%;
+}
+.rail-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 8px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ctx-card {
+  border: 1px solid var(--border);
+  border-left: 5px solid;
+  border-radius: 4px;
+  background: var(--bg);
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ctx-card > header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ctx-card h4 {
+  margin: 4px 0 0;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 600;
+}
+.ctx-card select,
+.ctx-card .time-input {
+  width: 100%;
+  min-width: 0;
+}
+.ctx-card .offset input {
+  width: 4.5em;
+  margin: 0 3px;
+}
+.ctx-window {
+  display: grid;
+  gap: 4px;
+}
+.ctx-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ctx-card .chips {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.ctx-card .filter-chip {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.ctx-sliders {
+  height: 250px;
+  display: flex;
+  border: 1px solid var(--grid);
+  border-radius: 3px;
+  overflow-x: auto;
+}
+.ctx-sliders > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Bottom: one time strip */
+.rails-strip {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  border-bottom: none;
+}
+.strip-lanes {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.strip-lane {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.strip-lane .overview {
+  height: 26px;
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+.strip-tag {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 2px solid;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+}
+.strip-when {
+  width: 215px;
+  flex: none;
+  white-space: nowrap;
+}
+.strip-empty {
+  flex: 1;
+}
+.rails-strip .replay {
+  flex-wrap: nowrap;
+}
+
+/* Panels: context colour is the frame */
+.rails .panel.framed {
+  border: 2px solid var(--ctx);
+}
+.rails .panel.framed > .panel-frame-bar {
+  background: color-mix(in srgb, var(--ctx) 20%, var(--bg2));
+  border-bottom-color: var(--ctx);
+}
+.rails .panel.framed .context-badge {
+  border-color: transparent !important;
+  font-weight: 600;
+}
+.rails .panel.settings-closed .panel-toolbar {
+  display: none;
+}
+.rails .panel-toolbar .selection-tools {
+  display: none;
+}
+.frame-selection {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+/* Trips page and annotations drawer */
+.rails-page {
+  grid-area: 1 / 1;
+  z-index: 5;
+  background: var(--bg);
+  overflow-y: auto;
+  padding: 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rails-page h2 {
+  margin: 0;
+}
+.rails-page p {
+  margin: 0;
+  max-width: 70ch;
+}
+.rails-page .datasets-panel {
+  max-width: 1100px;
+}
+.rails-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(460px, 90%);
+  z-index: 6;
+  background: var(--bg);
+  border-left: 1px solid var(--border);
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.rails-drawer > header {
+  display: flex;
+  align-items: center;
+  padding: 4px 8px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+}
+.rails-drawer > div {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Track stack panel */
+.tracks-panel {
+  min-height: 0;
+}
+.track-stack {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.track {
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  min-height: 0;
+  border-bottom: 1px solid var(--grid);
+}
+.track.grow {
+  flex: 1;
+}
+.track-head {
+  padding: 3px 6px;
+  border-right: 1px solid var(--grid);
+  background: var(--bg2);
+  font-size: 11.5px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.track-head b {
+  overflow-wrap: anywhere;
+}
+.track-body {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.track-body > canvas.lane {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.track.lane-row {
+  height: 20px;
+  flex: none;
+}
+.track .u-legend {
+  display: none;
+}
+
+.rails .panel-frame-bar {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.rails .panel-frame-bar button {
+  white-space: nowrap;
+  flex: none;
+}
+.ctx-card > header {
+  flex-wrap: wrap;
+}
