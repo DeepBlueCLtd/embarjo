@@ -1,12 +1,12 @@
 /**
- * Rails shell prototype: one time strip along the bottom. A slim lane per context on its
+ * one time strip along the bottom. A slim lane per context on its
  * own trip's span, and the replay controls once, beside the lanes, because one master
  * clock drives every context (FR-41).
  */
-import { useStore } from '../../state/store';
-import { OverviewCanvas, ReplayControls, useContextWindow } from '../TimeBar';
-import type { Context } from '../../state/store';
-import { formatDuration, formatTime } from '../../util/format';
+import { useStore } from '../state/store';
+import { OverviewCanvas, ReplayControls, useContextWindow } from './TimeBar';
+import type { Context } from '../state/store';
+import { formatDuration, formatTime } from '../util/format';
 import { contextLetter } from './Rail';
 
 function Lane({ ctx }: { ctx: Context }) {
@@ -28,7 +28,7 @@ function Lane({ ctx }: { ctx: Context }) {
 export function TimeStrip() {
   const contexts = useStore((s) => s.view.contexts);
   return (
-    <div className="timebar rails-strip" data-tour="app-timebar">
+    <div className="timebar time-strip" data-tour="app-timebar">
       <div className="strip-lanes">
         {contexts.map((c) => (
           <Lane key={c.id} ctx={c} />

@@ -15,6 +15,7 @@ flowchart LR
   end
   W --> DL[Data layer: one query per context]
   DL --> P1[Plot]
+  DL --> P6[Track stack]
   DL --> P2[Map]
   DL --> P3[Table]
   DL --> P4[Statistics]
@@ -24,11 +25,11 @@ flowchart LR
 
 ## Shared behaviour
 
-- **PAN-01 [Required]** Panel types, in this order in the "add panel" list: Datasets,
-  Plot, Map, Data table, Annotations, Sliders, Statistics. Any number of each may be
-  open. Every panel except Datasets binds to a context, shown by the context's colour
-  badge, and can be moved to another context. A panel with no dataset in its context
-  says "Open a trip in this context from the Datasets panel."
+- **PAN-01 [Required]** Panel types, in this order in the "add panel" list: Plot, Track
+  stack, Map, Data table, Annotations, Sliders, Statistics. Any number of each may be
+  open. Every panel binds to a context and can be moved to another context. A panel with
+  no dataset in its context says "Choose a dataset for this context: use Load data in the
+  Contexts panel." The catalogue of datasets is not a panel (PAN-18).
 - **PAN-02 [Required]** A panel declares the parameters it needs; the data layer fetches
   the union for each context in one query (WSP-08). Raw rows carry a parameter under its
   name; an overview level carries `<name>_mean`, `_min`, `_max` (continuous),
@@ -72,7 +73,7 @@ flowchart LR
 
 ## Panel types
 
-- **PAN-12 [Required]** **Map**: a small always-visible toolbar with projection (Web
+- **PAN-12 [Required]** **Map**: settings (PAN-21) with projection (Web
   Mercator, equirectangular, polar stereographic north and south) and overlays (track,
   graticule, annotations, climatology heatmap of temperature or salinity, off by
   default). The projection defaults to polar north when the trip's latitude is above
@@ -119,11 +120,40 @@ flowchart LR
   k = 3 by default) over chosen parameters of the context's data in view, for one chosen
   pack (the first in id order by default; mixing packs would count each moment once per
   pack), recomputed when the view changes; settings saved, results not; "n of N points" when down-sampled.
-- **PAN-18 [Required]** **Datasets**: the catalogue with each trip's label, span,
-  status, stale flag and running job; actions open (in a context, with the whole trip as
-  the window), import, relabel, delete (asks first), rebuild now (or later, for a stale
-  dataset), keep or discard a build awaiting a choice, start and delete cold-start
-  variants, and open a variant in a context.
+- **PAN-18 [Required]** **Datasets browser**: a page over the dock, not a panel, opened
+  and closed with a large "Load data" control at the top of the contexts rail (WSP-18).
+  It lists every dataset in the catalogue with its label, span, size, a text search and
+  a choice of all, loaded, not loaded, stale or needing attention. Each row shows two
+  states: *loaded* or *not loaded* in this session (WSP-01), and its build state
+  (current, stale, partial, building, failed, deleted with annotations kept, sources
+  missing) with any running job. Choosing a row shows its details (packs and their
+  spans, source files, rows set aside, run variants, versions) and the management
+  actions: relabel, delete (asks first), rebuild now (or later, for a stale dataset),
+  keep or discard a build awaiting a choice, start and delete cold-start variants. The
+  page also starts the import of a new trip. Loading a dataset adds it to the loaded
+  list; the first dataset loaded while the first context has none also opens in that
+  context (WSP-03). A dataset shown by a context cannot be unloaded.
+- **PAN-19 [Required]** **Track stack**: one or more numeric parameters, each drawn as
+  its own track, stacked on one shared time axis; zooming or selecting on one track
+  applies to all, and one cursor crosses every track. Packs are chosen and coloured as
+  on the plot (PAN-13). Two thin lanes under the tracks show where rows are present
+  after the context's filters, and where the trip's time-ranged annotations lie. The
+  presence lane is drawn from gaps between the returned rows (PAN-05), so it does not
+  tell rows a filter excluded from rows never recorded **[Incidental]**.
+- **PAN-20 [Required]** Frames. Every panel is framed in its context's colour and names
+  the context in its header. Context colour is never used for a line, a point or a
+  track; colour inside a panel belongs to the data. Packs are coloured in id order from
+  `#2fc4ad #b98cf5 #a8c937 #f2708f #9aa3ad`, cycling **[Incidental]**: none is a
+  context colour (WSP-01). The map's track is drawn in its pack's colour unless coloured
+  by a parameter.
+- **PAN-21 [Required]** Header and settings. A panel header is one row: title, context,
+  resolution, selection actions, a settings control, help, save as image, close. On the
+  plot, track stack, map, statistics and data table the panel's settings are hidden
+  until the settings control is pressed; opening a panel's tour opens them. Tools are
+  not settings and stay visible: the map's "Draw area". While the context has a
+  selection, every panel of that context shows on its frame what is selected (the length
+  of a time range, or "Area selected") with zoom to it (time ranges only), annotate it,
+  and clear it.
 
 ## Fixtures
 

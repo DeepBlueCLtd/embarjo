@@ -1,37 +1,15 @@
-/* Rails shell prototype: each scope has one edge. Top = app and session, left = contexts,
+/* Shell layout (decision record 0009): each scope has one edge. Top = app and session, left = contexts,
    bottom = time, middle = panels. Context colour frames panels; it never colours data. */
-.app.rails {
-  grid-template-rows: auto 1fr auto auto;
-}
-.rails-top {
+.top-bar {
   flex-wrap: nowrap;
   gap: 6px;
 }
-.rails-top .brand {
+.top-bar .brand {
   white-space: nowrap;
 }
-.rails-top button.on,
-.rails-places button.on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
-}
-.rails-top button.attention {
+.top-bar button.attention {
   border-color: var(--warn);
   color: var(--warn);
-}
-.rails-places {
-  display: flex;
-}
-.rails-places button {
-  border-radius: 0;
-}
-.rails-places button:first-child {
-  border-radius: 4px 0 0 4px;
-}
-.rails-places button:last-child {
-  border-radius: 0 4px 4px 0;
-  border-left: none;
 }
 .menu-items.align-right {
   left: auto;
@@ -44,18 +22,18 @@
   margin: 2px 0;
 }
 
-.rails-body {
+.app-body {
   display: grid;
   grid-template-columns: auto 1fr;
   min-height: 0;
 }
-.rails-main {
+.app-main {
   position: relative;
   min-width: 0;
   min-height: 0;
   display: grid;
 }
-.rails-main > .dock {
+.app-main > .dock {
   grid-area: 1 / 1;
 }
 
@@ -171,7 +149,7 @@
 }
 
 /* Bottom: one time strip */
-.rails-strip {
+.time-strip {
   flex-direction: row;
   align-items: center;
   gap: 12px;
@@ -215,26 +193,25 @@
 .strip-empty {
   flex: 1;
 }
-.rails-strip .replay {
+.time-strip .replay {
   flex-wrap: nowrap;
 }
 
 /* Panels: context colour is the frame */
-.rails .panel.framed {
+.app .panel.framed {
   border: 2px solid var(--ctx);
 }
-.rails .panel.framed > .panel-frame-bar {
+.app .panel.framed > .panel-frame-bar {
   background: color-mix(in srgb, var(--ctx) 20%, var(--bg2));
   border-bottom-color: var(--ctx);
 }
-.rails .panel.framed .context-badge {
+.app .panel.framed .context-badge {
   border-color: transparent !important;
   font-weight: 600;
 }
-.rails .panel.settings-closed .panel-toolbar {
-  display: none;
-}
-.rails .panel-toolbar .selection-tools {
+/* Folded settings: only tools marked .keep stay (the map's Draw area). */
+.app .panel.settings-closed .panel-toolbar > :not(.keep),
+.app .panel.settings-closed .panel-toolbar:not(:has(.keep)) {
   display: none;
 }
 .frame-selection {
@@ -245,7 +222,7 @@
 }
 
 /* Trips page and annotations drawer */
-.rails-page {
+.app-page {
   grid-area: 1 / 1;
   z-index: 5;
   background: var(--bg);
@@ -255,17 +232,17 @@
   flex-direction: column;
   gap: 8px;
 }
-.rails-page h2 {
+.app-page h2 {
   margin: 0;
 }
-.rails-page p {
+.app-page p {
   margin: 0;
   max-width: 70ch;
 }
-.rails-page .datasets-panel {
+.app-page .datasets-panel {
   max-width: 1100px;
 }
-.rails-drawer {
+.app-drawer {
   position: absolute;
   top: 0;
   right: 0;
@@ -279,14 +256,14 @@
   flex-direction: column;
   min-height: 0;
 }
-.rails-drawer > header {
+.app-drawer > header {
   display: flex;
   align-items: center;
   padding: 4px 8px;
   background: var(--bg2);
   border-bottom: 1px solid var(--border);
 }
-.rails-drawer > div {
+.app-drawer > div {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -345,12 +322,12 @@
   display: none;
 }
 
-.rails .panel-frame-bar {
+.app .panel-frame-bar {
   flex-wrap: nowrap;
   white-space: nowrap;
   overflow: hidden;
 }
-.rails .panel-frame-bar button {
+.app .panel-frame-bar button {
   white-space: nowrap;
   flex: none;
 }

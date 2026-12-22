@@ -1,5 +1,5 @@
 /**
- * Adding panels (FR-35): the "Add panel" button in the header and the empty-dock start
+ * Adding panels (FR-35): the "Add panel" button in the top bar and the empty-dock start
  * screen. The app opens with no panels; the start screen offers every panel type as a
  * tile and the stored layouts (presets, FR-48) that open a realistic piece of analysis.
  */
@@ -56,7 +56,7 @@ export function PanelTiles({ onPick }: { onPick?: (p: PanelDefinition) => void }
   );
 }
 
-/** The header's Add panel button: a popover of panel tiles. */
+/** The top bar's Add panel button: a popover of panel tiles. */
 export function AddPanelButton() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);

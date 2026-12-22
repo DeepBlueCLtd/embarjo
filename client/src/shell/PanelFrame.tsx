@@ -7,7 +7,6 @@ import type { PanelDefinition } from '../panels/registry';
 import { updateContext, useStore } from '../state/store';
 import { formatDuration } from '../util/format';
 import { annotateSelection } from './AnnotateDialog';
-import { RAILS } from './rails/flag';
 import { startTour } from '../tours/tour';
 import { exportPanelPng } from './png';
 import { setPanelContext } from './Dock';
@@ -44,7 +43,7 @@ export function ContextBadge({
   );
 }
 
-/** Panels whose toolbar is settings (chosen once), so the rails shell can fold it away. */
+/** Panels whose toolbar is settings (chosen once), so the frame can fold it away. */
 const FOLDING = ['plot', 'tracks', 'map', 'statistics', 'table'];
 
 export function PanelFrame({
@@ -58,19 +57,20 @@ export function PanelFrame({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const Component = def.component;
-  // Rails shell prototype: the context colour frames the panel and never colours its data;
+  // The context colour frames the panel and never colours its data;
   // settings fold away behind a button; selection actions sit on the frame of every panel.
   const ctx = useStore((s) => s.view.contexts.find((c) => c.id === contextId));
-  const folding = RAILS && FOLDING.includes(def.type);
+  const folding = FOLDING.includes(def.type);
   // Open at first only where nothing can be drawn until a parameter is chosen.
   const [open, setOpen] = useState(
     () => def.type !== 'map' && useStore.getState().view.panelSettings[panelId] === undefined,
   );
-  const sel = RAILS && def.usesContext ? (ctx?.selection?.time ?? null) : null;
+  const selection = def.usesContext ? (ctx?.selection ?? null) : null;
+  const sel = selection?.time ?? null;
   const classes = [
     'panel',
     `panel-${def.type}`,
-    ...(RAILS && def.usesContext ? ['framed'] : []),
+    ...(def.usesContext ? ['framed'] : []),
     ...(folding && !open ? ['settings-closed'] : []),
   ].join(' ');
   return (
@@ -80,9 +80,7 @@ export function PanelFrame({
       data-panel-type={def.type}
       data-panel-id={panelId}
       style={
-        RAILS && def.usesContext
-          ? ({ '--ctx': ctx?.colour ?? '#888' } as React.CSSProperties)
-          : undefined
+        def.usesContext ? ({ '--ctx': ctx?.colour ?? '#888' } as React.CSSProperties) : undefined
       }
     >
       <div className="panel-frame-bar">
@@ -99,17 +97,21 @@ export function PanelFrame({
             ⚙ Settings {open ? '▴' : '▾'}
           </button>
         )}
-        {sel && contextId && (
-          <span className="selection-tools frame-selection">
-            <span className="muted small">{formatDuration(sel[1] - sel[0])} selected</span>
-            <button
-              onClick={() =>
-                updateContext(contextId, { window: [sel[0], sel[1]], selection: null })
-              }
-              title="Make the selection the context's time window"
-            >
-              Zoom
-            </button>
+        {selection && contextId && (
+          <span className="selection-tools frame-selection" data-tour="panel-selection">
+            <span className="muted small">
+              {sel ? `${formatDuration(sel[1] - sel[0])} selected` : 'Area selected'}
+            </span>
+            {sel && (
+              <button
+                onClick={() =>
+                  updateContext(contextId, { window: [sel[0], sel[1]], selection: null })
+                }
+                title="Make the selection the context's time window"
+              >
+                Zoom
+              </button>
+            )}
             <button onClick={() => annotateSelection(contextId)}>Annotate…</button>
             <button
               className="icon"
@@ -134,7 +136,11 @@ export function PanelFrame({
           title={`${def.title}: short tour`}
           data-tour="panel-help"
           aria-label={`${def.title} help`}
-          onClick={() => startTour(`panel-${def.type}`, def.tour, ref.current)}
+          onClick={() => {
+            // The tour points at settings too, so show them.
+            setOpen(true);
+            startTour(`panel-${def.type}`, def.tour, ref.current);
+          }}
         >
           ?
         </button>

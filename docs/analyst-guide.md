@@ -5,7 +5,7 @@ guided tours teach the screen; this guide explains the work.
 
 ## Importing a trip
 
-- Choose **Import trip…**. The picker is drawn by the app and lists folders on this PC; you can also paste a folder path copied from Explorer. It opens on the folder you used last.
+- Choose **Load data** at the top of the Contexts panel, then **Import a new trip…** (or press I). The picker is drawn by the app and lists folders on this PC; you can also paste a folder path copied from Explorer. It opens on the folder you used last.
 - The **trip preview** lists each sensor's files in order, their time spans and an estimated number of rows, gaps and overlaps in time between files, the estimated size and the free disk space, with a warning if less than 2 GB would be left. The preview is a quick look at the start and end of each file, so it is fast for long trips; rows that cannot be used (quarantined) and exact repeats are found during the import and listed in the import summary. Quarantined rows never stop an import. A folder with files from more than two sensors, or with two columns that would get the same parameter name, is refused with a message saying what to fix. Accented letters in column names become plain letters (`Température` → `temperature`). Nothing is imported until you confirm.
 - Give the trip a **label**. File names do not identify a trip; the folder and the label do.
 - If the same files were imported before, choose **Open existing** or **Rebuild** instead of creating a duplicate.
@@ -13,17 +13,17 @@ guided tours teach the screen; this guide explains the work.
 
 ## Contexts, windows and replay
 
-- A **context** holds a dataset, a time window, filters, a selection and a run variant. Each panel follows one context, shown by its colour badge. A **relative** context follows an absolute one with a time offset, to compare two stretches.
-- **Time is the window, not a filter.** Drag the window on the slider, drag its edges, scroll to zoom, type start and end times, or choose a saved data-of-interest record.
+- A **context** holds a dataset, a time window, filters, a selection and a run variant. Each context has a card in the **Contexts** panel at the left, holding all of these. Each panel follows one context, shown by a frame in the context's colour; colours inside a panel belong to the data, never to the context. A **relative** context follows an absolute one with a time offset, to compare two stretches.
+- **Time is the window, not a filter.** Each context has a lane on the time strip along the bottom: drag the window there, drag its edges or scroll to zoom. On the context's card, type start and end times, zoom, take the whole trip, or choose a saved data-of-interest record.
 - Long windows are shown as **overview levels** (10 s, 1 min, 10 min, 1 h summaries); each panel states its resolution.
-- **Replay** runs inside the window from stored results. Panels show either the whole window with a cursor, or data up to the cursor.
+- **Replay** sits once on the time strip, because one clock drives every context. It runs inside the window from stored results. Panels show either the whole window with a cursor, or data up to the cursor.
 
 ## Filters
 
-- The current query is the line of **filter chips** across the top. Each chip is coloured by its context and shows its filter as parts: parameter, operator, value, and AND, OR or NOT between them.
+- The current query is the **filter chips** on each context's card. Each chip shows its filter as parts: parameter, operator, value, and AND, OR or NOT between them.
 - Choose **+ Filter** (or press F) to build a filter in the **Filter Builder** popup: pick the context, add conditions, choose whether all or any must match, and tick NOT to exclude the matches.
 - In the popup the filter is a line of chips too. Tap a condition chip to edit it in the card below. For mixed logic such as *depth > 100 AND (speed < 1 OR sensor = Sonar)*, choose **+ Group**: a group has its own *all* or *any* and NOT, and shows as one bracketed chip. Tap a group chip to open it; the path above the chips leads back. Groups can hold groups.
-- On a chip, the pencil (or a double-click) reopens it in the Filter Builder, × removes it, and the tick box switches it off. Slider chips are adjusted in the Sliders panel.
+- On a chip, the pencil (or a double-click) reopens it in the Filter Builder, × removes it, and the tick box switches it off. Slider chips are adjusted with **Range sliders** on the context's card, or in a Sliders panel.
 - Filtered data is a **mask**: lines never join across excluded data.
 - A condition never matches rows where its parameter is missing, even under NOT. To include them, add an **is empty** condition and choose *any*. Text parameters offer equals and lists, not less than or greater than.
 - On overview levels a filter keeps whole summary buckets, so it may include extra rows; the panel shows a warning. Short spikes are never missed, because each bucket keeps its minimum and maximum. For windows up to 31 days the app filters exact rows instead.
@@ -38,7 +38,7 @@ guided tours teach the screen; this guide explains the work.
 
 ## Datasets, rebuilds and models
 
-- The **Datasets** panel lists every trip with its state: ready, partial, stale, building, failed, or deleted with annotations retained.
+- **Load data** opens the **Datasets browser**. It lists every trip with two states: whether it is **loaded** for this session, and its build state (current, partial, stale, building, failed, or deleted with annotations retained). Only loaded datasets appear in a context's dataset list; **Load** adds one, and the first one loaded opens in Context A. Choose a row for its details and to rebuild, relabel or delete it.
 - A **stale** dataset was built with a superseded model, climatology, mapping or format. It stays viewable; you choose **Rebuild now** or later. Nothing is rebuilt silently.
 - If a model fails during a build, you choose to **keep** the partial build or **discard** it.
 - A **cold start** reruns the models from a chosen time with their state reset, stored as a run variant you can select per context.
@@ -46,9 +46,9 @@ guided tours teach the screen; this guide explains the work.
 
 ## Saving your work
 
-- The app opens with no panels. Its start screen offers every panel type and the stored layouts; **Add panel** in the header adds any panel later.
+- The app opens with no panels. Its start screen offers every panel type and the stored layouts; **Add panel** in the top bar adds any panel later. A panel's settings are behind its **⚙ Settings** button; when something is selected, **Zoom** and **Annotate…** appear on the frame of every panel of that context.
 - **Presets** (stored layouts) bundle layout, panels, parameters, filters and contexts. Four are shipped (marked provisional until the analyst walkthrough); use **Save as** for your own.
-- Presets, layouts, saved queries and data-of-interest records live in this browser. Before backing up the user data folder, use **Help › Export all / import browser data**.
+- Presets, layouts, saved queries and data-of-interest records live in this browser. Before backing up the user data folder, use **Export all / import browser data** in the **⋯** menu.
 - **Copy state** puts a string on the clipboard that restores the full session on any installation holding the same datasets.
 
 ## Reporting a problem

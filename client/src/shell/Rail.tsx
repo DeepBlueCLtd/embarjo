@@ -1,14 +1,14 @@
 /**
- * Rails shell prototype: the left rail holds context scope. One card per context carries
+ * the left rail holds context scope. One card per context carries
  * everything that belongs to it: trip, run, time window, filters and range sliders.
  */
 import { useState } from 'react';
-import { panelByType } from '../../panels/registry';
-import type { Context } from '../../state/store';
-import { loadedDatasets, newContext, updateContext, useStore } from '../../state/store';
-import { FilterChips, SavedQueries } from '../FilterBar';
-import { DataOfInterestSelect, OverviewParameterSelect, WindowInput, WindowZoom } from '../TimeBar';
-import { useUi } from '../ui';
+import { panelByType } from '../panels/registry';
+import type { Context } from '../state/store';
+import { loadedDatasets, newContext, updateContext, useStore } from '../state/store';
+import { FilterChips, SavedQueries } from './FilterBar';
+import { DataOfInterestSelect, OverviewParameterSelect, WindowInput, WindowZoom } from './TimeBar';
+import { useUi } from './ui';
 
 /** A, B, C… from "Context A": shown beside titles so colour is never the only cue. */
 export const contextLetter = (c: Context | undefined) => c?.name.replace(/^Context\s+/, '') ?? '';
@@ -144,7 +144,7 @@ export function Rail() {
   const contexts = useStore((s) => s.view.contexts);
   const setView = useStore((s) => s.setView);
   const [open, setOpen] = useState(true);
-  const page = useUi((s) => s.railsPage);
+  const page = useUi((s) => s.page);
   const total = useStore((s) => s.session.datasets.length);
   const loadedCount = useStore((s) => loadedDatasets(s.view).length);
   if (!open)
@@ -189,9 +189,7 @@ export function Rail() {
         className="primary load-data"
         data-tour="app-import"
         aria-pressed={page === 'datasets'}
-        onClick={() =>
-          useUi.setState({ railsPage: page === 'datasets' ? 'workspace' : 'datasets' })
-        }
+        onClick={() => useUi.setState({ page: page === 'datasets' ? 'workspace' : 'datasets' })}
       >
         <span aria-hidden="true">⤓</span> Load data
         <small>

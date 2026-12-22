@@ -22,8 +22,6 @@ import type { Geometry } from '@embarjo/contracts';
 import { climatologyCube, getBasemap } from '../../api/api';
 import { contiguousRuns, useContextData } from '../../data/dataLayer';
 import { keepPacks, packColour, shownPacks, usePacks } from '../common/packs';
-import { RAILS } from '../../shell/rails/flag';
-import { annotateSelection } from '../../shell/AnnotateDialog';
 import { usePanelExport } from '../../shell/png';
 import { useStore } from '../../state/store';
 import { annotationTimes, useDatasetAnnotations } from '../common/annotations';
@@ -196,8 +194,8 @@ function MapPanel({ panelId, contextId }: PanelProps) {
       4,
       new Style({
         stroke: new Stroke({
-          // Rails shell prototype: the frame carries the context colour, the track the pack's.
-          color: RAILS && pack ? packColour(packs, pack) : (ctx?.colour ?? '#4e9af1'),
+          // The frame carries the context colour, the track the pack's.
+          color: pack ? packColour(packs, pack) : (ctx?.colour ?? '#4e9af1'),
           width: 2,
         }),
       }),
@@ -631,25 +629,13 @@ function MapPanel({ panelId, contextId }: PanelProps) {
         )}
         <span className="spacer" />
         <button
-          className={drawing ? 'active' : ''}
+          className={drawing ? 'keep active' : 'keep'}
           onClick={() => setDrawing(!drawing)}
           data-tour="map-draw"
           title="Draw an area on the map: click points, double-click to finish"
         >
           {drawing ? 'Drawing… (double-click ends)' : 'Draw area'}
         </button>
-        {ctx?.selection && contextId && (
-          <>
-            <button onClick={() => annotateSelection(contextId)}>Annotate…</button>
-            <button
-              className="icon"
-              aria-label="Clear selection"
-              onClick={() => setSelection(contextId, null)}
-            >
-              ×
-            </button>
-          </>
-        )}
       </div>
       <div className="map-wrap">
         <div

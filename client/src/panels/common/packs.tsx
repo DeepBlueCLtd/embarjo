@@ -5,9 +5,7 @@
  */
 import { useMemo } from 'react';
 import type { Columns } from '../../api/api';
-import { RAILS } from '../../shell/rails/flag';
 import { useStore } from '../../state/store';
-import { categorical } from './colour';
 
 const NO_PACKS: string[] = [];
 
@@ -31,8 +29,8 @@ export function shownPacks(all: string[], chosen: string[] | null | undefined): 
 /** Colour for a pack, by its place in the dataset's pack list (colour by pack, FR-35). */
 export const packColour = (all: string[], pack: string) => {
   const i = Math.max(0, all.indexOf(pack));
-  // Rails shell prototype: context colours frame panels, so packs keep clear of them.
-  return RAILS ? PACK_COLOURS[i % PACK_COLOURS.length]! : categorical(i);
+  // Context colours frame panels, so pack colours keep clear of them.
+  return PACK_COLOURS[i % PACK_COLOURS.length]!;
 };
 
 /** Teal, violet, lime, rose, grey: none is a context colour's blue or orange. */

@@ -76,7 +76,7 @@ follow the SRD's ID rules.
 - **D-13 Stakeholder walkthrough** (owner's direction, 12 December 2026; replaces the
   first in-app dialog): a **separate page** of the client build, `walkthrough.html`,
   over the **same API contract**, so it runs on the mock (project site, PR previews)
-  and on the real service (`/app/walkthrough.html`). The app's Help menu opens it.
+  and on the real service (`/app/walkthrough.html`). The app's menu opens it.
   - It draws the **sub-systems** of the app: analyst client, scientist command line,
     service API, climatology, catalogue and model registry, job queue and build worker,
     dataset store, trip CSV folder, import and verification, model runner, overview

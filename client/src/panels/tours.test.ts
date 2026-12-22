@@ -37,11 +37,9 @@ describe('tours [FR-40]', () => {
     (d) => d !== 'common' && statSync(join(here, d)).isDirectory(),
   );
 
-  // 'tracks' is experimental: offered only in the rails shell prototype, toured like the rest.
-  it('finds all seven panel types and the experimental track stack [FR-35] [FR-40]', () => {
+  it('finds all seven panel types [FR-35] [FR-40]', () => {
     expect(panels.sort()).toEqual([
       'annotations',
-      'datasets',
       'map',
       'plot',
       'sliders',

@@ -38,8 +38,9 @@ test('select on the plot, annotate, and export the annotations [V-06] [FR-45] [F
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.4, box.y + box.height / 2, { steps: 5 });
   await page.mouse.up();
-  await expect(page.locator('.plot-panel .selection-tools')).toContainText('selected');
-  await page.locator('.plot-panel').getByRole('button', { name: 'Annotate…' }).click();
+  // Selection actions sit on the frame of every panel on the context.
+  await expect(page.locator('.frame-selection')).toContainText('selected');
+  await page.locator('.frame-selection').getByRole('button', { name: 'Annotate…' }).click();
   const dialog = page.getByTestId('annotate-dialog');
   await dialog.getByLabel('Note').fill('Synthetic test note: warm patch');
   await dialog.getByLabel('Add tag').fill('Eddy');
@@ -71,15 +72,18 @@ test('a slider filter becomes a chip and masks the data [V-06] [FR-32] [FR-33]',
   await expect(handle).toBeVisible();
   await handle.focus();
   for (let i = 0; i < 30; i++) await handle.press('ArrowDown');
-  await expect(page.locator('.filterbar .chip')).toHaveCount(1);
-  await expect(page.locator('.filterbar .chip')).toContainText('⇕');
+  // The chip appears on the context's card.
+  await expect(page.locator('.ctx-card .filter-chip')).toHaveCount(1);
+  await expect(page.locator('.ctx-card .filter-chip')).toContainText('⇕');
 });
 
 test('compare two contexts side by side [V-06] [FR-29]', async ({ page }) => {
   await openTrip(page, 'mid-latitude, 6 h');
-  await page.getByRole('button', { name: /\+ Context/ }).click();
-  await page.locator('.menu-items button').first().click();
-  await expect(page.locator('.app-header .context-chip')).toHaveCount(2);
+  await page.getByRole('button', { name: '+ Context', exact: true }).click();
+  await expect(page.locator('.ctx-card')).toHaveCount(2);
+  // Each context has its own lane on the time strip; replay appears once.
+  await expect(page.locator('.strip-lane')).toHaveCount(2);
+  await expect(page.locator('.timebar .play')).toHaveCount(1);
 });
 
 test('replay moves the cursor without rerunning models [V-06] [FR-41] [FR-42]', async ({
@@ -97,7 +101,7 @@ test('build a filter in the popup, edit it from its chip, then remove it [V-06] 
 }) => {
   const errors = watchErrors(page);
   await openTrip(page, 'mid-latitude, 6 h');
-  const bar = page.locator('.filterbar');
+  const bar = page.locator('.ctx-card').first();
   await bar.getByRole('button', { name: '+ Filter' }).click();
   const dialog = page.getByTestId('filter-dialog');
   await expect(dialog).toContainText('Add filter');
@@ -146,7 +150,7 @@ test('build a filter with a nested group, shown as a bracketed chip [V-06] [FR-3
 }) => {
   const errors = watchErrors(page);
   await openTrip(page, 'mid-latitude, 6 h');
-  const bar = page.locator('.filterbar');
+  const bar = page.locator('.ctx-card').first();
   await bar.getByRole('button', { name: '+ Filter' }).click();
   const dialog = page.getByTestId('filter-dialog');
   const chips = dialog.getByTestId('builder-chips');

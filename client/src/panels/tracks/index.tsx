@@ -1,5 +1,5 @@
 /**
- * Track stack panel (rails shell prototype; approach C's idea inside the dock). Several
+ * Track stack panel (FR-35). Several
  * parameters as stacked tracks on one shared time axis with one cursor, plus two thin
  * lanes: where the context's filters kept data, and the annotations. A feature shows as
  * one vertical line through every track.
@@ -356,7 +356,6 @@ export const panel: PanelDefinition = {
   description: 'Several parameters stacked on one time axis, with filter and annotation lanes',
   component: TracksPanel,
   usesContext: true,
-  experimental: true,
   tour: [
     {
       target: 'tracks-stack',
