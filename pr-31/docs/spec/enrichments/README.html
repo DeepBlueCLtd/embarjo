@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Browser enrichments · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· pr-31</span></b><a href="../../../../pr-31/">App preview</a><a href="../../../../pr-31/docs/">Documentation</a><a href="../../../../pr-31/docs/#blog">Blog</a><a href="../../../../pr-31/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="browser-enrichments">Browser enrichments</h1>
+<p><em>Enrichments</em> are generic statistics computed in the browser at view time on a context&#39;s
+loaded data: descriptive and rolling statistics, linear regression, a correlation matrix
+and k-means clusters. They never run models and never change stored data. Settings are
+kept with the view (so presets and undo carry them); results are not. This slice covers
+the algorithms, the missing-value contract and point budgets. The panels that show them
+are in <a href="../panels/README.html">panels</a>.</p>
+<p>Traces to FR-43, FR-44.</p>
+<h2 id="common-rules">Common rules</h2>
+<ul>
+<li id="ENR-01" class="req"><a class="anchor" href="#ENR-01" aria-label="Link to ENR-01">#</a><strong>ENR-01 [Required]</strong> Point budgets <strong>[proposed]</strong>: 50 000 points for k-means and the
+correlation matrix, 200 000 for the others. Over budget, rows are taken at an even
+stride: with N rows and budget B, row ⌊i × N / B⌋ for i = 0 … B − 1. The panel then
+shows &quot;n of N points&quot;.</li>
+<li id="ENR-02" class="req"><a class="anchor" href="#ENR-02" aria-label="Link to ENR-02">#</a><strong>ENR-02 [Required]</strong> The missing-value contract: a missing value is not-a-number. Each
+enrichment drops the rows where any value it uses is missing or not finite, reports how
+many it dropped as <code>excluded</code>, and never fills values in. A result that cannot be
+computed (too few rows, zero variance) is missing, never 0.</li>
+</ul>
+<h2 id="algorithms">Algorithms</h2>
+<ul>
+<li id="ENR-03" class="req"><p><a class="anchor" href="#ENR-03" aria-label="Link to ENR-03">#</a><strong>ENR-03 [Required]</strong> Descriptive statistics of one column: <code>n</code>, <code>excluded</code>, <code>mean</code>,
+<code>sd</code> (sample standard deviation, divisor n − 1; missing when n &lt; 2), <code>min</code>, <code>p05</code>,
+<code>median</code>, <code>p95</code>, <code>max</code>. Quantiles use linear interpolation between order statistics:
+for sorted values x₀ … xₙ₋₁ and probability p, h = (n − 1) p and
+q = x⌊h⌋ + (h − ⌊h⌋)(x⌈h⌉ − x⌊h⌋). No values gives n = 0 and every statistic missing.</p>
+</li>
+<li id="ENR-04" class="req"><p><a class="anchor" href="#ENR-04" aria-label="Link to ENR-04">#</a><strong>ENR-04 [Required]</strong> Rolling mean over a trailing time window W, computed separately
+for each <em>contiguous run</em> of rows (PAN-05) so it never spans excluded data: at row i
+of a run, the mean of the present values at rows j of the same run with
+tᵢ − W ≤ tⱼ ≤ tᵢ; missing if there are none. Rows outside every run are missing.</p>
+</li>
+<li id="ENR-05" class="req"><p><a class="anchor" href="#ENR-05" aria-label="Link to ENR-05">#</a><strong>ENR-05 [Required]</strong> Linear regression of y on x over rows where both are present:
+least-squares <code>slope</code> and <code>intercept</code>, and <code>r2</code> = 1 − SSres / SStot. Fewer than two
+rows, or all x equal, gives missing slope, intercept and r2; <code>n</code> and <code>excluded</code> are
+always given.</p>
+</li>
+<li id="ENR-06" class="req"><p><a class="anchor" href="#ENR-06" aria-label="Link to ENR-06">#</a><strong>ENR-06 [Required]</strong> Correlation matrix of k columns: for each pair, the Pearson
+correlation over the rows where both are present (pairwise complete), and that row
+count. Missing when the pair has at most two rows or either column is constant. The
+matrix is symmetric; the diagonal is 1 for a non-constant column.</p>
+</li>
+<li id="ENR-07" class="req"><p><a class="anchor" href="#ENR-07" aria-label="Link to ENR-07">#</a><strong>ENR-07 [Required]</strong> k-means on k clusters over the rows where every chosen column is
+present (down-sampled to the budget): each column is standardised (subtract its mean,
+divide by its population standard deviation, or by 1 if that is 0); initial centroids
+are the saved ones if the panel holds k of the right dimension, otherwise k-means++
+with a fixed seed so the same data gives the same clusters; at most 100 iterations.
+The result gives each input row a cluster, or none if it was excluded or not sampled,
+the centroids in original units, the initial centroids used (saved with the panel&#39;s
+settings so the result can be repeated), <code>n</code> (points used), <code>total</code> and <code>excluded</code>.
+Fewer usable rows than k gives no clusters. The exact assignment for data without a
+clear structure depends on the k-means++ implementation <strong>[Incidental]</strong>.</p>
+</li>
+<li id="ENR-08" class="req"><p><a class="anchor" href="#ENR-08" aria-label="Link to ENR-08">#</a><strong>ENR-08 [Required]</strong> Enrichments run off the interface thread (a background worker),
+so the panels stay responsive; a result for settings that have since changed is
+discarded.</p>
+</li>
+</ul>
+<h2 id="fixtures">Fixtures</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Operation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="fixtures/descriptive.json">descriptive.json</a></td>
+<td><code>descriptive(values)</code></td>
+</tr>
+<tr>
+<td><a href="fixtures/rolling-mean.json">rolling-mean.json</a></td>
+<td><code>rollingMean(time, values, windowSeconds, runs)</code></td>
+</tr>
+<tr>
+<td><a href="fixtures/regression.json">regression.json</a></td>
+<td><code>regression(x, y)</code></td>
+</tr>
+<tr>
+<td><a href="fixtures/correlation.json">correlation.json</a></td>
+<td><code>correlationMatrix(columns)</code></td>
+</tr>
+<tr>
+<td><a href="fixtures/downsample.json">downsample.json</a></td>
+<td><code>downsample(total, budget)</code></td>
+</tr>
+<tr>
+<td><a href="fixtures/kmeans.json">kmeans.json</a></td>
+<td><code>kmeans(columns, k)</code>, compared as groups of rows so cluster numbering does not matter</td>
+</tr>
+</tbody></table>
+<p>In fixtures, <code>null</code> stands for a missing value in inputs and results.</p>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/6cd53748aa953c18b731b6ede1dae7d1dc20ec05/docs/spec/enrichments/README.md"><code>docs/spec/enrichments/README.md</code></a> at <code>6cd5374</code></p></main></body></html>

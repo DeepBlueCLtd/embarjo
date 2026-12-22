@@ -1,0 +1,143 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "climatologyValue",
+  "description": "The synthetic climatology (REF-06): value of `variable` at `lat`, `lon` in `month` (1 to 12), or null.",
+  "cases": [
+    {
+      "id": "CV-01",
+      "rules": [
+        "REF-06"
+      ],
+      "status": "required",
+      "title": "Temperature mid-latitude north, August",
+      "given": {
+        "variable": "temperature",
+        "lat": 48.5,
+        "lon": -16.2,
+        "month": 8
+      },
+      "expect": {
+        "result": 15.646
+      }
+    },
+    {
+      "id": "CV-02",
+      "rules": [
+        "REF-06"
+      ],
+      "status": "required",
+      "title": "Temperature mid-latitude north, February",
+      "given": {
+        "variable": "temperature",
+        "lat": 48.5,
+        "lon": -16.2,
+        "month": 2
+      },
+      "expect": {
+        "result": 10.646
+      }
+    },
+    {
+      "id": "CV-03",
+      "rules": [
+        "REF-06"
+      ],
+      "status": "required",
+      "title": "The season is reversed south of the equator",
+      "given": {
+        "variable": "temperature",
+        "lat": -30.2,
+        "lon": 150.7,
+        "month": 8
+      },
+      "expect": {
+        "result": 16.75
+      }
+    },
+    {
+      "id": "CV-04",
+      "rules": [
+        "REF-06"
+      ],
+      "status": "required",
+      "title": "Values are per 1° cell",
+      "given": {
+        "variable": "temperature",
+        "lat": 48.01,
+        "lon": -16.99,
+        "month": 8
+      },
+      "expect": {
+        "result": 15.646
+      }
+    },
+    {
+      "id": "CV-05",
+      "rules": [
+        "REF-06"
+      ],
+      "status": "required",
+      "title": "Temperature never goes below −1.8 °C",
+      "given": {
+        "variable": "temperature",
+        "lat": 89.9,
+        "lon": 0.0,
+        "month": 2
+      },
+      "expect": {
+        "result": -1.34
+      }
+    },
+    {
+      "id": "CV-06",
+      "rules": [
+        "REF-06"
+      ],
+      "status": "required",
+      "title": "Salinity",
+      "given": {
+        "variable": "salinity",
+        "lat": 10.3,
+        "lon": 60.0,
+        "month": 5
+      },
+      "expect": {
+        "result": 35.06
+      }
+    },
+    {
+      "id": "CV-07",
+      "rules": [
+        "REF-06"
+      ],
+      "status": "required",
+      "title": "An unknown variable has no value",
+      "given": {
+        "variable": "pressure",
+        "lat": 10.0,
+        "lon": 10.0,
+        "month": 1
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "CV-08",
+      "rules": [
+        "REF-06"
+      ],
+      "status": "required",
+      "title": "Rounding to 3 decimals, half up",
+      "given": {
+        "variable": "salinity",
+        "lat": 0.0,
+        "lon": 0.0,
+        "month": 8
+      },
+      "expect": {
+        "result": 35.2
+      }
+    }
+  ]
+}
