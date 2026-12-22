@@ -162,7 +162,7 @@ function buildPanels(panels: PresetPanel[]): void {
   let previous: string | null = null;
   const settings: Record<string, Record<string, unknown>> = {};
   for (const p of panels) {
-    // In the rails shell the trip catalogue is a page, not a panel.
+    // The rails shell has a Datasets browser in place of the catalogue panel.
     if (RAILS && p.type === 'datasets') continue;
     const id = addPanel(p.type, ctxIds[p.context] ?? ctxIds[0] ?? null);
     if (!id) continue;

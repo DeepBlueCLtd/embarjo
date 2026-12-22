@@ -17,7 +17,7 @@ function Lane({ ctx }: { ctx: Context }) {
       <span className="strip-tag" style={{ borderColor: ctx.colour, color: ctx.colour }}>
         {contextLetter(ctx)}
       </span>
-      {span ? <OverviewCanvas ctx={ctx} /> : <span className="muted strip-empty">no trip</span>}
+      {span ? <OverviewCanvas ctx={ctx} /> : <span className="muted strip-empty">no dataset</span>}
       <span className="muted small strip-when">
         {window ? `${formatTime(window[0], tz)} · ${formatDuration(window[1] - window[0])}` : ''}
       </span>

@@ -1,39 +1,20 @@
 /**
  * Rails shell prototype (approach A of the layout review): each scope has one edge of the
  * screen. App and session along the top, contexts down the left, time along the bottom,
- * panels in the middle. Trips are a page, not a panel; annotations open as a drawer.
+ * panels in the middle. Datasets are chosen in a browser, not a panel; annotations open as a
+ * drawer.
  */
-import { useEffect, useRef } from 'react';
 import { panelByType } from '../../panels/registry';
 import { useStore } from '../../state/store';
 import { EmptyDock } from '../AddPanel';
 import { Dock } from '../Dock';
 import { StatusFooter } from '../StatusFooter';
 import { useUi } from '../ui';
+import { DatasetsBrowser } from './DatasetsBrowser';
 import { Rail } from './Rail';
 import { TimeStrip } from './TimeStrip';
 import { TopBar } from './TopBar';
 import './rails.css';
-
-function TripsPage() {
-  const Trips = panelByType('datasets')?.component;
-  // Opening a trip in a context is the way back to the workspace.
-  const opened = useStore((s) => s.view.contexts.map((c) => `${c.dataset}|${c.window}`).join());
-  const first = useRef(opened);
-  useEffect(() => {
-    if (opened !== first.current) useUi.setState({ railsPage: 'workspace' });
-  }, [opened]);
-  return (
-    <div className="rails-page" data-testid="trips-page">
-      <h2>Trips</h2>
-      <p className="muted">
-        Every imported trip and its state. Open one in a context to work on it; import, rebuild,
-        cold start and delete live here.
-      </p>
-      {Trips && <Trips panelId="page-trips" contextId={null} />}
-    </div>
-  );
-}
 
 function AnnotationsDrawer() {
   const Annotations = panelByType('annotations')?.component;
@@ -67,7 +48,7 @@ export function RailsShell({ onReady }: { onReady: () => void }) {
         <Rail />
         <div className="rails-main">
           <Dock onReady={onReady} empty={EmptyDock} />
-          {page === 'trips' && <TripsPage />}
+          {page === 'datasets' && <DatasetsBrowser />}
           {drawer === 'annotations' && <AnnotationsDrawer />}
         </div>
       </div>

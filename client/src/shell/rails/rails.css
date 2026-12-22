@@ -357,3 +357,162 @@
 .ctx-card > header {
   flex-wrap: wrap;
 }
+
+/* Load data button and the Datasets browser */
+.load-data {
+  margin: 8px;
+  padding: 10px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border-radius: 6px;
+}
+.load-data small {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.85;
+}
+.datasets-browser {
+  padding: 14px 20px;
+  gap: 10px;
+  overflow: hidden;
+}
+.db-head,
+.db-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.db-tools input {
+  width: 260px;
+}
+.db-filters {
+  display: flex;
+}
+.db-filters button {
+  border-radius: 0;
+  margin-left: -1px;
+}
+.db-filters button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.db-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
+  gap: 16px;
+}
+.db-list,
+.db-detail {
+  overflow-y: auto;
+  min-height: 0;
+}
+.db-list table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.db-list th {
+  position: sticky;
+  top: 0;
+  background: var(--bg2);
+  text-align: left;
+  font-weight: 600;
+  font-size: 11.5px;
+  color: var(--muted);
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.db-list td {
+  padding: 8px;
+  border-bottom: 1px solid var(--grid);
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+.db-list tbody tr {
+  cursor: pointer;
+}
+.db-list tbody tr:hover {
+  background: var(--bg2);
+}
+.db-list tbody tr.picked {
+  background: var(--selected);
+}
+.db-action {
+  text-align: right;
+  white-space: nowrap;
+}
+.db-action button {
+  min-width: 74px;
+}
+.db-state {
+  display: inline-block;
+  margin: 0 4px 3px 0;
+  padding: 0 7px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.db-state.loaded {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.db-state.unloaded,
+.db-state.tone-off {
+  color: var(--muted);
+}
+.db-state.tone-ok {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.db-state.tone-warn,
+.db-state.tone-busy {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.db-state.tone-bad {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.db-detail {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg2);
+  padding: 12px 14px;
+}
+.db-detail h3,
+.db-detail h4 {
+  margin: 0 0 8px;
+}
+.db-detail h4 {
+  margin-top: 14px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.db-detail dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+}
+.db-detail dt {
+  color: var(--muted);
+}
+.db-detail dd {
+  margin: 0;
+}
+.db-detail .dataset-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

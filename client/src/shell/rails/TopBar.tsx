@@ -1,6 +1,6 @@
 /**
  * Rails shell prototype: the top bar holds app and session scope only. Layouts, undo and
- * adding panels on the left; places (workspace, trips, annotations, status) and the app
+ * adding panels on the left; annotations, status and the app
  * menu on the right. Nothing here belongs to a context or a panel.
  */
 import { BACKEND_KIND } from '../../backend/backend';
@@ -22,13 +22,12 @@ export function TopBar() {
   const canUndo = useStore((s) => s.past.length > 0);
   const canRedo = useStore((s) => s.future.length > 0);
   const preset = useStore((s) => s.session.preset);
-  const trips = useStore((s) => s.session.datasets.length);
   const running = useStore((s) => s.session.status?.running_job);
   const attention = useStore((s) => s.session.attention.length > 0 || !s.session.serverUp);
   const saved = useSavedPresets((s) => s.presets);
   const page = useUi((s) => s.railsPage);
   const drawer = useUi((s) => s.railsDrawer);
-  const go = (p: 'workspace' | 'trips') => useUi.setState({ railsPage: p });
+  const go = (p: 'workspace' | 'datasets') => useUi.setState({ railsPage: p });
   return (
     <header className="app-header rails-top" data-tour="app-header">
       <div className="brand">
@@ -63,25 +62,6 @@ export function TopBar() {
       </button>
       {page === 'workspace' && <AddPanelButton />}
       <span className="spacer" />
-      <div className="rails-places" role="tablist" aria-label="Places">
-        <button
-          role="tab"
-          aria-selected={page === 'workspace'}
-          className={page === 'workspace' ? 'on' : ''}
-          onClick={() => go('workspace')}
-        >
-          Workspace
-        </button>
-        <button
-          role="tab"
-          aria-selected={page === 'trips'}
-          className={page === 'trips' ? 'on' : ''}
-          onClick={() => go('trips')}
-          data-tour="app-import"
-        >
-          Trips · {trips}
-        </button>
-      </div>
       <button
         className={drawer === 'annotations' ? 'on' : ''}
         aria-pressed={drawer === 'annotations'}

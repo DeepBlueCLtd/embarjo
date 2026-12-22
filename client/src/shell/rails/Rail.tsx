@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { panelByType } from '../../panels/registry';
 import type { Context } from '../../state/store';
-import { newContext, updateContext, useStore } from '../../state/store';
+import { loadedDatasets, newContext, updateContext, useStore } from '../../state/store';
 import { FilterChips, SavedQueries } from '../FilterBar';
 import { DataOfInterestSelect, OverviewParameterSelect, WindowInput, WindowZoom } from '../TimeBar';
 import { useUi } from '../ui';
@@ -19,6 +19,8 @@ function ContextCard({ c }: { c: Context }) {
   const setView = useStore((s) => s.setView);
   const sliders = useStore((s) => s.view.sliders.filter((x) => x.context === c.id).length);
   const [showSliders, setShowSliders] = useState(false);
+  const loadedKey = useStore((s) => loadedDatasets(s.view).join());
+  const loaded = loadedKey ? loadedKey.split(',') : [];
   const d = datasets.find((x) => x.id === c.dataset)?.properties;
   const parent = contexts.find((p) => p.id === c.parent);
   const Sliders = panelByType('sliders')?.component;
@@ -72,8 +74,9 @@ function ContextCard({ c }: { c: Context }) {
           });
         }}
       >
-        <option value="">— choose a trip —</option>
+        <option value="">{loaded.length ? '— choose a dataset —' : '— load data first —'}</option>
         {datasets
+          .filter((x) => loaded.includes(x.id))
           .filter((x) => x.properties.status === 'ready' || x.properties.status === 'partial')
           .map((x) => (
             <option key={x.id} value={x.id}>
@@ -141,6 +144,9 @@ export function Rail() {
   const contexts = useStore((s) => s.view.contexts);
   const setView = useStore((s) => s.setView);
   const [open, setOpen] = useState(true);
+  const page = useUi((s) => s.railsPage);
+  const total = useStore((s) => s.session.datasets.length);
+  const loadedCount = useStore((s) => loadedDatasets(s.view).length);
   if (!open)
     return (
       <aside className="rail collapsed" data-tour="app-contexts">
@@ -179,6 +185,19 @@ export function Rail() {
           «
         </button>
       </div>
+      <button
+        className="primary load-data"
+        data-tour="app-import"
+        aria-pressed={page === 'datasets'}
+        onClick={() =>
+          useUi.setState({ railsPage: page === 'datasets' ? 'workspace' : 'datasets' })
+        }
+      >
+        <span aria-hidden="true">⤓</span> Load data
+        <small>
+          {loadedCount} of {total} datasets loaded
+        </small>
+      </button>
       <div className="rail-scroll" data-tour="app-filters">
         {contexts.map((c) => (
           <ContextCard key={c.id} c={c} />

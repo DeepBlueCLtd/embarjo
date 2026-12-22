@@ -81,7 +81,8 @@ function ColdStart({ d, onDone }: { d: DatasetProperties; onDone: () => void }) 
   );
 }
 
-function Row({ d }: { d: DatasetProperties }) {
+/** One trip with its state and actions. `manageOnly` leaves out the Open in context buttons. */
+export function DatasetRow({ d, manageOnly }: { d: DatasetProperties; manageOnly?: boolean }) {
   const [mode, setMode] = useState<'none' | 'relabel' | 'delete' | 'cold'>('none');
   const [label, setLabel] = useState(d.label);
   const status = useStore((s) => s.session.status);
@@ -134,6 +135,7 @@ function Row({ d }: { d: DatasetProperties }) {
       )}
       <div className="row actions">
         {viewable &&
+          !manageOnly &&
           contexts.map((c) => (
             <button
               key={c.id}
@@ -269,7 +271,7 @@ function DatasetsPanel(_props: PanelProps) {
       )}
       <ul className="dataset-list" data-tour="datasets-list">
         {datasets.map((f) => (
-          <Row key={f.id} d={f.properties} />
+          <DatasetRow key={f.id} d={f.properties} />
         ))}
       </ul>
     </div>

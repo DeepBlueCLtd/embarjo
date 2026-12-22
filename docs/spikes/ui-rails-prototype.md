@@ -39,7 +39,7 @@ flowchart TB
 | Context (trip, run, window, filters, sliders) | Header chip, filter row, time bar, sliders panel | One card in the left rail |
 | Time and replay | A time bar per context; replay in the first | One strip, a lane per context, replay beside it |
 | Panel settings | Always-visible toolbar | Folded behind **Settings** on plot, track stack, map, statistics and table |
-| Trip catalogue | A panel type | The **Trips** page |
+| Choosing data | The Datasets panel, a panel type | The **Datasets browser**, opened with **Load data** at the top of the Contexts panel |
 | Annotations | Only if a panel was added | A drawer from the top bar (the panel still exists) |
 
 Two rules the prototype applies:
@@ -50,6 +50,21 @@ Two rules the prototype applies:
   so that none is the blue or orange of the first two contexts.
 - **Selection actions sit on the frame.** Zoom and Annotate appear on the header of every
   panel on that context when a time range is selected, not in one panel's toolbar.
+
+### Datasets browser
+
+Choosing which dataset to view is separate from analysing it, so this shell has no
+Datasets panel. **Load data** opens a browser that lists every dataset the backend reports
+from its datasets folder, with search and filters (loaded, not loaded, stale, needs
+attention). Each row shows two states: whether it is **loaded** in this session, and its
+build state (current, stale, partial, building, failed, deleted with annotations kept,
+sources missing). A details pane shows packs, source files, rows set aside, run variants
+and versions, and holds the management actions (rebuild, cold start, relabel, delete,
+summary) and **Import a new trip**.
+
+Loading a dataset makes it available in the context dropdowns; only loaded datasets are
+listed there. The first dataset loaded also opens in the first context. A dataset in use
+by a context cannot be unloaded. The loaded list is part of the saved view.
 
 It also adds an experimental **Track stack** panel, offered only in this shell: several
 parameters as stacked tracks on one shared time axis and cursor, with two thin lanes
@@ -68,7 +83,7 @@ showing where data is present after the context's filters and where annotations 
 
 ## If it is adopted
 
-The trip catalogue leaving the panel set, the footer wording and the folded settings each
+The Datasets panel leaving the panel set, the loaded list in the saved view, the footer wording and the folded settings each
 change behaviour the requirements and the system specification describe (FR-35, FR-50,
 the panels and workspace slices). Those edits, the tours and the journeys belong to the
 change that makes this the default, with the owner's sign-off.

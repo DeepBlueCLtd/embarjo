@@ -43,7 +43,7 @@ const modules = import.meta.glob<{ panel: PanelDefinition }>('./*/index.tsx', { 
 
 export const PANELS: PanelDefinition[] = Object.values(modules)
   .map((m) => m.panel)
-  .filter((p) => RAILS || !p.experimental)
+  .filter((p) => (RAILS ? p.type !== 'datasets' : !p.experimental))
   .sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
 
 export function panelByType(type: string): PanelDefinition | undefined {
