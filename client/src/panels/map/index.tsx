@@ -21,7 +21,8 @@ import 'ol/ol.css';
 import type { Geometry } from '@embarjo/contracts';
 import { climatologyCube, getBasemap } from '../../api/api';
 import { contiguousRuns, useContextData } from '../../data/dataLayer';
-import { keepPacks, shownPacks, usePacks } from '../common/packs';
+import { keepPacks, packColour, shownPacks, usePacks } from '../common/packs';
+import { RAILS } from '../../shell/rails/flag';
 import { annotateSelection } from '../../shell/AnnotateDialog';
 import { usePanelExport } from '../../shell/png';
 import { useStore } from '../../state/store';
@@ -193,7 +194,13 @@ function MapPanel({ panelId, contextId }: PanelProps) {
     );
     const track = src(
       4,
-      new Style({ stroke: new Stroke({ color: ctx?.colour ?? '#4e9af1', width: 2 }) }),
+      new Style({
+        stroke: new Stroke({
+          // Rails shell prototype: the frame carries the context colour, the track the pack's.
+          color: RAILS && pack ? packColour(packs, pack) : (ctx?.colour ?? '#4e9af1'),
+          width: 2,
+        }),
+      }),
     );
     const ann = src(
       5,
@@ -299,7 +306,7 @@ function MapPanel({ panelId, contextId }: PanelProps) {
       map.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projection, theme, gl, ctx?.colour]);
+  }, [projection, theme, gl, ctx?.colour, pack, packs]);
 
   // Basemap.
   useEffect(() => {

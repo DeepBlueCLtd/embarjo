@@ -12,14 +12,16 @@ import { useSavedPresets } from '../persist/presetsStore';
 import { BACKEND_KIND } from '../backend/backend';
 import { copyState } from '../persist/copyState';
 
-function Menu({
+export function Menu({
   label,
   children,
   tour,
+  align,
 }: {
   label: string;
   children: React.ReactNode;
   tour?: string;
+  align?: 'right';
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -28,7 +30,10 @@ function Menu({
         {label} ▾
       </button>
       {open && (
-        <div className="menu-items" onClick={() => setOpen(false)}>
+        <div
+          className={`menu-items ${align === 'right' ? 'align-right' : ''}`}
+          onClick={() => setOpen(false)}
+        >
           {children}
         </div>
       )}
@@ -249,7 +254,7 @@ export function Header() {
 }
 
 /** D-12: clear this preview's visitor state (mock store and browser data), then reload. */
-async function resetDemo(): Promise<void> {
+export async function resetDemo(): Promise<void> {
   const ok = await askConfirm(
     'Reset demo',
     'Clear everything you changed in this preview (imports, annotations, layouts) and start again with the demo trips?',

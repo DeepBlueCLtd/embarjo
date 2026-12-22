@@ -66,6 +66,8 @@ export interface View {
   panelSettings: Record<string, Record<string, unknown>>;
   replay: { position: number; speed: number; mode: 'upto' | 'whole' };
   dataOfInterest: { id: string; label: string; dataset: string; window: [number, number] }[];
+  /** Rails shell prototype: datasets loaded for analysis with the Datasets browser. */
+  loaded?: string[];
 }
 
 export interface Prefs {
@@ -249,4 +251,11 @@ export function setPanelSetting(
     }),
     undoable,
   );
+}
+
+/** Rails shell prototype: the loaded datasets, and any a context already shows. */
+export function loadedDatasets(view: View): string[] {
+  const ids = new Set(view.loaded ?? []);
+  for (const c of view.contexts) if (c.dataset) ids.add(c.dataset);
+  return [...ids];
 }

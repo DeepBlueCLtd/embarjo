@@ -12,7 +12,10 @@ export interface UiState {
   /** Context whose selection is being annotated (FR-45). */
   annotateContext: string | null;
   /** The Filter Builder popup (FR-32): a new filter (id null) or the chip being edited. */
-  filterEdit: { id: string | null } | null;
+  filterEdit: { id: string | null; context?: string } | null;
+  /** Rails shell prototype: the place shown in the main area, and the open drawer. */
+  railsPage: 'workspace' | 'datasets';
+  railsDrawer: 'annotations' | null;
 }
 
 export const useUi = create<UiState>(() => ({
@@ -25,4 +28,6 @@ export const useUi = create<UiState>(() => ({
   dataOpen: false,
   annotateContext: null,
   filterEdit: null,
+  railsPage: 'workspace',
+  railsDrawer: null,
 }));

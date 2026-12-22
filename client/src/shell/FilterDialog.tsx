@@ -49,7 +49,9 @@ function FilterEditor({ chipId }: { chipId: string | null }) {
   const chip = chipId ? view.filters.find((f) => f.id === chipId) : undefined;
   const close = () => useUi.setState({ filterEdit: null });
 
-  const [contextId, setContextId] = useState(chip?.context ?? view.contexts[0]?.id ?? '');
+  const [contextId, setContextId] = useState(
+    chip?.context ?? useUi.getState().filterEdit?.context ?? view.contexts[0]?.id ?? '',
+  );
   const ctx = view.contexts.find((c) => c.id === contextId) ?? view.contexts[0];
   const props = (ctx?.dataset ? allQueryables[ctx.dataset]?.properties : undefined) ?? {};
   const params = Object.entries(props).filter(([k]) => k !== 'time' && k !== 'geometry');

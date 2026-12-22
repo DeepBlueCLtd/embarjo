@@ -5,6 +5,7 @@
  * (FR-40): tours.test.ts fails if one is missing or points at nothing.
  */
 import type { ComponentType } from 'react';
+import { RAILS } from '../shell/rails/flag';
 import type { TourStep } from '../tours/tour';
 
 export interface PanelProps {
@@ -22,15 +23,27 @@ export interface PanelDefinition {
   component: ComponentType<PanelProps>;
   /** Whether the panel binds to a context (shows a colour badge, FR-29). */
   usesContext: boolean;
+  /** Offered only in the rails shell prototype. */
+  experimental?: boolean;
   tour: TourStep[];
 }
 
-const ORDER = ['datasets', 'plot', 'map', 'table', 'annotations', 'sliders', 'statistics'];
+const ORDER = [
+  'datasets',
+  'plot',
+  'tracks',
+  'map',
+  'table',
+  'annotations',
+  'sliders',
+  'statistics',
+];
 
 const modules = import.meta.glob<{ panel: PanelDefinition }>('./*/index.tsx', { eager: true });
 
 export const PANELS: PanelDefinition[] = Object.values(modules)
   .map((m) => m.panel)
+  .filter((p) => (RAILS ? p.type !== 'datasets' : !p.experimental))
   .sort((a, b) => ORDER.indexOf(a.type) - ORDER.indexOf(b.type));
 
 export function panelByType(type: string): PanelDefinition | undefined {
