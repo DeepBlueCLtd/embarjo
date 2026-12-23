@@ -137,6 +137,13 @@ flowchart LR
   **pack selector** (tick boxes, shown when the trip has more than one pack) chooses the
   packs drawn, all by default, and at least one; each pack is a line in its pack colour
   (PAN-20) in every lane, and each pack's line breaks only at that pack's own gaps.
+  **Colour by Z**: in place of pack colours, every line in every lane can take, along
+  its length, the colour of one chosen numeric parameter's value at that time (PAN-08),
+  on a single scale spanning that parameter's finite minimum to maximum over the packs
+  drawn; a colour bar names the parameter and the two ends of the scale. The colour is
+  sampled from at most 256 readings per pack, evenly spaced through its rows, and blends
+  between them **[Incidental]**; a missing value is the "missing" grey. While colour
+  shows Z, packs after the first are told apart by dashes and error bands are grey.
   Lanes of overview levels show error bars as a shaded band (min to max, or mean ±
   spread for circular) unless turned off. A lane's y-axis range, once set, is kept when
   the resolution changes (FR-31) until "fit y" clears every lane's range. Beside each

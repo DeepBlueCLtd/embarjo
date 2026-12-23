@@ -41,7 +41,8 @@ flowchart LR
 - The Track stack is renamed **Timeline** and takes over everything the Plot's
   time-series mode did: error bars on overview levels, a kept y-axis range per lane with
   "fit y", the "up to cursor" replay mode, the resolution line and the filter warning. It
-  adds the value under the pointer beside each lane.
+  adds the value under the pointer beside each lane, and colour by a third parameter (Z)
+  across all lanes, as the scatter plot offers.
 - The Plot loses its time-series mode and is renamed **Scatter plot**.
 - A saved view that holds a track stack or a time-series plot opens it as a Timeline.
 

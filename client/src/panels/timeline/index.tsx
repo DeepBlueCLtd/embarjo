@@ -16,7 +16,7 @@ import { setPanelSetting, useStore } from '../../state/store';
 import { formatNumber, formatTime } from '../../util/format';
 import { annotationTimes, useDatasetAnnotations } from '../common/annotations';
 import { buildPackAligned } from '../common/aligned';
-import { themeColour } from '../common/canvas';
+import { themeColour, tickLabel } from '../common/canvas';
 import { extent } from '../common/colour';
 import { DataStatus } from '../common/DataStatus';
 import { ParameterPicker } from '../common/ParameterPicker';
@@ -40,6 +40,8 @@ import {
   useWindow,
 } from '../common/view';
 import type { PanelDefinition, PanelProps } from '../registry';
+import type { ZStop } from './zcolour';
+import { zStops } from './zcolour';
 
 export interface TimelineSettings {
   /** One lane per parameter, top to bottom. */
@@ -50,8 +52,20 @@ export interface TimelineSettings {
   errorBars: boolean;
   /** Kept y-axis range of each lane, by parameter (FR-31); absent means fit to the data. */
   yRanges: Record<string, [number, number]>;
+  /** Line colour: by sensor pack, or by the value of the Z parameter in every lane. */
+  colourBy: 'pack' | 'z';
+  z: string | null;
 }
-const DEFAULTS: TimelineSettings = { params: [], packs: null, errorBars: true, yRanges: {} };
+const DEFAULTS: TimelineSettings = {
+  params: [],
+  packs: null,
+  errorBars: true,
+  yRanges: {},
+  colourBy: 'pack',
+  z: null,
+};
+/** Packs keep apart by line style when colour shows Z. */
+const packDash = (k: number) => (k > 0 ? { dash: [6 * k, 3] } : {});
 
 /**
  * A panel's Timeline settings. A view saved before the Timeline existed holds them as a
@@ -84,6 +98,7 @@ function Track({
   errorBars,
   yRange,
   onYRange,
+  z,
 }: {
   panelId: string;
   contextId: string;
@@ -96,6 +111,8 @@ function Track({
   errorBars: boolean;
   yRange: [number, number] | null;
   onYRange: (name: string, r: [number, number]) => void;
+  /** The Z parameter and its range over the whole panel, when lines are coloured by it. */
+  z: { name: string; range: [number, number] } | null;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const plot = useRef<uPlot | null>(null);
@@ -116,7 +133,7 @@ function Track({
     if (!all) return null;
     const groups: { time: Float64Array; cols: Float64Array[] }[] = [];
     // One entry per drawn series: a pack's values, then its envelope where shown.
-    const meta: { pack: string; role: 'value' | 'hi' | 'lo' }[] = [];
+    const meta: { pack: string; role: 'value' | 'hi' | 'lo'; stops: ZStop[] | null }[] = [];
     let lo = Infinity;
     let hi = -Infinity;
     for (const [pack, idx] of rowsByPack(all)) {
@@ -125,10 +142,11 @@ function Track({
       const s = numericSeries(cols, name);
       if (!s) continue;
       const group = [s.value];
-      meta.push({ pack, role: 'value' });
+      const zs = z ? numericSeries(cols, z.name)?.value : null;
+      meta.push({ pack, role: 'value', stops: z && zs ? zStops(cols.time, zs, z.range) : null });
       if (errorBars && s.lo && s.hi) {
         group.push(s.hi, s.lo);
-        meta.push({ pack, role: 'hi' }, { pack, role: 'lo' });
+        meta.push({ pack, role: 'hi', stops: null }, { pack, role: 'lo', stops: null });
       }
       for (const a of group) {
         const e = extent(a);
@@ -146,7 +164,7 @@ function Track({
       meta,
       auto: lo <= hi ? ([lo, hi] as [number, number]) : null,
     };
-  }, [data.result, data.collection, data.bucketSeconds, name, shown, errorBars]);
+  }, [data.result, data.collection, data.bucketSeconds, name, shown, errorBars, z]);
 
   // Keep the lane's y range across resolution changes (FR-31): set it once, until Fit y.
   useEffect(() => {
@@ -173,7 +191,26 @@ function Track({
           m.role === 'value'
             ? {
                 label: m.pack || name,
-                stroke: packColour(packs, m.pack),
+                // By Z: a gradient along the time axis, one colour stop per reading.
+                stroke: m.stops
+                  ? (u: uPlot) => {
+                      const g = u.ctx.createLinearGradient(
+                        u.bbox.left,
+                        0,
+                        u.bbox.left + u.bbox.width,
+                        0,
+                      );
+                      let any = false;
+                      for (const st of m.stops!) {
+                        const at = (st.t - w0) / (w1 - w0);
+                        if (at < 0 || at > 1) continue;
+                        g.addColorStop(at, st.colour);
+                        any = true;
+                      }
+                      return any ? g : '#888888';
+                    }
+                  : packColour(packs, m.pack),
+                ...(m.stops ? packDash(packs.indexOf(m.pack)) : {}),
                 width: 1.5,
                 spanGaps: false,
                 points: { show: false },
@@ -183,7 +220,12 @@ function Track({
       ],
       bands: built.meta.flatMap((m, k) =>
         m.role === 'lo'
-          ? [{ series: [k, k + 1] as [number, number], fill: `${packColour(packs, m.pack)}33` }]
+          ? [
+              {
+                series: [k, k + 1] as [number, number],
+                fill: z ? '#88888833' : `${packColour(packs, m.pack)}33`,
+              },
+            ]
           : [],
       ),
       legend: { show: false },
@@ -221,7 +263,8 @@ function Track({
               const v = u.data[k + 1]?.[i];
               if (m.role !== 'value' || v == null) return;
               const span = document.createElement('span');
-              span.style.color = packColour(packs, m.pack);
+              if (!m.stops) span.style.color = packColour(packs, m.pack);
+              else if (packs.length > 1) span.title = m.pack;
               span.textContent = formatNumber(v);
               el.append(span);
             });
@@ -296,6 +339,7 @@ function Track({
     packs,
     panelId,
     contextId,
+    z,
   ]);
 
   useEffect(() => {
@@ -379,7 +423,13 @@ function TimelinePanel({ panelId, contextId }: PanelProps) {
   const numeric = params.filter((p) => isNumericKind(p.kind));
   const ctx = useContext(contextId);
   const window = useWindow(contextId);
-  const data = useContextData(panelId, contextId, settings.params);
+  const zName = settings.colourBy === 'z' ? settings.z : null;
+  const needed = useMemo(
+    () =>
+      zName && !settings.params.includes(zName) ? [...settings.params, zName] : settings.params,
+    [settings.params, zName],
+  );
+  const data = useContextData(panelId, contextId, needed);
   const packs = usePacks(contextId);
   const shown = shownPacks(packs, settings.packs);
   const annotations = useDatasetAnnotations(ctx?.dataset ?? null, ctx?.variant ?? null);
@@ -388,6 +438,24 @@ function TimelinePanel({ panelId, contextId }: PanelProps) {
   );
   const root = useRef<HTMLDivElement>(null);
   usePanelExport(panelId, () => root.current?.querySelector('.u-wrap canvas') ?? null);
+
+  // One Z scale for every lane: its range over the packs shown.
+  const z = useMemo(() => {
+    const cols = data?.result?.columns;
+    if (!zName || !cols) return null;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const [pack, idx] of rowsByPack(cols)) {
+      if (pack && !shown.includes(pack)) continue;
+      const v = numericSeries(takeRows(cols, idx), zName)?.value;
+      const e = v ? extent(v) : null;
+      if (e) {
+        lo = Math.min(lo, e[0]);
+        hi = Math.max(hi, e[1]);
+      }
+    }
+    return lo <= hi ? { name: zName, range: [lo, hi] as [number, number] } : null;
+  }, [data?.result, zName, shown]);
 
   const kept = useMemo(() => {
     const time = data?.result?.columns.time;
@@ -436,6 +504,24 @@ function TimelinePanel({ panelId, contextId }: PanelProps) {
           />{' '}
           Error bars
         </label>
+        <select
+          value={settings.colourBy}
+          onChange={(e) => set({ colourBy: e.target.value as 'pack' | 'z' })}
+          aria-label="Colour by"
+          data-tour="timeline-colour"
+        >
+          <option value="pack">{packs.length > 1 ? 'Colour by pack' : 'Single colour'}</option>
+          <option value="z">Colour by Z</option>
+        </select>
+        {settings.colourBy === 'z' && (
+          <ParameterPicker
+            label="Z"
+            parameters={numeric}
+            value={settings.z ? [settings.z] : []}
+            onChange={(v) => set({ z: v[0] ?? null })}
+            testId="timeline-z"
+          />
+        )}
         <PackSelector packs={packs} value={shown} onChange={(v) => set({ packs: v })} />
         <span className="spacer" />
         {settings.params.length > 0 && (
@@ -485,8 +571,24 @@ function TimelinePanel({ panelId, contextId }: PanelProps) {
                 errorBars={settings.errorBars}
                 yRange={settings.yRanges[name] ?? null}
                 onYRange={onYRange}
+                z={z}
               />
             ))}
+          {z && (
+            <div
+              className="colour-bar"
+              title={label(
+                params.find((p) => p.name === z.name),
+                z.name,
+              )}
+              data-testid="timeline-colour-bar"
+            >
+              <span>{params.find((p) => p.name === z.name)?.title ?? z.name}</span>
+              <span>{tickLabel(z.range[0])}</span>
+              <span className="ramp" />
+              <span>{tickLabel(z.range[1])}</span>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -515,6 +617,11 @@ export const panel: PanelDefinition = {
       target: 'pack-selector',
       title: 'Sensor packs',
       body: 'Tick the sensor packs to show. Each pack has its own colour in every lane.',
+    },
+    {
+      target: 'timeline-colour',
+      title: 'Colour',
+      body: 'Colour the lines by sensor pack, or by the value of a third parameter (Z) in every lane at once, on one scale. Packs then differ by line style.',
     },
     {
       target: 'timeline-resolution',

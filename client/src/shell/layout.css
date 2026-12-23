@@ -275,6 +275,7 @@
   min-height: 0;
 }
 .track-stack {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -499,4 +500,9 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.track-stack > .colour-bar {
+  right: 14px;
+  bottom: 34px;
 }

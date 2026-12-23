@@ -401,6 +401,7 @@ the client only shows their consequences.
   sit on the frame of every panel of that context.
   - **Timeline:** everything plotted against time. Each parameter is a lane with its own
     y-axis, stacked on one shared time axis and cursor; error bars on overview levels;
+    lines coloured by pack or, across all lanes, by a chosen third parameter (Z);
     thin lanes for where data is present and where annotations lie. Time has a panel of
     its own because it is the one axis every pack, model and annotation shares
     (decision record 0010).

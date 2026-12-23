@@ -17,6 +17,10 @@ test('explore: plot a measured and a derived parameter at raw resolution [V-06] 
   // Each parameter is a lane; a derived one names its model and version.
   await expect(plot.locator('.track-head', { hasText: 'surface_temp 1.0.0' })).toBeVisible();
   await expect(plot.locator('canvas').first()).toBeVisible();
+  // Colour every lane by a third parameter, on one scale with a colour bar.
+  await plot.getByLabel('Colour by').selectOption('z');
+  await pickParams(page, 'timeline-z', [/^Depth/]);
+  await expect(plot.getByTestId('timeline-colour-bar')).toContainText('Depth');
   expect(errors).toEqual([]);
 });
 
