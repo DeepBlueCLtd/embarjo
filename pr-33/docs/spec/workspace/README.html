@@ -84,6 +84,12 @@ take the whole trip, and picking a data-of-interest record. A relative context&#
 window cannot be edited (WSP-02). The window is kept inside the trip&#39;s span and at
 least 60 s long. A lane shows the trip&#39;s data coverage and annotations, optionally
 one parameter. A drag is one undo step.</li>
+<li id="WSP-21" class="req"><a class="anchor" href="#WSP-21" aria-label="Link to WSP-21">#</a><strong>WSP-21 [Required]</strong> When an analyst changes a context&#39;s window (drag, wheel, typed
+times, zoom buttons, whole trip, a data-of-interest record), the current time keeps
+its place on the trip: the replay position becomes the old current time measured from
+the new window&#39;s start. If the new window leaves the current time outside, it moves
+to the nearer end of the new window. This change to the position is not an undo step,
+and undoing the window change does not move the current time back <strong>[Incidental]</strong>.</li>
 <li id="WSP-20" class="req"><a class="anchor" href="#WSP-20" aria-label="Link to WSP-20">#</a><strong>WSP-20 [Required]</strong> The wheel belongs to time, wherever the pointer is in the app.
 The larger of its two axes counts. A plain turn pans a window by a tenth of its
 length, later for a turn down or to the right, its length kept and held inside the
@@ -243,4 +249,4 @@ rest. There is one layout only.</li>
 <td><code>nextAnnotation(windowStart, position, starts, direction)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/5da0af8fb716bb006a9fd867534a51f9afed8035/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>5da0af8</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/1f8ed5c55a108c8fa1a1faae7f4a82a3a9c0516d/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>1f8ed5c</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
