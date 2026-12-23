@@ -41,6 +41,19 @@ export function positionAt(t: number, window: [number, number]): number {
   return Math.min(Math.max(t - window[0], 0), window[1] - window[0]);
 }
 
+/**
+ * The replay position after a window changes from `old` to `next`: the current time keeps
+ * its place on the trip, and when the new window leaves it outside it moves to the nearer
+ * end of the new window.
+ */
+export function positionAfterWindowChange(
+  old: [number, number],
+  next: [number, number],
+  position: number,
+): number {
+  return positionAt(old[0] + position, next);
+}
+
 /** Each wheel notch pans the window by this share of its length. */
 export const WHEEL_PAN = 0.1;
 /** Each wheel notch with Shift moves the current time by this share of the window. */

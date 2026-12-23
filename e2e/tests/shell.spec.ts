@@ -143,6 +143,13 @@ test('the time window is set by typed times, zoom and whole trip; replay sits on
   await page.mouse.up();
   await expect(elapsed).not.toHaveText(stepped);
   expect(await windowInputs(page)).toEqual(before);
+
+  // Shrinking the window to leave the current time outside moves it to the nearer end.
+  await page.getByRole('button', { name: 'Rewind' }).click();
+  await page.getByRole('button', { name: 'Step forward' }).click();
+  await expect(elapsed).toHaveText(stepped);
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect(elapsed).toHaveText('0 s');
 });
 
 test('the map and scrolling lists keep the wheel for themselves [V-06] [FR-30] [FR-35]', async ({

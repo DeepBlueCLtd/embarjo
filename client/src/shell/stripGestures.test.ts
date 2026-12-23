@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { grabAt, panWindow, positionAt, wheelAction, wheelContext } from './stripGestures';
+import {
+  grabAt,
+  panWindow,
+  positionAfterWindowChange,
+  positionAt,
+  wheelAction,
+  wheelContext,
+} from './stripGestures';
 
 const W: [number, number] = [1000, 2000];
 
@@ -69,5 +76,20 @@ describe('the wheel from anywhere: which context it moves [FR-30]', () => {
   });
   it('moves the parent of a relative context', () => {
     expect(wheelContext([a, rel], 'r')).toBe(a);
+  });
+});
+
+describe('the current time when the window changes [FR-30] [FR-41]', () => {
+  const old: [number, number] = [1000, 2000];
+  it('stays at the same time on the trip while the new window still holds it', () => {
+    expect(positionAfterWindowChange(old, [1200, 1800], 500)).toBe(300);
+    expect(positionAfterWindowChange(old, [800, 2500], 500)).toBe(700);
+  });
+  it('moves to the end of a window shrunk to before it', () => {
+    expect(positionAfterWindowChange(old, [1000, 1300], 500)).toBe(300);
+  });
+  it('moves to the start of a window shrunk or moved to after it', () => {
+    expect(positionAfterWindowChange(old, [1700, 2000], 500)).toBe(0);
+    expect(positionAfterWindowChange(old, [3000, 4000], 500)).toBe(0);
   });
 });

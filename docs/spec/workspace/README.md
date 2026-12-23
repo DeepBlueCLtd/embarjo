@@ -54,6 +54,12 @@ flowchart TB
   window cannot be edited (WSP-02). The window is kept inside the trip's span and at
   least 60 s long. A lane shows the trip's data coverage and annotations, optionally
   one parameter. A drag is one undo step.
+- **WSP-21 [Required]** When an analyst changes a context's window (drag, wheel, typed
+  times, zoom buttons, whole trip, a data-of-interest record), the current time keeps
+  its place on the trip: the replay position becomes the old current time measured from
+  the new window's start. If the new window leaves the current time outside, it moves
+  to the nearer end of the new window. This change to the position is not an undo step,
+  and undoing the window change does not move the current time back **[Incidental]**.
 - **WSP-20 [Required]** The wheel belongs to time, wherever the pointer is in the app.
   The larger of its two axes counts. A plain turn pans a window by a tenth of its
   length, later for a turn down or to the right, its length kept and held inside the

@@ -14,7 +14,7 @@ import { effectiveWindow, updateContext, useStore } from '../state/store';
 import { formatDuration, formatTime, parseIsoTime } from '../util/format';
 import { askText } from './Ask';
 import type { Grab } from './stripGestures';
-import { grabAt, panWindow, positionAt } from './stripGestures';
+import { grabAt, panWindow, positionAfterWindowChange, positionAt } from './stripGestures';
 
 const SPEEDS = [1, 10, 60, 300, 1800];
 
@@ -197,7 +197,16 @@ export function contextWindow(ctx: Context) {
     if (!span) return;
     const a = Math.max(span[0], Math.min(w[0], w[1] - 60));
     const b = Math.min(span[1], Math.max(w[1], a + 60));
-    updateContext(ctx.id, { window: [Math.round(a), Math.round(b)] }, undoable);
+    const next: [number, number] = [Math.round(a), Math.round(b)];
+    updateContext(ctx.id, { window: next }, undoable);
+    // The current time stays where it was, unless the new window leaves it outside:
+    // then it moves to the nearer end (replay is never an undo step).
+    const { position } = useStore.getState().view.replay;
+    const kept = window ? positionAfterWindowChange(window, next, position) : position;
+    if (kept !== position)
+      useStore
+        .getState()
+        .setView((v) => ({ ...v, replay: { ...v.replay, position: kept } }), false);
   };
   const zoom = (factor: number, centre?: number) => {
     if (!window) return;
