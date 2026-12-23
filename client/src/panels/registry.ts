@@ -25,7 +25,7 @@ export interface PanelDefinition {
   tour: TourStep[];
 }
 
-const ORDER = ['plot', 'tracks', 'map', 'table', 'annotations', 'sliders', 'statistics'];
+const ORDER = ['timeline', 'plot', 'map', 'table', 'annotations', 'sliders', 'statistics'];
 
 const modules = import.meta.glob<{ panel: PanelDefinition }>('./*/index.tsx', { eager: true });
 
@@ -35,4 +35,18 @@ export const PANELS: PanelDefinition[] = Object.values(modules)
 
 export function panelByType(type: string): PanelDefinition | undefined {
   return PANELS.find((p) => p.type === type);
+}
+
+/**
+ * The panel type to show for a panel of a saved view. Views saved before the Timeline
+ * existed hold a track stack, or a plot in its former time-series mode; both are Timelines.
+ */
+export function currentPanelType(
+  type: string,
+  settings: Record<string, unknown> | undefined,
+): string {
+  if (type === 'tracks') return 'timeline';
+  const mode = (settings?.plot as { mode?: string } | undefined)?.mode;
+  if (type === 'plot' && mode === 'timeseries') return 'timeline';
+  return type;
 }

@@ -25,12 +25,12 @@ export const APP_TOUR: TourStep[] = [
   {
     target: 'app-timebar',
     title: 'Time window and replay',
-    body: 'Time is the window, not a filter. Each context has a lane: drag or zoom its window here, or type times and pick a saved data-of-interest record on its card. Replay is shared by every context, so its controls appear once.',
+    body: 'Time is the window, not a filter. Each context has a lane: drag its window, turn the wheel anywhere to pan it, Ctrl+wheel to zoom or Shift+wheel to move the current time, and drag the red marker to move the current time. Or type times and pick a saved data-of-interest record on its card. Replay is shared by every context, so its controls appear once.',
   },
   {
     target: 'app-dock',
     title: 'Panels',
-    body: 'Plots, track stacks, maps, data tables, annotations, sliders and statistics appear here. Drag tabs to dock panels anywhere. A panel\u2019s frame shows its context; its settings fold away behind Settings. With no panels open, this area offers every panel type and the stored layouts.',
+    body: 'Timelines, scatter plots, maps, data tables, annotations, sliders and statistics appear here. Drag tabs to dock panels anywhere. A panel\u2019s frame shows its context; its settings fold away behind Settings. With no panels open, this area offers every panel type and the stored layouts.',
   },
   {
     target: 'app-add-panel',

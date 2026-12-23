@@ -5,7 +5,8 @@
 applies decision record 0007 (one row per sensor pack; models align packs). FR-58 added
 19 December 2026 (decision record 0008, awaiting sign-off). FR-13, FR-29, FR-30, FR-32,
 FR-33 and FR-35 reworded 22 December 2026 for the screen layout of decision record 0009
-(awaiting sign-off). Pre-contract.
+(accepted by the owner). FR-35 reworded 23 December 2026: Timeline and Scatter plot
+(decision record 0010, awaiting sign-off). Pre-contract.
 **Owner:** project tech lead.
 **Related documents:** API contract `docs/api-contract.md` (v0.12);
 decision records `docs/decisions/`; delivery plan `docs/delivery-plan.md`;
@@ -157,7 +158,7 @@ Three parts on one PC, one origin:
 |---|---|---|---|
 | C-01 | Client shell | Dockable panels, contexts, presets, status footer, status panel, themes, shortcuts, help and tours | 6 |
 | C-02 | Data layer | Queries the service one at a time; holds each context's window (raw or level) | 2 |
-| C-03 | Panels | Plot (uPlot + own raster scatter/lasso), Map (OpenLayers), Annotations Gantt, Data table, Parameter slider panel | 6, 7 |
+| C-03 | Panels | Timeline (uPlot), Scatter plot (own raster scatter/lasso), Map (OpenLayers), Annotations Gantt, Data table, Parameter slider panel | 6, 7 |
 | C-04 | Enrichment engine | simple-statistics, ml-matrix, ml-kmeans in a Web Worker; own rolling statistics | 9 |
 | C-05 | Client persistence | IndexedDB, versioned migrations, export/import | 10 |
 | C-06 | OGC-shaped service | FastAPI: Features + CQL2, transactions, columnar output, overview levels, catalogue, tags, model registry | 1, 2, 3 |
@@ -398,13 +399,17 @@ the client only shows their consequences.
   A panel's settings fold behind a **Settings** control so that a panel header is one
   row; tools stay visible. Actions on the selection (zoom to it, annotate it, clear it)
   sit on the frame of every panel of that context.
-  - **Track stack:** several parameters as stacked tracks on one shared time axis and
-    cursor, with thin lanes for where data is present and where annotations lie.
-  - **Plot:** scatter, time series, error bars, colour by Z or cluster. Parameter
-    selectors are inside each plot, as a **searchable pop-up** grouped into measured and
-    derived, with recently used parameters first. A **pack selector** chooses which packs
-    are shown; colour by pack is the default. Plotting one pack against another uses a
-    multi-pack model's outputs.
+  - **Timeline:** everything plotted against time. Each parameter is a lane with its own
+    y-axis, stacked on one shared time axis and cursor; error bars on overview levels;
+    lines coloured by pack or, across all lanes, by a chosen third parameter (Z);
+    thin lanes for where data is present and where annotations lie. Time has a panel of
+    its own because it is the one axis every pack, model and annotation shares
+    (decision record 0010).
+  - **Scatter plot:** one parameter against another, colour by pack, Z or cluster.
+  - In both, parameter selectors are inside the panel, as a **searchable pop-up**
+    grouped into measured and derived, with recently used parameters first. A **pack
+    selector** chooses which packs are shown; colour by pack is the default. Plotting
+    one pack against another uses a multi-pack model's outputs.
   - **Map:** projection and overlays in its settings, with **Draw area** always
     visible; runtime-switchable
     projections incl. polar; track; climatology heatmap as polygons; annotations;
@@ -456,7 +461,7 @@ the client only shows their consequences.
 ### 5.8 Annotation
 
 - **FR-45 Creating annotations.** Analysts create annotations **from a selection in any
-  panel**: a time range on a plot or the slider, an area drawn on the map, or both.
+  panel**: a time range on a timeline or the slider, an area drawn on the map, or both.
   Stored server-side through Features transactions, keyed by source file hashes and
   time/space bounds, never by row. **[S 1]**
 - **FR-46 Notes and tags.** An annotation carries a **free-text note** and **one or more

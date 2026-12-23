@@ -13,6 +13,8 @@ import type { Context } from '../state/store';
 import { effectiveWindow, updateContext, useStore } from '../state/store';
 import { formatDuration, formatTime, parseIsoTime } from '../util/format';
 import { askText } from './Ask';
+import type { Grab } from './stripGestures';
+import { grabAt, panWindow, positionAfterWindowChange, positionAt } from './stripGestures';
 
 const SPEEDS = [1, 10, 60, 300, 1800];
 
@@ -181,10 +183,10 @@ function useOverview(ctx: Context) {
   return { overview, param, d };
 }
 
-/** A context's window over its trip, and the ways to change it. */
-export function useContextWindow(ctx: Context) {
-  const view = useStore((s) => s.view);
-  const d = useStore((s) => s.session.datasets.find((x) => x.id === ctx.dataset)?.properties);
+/** A context's window over its trip, and the ways to change it, from the store as it is. */
+export function contextWindow(ctx: Context) {
+  const { view, session } = useStore.getState();
+  const d = session.datasets.find((x) => x.id === ctx.dataset)?.properties;
   const window = effectiveWindow(view, ctx);
   const span: [number, number] | null =
     d?.time_start && d.time_end
@@ -195,7 +197,16 @@ export function useContextWindow(ctx: Context) {
     if (!span) return;
     const a = Math.max(span[0], Math.min(w[0], w[1] - 60));
     const b = Math.min(span[1], Math.max(w[1], a + 60));
-    updateContext(ctx.id, { window: [Math.round(a), Math.round(b)] }, undoable);
+    const next: [number, number] = [Math.round(a), Math.round(b)];
+    updateContext(ctx.id, { window: next }, undoable);
+    // The current time stays where it was, unless the new window leaves it outside:
+    // then it moves to the nearer end (replay is never an undo step).
+    const { position } = useStore.getState().view.replay;
+    const kept = window ? positionAfterWindowChange(window, next, position) : position;
+    if (kept !== position)
+      useStore
+        .getState()
+        .setView((v) => ({ ...v, replay: { ...v.replay, position: kept } }), false);
   };
   const zoom = (factor: number, centre?: number) => {
     if (!window) return;
@@ -205,16 +216,20 @@ export function useContextWindow(ctx: Context) {
   return { span, window, editable, setWindow, zoom, position: view.replay.position };
 }
 
+/** The same, kept up to date as the view and the catalogue change. */
+export function useContextWindow(ctx: Context) {
+  useStore((st) => st.view);
+  useStore((st) => st.session.datasets.find((x) => x.id === ctx.dataset)?.properties);
+  return contextWindow(ctx);
+}
+
 /** The overview strip of one context: coverage, annotations, the window and the cursor. */
 export function OverviewCanvas({ ctx }: { ctx: Context }) {
   const { overview } = useOverview(ctx);
-  const { span, window, editable, setWindow, zoom, position } = useContextWindow(ctx);
+  const { span, window, editable, setWindow, position } = useContextWindow(ctx);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const drag = useRef<{
-    mode: 'pan' | 'start' | 'end' | 'new';
-    x0: number;
-    w0: [number, number];
-  } | null>(null);
+  const drag = useRef<{ mode: Grab; x0: number; w0: [number, number] } | null>(null);
+  const setView = useStore((s) => s.setView);
   const theme = useStore((s) => s.prefs.theme);
 
   useEffect(() => {
@@ -278,6 +293,8 @@ export function OverviewCanvas({ ctx }: { ctx: Context }) {
       const cursor = window[0] + position;
       g.fillStyle = '#ff4d4d';
       g.fillRect(x(cursor) - devicePixelRatio, 0, 2 * devicePixelRatio, h);
+      // A grip on the current time, to show it can be dragged.
+      g.fillRect(x(cursor) - 3 * devicePixelRatio, 0, 6 * devicePixelRatio, 4 * devicePixelRatio);
     }
   });
 
@@ -286,41 +303,55 @@ export function OverviewCanvas({ ctx }: { ctx: Context }) {
     const r = canvas.current!.getBoundingClientRect();
     return span[0] + ((clientX - r.left) / r.width) * (span[1] - span[0]);
   };
+  /** Six pixels, in seconds: how near counts as on an edge or on the current time. */
+  const reach = () => (6 * (span[1] - span[0])) / canvas.current!.getBoundingClientRect().width;
   return (
     <canvas
       ref={canvas}
       className="overview"
+      data-context-id={ctx.id}
       data-tour="app-slider"
       aria-label={`${ctx.name} time window over the trip`}
-      onWheel={(e) => editable && zoom(e.deltaY > 0 ? 1.25 : 0.8, toTime(e.clientX))}
       onPointerDown={(e) => {
-        if (!editable || !window) return;
+        if (!window) return;
         const t = toTime(e.clientX);
-        const r = canvas.current!.getBoundingClientRect();
-        const px = (span[1] - span[0]) / r.width;
-        const mode =
-          Math.abs(t - window[0]) < 6 * px
-            ? 'start'
-            : Math.abs(t - window[1]) < 6 * px
-              ? 'end'
-              : t > window[0] && t < window[1]
-                ? 'pan'
-                : 'new';
+        const mode = grabAt(t, window, position, reach(), editable);
+        if (!mode) return;
         drag.current = { mode, x0: t, w0: window };
         (e.target as HTMLElement).setPointerCapture(e.pointerId);
       }}
       onPointerMove={(e) => {
         const dr = drag.current;
-        if (!dr) return;
         const t = toTime(e.clientX);
+        if (!dr) {
+          // Show what a press here would grab.
+          const g = window ? grabAt(t, window, position, reach(), editable) : null;
+          canvas.current!.style.cursor =
+            g === 'cursor'
+              ? 'col-resize'
+              : g === 'start' || g === 'end'
+                ? 'ew-resize'
+                : g === 'pan'
+                  ? 'grab'
+                  : g === 'new'
+                    ? 'crosshair'
+                    : 'default';
+          return;
+        }
         const dt = t - dr.x0;
-        if (dr.mode === 'pan') setWindow([dr.w0[0] + dt, dr.w0[1] + dt], false);
+        if (dr.mode === 'cursor')
+          // Replay is not undoable, however it is moved.
+          setView(
+            (v) => ({ ...v, replay: { ...v.replay, position: positionAt(t, dr.w0) } }),
+            false,
+          );
+        else if (dr.mode === 'pan') setWindow(panWindow(dr.w0, span, dt), false);
         else if (dr.mode === 'start') setWindow([t, dr.w0[1]], false);
         else if (dr.mode === 'end') setWindow([dr.w0[0], t], false);
         else if (Math.abs(dt) > 60) setWindow([Math.min(dr.x0, t), Math.max(dr.x0, t)], false);
       }}
       onPointerUp={() => {
-        if (drag.current && window) setWindow(window, true);
+        if (drag.current && drag.current.mode !== 'cursor' && window) setWindow(window, true);
         drag.current = null;
       }}
     />

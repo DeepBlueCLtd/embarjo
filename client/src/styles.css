@@ -781,6 +781,7 @@ input[type='checkbox'] {
 
 /* Plot */
 .plot-panel,
+.timeline-panel,
 .map-panel,
 .table-panel,
 .annotations-panel,

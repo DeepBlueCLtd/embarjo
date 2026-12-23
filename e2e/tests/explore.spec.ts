@@ -10,29 +10,34 @@ test('explore: plot a measured and a derived parameter at raw resolution [V-06] 
 }) => {
   const errors = watchErrors(page);
   await openTrip(page, 'mid-latitude, 6 h');
-  await addPanel(page, 'Plot');
-  await pickParams(page, 'plot-y', [/^Temperature/, /surface_temp/]);
-  const plot = page.locator('.plot-panel');
+  await addPanel(page, 'Timeline');
+  await pickParams(page, 'timeline-params', [/^Temperature/, /surface_temp/]);
+  const plot = page.locator('.timeline-panel');
   await expect(plot.locator('.plot-status')).toContainText('Raw rows');
-  await expect(plot.locator('.u-legend')).toContainText('surface_temp 1.0.0');
+  // Each parameter is a lane; a derived one names its model and version.
+  await expect(plot.locator('.track-head', { hasText: 'surface_temp 1.0.0' })).toBeVisible();
   await expect(plot.locator('canvas').first()).toBeVisible();
+  // Colour every lane by a third parameter, on one scale with a colour bar.
+  await plot.getByLabel('Colour by').selectOption('z');
+  await pickParams(page, 'timeline-z', [/^Depth/]);
+  await expect(plot.getByTestId('timeline-colour-bar')).toContainText('Depth');
   expect(errors).toEqual([]);
 });
 
 test('a long window uses an overview level and says so [V-06] [FR-31]', async ({ page }) => {
   await openTrip(page, 'mid-latitude, 3 days');
-  await addPanel(page, 'Plot');
-  await pickParams(page, 'plot-y', [/^Temperature/]);
-  await expect(page.locator('.plot-panel .plot-status')).toContainText('overview');
+  await addPanel(page, 'Timeline');
+  await pickParams(page, 'timeline-params', [/^Temperature/]);
+  await expect(page.locator('.timeline-panel .plot-status')).toContainText('overview');
 });
 
 test('select on the plot, annotate, and export the annotations [V-06] [FR-45] [FR-46] [FR-56]', async ({
   page,
 }) => {
   await openTrip(page, 'mid-latitude, 6 h');
-  await addPanel(page, 'Plot');
-  await pickParams(page, 'plot-y', [/^Temperature/]);
-  const canvas = page.locator('.plot-panel .u-over');
+  await addPanel(page, 'Timeline');
+  await pickParams(page, 'timeline-params', [/^Temperature/]);
+  const canvas = page.locator('.timeline-panel .u-over');
   const box = (await canvas.boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
   await page.mouse.down();

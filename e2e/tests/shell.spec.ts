@@ -92,6 +92,86 @@ test('the time window is set by typed times, zoom and whole trip; replay sits on
   await expect(strip.getByLabel('Context A time window over the trip')).toBeVisible();
   await expect(strip.getByRole('button', { name: 'Play' })).toHaveCount(1);
   await expect(page.locator('.rail').getByLabel('Data of interest')).toBeVisible();
+
+  // On the lane the wheel pans the window (same length, later); Ctrl+wheel zooms it.
+  const lane = strip.getByLabel('Context A time window over the trip');
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  const [ps, pe] = (await windowInputs(page)).map(parseUtc);
+  const box = (await lane.boundingBox())!;
+  const xAt = (t: number) => box.x + ((t - t0) / (t1 - t0)) * box.width;
+  await page.mouse.move(xAt((ps! + pe!) / 2), box.y + box.height / 2);
+  await page.mouse.wheel(0, 100);
+  await expect.poll(async () => parseUtc((await windowInputs(page))[0]!)).toBeGreaterThan(ps!);
+  const [qs, qe] = (await windowInputs(page)).map(parseUtc);
+  expect(qe! - qs!).toBe(pe! - ps!);
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, -100);
+  await page.keyboard.up('Control');
+  await expect
+    .poll(async () => {
+      const [a, b] = (await windowInputs(page)).map(parseUtc);
+      return b! - a!;
+    })
+    .toBeLessThan(qe! - qs!);
+
+  // The wheel works wherever the pointer is: over the dock it still pans the window.
+  const [gs] = (await windowInputs(page)).map(parseUtc);
+  await page.mouse.move(box.x + box.width / 2, box.y - 300);
+  await page.mouse.wheel(0, -100);
+  await expect.poll(async () => parseUtc((await windowInputs(page))[0]!)).toBeLessThan(gs!);
+  // Shift+wheel moves the current time, not the window.
+  const fixed = await windowInputs(page);
+  const clock = strip.locator('.replay .muted').last();
+  const rest = (await clock.textContent())!;
+  await page.keyboard.down('Shift');
+  await page.mouse.wheel(0, 100);
+  await page.keyboard.up('Shift');
+  await expect(clock).not.toHaveText(rest);
+  expect(await windowInputs(page)).toEqual(fixed);
+  await page.getByRole('button', { name: 'Rewind' }).click();
+
+  // Dragging the current-time marker moves the current time and leaves the window alone.
+  await page.getByRole('button', { name: 'Step forward' }).click();
+  const elapsed = strip.locator('.replay .muted').last();
+  const stepped = (await elapsed.textContent())!;
+  const before = await windowInputs(page);
+  const [ws, we] = before.map(parseUtc);
+  const cursorX = xAt(ws! + 60);
+  await page.mouse.move(cursorX, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(xAt((ws! + we!) / 2), box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect(elapsed).not.toHaveText(stepped);
+  expect(await windowInputs(page)).toEqual(before);
+
+  // Shrinking the window to leave the current time outside moves it to the nearer end.
+  await page.getByRole('button', { name: 'Rewind' }).click();
+  await page.getByRole('button', { name: 'Step forward' }).click();
+  await expect(elapsed).toHaveText(stepped);
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect(elapsed).toHaveText('0 s');
+});
+
+test('the map and scrolling lists keep the wheel for themselves [V-06] [FR-30] [FR-35]', async ({
+  page,
+}) => {
+  await openWithDemo(page);
+  await openTrip(page, 'mid-latitude, 6 h');
+  await addPanel(page, 'Map');
+  await addPanel(page, 'Data table');
+  await pickParams(page, 'table-columns', [/^Temperature/]);
+  await expect(page.locator('.table-scroll tbody tr').first()).toBeVisible();
+  const before = await windowInputs(page);
+  for (const sel of ['.map-panel canvas', '.table-scroll']) {
+    const b = (await page.locator(sel).first().boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.wheel(0, 200);
+  }
+  // The table scrolled, and the time window did not move.
+  await expect
+    .poll(() => page.locator('.table-scroll').evaluate((e) => e.scrollTop))
+    .toBeGreaterThan(0);
+  expect(await windowInputs(page)).toEqual(before);
 });
 
 test('undo and redo cover browser-held changes; deleting an annotation asks first [V-06] [FR-38] [FR-39]', async ({
@@ -116,9 +196,9 @@ test('undo and redo cover browser-held changes; deleting an annotation asks firs
   expect((await windowInputs(page))[0]).toBe(zoomed);
 
   // A server-side change is not undoable, so deleting asks for confirmation.
-  await addPanel(page, 'Plot');
-  await pickParams(page, 'plot-y', [/^Temperature/]);
-  const canvas = page.locator('.plot-panel .u-over');
+  await addPanel(page, 'Timeline');
+  await pickParams(page, 'timeline-params', [/^Temperature/]);
+  const canvas = page.locator('.timeline-panel .u-over');
   const box = (await canvas.boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
   await page.mouse.down();
@@ -188,8 +268,8 @@ test('copy state restores the session; a panel saves as PNG [V-06] [FR-54] [FR-5
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await openWithDemo(page);
   await openTrip(page, 'mid-latitude, 6 h');
-  await addPanel(page, 'Plot');
-  await pickParams(page, 'plot-y', [/^Temperature/]);
+  await addPanel(page, 'Timeline');
+  await pickParams(page, 'timeline-params', [/^Temperature/]);
   await page.getByRole('button', { name: 'Zoom in' }).click();
   const zoomed = await windowInputs(page);
 
@@ -204,16 +284,17 @@ test('copy state restores the session; a panel saves as PNG [V-06] [FR-54] [FR-5
   await page.getByLabel('State string').fill(state);
   await page.getByRole('button', { name: 'Restore' }).click();
   expect(await windowInputs(page)).toEqual(zoomed);
-  await expect(page.locator('.plot-panel')).toBeVisible();
+  await expect(page.locator('.timeline-panel')).toBeVisible();
 
-  // Restoring redraws the plot once its data is back; until then there is nothing to
-  // save, and the app says so instead of downloading.
-  await expect(page.locator('.plot-panel canvas').first()).toBeVisible();
+  // Restoring redraws the lanes once their data is back; until then there is nothing to
+  // save, and the app says so instead of downloading. Wait for a parameter's lane, not
+  // the thin lanes above it, which draw first.
+  await expect(page.locator('.timeline-panel .u-wrap canvas').first()).toBeVisible();
 
   // Save as PNG (FR-55): the download is a PNG.
   const download = page.waitForEvent('download');
   await page
-    .locator('.panel', { has: page.locator('.plot-panel') })
+    .locator('.panel', { has: page.locator('.timeline-panel') })
     .getByRole('button', { name: 'PNG' })
     .click();
   const file = await download;

@@ -90,7 +90,7 @@ sequenceDiagram
   sorted, and sends one query per context for the context's effective window
   (contexts slice), resolution (LVL-08) and filter (FB-20), with `f=arrow` and
   `limit=200000`. Identical queries are not repeated; queries run one at a time. Missing
-  numbers become not-a-number in the client. Panels split the rows by pack: the plot and
+  numbers become not-a-number in the client. Panels split the rows by pack: the timeline, the scatter plot and
   data table show the packs the analyst ticks (all by default) and colour by pack; the map
   and statistics use one chosen pack (the first in id order by default), since every pack
   rides on the same vehicle and mixing packs would count each moment once per pack.

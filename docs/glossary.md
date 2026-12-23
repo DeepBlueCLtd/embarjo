@@ -8,6 +8,7 @@
 - **Quarantine** — rows that fail checks at import are set aside and reported, not loaded; import fails only above a threshold.
 - **Overview level** — a pre-computed summary of the data at 10 s, 1 min, 10 min or 1 h: min/max/mean for continuous values, circular mean and spread for directions, most common value with counts for categories.
 - **Context** — a shared selection (trip, time window, filters) that linked panels follow. Each has a card in the contexts rail and a colour that frames its panels.
+- **Timeline** — the panel that plots parameters against time: one lane per parameter on a shared time axis. The **Scatter plot** plots one parameter against another.
 - **Loaded dataset** — a dataset chosen in the Datasets browser for this session; only loaded datasets are offered in a context's dataset list.
 - **Model** — a scientist's Python source file with a descriptor, registered from the command line and run by the chunked runner at import or rebuild.
 - **Run variant** — a model run with a different cold-start setting, stored alongside the default.
