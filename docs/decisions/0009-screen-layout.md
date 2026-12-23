@@ -62,7 +62,8 @@ Rules that go with it:
 5. **There is one layout.** The earlier layout and the switch between the two are removed,
    so there is one set of tours, journeys and documents to keep true.
 
-A **Track stack** panel type is added: several parameters on one shared time axis.
+A **Track stack** panel type is added: several parameters on one shared time axis
+(renamed **Timeline** by decision record 0010).
 
 ## Consequences
 

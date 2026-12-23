@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Columns } from '../../api/api';
-import { buildPackAligned } from '../plot/TimeSeries';
+import { buildPackAligned } from './aligned';
 import { keepPacks, rowsByPack, shownPacks } from './packs';
 
 const cols = (time: number[], pack: string[], v: number[]): Columns => ({

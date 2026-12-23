@@ -33,14 +33,14 @@ export const PRESETS: Preset[] = [
   {
     id: 'trip-overview',
     name: 'Trip overview (provisional)',
-    description: 'A temperature plot and the track map: a first look at a trip.',
+    description: 'A temperature timeline and the track map: a first look at a trip.',
     readOnly: true,
     contexts: 1,
     panels: [
       {
-        type: 'plot',
+        type: 'timeline',
         context: 0,
-        settings: { mode: 'timeseries', y: ['temperature'] },
+        settings: { params: ['temperature'] },
         direction: 'right',
       },
       { type: 'map', context: 0, direction: 'below' },
@@ -55,12 +55,9 @@ export const PRESETS: Preset[] = [
     contexts: 1,
     panels: [
       {
-        type: 'plot',
+        type: 'timeline',
         context: 0,
-        settings: {
-          mode: 'timeseries',
-          y: ['surface_temp__temperature', 'front_detector__gradient'],
-        },
+        settings: { params: ['surface_temp__temperature', 'front_detector__gradient'] },
       },
       {
         type: 'map',
@@ -85,21 +82,20 @@ export const PRESETS: Preset[] = [
     contexts: 1,
     panels: [
       {
-        type: 'plot',
+        type: 'timeline',
         context: 0,
         settings: {
-          mode: 'timeseries',
-          y: ['temperature', 'climatology__temperature', 'climatology__temperature_anomaly'],
+          params: ['temperature', 'climatology__temperature', 'climatology__temperature_anomaly'],
         },
       },
       {
         type: 'plot',
         context: 0,
         settings: {
-          mode: 'scatter',
           x: 'temperature',
           y: ['pressure'],
-          colourBy: 'climatology__temperature_anomaly',
+          colourBy: 'z',
+          z: 'climatology__temperature_anomaly',
         },
         direction: 'right',
       },
@@ -127,11 +123,11 @@ export const PRESETS: Preset[] = [
     contexts: 2,
     relativeSecond: true,
     panels: [
-      { type: 'plot', context: 0, settings: { mode: 'timeseries', y: ['temperature'] } },
+      { type: 'timeline', context: 0, settings: { params: ['temperature'] } },
       {
-        type: 'plot',
+        type: 'timeline',
         context: 1,
-        settings: { mode: 'timeseries', y: ['temperature'] },
+        settings: { params: ['temperature'] },
         direction: 'right',
       },
       { type: 'map', context: 0, direction: 'below' },
@@ -141,7 +137,12 @@ export const PRESETS: Preset[] = [
 ];
 
 /** Panels keep their settings under a key of their own; a preset's recipe lists them flat. */
-const SETTINGS_KEY: Record<string, string> = { plot: 'plot', map: 'map', statistics: 'stats' };
+const SETTINGS_KEY: Record<string, string> = {
+  timeline: 'timeline',
+  plot: 'plot',
+  map: 'map',
+  statistics: 'stats',
+};
 
 export function presetSettings(
   type: string,

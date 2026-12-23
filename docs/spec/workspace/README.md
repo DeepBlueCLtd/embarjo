@@ -106,7 +106,7 @@ flowchart TB
   opens the chosen dataset (or the first context's, or the first ready one). Analysts
   "save as" their own presets, which hold a full copy of the view. The shipped presets
   are **[Incidental]** (provisional until analysts review them): trip overview
-  (temperature time series, map), front survey, climatology comparison, compare two
+  (temperature timeline, map), front survey, climatology comparison, compare two
   windows.
 - **WSP-13 [Required]** A saved query is a named copy of one context's filter chips;
   loading it into a context replaces that context's chips. A data-of-interest record is

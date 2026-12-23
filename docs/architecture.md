@@ -295,7 +295,7 @@ flowchart LR
 |---|---|---|
 | Shell | One layout that gives each scope its own place (decision record 0009): top bar (app and session), contexts rail (a card per context: dataset, window, filters, sliders), dock of panels, time strip (a lane per context, replay once), status footer. Also the Datasets browser, presets, status panel, themes, shortcuts, help and tours | C-01, FR-13, FR-29, FR-30, FR-39, FR-40, FR-50, FR-51 |
 | Data layer | The only code that talks to the API. One query at a time; per context, chooses raw rows or an overview level (≤ 200 000 rows); holds each context's window | C-02, AR-05, FR-31 |
-| Panels | Plot (uPlot, vendored, plus own raster scatter and lasso), Track stack (uPlot, shared axis and cursor), Map (OpenLayers, own clipping and graticule, canvas fallback), Annotations Gantt, Data table, Parameter slider panel, Filter Builder | C-03, FR-32–35 |
+| Panels | Timeline (uPlot, vendored: a lane per parameter on a shared time axis and cursor), Scatter plot (own raster scatter and lasso), Map (OpenLayers, own clipping and graticule, canvas fallback), Annotations Gantt, Data table, Parameter slider panel, Filter Builder | C-03, FR-32–35 |
 | Enrichment engine | Web Worker: simple-statistics, ml-matrix, ml-kmeans, own rolling statistics; point budgets; NaN contract | C-04, FR-43, FR-44 |
 | Client persistence | IndexedDB with versioned migrations, `persist()`, export/import of all browser-held data | C-05, FR-15, FR-49 |
 
@@ -378,6 +378,9 @@ decoding; one TypeScript synthetic generator in `synth/`.
 **Decided** in decision record 0009 (accepted by the owner, 22 December 2026): the screen
 layout by scope, the Datasets browser in place of a Datasets panel, context colour as a
 frame.
+
+**Proposed** in decision record 0010 (awaiting the owner's sign-off): time gets its own
+panel, the Timeline; the plot becomes a Scatter plot.
 
 **Proposed** in decision record 0008 (awaiting the owner's sign-off): the verification
 extension as a vendor section of the contract, off by default; the job runner seam; the

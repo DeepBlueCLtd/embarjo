@@ -13,7 +13,7 @@ import {
 } from 'dockview-react';
 import 'dockview-react/dist/styles/dockview.css';
 import { useEffect, useMemo, useRef } from 'react';
-import { panelByType } from '../panels/registry';
+import { currentPanelType, panelByType } from '../panels/registry';
 import { useStore } from '../state/store';
 import { PanelFrame } from './PanelFrame';
 
@@ -82,7 +82,14 @@ export function applyLayout(layout: unknown): void {
 }
 
 function PanelHost(props: IDockviewPanelProps<PanelParams>) {
-  const def = panelByType(props.params.type);
+  const settings = useStore((st) => st.view.panelSettings[props.api.id]);
+  const def = panelByType(currentPanelType(props.params.type, settings));
+  // A panel from an older saved view takes its present name.
+  const title = def?.title;
+  const panelApi = props.api;
+  useEffect(() => {
+    if (title && panelApi.title !== title) panelApi.setTitle(title);
+  }, [title, panelApi]);
   if (!def) return <div className="panel-missing">Unknown panel type {props.params.type}</div>;
   return <PanelFrame def={def} panelId={props.api.id} contextId={props.params.context} />;
 }

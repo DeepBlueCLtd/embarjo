@@ -15,6 +15,7 @@ guided tours teach the screen; this guide explains the work.
 
 - A **context** holds a dataset, a time window, filters, a selection and a run variant. Each context has a card in the **Contexts** panel at the left, holding all of these. Each panel follows one context, shown by a frame in the context's colour; colours inside a panel belong to the data, never to the context. A **relative** context follows an absolute one with a time offset, to compare two stretches.
 - **Time is the window, not a filter.** Each context has a lane on the time strip along the bottom: drag the window there, drag its edges or scroll to zoom. On the context's card, type start and end times, zoom, take the whole trip, or choose a saved data-of-interest record.
+- A **Timeline** panel plots parameters against time, one lane each on a shared time axis, with the value under the pointer beside each lane. A **Scatter plot** plots one parameter against another. Use the Timeline for anything against time.
 - Long windows are shown as **overview levels** (10 s, 1 min, 10 min, 1 h summaries); each panel states its resolution.
 - **Replay** sits once on the time strip, because one clock drives every context. It runs inside the window from stored results. Panels show either the whole window with a cursor, or data up to the cursor.
 
@@ -31,7 +32,7 @@ guided tours teach the screen; this guide explains the work.
 
 ## Annotations
 
-- Select a time range on a plot or the slider, or draw an area on the map, then **Annotate**. Add a note and one or more tags.
+- Select a time range on a timeline or the time strip, or draw an area on the map, then **Annotate**. Add a note and one or more tags.
 - Tags match as you type, ignoring case. Rename or merge tags from the annotations panel.
 - Model annotations come from the scientists' models; they show the model and version and cannot be edited. If you disagree, add your own.
 - Export annotations as CSV or GeoJSON from the annotations panel.

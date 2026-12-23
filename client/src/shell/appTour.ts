@@ -30,7 +30,7 @@ export const APP_TOUR: TourStep[] = [
   {
     target: 'app-dock',
     title: 'Panels',
-    body: 'Plots, track stacks, maps, data tables, annotations, sliders and statistics appear here. Drag tabs to dock panels anywhere. A panel\u2019s frame shows its context; its settings fold away behind Settings. With no panels open, this area offers every panel type and the stored layouts.',
+    body: 'Timelines, scatter plots, maps, data tables, annotations, sliders and statistics appear here. Drag tabs to dock panels anywhere. A panel\u2019s frame shows its context; its settings fold away behind Settings. With no panels open, this area offers every panel type and the stored layouts.',
   },
   {
     target: 'app-add-panel',

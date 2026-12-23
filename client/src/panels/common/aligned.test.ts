@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildAligned } from './TimeSeries';
+import { buildAligned } from './aligned';
 
 describe('time-series lines [FR-32]', () => {
   it('inserts a break at gaps so lines never join across excluded data [FR-32] [FR-44]', () => {

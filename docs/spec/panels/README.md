@@ -14,8 +14,8 @@ flowchart LR
     W[window + filter + selection]
   end
   W --> DL[Data layer: one query per context]
-  DL --> P1[Plot]
-  DL --> P6[Track stack]
+  DL --> P6[Timeline]
+  DL --> P1[Scatter plot]
   DL --> P2[Map]
   DL --> P3[Table]
   DL --> P4[Statistics]
@@ -25,8 +25,8 @@ flowchart LR
 
 ## Shared behaviour
 
-- **PAN-01 [Required]** Panel types, in this order in the "add panel" list: Plot, Track
-  stack, Map, Data table, Annotations, Sliders, Statistics. Any number of each may be
+- **PAN-01 [Required]** Panel types, in this order in the "add panel" list: Timeline,
+  Scatter plot, Map, Data table, Annotations, Sliders, Statistics. Any number of each may be
   open. Every panel binds to a context and can be moved to another context. A panel with
   no dataset in its context says "Choose a dataset for this context: use Load data in the
   Contexts panel." The catalogue of datasets is not a panel (PAN-18).
@@ -45,7 +45,7 @@ flowchart LR
   steps between rows (sampling at most about 2 000 steps at an even stride, never below
   10⁻⁶ s, 1 for fewer than two rows). A step longer than 1.5 typical steps starts a new
   *contiguous run*. Lines and rolling statistics never cross a run boundary.
-- **PAN-06 [Required]** Linked selection: dragging a time range on a plot, lassoing
+- **PAN-06 [Required]** Linked selection: dragging a time range on a timeline, lassoing
   points on a scatter, drawing an area on the map or clicking a table row sets the
   context's selection (a time range, an area, or both, with the panel that made it);
   every panel of the context shows it. Selection changes are not undoable.
@@ -84,19 +84,16 @@ flowchart LR
   is a ring at the cursor position. Every pack rides on the same vehicle, so the map
   draws one pack's rows: a pack chooser (shown when the trip has more than one pack)
   picks it, the first in id order by default.
-- **PAN-13 [Required]** **Plot**: a time series (one or more y parameters) or a scatter
-  (x, y, optional z). Time series of overview levels show error bars (min to max, or
-  mean ± spread for circular) unless turned off. A scatter can be coloured by z or by
-  k-means cluster (ENR-07, default k = 3, centroids saved). The y-axis range, once set,
-  is kept when the resolution changes (FR-31). A **pack selector** (tick boxes, shown
-  when the trip has more than one pack) chooses the packs drawn, all by default, and at
-  least one; **colour by pack** is the default when more than one pack is drawn (a time
-  series then tells parameters apart by line style; a scatter offers colour by pack in
-  place of a single colour). Each pack's line breaks only at that pack's own gaps.
+- **PAN-13 [Required]** **Scatter plot**: one numeric parameter against another (x, y,
+  optional z). It never plots against time; that is the Timeline (PAN-19). Points can be
+  coloured by z or by k-means cluster (ENR-07, default k = 3, centroids saved). A **pack
+  selector** (tick boxes, shown when the trip has more than one pack) chooses the packs
+  drawn, all by default, and at least one; **colour by pack** is offered in place of a
+  single colour when the trip has more than one pack.
   Plotting one pack against another needs a multi-pack model's outputs. Settings live in
   the view, so undo and presets carry them.
 - **PAN-14 [Required]** **Data table**: time, pack (when the trip has packs) and
-  position always, a pack selector as on the plot, plus chosen
+  position always, a pack selector as on the timeline, plus chosen
   parameters, values exactly as stored; rows in the selection highlighted; the cursor
   row marked; clicking a row selects its time. It scrolls smoothly through 200 000 rows
   and states the row or bucket count.
@@ -133,13 +130,28 @@ flowchart LR
   page also starts the import of a new trip. Loading a dataset adds it to the loaded
   list; the first dataset loaded while the first context has none also opens in that
   context (WSP-03). A dataset shown by a context cannot be unloaded.
-- **PAN-19 [Required]** **Track stack**: one or more numeric parameters, each drawn as
-  its own track, stacked on one shared time axis; zooming or selecting on one track
-  applies to all, and one cursor crosses every track. Packs are chosen and coloured as
-  on the plot (PAN-13). Two thin lanes under the tracks show where rows are present
-  after the context's filters, and where the trip's time-ranged annotations lie. The
+- **PAN-19 [Required]** **Timeline**: everything plotted against time. One or more
+  numeric parameters, each drawn as its own lane with its own y-axis, stacked on one
+  shared time axis that spans the context's window; one pointer position and one replay
+  cursor cross every lane, and dragging on any lane selects a time range (PAN-06). A
+  **pack selector** (tick boxes, shown when the trip has more than one pack) chooses the
+  packs drawn, all by default, and at least one; each pack is a line in its pack colour
+  (PAN-20) in every lane, and each pack's line breaks only at that pack's own gaps.
+  Lanes of overview levels show error bars as a shaded band (min to max, or mean ±
+  spread for circular) unless turned off. A lane's y-axis range, once set, is kept when
+  the resolution changes (FR-31) until "fit y" clears every lane's range. Beside each
+  lane are the parameter's label and each drawn pack's value under the pointer. In "up
+  to cursor" replay mode (PAN-07) nothing after the cursor shows. Settings live in the
+  view, so undo and presets carry them. Two thin lanes above the parameters show where
+  rows are present after the context's filters, and where the trip's time-ranged
+  annotations lie. The
   presence lane is drawn from gaps between the returned rows (PAN-05), so it does not
   tell rows a filter excluded from rows never recorded **[Incidental]**.
+- **PAN-22 [Required]** Older saved views. A saved view or preset made before the
+  Timeline existed may hold a "track stack" panel, or a "plot" panel set to time series.
+  Each opens as a Timeline with the same parameters as its lanes, the same packs and the
+  same error-bar choice, and takes the Timeline's name. A plot that was a scatter opens
+  as a Scatter plot. Nothing is rewritten until the analyst changes the panel.
 - **PAN-20 [Required]** Frames. Every panel is framed in its context's colour and names
   the context in its header. Context colour is never used for a line, a point or a
   track; colour inside a panel belongs to the data. Packs are coloured in id order from
@@ -148,7 +160,7 @@ flowchart LR
   by a parameter.
 - **PAN-21 [Required]** Header and settings. A panel header is one row: title, context,
   resolution, selection actions, a settings control, help, save as image, close. On the
-  plot, track stack, map, statistics and data table the panel's settings are hidden
+  timeline, scatter plot, map, statistics and data table the panel's settings are hidden
   until the settings control is pressed; opening a panel's tour opens them. Tools are
   not settings and stay visible: the map's "Draw area". While the context has a
   selection, every panel of that context shows on its frame what is selected (the length

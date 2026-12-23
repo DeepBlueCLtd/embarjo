@@ -270,8 +270,8 @@
   flex-direction: column;
 }
 
-/* Track stack panel */
-.tracks-panel {
+/* Timeline panel */
+.timeline-panel {
   min-height: 0;
 }
 .track-stack {
@@ -302,6 +302,13 @@
 }
 .track-head b {
   overflow-wrap: anywhere;
+}
+.track-readout {
+  display: flex;
+  flex-direction: column;
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
 .track-body {
   position: relative;

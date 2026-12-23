@@ -1,7 +1,15 @@
 import { expect, test } from '@playwright/test';
 import { addPanel, openTrip, openWithDemo } from './fixtures';
 
-const PANELS = ['Plot', 'Track stack', 'Map', 'Data table', 'Annotations', 'Sliders', 'Statistics'];
+const PANELS = [
+  'Timeline',
+  'Scatter plot',
+  'Map',
+  'Data table',
+  'Annotations',
+  'Sliders',
+  'Statistics',
+];
 
 test('every panel tour step points at something on screen [V-06] [FR-40]', async ({ page }) => {
   await openWithDemo(page);

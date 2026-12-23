@@ -116,9 +116,9 @@ test('undo and redo cover browser-held changes; deleting an annotation asks firs
   expect((await windowInputs(page))[0]).toBe(zoomed);
 
   // A server-side change is not undoable, so deleting asks for confirmation.
-  await addPanel(page, 'Plot');
-  await pickParams(page, 'plot-y', [/^Temperature/]);
-  const canvas = page.locator('.plot-panel .u-over');
+  await addPanel(page, 'Timeline');
+  await pickParams(page, 'timeline-params', [/^Temperature/]);
+  const canvas = page.locator('.timeline-panel .u-over');
   const box = (await canvas.boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
   await page.mouse.down();
@@ -188,8 +188,8 @@ test('copy state restores the session; a panel saves as PNG [V-06] [FR-54] [FR-5
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await openWithDemo(page);
   await openTrip(page, 'mid-latitude, 6 h');
-  await addPanel(page, 'Plot');
-  await pickParams(page, 'plot-y', [/^Temperature/]);
+  await addPanel(page, 'Timeline');
+  await pickParams(page, 'timeline-params', [/^Temperature/]);
   await page.getByRole('button', { name: 'Zoom in' }).click();
   const zoomed = await windowInputs(page);
 
@@ -204,16 +204,16 @@ test('copy state restores the session; a panel saves as PNG [V-06] [FR-54] [FR-5
   await page.getByLabel('State string').fill(state);
   await page.getByRole('button', { name: 'Restore' }).click();
   expect(await windowInputs(page)).toEqual(zoomed);
-  await expect(page.locator('.plot-panel')).toBeVisible();
+  await expect(page.locator('.timeline-panel')).toBeVisible();
 
   // Restoring redraws the plot once its data is back; until then there is nothing to
   // save, and the app says so instead of downloading.
-  await expect(page.locator('.plot-panel canvas').first()).toBeVisible();
+  await expect(page.locator('.timeline-panel canvas').first()).toBeVisible();
 
   // Save as PNG (FR-55): the download is a PNG.
   const download = page.waitForEvent('download');
   await page
-    .locator('.panel', { has: page.locator('.plot-panel') })
+    .locator('.panel', { has: page.locator('.timeline-panel') })
     .getByRole('button', { name: 'PNG' })
     .click();
   const file = await download;

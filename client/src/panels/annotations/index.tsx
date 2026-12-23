@@ -165,7 +165,7 @@ function AnnotationsPanel({ panelId, contextId }: PanelProps) {
           className="primary"
           onClick={() => annotateSelection(contextId)}
           data-tour="annotations-create"
-          title="Annotate the current selection (drag on a plot or the time bar, or draw on the map)"
+          title="Annotate the current selection (drag on a timeline, or draw on the map)"
         >
           Annotate selection…
         </button>

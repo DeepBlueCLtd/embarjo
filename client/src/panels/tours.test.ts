@@ -45,7 +45,7 @@ describe('tours [FR-40]', () => {
       'sliders',
       'statistics',
       'table',
-      'tracks',
+      'timeline',
     ]);
   });
 

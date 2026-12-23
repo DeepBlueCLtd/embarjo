@@ -77,6 +77,6 @@ test('opens with no panels; a stored layout opens a realistic analysis [V-06] [F
   await start.locator('.layout-item', { hasText: 'Front survey' }).click();
   await expect(start).toBeHidden();
   await expect(page.locator('.panel')).toHaveCount(4);
-  await expect(page.locator('.plot-panel')).toBeVisible();
+  await expect(page.locator('.timeline-panel')).toBeVisible();
   expect(errors).toEqual([]);
 });

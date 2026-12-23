@@ -44,7 +44,7 @@ export function ContextBadge({
 }
 
 /** Panels whose toolbar is settings (chosen once), so the frame can fold it away. */
-const FOLDING = ['plot', 'tracks', 'map', 'statistics', 'table'];
+const FOLDING = ['plot', 'timeline', 'map', 'statistics', 'table'];
 
 export function PanelFrame({
   def,
