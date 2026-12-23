@@ -43,19 +43,56 @@ export function positionAt(t: number, window: [number, number]): number {
 
 /** Each wheel notch pans the window by this share of its length. */
 export const WHEEL_PAN = 0.1;
+/** Each wheel notch with Shift moves the current time by this share of the window. */
+export const WHEEL_STEP = 0.02;
 
 /**
- * The wheel on a lane. Plain: pan, later for a turn down or right, by a tenth of the
- * window. With Ctrl (or Cmd): zoom about the pointer, out for a turn down.
+ * The wheel, wherever the pointer is (see `wheelContext`). Plain: pan, later for a turn
+ * down or right, by a tenth of the window. With Ctrl (or Cmd): zoom about the pointer, out
+ * for a turn down. With Shift: move the current time, later for a turn down or right.
+ * The larger of the two axes counts, because some systems turn Shift+wheel into a
+ * sideways turn.
  */
 export function wheelAction(e: {
   deltaX: number;
   deltaY: number;
   ctrlKey: boolean;
   metaKey: boolean;
-}): { zoom: number } | { pan: number } | null {
+  shiftKey?: boolean;
+}): { zoom: number } | { pan: number } | { step: number } | null {
   const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
   if (delta === 0) return null;
   if (e.ctrlKey || e.metaKey) return { zoom: delta > 0 ? 1.25 : 0.8 };
+  if (e.shiftKey) return { step: Math.sign(delta) * WHEEL_STEP };
   return { pan: Math.sign(delta) * WHEEL_PAN };
+}
+
+/**
+ * Which context the wheel moves: the one of the lane or panel under the pointer, else
+ * the first. A relative context has no window of its own, so its parent is moved.
+ */
+export function wheelContext<C extends { id: string; parent: string | null }>(
+  contexts: C[],
+  under: string | null,
+): C | null {
+  const hit = contexts.find((c) => c.id === under) ?? contexts[0] ?? null;
+  return hit?.parent ? (contexts.find((c) => c.id === hit.parent) ?? null) : hit;
+}
+
+/** Places that keep the wheel for themselves: the map zooms, pop-ups and dialogs scroll. */
+const KEEPS_WHEEL = '.map-panel, dialog, [role="dialog"], .param-popup, select, textarea';
+
+/**
+ * Whether something under the pointer already uses the wheel: the map, a dialog or
+ * pop-up, or any list or pane that has more content than fits and so scrolls.
+ */
+export function keepsWheel(target: Element | null): boolean {
+  for (let el = target; el && el !== document.body; el = el.parentElement) {
+    if (el.matches(KEEPS_WHEEL)) return true;
+    if (el.scrollHeight > el.clientHeight + 1) {
+      const overflow = getComputedStyle(el).overflowY;
+      if (overflow === 'auto' || overflow === 'scroll') return true;
+    }
+  }
+  return false;
 }

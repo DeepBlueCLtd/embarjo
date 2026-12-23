@@ -114,6 +114,22 @@ test('the time window is set by typed times, zoom and whole trip; replay sits on
     })
     .toBeLessThan(qe! - qs!);
 
+  // The wheel works wherever the pointer is: over the dock it still pans the window.
+  const [gs] = (await windowInputs(page)).map(parseUtc);
+  await page.mouse.move(box.x + box.width / 2, box.y - 300);
+  await page.mouse.wheel(0, -100);
+  await expect.poll(async () => parseUtc((await windowInputs(page))[0]!)).toBeLessThan(gs!);
+  // Shift+wheel moves the current time, not the window.
+  const fixed = await windowInputs(page);
+  const clock = strip.locator('.replay .muted').last();
+  const rest = (await clock.textContent())!;
+  await page.keyboard.down('Shift');
+  await page.mouse.wheel(0, 100);
+  await page.keyboard.up('Shift');
+  await expect(clock).not.toHaveText(rest);
+  expect(await windowInputs(page)).toEqual(fixed);
+  await page.getByRole('button', { name: 'Rewind' }).click();
+
   // Dragging the current-time marker moves the current time and leaves the window alone.
   await page.getByRole('button', { name: 'Step forward' }).click();
   const elapsed = strip.locator('.replay .muted').last();
@@ -126,6 +142,28 @@ test('the time window is set by typed times, zoom and whole trip; replay sits on
   await page.mouse.move(xAt((ws! + we!) / 2), box.y + box.height / 2, { steps: 4 });
   await page.mouse.up();
   await expect(elapsed).not.toHaveText(stepped);
+  expect(await windowInputs(page)).toEqual(before);
+});
+
+test('the map and scrolling lists keep the wheel for themselves [V-06] [FR-30] [FR-35]', async ({
+  page,
+}) => {
+  await openWithDemo(page);
+  await openTrip(page, 'mid-latitude, 6 h');
+  await addPanel(page, 'Map');
+  await addPanel(page, 'Data table');
+  await pickParams(page, 'table-columns', [/^Temperature/]);
+  await expect(page.locator('.table-scroll tbody tr').first()).toBeVisible();
+  const before = await windowInputs(page);
+  for (const sel of ['.map-panel canvas', '.table-scroll']) {
+    const b = (await page.locator(sel).first().boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.wheel(0, 200);
+  }
+  // The table scrolled, and the time window did not move.
+  await expect
+    .poll(() => page.locator('.table-scroll').evaluate((e) => e.scrollTop))
+    .toBeGreaterThan(0);
   expect(await windowInputs(page)).toEqual(before);
 });
 

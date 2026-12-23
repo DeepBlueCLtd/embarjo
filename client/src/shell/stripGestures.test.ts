@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { grabAt, panWindow, positionAt, wheelAction } from './stripGestures';
+import { grabAt, panWindow, positionAt, wheelAction, wheelContext } from './stripGestures';
 
 const W: [number, number] = [1000, 2000];
 
@@ -33,6 +33,12 @@ describe('time strip: wheel and drag results [FR-30] [FR-41]', () => {
     expect(wheelAction({ ...plain, ctrlKey: true })).toEqual({ zoom: 1.25 });
     expect(wheelAction({ ...plain, deltaY: -100, metaKey: true })).toEqual({ zoom: 0.8 });
   });
+  it('moves the current time with Shift, also when Shift arrives as a sideways turn', () => {
+    const shift = { ctrlKey: false, metaKey: false, shiftKey: true };
+    expect(wheelAction({ ...shift, deltaX: 0, deltaY: 100 })).toEqual({ step: 0.02 });
+    expect(wheelAction({ ...shift, deltaX: -100, deltaY: 0 })).toEqual({ step: -0.02 });
+    expect(positionAt(1000 + 300 + 0.02 * 1000, [1000, 2000])).toBe(320);
+  });
   it('follows a sideways turn when it is the larger', () => {
     expect(wheelAction({ deltaX: -30, deltaY: 2, ctrlKey: false, metaKey: false })).toEqual({
       pan: -0.1,
@@ -47,5 +53,21 @@ describe('time strip: wheel and drag results [FR-30] [FR-41]', () => {
     expect(positionAt(1300, W)).toBe(300);
     expect(positionAt(500, W)).toBe(0);
     expect(positionAt(9000, W)).toBe(1000);
+  });
+});
+
+describe('the wheel from anywhere: which context it moves [FR-30]', () => {
+  const a = { id: 'a', parent: null };
+  const b = { id: 'b', parent: null };
+  const rel = { id: 'r', parent: 'a' };
+  it('moves the context of the lane or panel under the pointer', () => {
+    expect(wheelContext([a, b], 'b')).toBe(b);
+  });
+  it('moves the first context when the pointer is over neither', () => {
+    expect(wheelContext([a, b], null)).toBe(a);
+    expect(wheelContext([], null)).toBeNull();
+  });
+  it('moves the parent of a relative context', () => {
+    expect(wheelContext([a, rel], 'r')).toBe(a);
   });
 });

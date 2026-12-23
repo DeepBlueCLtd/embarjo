@@ -79,6 +79,7 @@ export function PanelFrame({
       ref={ref}
       data-panel-type={def.type}
       data-panel-id={panelId}
+      data-context-id={def.usesContext ? (contextId ?? undefined) : undefined}
       style={
         def.usesContext ? ({ '--ctx': ctx?.colour ?? '#888' } as React.CSSProperties) : undefined
       }

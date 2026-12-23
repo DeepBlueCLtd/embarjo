@@ -14,7 +14,7 @@ import { effectiveWindow, updateContext, useStore } from '../state/store';
 import { formatDuration, formatTime, parseIsoTime } from '../util/format';
 import { askText } from './Ask';
 import type { Grab } from './stripGestures';
-import { grabAt, panWindow, positionAt, wheelAction } from './stripGestures';
+import { grabAt, panWindow, positionAt } from './stripGestures';
 
 const SPEEDS = [1, 10, 60, 300, 1800];
 
@@ -183,10 +183,10 @@ function useOverview(ctx: Context) {
   return { overview, param, d };
 }
 
-/** A context's window over its trip, and the ways to change it. */
-export function useContextWindow(ctx: Context) {
-  const view = useStore((s) => s.view);
-  const d = useStore((s) => s.session.datasets.find((x) => x.id === ctx.dataset)?.properties);
+/** A context's window over its trip, and the ways to change it, from the store as it is. */
+export function contextWindow(ctx: Context) {
+  const { view, session } = useStore.getState();
+  const d = session.datasets.find((x) => x.id === ctx.dataset)?.properties;
   const window = effectiveWindow(view, ctx);
   const span: [number, number] | null =
     d?.time_start && d.time_end
@@ -207,10 +207,17 @@ export function useContextWindow(ctx: Context) {
   return { span, window, editable, setWindow, zoom, position: view.replay.position };
 }
 
+/** The same, kept up to date as the view and the catalogue change. */
+export function useContextWindow(ctx: Context) {
+  useStore((st) => st.view);
+  useStore((st) => st.session.datasets.find((x) => x.id === ctx.dataset)?.properties);
+  return contextWindow(ctx);
+}
+
 /** The overview strip of one context: coverage, annotations, the window and the cursor. */
 export function OverviewCanvas({ ctx }: { ctx: Context }) {
   const { overview } = useOverview(ctx);
-  const { span, window, editable, setWindow, zoom, position } = useContextWindow(ctx);
+  const { span, window, editable, setWindow, position } = useContextWindow(ctx);
   const canvas = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ mode: Grab; x0: number; w0: [number, number] } | null>(null);
   const setView = useStore((s) => s.setView);
@@ -282,30 +289,6 @@ export function OverviewCanvas({ ctx }: { ctx: Context }) {
     }
   });
 
-  // The wheel pans the window; with Ctrl (or Cmd) it zooms about the pointer. A native
-  // listener, because the page must not zoom or scroll as well, and React's cannot say so.
-  const wheel = useRef<(e: WheelEvent) => void>(() => {});
-  useEffect(() => {
-    wheel.current = (e) => {
-      const action = wheelAction(e);
-      if (!action || !span) return;
-      e.preventDefault();
-      if (!editable || !window) return;
-      if ('zoom' in action) {
-        const r = canvas.current!.getBoundingClientRect();
-        zoom(action.zoom, span[0] + ((e.clientX - r.left) / r.width) * (span[1] - span[0]));
-      } else setWindow(panWindow(window, span, action.pan * (window[1] - window[0])));
-    };
-  });
-  const hasSpan = !!span;
-  useEffect(() => {
-    const c = canvas.current;
-    if (!c) return;
-    const onWheel = (e: WheelEvent) => wheel.current(e);
-    c.addEventListener('wheel', onWheel, { passive: false });
-    return () => c.removeEventListener('wheel', onWheel);
-  }, [hasSpan]);
-
   if (!span) return null;
   const toTime = (clientX: number) => {
     const r = canvas.current!.getBoundingClientRect();
@@ -317,6 +300,7 @@ export function OverviewCanvas({ ctx }: { ctx: Context }) {
     <canvas
       ref={canvas}
       className="overview"
+      data-context-id={ctx.id}
       data-tour="app-slider"
       aria-label={`${ctx.name} time window over the trip`}
       onPointerDown={(e) => {

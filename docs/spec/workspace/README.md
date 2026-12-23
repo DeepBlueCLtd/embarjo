@@ -47,15 +47,24 @@ flowchart TB
   position to 0.
 - **WSP-04 [Required]** Each absolute context sets its own window: on its lane of the
   time strip (WSP-18) by dragging the range (its length is kept and it stops at the ends of
-  the trip) or its ends, dragging a new range (at least 60 s), or turning the wheel: a
-  plain turn pans the window by a tenth of its length, later for a turn down or to the
-  right, its length kept; with Ctrl or Cmd held it zooms ×1.25 (down) or ×0.8 (up) about
-  the pointer, and the page itself neither scrolls nor zooms; on its card by typing
+  the trip) or its ends, dragging a new range (at least 60 s), or turning the wheel
+  (WSP-20); on its card by typing
   start or end times (UTC unless a zone is given), buttons that halve or double it or
   take the whole trip, and picking a data-of-interest record. A relative context's
   window cannot be edited (WSP-02). The window is kept inside the trip's span and at
   least 60 s long. A lane shows the trip's data coverage and annotations, optionally
   one parameter. A drag is one undo step.
+- **WSP-20 [Required]** The wheel belongs to time, wherever the pointer is in the app.
+  The larger of its two axes counts. A plain turn pans a window by a tenth of its
+  length, later for a turn down or to the right, its length kept and held inside the
+  trip. With Ctrl or Cmd held it zooms ×1.25 (down) or ×0.8 (up), about the pointer when
+  over a lane and about the window's middle elsewhere. With Shift held it moves the
+  current time (WSP-05) by a fiftieth of the window's length, held inside the window,
+  and the window does not move. The window moved is that of the context whose lane or
+  panel is under the pointer, otherwise the first context's; for a relative context,
+  its parent's. The page itself neither scrolls nor zooms. Kept for themselves, so the
+  wheel does none of this over them: the map (which zooms), dialogs and pop-ups, and
+  any list or pane with more content than fits (which scrolls).
 - **WSP-19 [Required]** A lane marks the current time (WSP-05) with a line and a small
   grip. A press within six pixels of it, once replay has left the window's start, drags
   the current time: the replay position follows the pointer, held inside the window,

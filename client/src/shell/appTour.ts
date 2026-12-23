@@ -25,7 +25,7 @@ export const APP_TOUR: TourStep[] = [
   {
     target: 'app-timebar',
     title: 'Time window and replay',
-    body: 'Time is the window, not a filter. Each context has a lane: drag its window, turn the wheel to pan it or Ctrl+wheel to zoom, and drag the red marker to move the current time. Or type times and pick a saved data-of-interest record on its card. Replay is shared by every context, so its controls appear once.',
+    body: 'Time is the window, not a filter. Each context has a lane: drag its window, turn the wheel anywhere to pan it, Ctrl+wheel to zoom or Shift+wheel to move the current time, and drag the red marker to move the current time. Or type times and pick a saved data-of-interest record on its card. Replay is shared by every context, so its controls appear once.',
   },
   {
     target: 'app-dock',
