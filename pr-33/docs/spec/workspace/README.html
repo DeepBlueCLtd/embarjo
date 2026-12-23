@@ -76,13 +76,24 @@ A relative context has no window while its parent has none.</li>
 variant and selection, sets the window to the whole trip and resets the replay
 position to 0.</li>
 <li id="WSP-04" class="req"><a class="anchor" href="#WSP-04" aria-label="Link to WSP-04">#</a><strong>WSP-04 [Required]</strong> Each absolute context sets its own window: on its lane of the
-time strip (WSP-18) by dragging the range or its ends, dragging a new range (at least
-60 s) or turning the wheel (×1.25 or ×0.8 about the pointer); on its card by typing
+time strip (WSP-18) by dragging the range (its length is kept and it stops at the ends of
+the trip) or its ends, dragging a new range (at least 60 s), or turning the wheel: a
+plain turn pans the window by a tenth of its length, later for a turn down or to the
+right, its length kept; with Ctrl or Cmd held it zooms ×1.25 (down) or ×0.8 (up) about
+the pointer, and the page itself neither scrolls nor zooms; on its card by typing
 start or end times (UTC unless a zone is given), buttons that halve or double it or
 take the whole trip, and picking a data-of-interest record. A relative context&#39;s
 window cannot be edited (WSP-02). The window is kept inside the trip&#39;s span and at
 least 60 s long. A lane shows the trip&#39;s data coverage and annotations, optionally
 one parameter. A drag is one undo step.</li>
+<li id="WSP-19" class="req"><a class="anchor" href="#WSP-19" aria-label="Link to WSP-19">#</a><strong>WSP-19 [Required]</strong> A lane marks the current time (WSP-05) with a line and a small
+grip. A press within six pixels of it, once replay has left the window&#39;s start, drags
+the current time: the replay position follows the pointer, held inside the window,
+and the window does not move. This takes precedence over the window&#39;s ends and body.
+While replay is at the window&#39;s start the marker lies on the start edge and a press
+there moves the edge. On a relative context&#39;s lane, whose window cannot be edited,
+only the current time can be dragged. Dragging the current time is not undoable. The
+pointer&#39;s shape shows what a press would grab.</li>
 </ul>
 <h2 id="replay">Replay</h2>
 <ul>
@@ -223,4 +234,4 @@ rest. There is one layout only.</li>
 <td><code>nextAnnotation(windowStart, position, starts, direction)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/686b84fbb0055df85713c473999969f1e08cd4d5/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>686b84f</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/03d2f2dde51b790ee4f9d30a3aa415c0c0105760/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>03d2f2d</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
