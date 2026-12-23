@@ -462,7 +462,7 @@ the run. The site gives every rule an anchor (<code>tools/site/build-site.mjs</c
 </tr>
 <tr>
 <td>Panels</td>
-<td>Plot (uPlot, vendored, plus own raster scatter and lasso), Track stack (uPlot, shared axis and cursor), Map (OpenLayers, own clipping and graticule, canvas fallback), Annotations Gantt, Data table, Parameter slider panel, Filter Builder</td>
+<td>Timeline (uPlot, vendored: a lane per parameter on a shared time axis and cursor), Scatter plot (own raster scatter and lasso), Map (OpenLayers, own clipping and graticule, canvas fallback), Annotations Gantt, Data table, Parameter slider panel, Filter Builder</td>
 <td>C-03, FR-32–35</td>
 </tr>
 <tr>
@@ -565,8 +565,11 @@ strict; Vitest for TypeScript unit and contract tests; contract tests in TypeScr
 an in-process mock adapter and an HTTP adapter; <code>[FR-01]</code>-style requirement tags in test
 titles; Zustand for client state; dockview for docking; <code>apache-arrow</code> for Arrow
 decoding; one TypeScript synthetic generator in <code>synth/</code>.</p>
-<p><strong>Proposed</strong> in decision record 0009 (awaiting the owner&#39;s sign-off): the screen layout
-by scope, the Datasets browser in place of a Datasets panel, context colour as a frame.</p>
+<p><strong>Decided</strong> in decision record 0009 (accepted by the owner, 22 December 2026): the screen
+layout by scope, the Datasets browser in place of a Datasets panel, context colour as a
+frame.</p>
+<p><strong>Proposed</strong> in decision record 0010 (awaiting the owner&#39;s sign-off): time gets its own
+panel, the Timeline; the plot becomes a Scatter plot.</p>
 <p><strong>Proposed</strong> in decision record 0008 (awaiting the owner&#39;s sign-off): the verification
 extension as a vendor section of the contract, off by default; the job runner seam; the
 service and build worker under Pyodide in two interpreters; Pyodide vendored and
@@ -661,4 +664,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c04f2a2a5551241c07e44b4721fda4cbca101548/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>c04f2a2</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/2723bba962381f8d83ee448f55be437465c71fda/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>2723bba</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
