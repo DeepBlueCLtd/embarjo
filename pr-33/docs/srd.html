@@ -41,7 +41,8 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 applies decision record 0007 (one row per sensor pack; models align packs). FR-58 added
 19 December 2026 (decision record 0008, awaiting sign-off). FR-13, FR-29, FR-30, FR-32,
 FR-33 and FR-35 reworded 22 December 2026 for the screen layout of decision record 0009
-(accepted by the owner). Pre-contract.
+(accepted by the owner). FR-35 reworded 23 December 2026: Timeline and Scatter plot
+(decision record 0010, awaiting sign-off). Pre-contract.
 <strong>Owner:</strong> project tech lead.
 <strong>Related documents:</strong> API contract <code>docs/api-contract.md</code> (v0.12);
 decision records <code>docs/decisions/</code>; delivery plan <code>docs/delivery-plan.md</code>;
@@ -199,7 +200,7 @@ lists folders on the PC and reads trip files in place.</li>
 <tr id="C-03" class="req">
 <td>C-03</td>
 <td>Panels</td>
-<td>Plot (uPlot + own raster scatter/lasso), Map (OpenLayers), Annotations Gantt, Data table, Parameter slider panel</td>
+<td>Timeline (uPlot), Scatter plot (own raster scatter/lasso), Map (OpenLayers), Annotations Gantt, Data table, Parameter slider panel</td>
 <td>6, 7</td>
 </tr>
 <tr id="C-04" class="req">
@@ -496,13 +497,16 @@ states that bucket filtering is in use.</li>
 A panel&#39;s settings fold behind a <strong>Settings</strong> control so that a panel header is one
 row; tools stay visible. Actions on the selection (zoom to it, annotate it, clear it)
 sit on the frame of every panel of that context.<ul>
-<li><strong>Track stack:</strong> several parameters as stacked tracks on one shared time axis and
-cursor, with thin lanes for where data is present and where annotations lie.</li>
-<li><strong>Plot:</strong> scatter, time series, error bars, colour by Z or cluster. Parameter
-selectors are inside each plot, as a <strong>searchable pop-up</strong> grouped into measured and
-derived, with recently used parameters first. A <strong>pack selector</strong> chooses which packs
-are shown; colour by pack is the default. Plotting one pack against another uses a
-multi-pack model&#39;s outputs.</li>
+<li><strong>Timeline:</strong> everything plotted against time. Each parameter is a lane with its own
+y-axis, stacked on one shared time axis and cursor; error bars on overview levels;
+thin lanes for where data is present and where annotations lie. Time has a panel of
+its own because it is the one axis every pack, model and annotation shares
+(decision record 0010).</li>
+<li><strong>Scatter plot:</strong> one parameter against another, colour by pack, Z or cluster.</li>
+<li>In both, parameter selectors are inside the panel, as a <strong>searchable pop-up</strong>
+grouped into measured and derived, with recently used parameters first. A <strong>pack
+selector</strong> chooses which packs are shown; colour by pack is the default. Plotting
+one pack against another uses a multi-pack model&#39;s outputs.</li>
 <li><strong>Map:</strong> projection and overlays in its settings, with <strong>Draw area</strong> always
 visible; runtime-switchable
 projections incl. polar; track; climatology heatmap as polygons; annotations;
@@ -560,7 +564,7 @@ never across excluded data.</li>
 <h3 id="58-annotation">5.8 Annotation</h3>
 <ul>
 <li id="FR-45" class="req"><a class="anchor" href="#FR-45" aria-label="Link to FR-45">#</a><strong>FR-45 Creating annotations.</strong> Analysts create annotations <strong>from a selection in any
-panel</strong>: a time range on a plot or the slider, an area drawn on the map, or both.
+panel</strong>: a time range on a timeline or the slider, an area drawn on the map, or both.
 Stored server-side through Features transactions, keyed by source file hashes and
 time/space bounds, never by row. <strong>[S 1]</strong></li>
 <li id="FR-46" class="req"><a class="anchor" href="#FR-46" aria-label="Link to FR-46">#</a><strong>FR-46 Notes and tags.</strong> An annotation carries a <strong>free-text note</strong> and <strong>one or more
@@ -750,4 +754,4 @@ sandboxing of scientist models (scientists are trusted); GDAL; DuckDB; segment s
 observation data; IE11 and Edge Legacy; CSV upload or drag-and-drop import; a
 diagnostics-bundle button; capturing browser errors into server logs; analysts editing
 model annotations; automatic backups.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/cca8c1c5f61f6c18b7600f73644da2f4e969c807/docs/srd.md"><code>docs/srd.md</code></a> at <code>cca8c1c</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b42c80d485b7a3bb0d94c17564fbbbdd69b18cdf/docs/srd.md"><code>docs/srd.md</code></a> at <code>b42c80d</code></p></main></body></html>

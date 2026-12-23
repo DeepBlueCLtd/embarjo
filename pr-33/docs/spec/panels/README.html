@@ -47,8 +47,8 @@ are in <a href="../enrichments/README.html">enrichments</a>.</p>
     W[window + filter + selection]
   end
   W --&gt; DL[Data layer: one query per context]
-  DL --&gt; P1[Plot]
-  DL --&gt; P6[Track stack]
+  DL --&gt; P6[Timeline]
+  DL --&gt; P1[Scatter plot]
   DL --&gt; P2[Map]
   DL --&gt; P3[Table]
   DL --&gt; P4[Statistics]
@@ -56,8 +56,8 @@ are in <a href="../enrichments/README.html">enrichments</a>.</p>
   P1 &amp; P2 &amp; P3 --&gt;|select| W</pre>
 <h2 id="shared-behaviour">Shared behaviour</h2>
 <ul>
-<li id="PAN-01" class="req"><a class="anchor" href="#PAN-01" aria-label="Link to PAN-01">#</a><strong>PAN-01 [Required]</strong> Panel types, in this order in the &quot;add panel&quot; list: Plot, Track
-stack, Map, Data table, Annotations, Sliders, Statistics. Any number of each may be
+<li id="PAN-01" class="req"><a class="anchor" href="#PAN-01" aria-label="Link to PAN-01">#</a><strong>PAN-01 [Required]</strong> Panel types, in this order in the &quot;add panel&quot; list: Timeline,
+Scatter plot, Map, Data table, Annotations, Sliders, Statistics. Any number of each may be
 open. Every panel binds to a context and can be moved to another context. A panel with
 no dataset in its context says &quot;Choose a dataset for this context: use Load data in the
 Contexts panel.&quot; The catalogue of datasets is not a panel (PAN-18).</li>
@@ -76,7 +76,7 @@ line joins across excluded data or a gap.</li>
 steps between rows (sampling at most about 2 000 steps at an even stride, never below
 10⁻⁶ s, 1 for fewer than two rows). A step longer than 1.5 typical steps starts a new
 <em>contiguous run</em>. Lines and rolling statistics never cross a run boundary.</li>
-<li id="PAN-06" class="req"><a class="anchor" href="#PAN-06" aria-label="Link to PAN-06">#</a><strong>PAN-06 [Required]</strong> Linked selection: dragging a time range on a plot, lassoing
+<li id="PAN-06" class="req"><a class="anchor" href="#PAN-06" aria-label="Link to PAN-06">#</a><strong>PAN-06 [Required]</strong> Linked selection: dragging a time range on a timeline, lassoing
 points on a scatter, drawing an area on the map or clicking a table row sets the
 context&#39;s selection (a time range, an area, or both, with the panel that made it);
 every panel of the context shows it. Selection changes are not undoable.</li>
@@ -114,19 +114,16 @@ heatmap draws one polygon per 1° cell. Drawing an area selects it; the replay c
 is a ring at the cursor position. Every pack rides on the same vehicle, so the map
 draws one pack&#39;s rows: a pack chooser (shown when the trip has more than one pack)
 picks it, the first in id order by default.</li>
-<li id="PAN-13" class="req"><a class="anchor" href="#PAN-13" aria-label="Link to PAN-13">#</a><strong>PAN-13 [Required]</strong> <strong>Plot</strong>: a time series (one or more y parameters) or a scatter
-(x, y, optional z). Time series of overview levels show error bars (min to max, or
-mean ± spread for circular) unless turned off. A scatter can be coloured by z or by
-k-means cluster (ENR-07, default k = 3, centroids saved). The y-axis range, once set,
-is kept when the resolution changes (FR-31). A <strong>pack selector</strong> (tick boxes, shown
-when the trip has more than one pack) chooses the packs drawn, all by default, and at
-least one; <strong>colour by pack</strong> is the default when more than one pack is drawn (a time
-series then tells parameters apart by line style; a scatter offers colour by pack in
-place of a single colour). Each pack&#39;s line breaks only at that pack&#39;s own gaps.
+<li id="PAN-13" class="req"><a class="anchor" href="#PAN-13" aria-label="Link to PAN-13">#</a><strong>PAN-13 [Required]</strong> <strong>Scatter plot</strong>: one numeric parameter against another (x, y,
+optional z). It never plots against time; that is the Timeline (PAN-19). Points can be
+coloured by z or by k-means cluster (ENR-07, default k = 3, centroids saved). A <strong>pack
+selector</strong> (tick boxes, shown when the trip has more than one pack) chooses the packs
+drawn, all by default, and at least one; <strong>colour by pack</strong> is offered in place of a
+single colour when the trip has more than one pack.
 Plotting one pack against another needs a multi-pack model&#39;s outputs. Settings live in
 the view, so undo and presets carry them.</li>
 <li id="PAN-14" class="req"><a class="anchor" href="#PAN-14" aria-label="Link to PAN-14">#</a><strong>PAN-14 [Required]</strong> <strong>Data table</strong>: time, pack (when the trip has packs) and
-position always, a pack selector as on the plot, plus chosen
+position always, a pack selector as on the timeline, plus chosen
 parameters, values exactly as stored; rows in the selection highlighted; the cursor
 row marked; clicking a row selects its time. It scrolls smoothly through 200 000 rows
 and states the row or bucket count.</li>
@@ -163,13 +160,28 @@ keep or discard a build awaiting a choice, start and delete cold-start variants.
 page also starts the import of a new trip. Loading a dataset adds it to the loaded
 list; the first dataset loaded while the first context has none also opens in that
 context (WSP-03). A dataset shown by a context cannot be unloaded.</li>
-<li id="PAN-19" class="req"><a class="anchor" href="#PAN-19" aria-label="Link to PAN-19">#</a><strong>PAN-19 [Required]</strong> <strong>Track stack</strong>: one or more numeric parameters, each drawn as
-its own track, stacked on one shared time axis; zooming or selecting on one track
-applies to all, and one cursor crosses every track. Packs are chosen and coloured as
-on the plot (PAN-13). Two thin lanes under the tracks show where rows are present
-after the context&#39;s filters, and where the trip&#39;s time-ranged annotations lie. The
+<li id="PAN-19" class="req"><a class="anchor" href="#PAN-19" aria-label="Link to PAN-19">#</a><strong>PAN-19 [Required]</strong> <strong>Timeline</strong>: everything plotted against time. One or more
+numeric parameters, each drawn as its own lane with its own y-axis, stacked on one
+shared time axis that spans the context&#39;s window; one pointer position and one replay
+cursor cross every lane, and dragging on any lane selects a time range (PAN-06). A
+<strong>pack selector</strong> (tick boxes, shown when the trip has more than one pack) chooses the
+packs drawn, all by default, and at least one; each pack is a line in its pack colour
+(PAN-20) in every lane, and each pack&#39;s line breaks only at that pack&#39;s own gaps.
+Lanes of overview levels show error bars as a shaded band (min to max, or mean ±
+spread for circular) unless turned off. A lane&#39;s y-axis range, once set, is kept when
+the resolution changes (FR-31) until &quot;fit y&quot; clears every lane&#39;s range. Beside each
+lane are the parameter&#39;s label and each drawn pack&#39;s value under the pointer. In &quot;up
+to cursor&quot; replay mode (PAN-07) nothing after the cursor shows. Settings live in the
+view, so undo and presets carry them. Two thin lanes above the parameters show where
+rows are present after the context&#39;s filters, and where the trip&#39;s time-ranged
+annotations lie. The
 presence lane is drawn from gaps between the returned rows (PAN-05), so it does not
 tell rows a filter excluded from rows never recorded <strong>[Incidental]</strong>.</li>
+<li id="PAN-22" class="req"><a class="anchor" href="#PAN-22" aria-label="Link to PAN-22">#</a><strong>PAN-22 [Required]</strong> Older saved views. A saved view or preset made before the
+Timeline existed may hold a &quot;track stack&quot; panel, or a &quot;plot&quot; panel set to time series.
+Each opens as a Timeline with the same parameters as its lanes, the same packs and the
+same error-bar choice, and takes the Timeline&#39;s name. A plot that was a scatter opens
+as a Scatter plot. Nothing is rewritten until the analyst changes the panel.</li>
 <li id="PAN-20" class="req"><a class="anchor" href="#PAN-20" aria-label="Link to PAN-20">#</a><strong>PAN-20 [Required]</strong> Frames. Every panel is framed in its context&#39;s colour and names
 the context in its header. Context colour is never used for a line, a point or a
 track; colour inside a panel belongs to the data. Packs are coloured in id order from
@@ -178,7 +190,7 @@ context colour (WSP-01). The map&#39;s track is drawn in its pack&#39;s colour u
 by a parameter.</li>
 <li id="PAN-21" class="req"><a class="anchor" href="#PAN-21" aria-label="Link to PAN-21">#</a><strong>PAN-21 [Required]</strong> Header and settings. A panel header is one row: title, context,
 resolution, selection actions, a settings control, help, save as image, close. On the
-plot, track stack, map, statistics and data table the panel&#39;s settings are hidden
+timeline, scatter plot, map, statistics and data table the panel&#39;s settings are hidden
 until the settings control is pressed; opening a panel&#39;s tour opens them. Tools are
 not settings and stay visible: the map&#39;s &quot;Draw area&quot;. While the context has a
 selection, every panel of that context shows on its frame what is selected (the length
@@ -226,4 +238,4 @@ and clear it.</li>
 <td><code>formatDuration(seconds)</code>, <code>formatNumber(x)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/cca8c1c5f61f6c18b7600f73644da2f4e969c807/docs/spec/panels/README.md"><code>docs/spec/panels/README.md</code></a> at <code>cca8c1c</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b42c80d485b7a3bb0d94c17564fbbbdd69b18cdf/docs/spec/panels/README.md"><code>docs/spec/panels/README.md</code></a> at <code>b42c80d</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

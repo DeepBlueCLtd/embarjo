@@ -462,7 +462,7 @@ the run. The site gives every rule an anchor (<code>tools/site/build-site.mjs</c
 </tr>
 <tr>
 <td>Panels</td>
-<td>Plot (uPlot, vendored, plus own raster scatter and lasso), Track stack (uPlot, shared axis and cursor), Map (OpenLayers, own clipping and graticule, canvas fallback), Annotations Gantt, Data table, Parameter slider panel, Filter Builder</td>
+<td>Timeline (uPlot, vendored: a lane per parameter on a shared time axis and cursor), Scatter plot (own raster scatter and lasso), Map (OpenLayers, own clipping and graticule, canvas fallback), Annotations Gantt, Data table, Parameter slider panel, Filter Builder</td>
 <td>C-03, FR-32–35</td>
 </tr>
 <tr>
@@ -568,6 +568,8 @@ decoding; one TypeScript synthetic generator in <code>synth/</code>.</p>
 <p><strong>Decided</strong> in decision record 0009 (accepted by the owner, 22 December 2026): the screen
 layout by scope, the Datasets browser in place of a Datasets panel, context colour as a
 frame.</p>
+<p><strong>Proposed</strong> in decision record 0010 (awaiting the owner&#39;s sign-off): time gets its own
+panel, the Timeline; the plot becomes a Scatter plot.</p>
 <p><strong>Proposed</strong> in decision record 0008 (awaiting the owner&#39;s sign-off): the verification
 extension as a vendor section of the contract, off by default; the job runner seam; the
 service and build worker under Pyodide in two interpreters; Pyodide vendored and
@@ -662,4 +664,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/cca8c1c5f61f6c18b7600f73644da2f4e969c807/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>cca8c1c</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b42c80d485b7a3bb0d94c17564fbbbdd69b18cdf/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>b42c80d</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
