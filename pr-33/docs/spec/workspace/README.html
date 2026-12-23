@@ -77,15 +77,24 @@ variant and selection, sets the window to the whole trip and resets the replay
 position to 0.</li>
 <li id="WSP-04" class="req"><a class="anchor" href="#WSP-04" aria-label="Link to WSP-04">#</a><strong>WSP-04 [Required]</strong> Each absolute context sets its own window: on its lane of the
 time strip (WSP-18) by dragging the range (its length is kept and it stops at the ends of
-the trip) or its ends, dragging a new range (at least 60 s), or turning the wheel: a
-plain turn pans the window by a tenth of its length, later for a turn down or to the
-right, its length kept; with Ctrl or Cmd held it zooms ×1.25 (down) or ×0.8 (up) about
-the pointer, and the page itself neither scrolls nor zooms; on its card by typing
+the trip) or its ends, dragging a new range (at least 60 s), or turning the wheel
+(WSP-20); on its card by typing
 start or end times (UTC unless a zone is given), buttons that halve or double it or
 take the whole trip, and picking a data-of-interest record. A relative context&#39;s
 window cannot be edited (WSP-02). The window is kept inside the trip&#39;s span and at
 least 60 s long. A lane shows the trip&#39;s data coverage and annotations, optionally
 one parameter. A drag is one undo step.</li>
+<li id="WSP-20" class="req"><a class="anchor" href="#WSP-20" aria-label="Link to WSP-20">#</a><strong>WSP-20 [Required]</strong> The wheel belongs to time, wherever the pointer is in the app.
+The larger of its two axes counts. A plain turn pans a window by a tenth of its
+length, later for a turn down or to the right, its length kept and held inside the
+trip. With Ctrl or Cmd held it zooms ×1.25 (down) or ×0.8 (up), about the pointer when
+over a lane and about the window&#39;s middle elsewhere. With Shift held it moves the
+current time (WSP-05) by a fiftieth of the window&#39;s length, held inside the window,
+and the window does not move. The window moved is that of the context whose lane or
+panel is under the pointer, otherwise the first context&#39;s; for a relative context,
+its parent&#39;s. The page itself neither scrolls nor zooms. Kept for themselves, so the
+wheel does none of this over them: the map (which zooms), dialogs and pop-ups, and
+any list or pane with more content than fits (which scrolls).</li>
 <li id="WSP-19" class="req"><a class="anchor" href="#WSP-19" aria-label="Link to WSP-19">#</a><strong>WSP-19 [Required]</strong> A lane marks the current time (WSP-05) with a line and a small
 grip. A press within six pixels of it, once replay has left the window&#39;s start, drags
 the current time: the replay position follows the pointer, held inside the window,
@@ -234,4 +243,4 @@ rest. There is one layout only.</li>
 <td><code>nextAnnotation(windowStart, position, starts, direction)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/03d2f2dde51b790ee4f9d30a3aa415c0c0105760/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>03d2f2d</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/5da0af8fb716bb006a9fd867534a51f9afed8035/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>5da0af8</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
