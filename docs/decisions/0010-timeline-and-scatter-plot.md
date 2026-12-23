@@ -1,7 +1,7 @@
 # 0010. Time gets its own panel: Timeline and Scatter plot
 
-**Status:** Proposed, 23 December 2026. Decided by the owner in discussion the same day;
-this record awaits the owner's sign-off.
+**Status:** Accepted by the owner, 23 December 2026. Decided by the owner in discussion
+and accepted the same day.
 **Decides:** which panel plots what (SRD FR-35), after decision record 0009 added a Track
 stack beside a Plot that had a time-series mode and a scatter mode.
 

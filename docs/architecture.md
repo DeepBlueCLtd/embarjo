@@ -379,7 +379,7 @@ decoding; one TypeScript synthetic generator in `synth/`.
 layout by scope, the Datasets browser in place of a Datasets panel, context colour as a
 frame.
 
-**Proposed** in decision record 0010 (awaiting the owner's sign-off): time gets its own
+**Decided** in decision record 0010 (accepted by the owner, 23 December 2026): time gets its own
 panel, the Timeline; the plot becomes a Scatter plot.
 
 **Proposed** in decision record 0008 (awaiting the owner's sign-off): the verification
