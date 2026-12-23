@@ -92,6 +92,41 @@ test('the time window is set by typed times, zoom and whole trip; replay sits on
   await expect(strip.getByLabel('Context A time window over the trip')).toBeVisible();
   await expect(strip.getByRole('button', { name: 'Play' })).toHaveCount(1);
   await expect(page.locator('.rail').getByLabel('Data of interest')).toBeVisible();
+
+  // On the lane the wheel pans the window (same length, later); Ctrl+wheel zooms it.
+  const lane = strip.getByLabel('Context A time window over the trip');
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  const [ps, pe] = (await windowInputs(page)).map(parseUtc);
+  const box = (await lane.boundingBox())!;
+  const xAt = (t: number) => box.x + ((t - t0) / (t1 - t0)) * box.width;
+  await page.mouse.move(xAt((ps! + pe!) / 2), box.y + box.height / 2);
+  await page.mouse.wheel(0, 100);
+  await expect.poll(async () => parseUtc((await windowInputs(page))[0]!)).toBeGreaterThan(ps!);
+  const [qs, qe] = (await windowInputs(page)).map(parseUtc);
+  expect(qe! - qs!).toBe(pe! - ps!);
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, -100);
+  await page.keyboard.up('Control');
+  await expect
+    .poll(async () => {
+      const [a, b] = (await windowInputs(page)).map(parseUtc);
+      return b! - a!;
+    })
+    .toBeLessThan(qe! - qs!);
+
+  // Dragging the current-time marker moves the current time and leaves the window alone.
+  await page.getByRole('button', { name: 'Step forward' }).click();
+  const elapsed = strip.locator('.replay .muted').last();
+  const stepped = (await elapsed.textContent())!;
+  const before = await windowInputs(page);
+  const [ws, we] = before.map(parseUtc);
+  const cursorX = xAt(ws! + 60);
+  await page.mouse.move(cursorX, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(xAt((ws! + we!) / 2), box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  await expect(elapsed).not.toHaveText(stepped);
+  expect(await windowInputs(page)).toEqual(before);
 });
 
 test('undo and redo cover browser-held changes; deleting an annotation asks first [V-06] [FR-38] [FR-39]', async ({

@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { grabAt, panWindow, positionAt, wheelAction } from './stripGestures';
+
+const W: [number, number] = [1000, 2000];
+
+describe('time strip: what a press grabs [FR-30] [FR-41]', () => {
+  it('grabs the current time when the pointer is on it, ahead of panning the window', () => {
+    expect(grabAt(1400, W, 400, 10, true)).toBe('cursor');
+    expect(grabAt(1500, W, 400, 10, true)).toBe('pan');
+  });
+  it('grabs the start edge, not the current time, before replay has moved', () => {
+    expect(grabAt(1000, W, 0, 10, true)).toBe('start');
+  });
+  it('grabs the current time over the end edge when replay has reached the end', () => {
+    expect(grabAt(2000, W, 1000, 10, true)).toBe('cursor');
+  });
+  it('grabs edges, the body, or starts a new window elsewhere', () => {
+    expect(grabAt(1995, W, 400, 10, true)).toBe('end');
+    expect(grabAt(500, W, 400, 10, true)).toBe('new');
+  });
+  it('offers only the current time on a lane whose window cannot be edited', () => {
+    expect(grabAt(1400, W, 400, 10, false)).toBe('cursor');
+    expect(grabAt(1000, W, 0, 10, false)).toBe('cursor');
+    expect(grabAt(1500, W, 400, 10, false)).toBeNull();
+  });
+});
+
+describe('time strip: wheel and drag results [FR-30] [FR-41]', () => {
+  it('pans on a plain wheel turn and zooms with Ctrl or Cmd', () => {
+    const plain = { deltaX: 0, deltaY: 100, ctrlKey: false, metaKey: false };
+    expect(wheelAction(plain)).toEqual({ pan: 0.1 });
+    expect(wheelAction({ ...plain, deltaY: -100 })).toEqual({ pan: -0.1 });
+    expect(wheelAction({ ...plain, ctrlKey: true })).toEqual({ zoom: 1.25 });
+    expect(wheelAction({ ...plain, deltaY: -100, metaKey: true })).toEqual({ zoom: 0.8 });
+  });
+  it('follows a sideways turn when it is the larger', () => {
+    expect(wheelAction({ deltaX: -30, deltaY: 2, ctrlKey: false, metaKey: false })).toEqual({
+      pan: -0.1,
+    });
+  });
+  it('pans keeping the length and stops at the ends of the trip', () => {
+    expect(panWindow(W, [0, 5000], 100)).toEqual([1100, 2100]);
+    expect(panWindow(W, [0, 2050], 100)).toEqual([1050, 2050]);
+    expect(panWindow(W, [900, 5000], -500)).toEqual([900, 1900]);
+  });
+  it('keeps a dragged current time inside the window', () => {
+    expect(positionAt(1300, W)).toBe(300);
+    expect(positionAt(500, W)).toBe(0);
+    expect(positionAt(9000, W)).toBe(1000);
+  });
+});

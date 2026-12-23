@@ -46,13 +46,24 @@ flowchart TB
   variant and selection, sets the window to the whole trip and resets the replay
   position to 0.
 - **WSP-04 [Required]** Each absolute context sets its own window: on its lane of the
-  time strip (WSP-18) by dragging the range or its ends, dragging a new range (at least
-  60 s) or turning the wheel (×1.25 or ×0.8 about the pointer); on its card by typing
+  time strip (WSP-18) by dragging the range (its length is kept and it stops at the ends of
+  the trip) or its ends, dragging a new range (at least 60 s), or turning the wheel: a
+  plain turn pans the window by a tenth of its length, later for a turn down or to the
+  right, its length kept; with Ctrl or Cmd held it zooms ×1.25 (down) or ×0.8 (up) about
+  the pointer, and the page itself neither scrolls nor zooms; on its card by typing
   start or end times (UTC unless a zone is given), buttons that halve or double it or
   take the whole trip, and picking a data-of-interest record. A relative context's
   window cannot be edited (WSP-02). The window is kept inside the trip's span and at
   least 60 s long. A lane shows the trip's data coverage and annotations, optionally
   one parameter. A drag is one undo step.
+- **WSP-19 [Required]** A lane marks the current time (WSP-05) with a line and a small
+  grip. A press within six pixels of it, once replay has left the window's start, drags
+  the current time: the replay position follows the pointer, held inside the window,
+  and the window does not move. This takes precedence over the window's ends and body.
+  While replay is at the window's start the marker lies on the start edge and a press
+  there moves the edge. On a relative context's lane, whose window cannot be edited,
+  only the current time can be dragged. Dragging the current time is not undoable. The
+  pointer's shape shows what a press would grab.
 
 ## Replay
 
