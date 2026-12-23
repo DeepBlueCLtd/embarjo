@@ -167,6 +167,13 @@ cursor cross every lane, and dragging on any lane selects a time range (PAN-06).
 <strong>pack selector</strong> (tick boxes, shown when the trip has more than one pack) chooses the
 packs drawn, all by default, and at least one; each pack is a line in its pack colour
 (PAN-20) in every lane, and each pack&#39;s line breaks only at that pack&#39;s own gaps.
+<strong>Colour by Z</strong>: in place of pack colours, every line in every lane can take, along
+its length, the colour of one chosen numeric parameter&#39;s value at that time (PAN-08),
+on a single scale spanning that parameter&#39;s finite minimum to maximum over the packs
+drawn; a colour bar names the parameter and the two ends of the scale. The colour is
+sampled from at most 256 readings per pack, evenly spaced through its rows, and blends
+between them <strong>[Incidental]</strong>; a missing value is the &quot;missing&quot; grey. While colour
+shows Z, packs after the first are told apart by dashes and error bands are grey.
 Lanes of overview levels show error bars as a shaded band (min to max, or mean ±
 spread for circular) unless turned off. A lane&#39;s y-axis range, once set, is kept when
 the resolution changes (FR-31) until &quot;fit y&quot; clears every lane&#39;s range. Beside each
@@ -238,4 +245,4 @@ and clear it.</li>
 <td><code>formatDuration(seconds)</code>, <code>formatNumber(x)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b42c80d485b7a3bb0d94c17564fbbbdd69b18cdf/docs/spec/panels/README.md"><code>docs/spec/panels/README.md</code></a> at <code>b42c80d</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/92cb10d7f73cb84c532e6a514565c0355c06700e/docs/spec/panels/README.md"><code>docs/spec/panels/README.md</code></a> at <code>92cb10d</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

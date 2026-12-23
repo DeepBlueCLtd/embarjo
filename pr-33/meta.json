@@ -1,8 +1,8 @@
 {
   "target": "pr-33",
   "pr": 33,
-  "title": "Mark decision record 0009 (screen layout) accepted",
-  "sha": "b42c80d485b7a3bb0d94c17564fbbbdd69b18cdf",
-  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51294581568",
-  "updated": "2026-12-23T09:15:51.973Z"
+  "title": "Split Plot into Timeline and Scatter plot; accept decision record 0009",
+  "sha": "92cb10d7f73cb84c532e6a514565c0355c06700e",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51298829855",
+  "updated": "2026-12-23T09:40:13.800Z"
 }
