@@ -206,9 +206,10 @@ test('copy state restores the session; a panel saves as PNG [V-06] [FR-54] [FR-5
   expect(await windowInputs(page)).toEqual(zoomed);
   await expect(page.locator('.timeline-panel')).toBeVisible();
 
-  // Restoring redraws the plot once its data is back; until then there is nothing to
-  // save, and the app says so instead of downloading.
-  await expect(page.locator('.timeline-panel canvas').first()).toBeVisible();
+  // Restoring redraws the lanes once their data is back; until then there is nothing to
+  // save, and the app says so instead of downloading. Wait for a parameter's lane, not
+  // the thin lanes above it, which draw first.
+  await expect(page.locator('.timeline-panel .u-wrap canvas').first()).toBeVisible();
 
   // Save as PNG (FR-55): the download is a PNG.
   const download = page.waitForEvent('download');

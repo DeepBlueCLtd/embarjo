@@ -437,7 +437,32 @@ function TimelinePanel({ panelId, contextId }: PanelProps) {
     s.view.filters.some((f) => f.context === contextId && f.enabled),
   );
   const root = useRef<HTMLDivElement>(null);
-  usePanelExport(panelId, () => root.current?.querySelector('.u-wrap canvas') ?? null);
+  // Save as PNG (FR-55): every lane, each under its label, stacked as on screen.
+  const exportLanes = useCallback(() => {
+    const lanes = [...(root.current?.querySelectorAll<HTMLElement>('.track.grow') ?? [])]
+      .map((el) => ({
+        title: el.querySelector('.track-head b')?.textContent ?? '',
+        canvas: el.querySelector<HTMLCanvasElement>('.u-wrap canvas'),
+      }))
+      .filter((l): l is { title: string; canvas: HTMLCanvasElement } => !!l.canvas);
+    if (lanes.length === 0) return null;
+    const dpr = devicePixelRatio;
+    const head = 18 * dpr;
+    const out = document.createElement('canvas');
+    out.width = Math.max(...lanes.map((l) => l.canvas.width));
+    out.height = lanes.reduce((h, l) => h + head + l.canvas.height, 0);
+    const g = out.getContext('2d')!;
+    g.fillStyle = useStore.getState().prefs.theme === 'dark' ? '#e6e9ee' : '#1b1f24';
+    g.font = `${12 * dpr}px system-ui, sans-serif`;
+    let y = 0;
+    for (const l of lanes) {
+      g.fillText(l.title, 8 * dpr, y + 13 * dpr);
+      g.drawImage(l.canvas, 0, y + head);
+      y += head + l.canvas.height;
+    }
+    return out;
+  }, []);
+  usePanelExport(panelId, exportLanes);
 
   // One Z scale for every lane: its range over the packs shown.
   const z = useMemo(() => {

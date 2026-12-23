@@ -148,7 +148,8 @@ flowchart LR
   spread for circular) unless turned off. A lane's y-axis range, once set, is kept when
   the resolution changes (FR-31) until "fit y" clears every lane's range. Beside each
   lane are the parameter's label and each drawn pack's value under the pointer. In "up
-  to cursor" replay mode (PAN-07) nothing after the cursor shows. Settings live in the
+  to cursor" replay mode (PAN-07) nothing after the cursor shows. The saved image
+  (PAN-10) holds every parameter lane, each under its label, stacked as on screen. Settings live in the
   view, so undo and presets carry them. Two thin lanes above the parameters show where
   rows are present after the context's filters, and where the trip's time-ranged
   annotations lie. The
