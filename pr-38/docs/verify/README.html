@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>verify: the service in the browser · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-38</span></b><a href="../../../pr-38/">App preview</a><a href="../../../pr-38/docs/">Documentation</a><a href="../../../pr-38/docs/#blog">Blog</a><a href="../../../pr-38/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="verify-the-service-in-the-browser">verify: the service in the browser</h1>
+<p>The backend of the verification environment (decision record 0008, VV-14): the <strong>real</strong>
+service and build worker running under Pyodide in two Web Workers, offered to a page as
+a transport, and the page people use: a tour of five processes, one at a time, with a
+system diagram, a message log and inspectors. All data is synthetic. This is for the project
+site only; it is never part of the portable app.</p>
+<p>It shows the system&#39;s logic on Pyodide&#39;s library versions. It does not show Windows,
+packaging, the launcher or the PC&#39;s speed.</p>
+<h2 id="run-it">Run it</h2>
+<pre><code>pnpm --filter @embarjo/verify pyodide    # download Pyodide, verified against tools/pyodide/lock.json
+pnpm --filter @embarjo/verify bundle     # our Python sources and a synthetic trip (default: trip 0, 2 hours)
+pnpm --filter @embarjo/verify build
+node verify/serve.mjs                    # http://127.0.0.1:5183/ with the isolation headers</code></pre>
+<p><code>pnpm --filter @embarjo/verify dev</code> serves the sources with the same headers.</p>
+<h2 id="the-tour-page">The tour page</h2>
+<p><code>index.html</code> walks through five processes. It can be read, and Next pressed, while
+Python is still loading.</p>
+<table>
+<thead>
+<tr>
+<th>Process</th>
+<th>Steps</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1 Import a trip</td>
+<td>11</td>
+<td>Folder, preview, job, the build stage by stage (at the pack stage, each pack&#39;s rows counted in the dataset file and the rows around a shared moment listed), the analyst&#39;s first query</td>
+</tr>
+<tr>
+<td>2 Add a model and rebuild</td>
+<td>8</td>
+<td>A registration refused from a browser and accepted from the command line, its checks and trial run, the trip flagged stale, a rebuild on request, the new parameters</td>
+</tr>
+<tr>
+<td>3 A model that hangs</td>
+<td>4</td>
+<td>A script that never returns: its trial run stops answering, the service ends the worker&#39;s interpreter after the hang limit, the registration is refused</td>
+</tr>
+<tr>
+<td>4 An analyst&#39;s query</td>
+<td>5</td>
+<td>Needs merged into one request, a narrower window, a filter as CQL2, the same count made on the dataset file with SQL, the map&#39;s climatology slice</td>
+</tr>
+<tr>
+<td>5 Layouts and favourites</td>
+<td>6</td>
+<td>The client&#39;s browser database: a filter saved as a favourite, a layout saved, the client started again, the view restored and both offered, each then used</td>
+</tr>
+</tbody></table>
+<p>Processes 2 to 5 start from the imported trip, in any order, one at a time and once
+each (the buttons in the bar); Restart gives a clean state. The page starts the service
+with a hang limit of 10 seconds so that process 3 takes seconds; <code>?hang=120</code> gives the
+PC&#39;s.</p>
+<ul>
+<li><p><strong>Live steps</strong> (choose a folder, preview, start the job, the analyst sees the trip)
+make real requests with the analyst client&#39;s own API module (<code>client/src/api/api.ts</code>).</p>
+</li>
+<li><p><strong>Registrations</strong> are sent as the helper&#39;s command-line tool sends them (no <code>Origin</code>
+header), because only that tool may change the registry. <code>src/tour/models.ts</code> holds
+the descriptors of the two example scripts; a test holds them equal to the scripts.</p>
+</li>
+<li><p><strong>Steps of a build</strong> (4 to 10 of the import, 5 to 7 of the rebuild) are not performed by the page. The real worker runs
+them, far faster than anyone reads, and each step shows what the worker reported for
+that stage: the trace events of the import are placed on the step they belong to.</p>
+</li>
+<li><p><strong>Message log</strong>, five taps: inside the client, client and browser storage, client and
+service (HTTP), service and worker (the JSON lines), inside the worker. Press a line to open it in full.</p>
+</li>
+<li><p><strong>Placeholder panels</strong> (filter, time controller, plot, table, map) and a data layer
+view. They run on the client&#39;s own state store, filter model and data layer
+(<code>client/src/state/store.ts</code>, <code>client/src/data/dataLayer.ts</code>), imported through the
+<code>@client</code> alias; a probe that only listens reports what those do.</p>
+</li>
+<li><p><strong>Browser storage</strong> (<code>src/tour/storageProbe.ts</code>, <code>src/tour/Storage.tsx</code>): process 5
+runs the client&#39;s own persistence code (<code>client/src/persist/</code>), so favourites (saved
+queries), the analyst&#39;s own layouts (presets) and the last view are really written to
+IndexedDB and read back. A probe that only listens reports each read and write as a
+message. Two things differ from the app, both on purpose: the database is held under
+another name (<code>embarjo-verification-tour</code>), so the page never touches what the analyst
+client keeps on the same site, and it is deleted each time the page loads, so every
+reader starts from empty storage. &quot;The client starts again&quot; is played without leaving
+the page: the client&#39;s in-memory view and saved lists are dropped and its start-up
+reads run again. Loading a favourite and applying a saved layout are the page&#39;s copies
+of what the app&#39;s menus do, because those few lines live inside the app&#39;s screen
+components. The Browser tab of the inspector shows every store and record.</p>
+</li>
+<li><p><strong>Inspectors</strong>: files as the service sees them (quarantined lines marked); an SQLite
+file&#39;s tables, row counts and schema, with a read-only SQL box (the counts are made
+again at each step, after each burst of messages and whenever Run is pressed, so they
+follow a file that is written to while it is open); a NetCDF file&#39;s
+dimensions and variables, with one plane as a heat map and the cell the build read
+marked; the registered models with each chunk&#39;s inputs and outputs; and any message
+in full. They
+read only the inspect routes and the ordinary API, so they would work against a
+service on a PC started with <code>EMBARJO_VERIFICATION=1</code>.</p>
+</li>
+<li><p><strong>Arrow inspector</strong> (<code>src/tour/arrow.ts</code>, <code>src/tour/Arrow.tsx</code>): the client asks for
+rows as Apache Arrow, and the trace gives a binary body&#39;s size only. So the page keeps
+the bytes of each Arrow answer on their way through the transport (it only listens;
+the client gets the same bytes, status and headers) and decodes them with the Arrow
+library the client uses. The Arrow tab lists every such answer and shows its byte and
+record-batch counts, the request&#39;s parameters, its schema (column, type, missing
+values) and its rows, 50 to a page, with First, Previous, Next, Last and &quot;Go to row&quot;.
+Times are written as ISO 8601 UTC and a missing value as ∅. Only the page on show is
+turned into text, so a 200 000-row answer costs a tablet no more than a small one. A
+step that received an Arrow answer links to it beside the narration, and so does the
+Message tab of the request. To bound memory, decoded answers are held up to 32 MB in
+all (the newest always); an older one keeps its schema and counts and says that its
+rows were let go. Unlike the other inspectors this one reads no inspect route: against
+a service on a PC it would need the same listener on that page&#39;s transport.</p>
+</li>
+<li><p><strong>Live specification checks</strong> (<code>src/tour/checks.ts</code>): each is a small predicate over
+what the tour has observed, cites one rule of <code>docs/spec/</code> by ID and links to its text
+on the project site. A check is judged only once its step is reached and its evidence
+shown; a failure is shown in red with what was seen, and the tour goes on. Only the
+current process is judged; what an earlier one showed stands. To add one, add an entry
+to <code>CHECKS</code>; a unit test confirms that the rule exists in the slice named.</p>
+</li>
+<li><p><strong>Run-order illustration</strong> (<code>src/tour/order.ts</code>, <code>src/tour/Order.tsx</code>): on the steps
+that run the models, a button in the description opens an animated picture of how the
+run order is worked out from each model&#39;s inputs and outputs, one move at a time
+(play, pause, single move, start again). It reads the registry as it stands. A move is
+a step of the working out, not a run: a model that was placed early, because
+another needed it, gets no further move when the name order reaches it. The moves
+are the page&#39;s own re-enactment of specification rule MOD-06, not product code: a unit
+test holds them to the specification&#39;s ordering fixtures, and the popup ends by
+comparing its order with the one the service sent the build worker.</p>
+</li>
+<li><p><strong>Layout</strong>: the step&#39;s description is the second row of the top bar, across the page.
+Below it, three columns on a wide screen, with the message log under the middle and
+right ones only, so the left column (what the step observed, then the system diagram)
+has the full height; up to 1400 px wide (an iPad) the narration
+sits beside one part at a time, chosen by tabs, and stacks above it in portrait.</p>
+</li>
+</ul>
+<p><code>check.html</code> is the plain backend check; the contract tests drive the backend through it.</p>
+<h2 id="tests">Tests</h2>
+<pre><code>pnpm vitest run --project verify                                   # steps, trace placement, probe
+EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project verify  # and the whole tour in headless Chromium</code></pre>
+<h2 id="contract-tests-on-this-target">Contract tests on this target</h2>
+<pre><code>pnpm --filter @embarjo/verify bundle --trips 0,1:6
+pnpm --filter @embarjo/verify build
+EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project contracts contracts/tests/pyodide.test.ts</code></pre>
+<p>The suite drives the page in headless Chromium, so it needs Playwright&#39;s Chromium
+(<code>pnpm --filter @embarjo/e2e exec playwright install chromium</code>). It loads <code>check.html</code>.</p>
+<h2 id="layout">Layout</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>src/host.ts</code></td>
+<td>Page thread: starts both interpreters, joins them, replaces the build worker&#39;s when the job layer stops it; the transport</td>
+</tr>
+<tr>
+<td><code>src/service.worker.ts</code></td>
+<td>Web Worker 1: the service (<code>embarjo_service.hosted</code>), requests in, builds out</td>
+</tr>
+<tr>
+<td><code>src/build.worker.ts</code></td>
+<td>Web Worker 2: the build worker (<code>embarjo_service.hosted_worker</code>)</td>
+</tr>
+<tr>
+<td><code>src/syncHttp.ts</code></td>
+<td>The build worker&#39;s blocking climatology read, over a SharedArrayBuffer</td>
+</tr>
+<tr>
+<td><code>src/python.ts</code></td>
+<td>Starting one interpreter from the vendored Pyodide with our sources</td>
+</tr>
+<tr>
+<td><code>src/isolation.ts</code>, <code>public/coi.sw.js</code></td>
+<td>Cross-origin isolation where the server cannot send the headers (GitHub Pages)</td>
+</tr>
+<tr>
+<td><code>src/tour/</code>, <code>index.html</code></td>
+<td>The tour page: <code>steps.ts</code> (the processes), <code>run.ts</code> (what each live step does), <code>view.ts</code> (the changes made to the client&#39;s view), <code>models.ts</code> (the registrations sent), <code>trace.ts</code> (which step and tap an event belongs to), <code>checks.ts</code> (the live specification checks), <code>arrow.ts</code> (Arrow answers kept and decoded), <code>probe.ts</code> and <code>viewProbe.ts</code> (the client probe), and the React parts</td>
+</tr>
+<tr>
+<td><code>src/check.ts</code>, <code>check.html</code></td>
+<td>The backend check page, which the contract tests drive</td>
+</tr>
+<tr>
+<td><code>tests/tour.test.ts</code></td>
+<td>The whole tour in headless Chromium</td>
+</tr>
+<tr>
+<td><code>build-bundle.ts</code></td>
+<td>Writes <code>public/bundle/</code>: Python sources, resources, synthetic trips</td>
+</tr>
+<tr>
+<td><code>serve.mjs</code></td>
+<td>Static server with the isolation headers (local use and the contract tests)</td>
+</tr>
+</tbody></table>
+<h2 id="changing-the-pyodide-version-or-packages">Changing the Pyodide version or packages</h2>
+<p>Edit <code>version</code> or <code>packages</code> in <code>tools/pyodide/lock.json</code>, run
+<code>node tools/pyodide/fetch.mjs --update</code>, review the changed hashes, and update the
+version table in <code>docs/decisions/0008-verification-environment.md</code>.</p>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>Each interpreter has its own in-memory file system. A build&#39;s input files are copied
+to the worker&#39;s and the dataset file copied back; nothing survives a reload.</li>
+<li>A slow device is several times slower than a laptop; keep tour trips to an hour or two.</li>
+<li>The page must be cross-origin isolated, or a build cannot read climatology.</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/13785c2d5a56faafd945cc84be2c35e589eaa3b8/verify/README.md"><code>verify/README.md</code></a> at <code>13785c2</code></p></main></body></html>

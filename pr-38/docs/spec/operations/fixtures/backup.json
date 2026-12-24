@@ -1,0 +1,71 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "backupBeforeUpgrade",
+  "description": "The launcher's pre-upgrade backup (OPR-05): `result` is the start of the backup's file name (a UTC time stamp `YYYYMMDDTHHMMSSZ` and `.sqlite` follow), or null when there is none.",
+  "cases": [
+    {
+      "id": "BK-01",
+      "rules": [
+        "OPR-05"
+      ],
+      "status": "required",
+      "title": "First start of a new version backs up the user database",
+      "given": {
+        "databaseExists": true,
+        "previousVersion": "0.1.0",
+        "version": "0.2.0"
+      },
+      "expect": {
+        "result": "user-0.1.0-before-0.2.0-"
+      }
+    },
+    {
+      "id": "BK-02",
+      "rules": [
+        "OPR-05"
+      ],
+      "status": "required",
+      "title": "The same version again makes no backup",
+      "given": {
+        "databaseExists": true,
+        "previousVersion": "0.2.0",
+        "version": "0.2.0"
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "BK-03",
+      "rules": [
+        "OPR-05"
+      ],
+      "status": "required",
+      "title": "No user database yet: no backup",
+      "given": {
+        "databaseExists": false,
+        "previousVersion": null,
+        "version": "0.2.0"
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "BK-04",
+      "rules": [
+        "OPR-05"
+      ],
+      "status": "required",
+      "title": "An unknown previous version",
+      "given": {
+        "databaseExists": true,
+        "previousVersion": null,
+        "version": "0.2.0"
+      },
+      "expect": {
+        "result": "user-unknown-before-0.2.0-"
+      }
+    }
+  ]
+}

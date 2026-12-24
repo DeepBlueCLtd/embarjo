@@ -1,0 +1,8 @@
+{
+  "target": "pr-38",
+  "pr": 38,
+  "title": "Stop four tests citing requirements they do not prove",
+  "sha": "13785c2d5a56faafd945cc84be2c35e589eaa3b8",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51651617669",
+  "updated": "2026-12-24T19:24:11.204Z"
+}
