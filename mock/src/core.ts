@@ -24,7 +24,8 @@ import { sha256 } from './ingest';
 import { Trace } from './trace';
 import { VirtualFs } from './vfs';
 
-export const FORMAT_VERSION = '2'; // 2: one row per sensor pack reading (decision 0007)
+// 2: one row per sensor pack reading (decision 0007). 3: buckets count their values (OQ-28).
+export const FORMAT_VERSION = '3';
 export const CLIMATOLOGY_VERSION = 'synthetic-clim-1';
 
 export interface ParameterInfo {

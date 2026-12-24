@@ -28,11 +28,12 @@ def _column(kind: str, values: list[Any]) -> Env:
 
 
 def _bucket_column(kind: str, values: list[Any]) -> Env:
+    gaps = np.array([bool(v and v.get("gaps")) for v in values], dtype=bool)
     if kind == "text":
-        return SetEnv([frozenset(v["values"]) if v else frozenset() for v in values])
+        return SetEnv([frozenset(v["values"]) if v else frozenset() for v in values], gaps)
     lo = np.array([np.nan if v is None else float(v["min"]) for v in values])
     hi = np.array([np.nan if v is None else float(v["max"]) for v in values])
-    return NumEnv(lo, hi)
+    return NumEnv(lo, hi, gaps)
 
 
 def _kept(n: int, envs: dict[str, Env], filter_: dict[str, Any]) -> list[int]:

@@ -246,7 +246,7 @@ def test_every_stored_row_is_the_line_in_the_file(subject: Subject) -> None:
 
 
 def test_anomaly_is_measured_minus_climatology(subject: Subject) -> None:
-    """[FR-12] on every row, and missing exactly where the measurement is missing."""
+    """[FR-67] [FR-12] on every row, and missing exactly where the measurement is missing."""
     seen = 0
     for f in subject.raw:
         p = f["properties"]
@@ -292,8 +292,9 @@ def check_buckets(
 
 @pytest.mark.parametrize("collection", list(oracle.LEVELS))
 def test_levels_are_the_summaries_of_the_rows(subject: Subject, collection: str) -> None:
-    """[AR-05] every bucket of every level, per pack: count, mean position across the
-    180° meridian, min/max/mean, circular mean and spread, mode and counts."""
+    """[FR-63] [FR-64] [FR-65] [AR-05] every bucket of every level, per pack: count,
+    mean position across the 180° meridian, min/max/mean, circular mean and spread,
+    mode and counts."""
     got, _ = subject.items(collection)
     want = oracle.build_level(with_derived(subject), oracle.LEVELS[collection], subject.kinds)
     check_buckets(got, want, subject.kinds)
@@ -324,7 +325,7 @@ def windows(rnd: random.Random, trip: oracle.Trip) -> Iterator[tuple[str, int | 
 
 
 def test_a_window_returns_the_rows_inside_it_ends_included(subject: Subject) -> None:
-    """[FR-05] [AR-05] rows with start ≤ time ≤ end, for closed, open and one-instant
+    """[FR-62] [FR-05] [AR-05] rows with start ≤ time ≤ end, for closed, open and one-instant
     windows that start and end on and between readings."""
     for text, a, b in windows(random.Random(1), subject.trip):
         got, _ = subject.items("observations", datetime=text, properties="mode")
@@ -338,7 +339,7 @@ def test_a_window_returns_the_rows_inside_it_ends_included(subject: Subject) -> 
 
 @pytest.mark.parametrize("collection", ["observations-10s", "observations-10m"])
 def test_a_window_returns_the_buckets_that_overlap_it(subject: Subject, collection: str) -> None:
-    """[AR-05] buckets with start - s < bucket start <= end, whole, never cut down."""
+    """[FR-62] [AR-05] buckets with start - s < bucket start <= end, whole, never cut down."""
     s_ms = oracle.LEVELS[collection] * 1000
     buckets = oracle.build_level(with_derived(subject), s_ms // 1000, subject.kinds)
     for text, a, b in windows(random.Random(2), subject.trip):
@@ -420,7 +421,7 @@ def test_a_filter_keeps_the_rows_it_is_true_for(subject: Subject) -> None:
 
 
 def test_exact_filtering_on_a_level_summarises_the_kept_rows(subject: Subject) -> None:
-    """[FR-34] raw-filter=true gives the buckets of the rows the filter keeps."""
+    """[FR-34] [FR-74] raw-filter=true gives the buckets of the rows the filter keeps."""
     rnd = random.Random(4)
     rows = with_derived(subject)
     for _ in range(12):
@@ -432,16 +433,15 @@ def test_exact_filtering_on_a_level_summarises_the_kept_rows(subject: Subject) -
 
 
 def test_bucket_filtering_never_loses_a_bucket_with_a_matching_row(subject: Subject) -> None:
-    """[FR-32] [FR-34] a filter on a level may keep too much but never too little: every
-    bucket holding a row the filter is true for is returned, and a plain comparison on a
+    """[FR-66] [FR-32] [FR-34] a filter on a level may keep too much but never too little: every
+    bucket holding a row the filter is true for is returned, "value is missing" included,
+    and a plain comparison on a
     continuous parameter keeps exactly the buckets whose min-max range could satisfy it."""
     rnd = random.Random(5)
     rows = with_derived(subject)
     buckets = oracle.build_level(rows, 600, subject.kinds)
-    for _ in range(40):
+    for _ in range(150):
         f = tree(rnd, rows, 2)
-        if "isNull" in str(f):  # see test_bucket_filtering_keeps_buckets_with_a_missing_value
-            continue
         got, r = subject.items("observations-10m", f)
         assert r.headers["x-uuv-filter-mode"] == "bucket"
         kept = {key(x) for x in got}
@@ -467,19 +467,6 @@ def test_bucket_filtering_never_loses_a_bucket_with_a_matching_row(subject: Subj
                 ):
                     want.append((b.pack, b.start))
             assert [key(g) for g in got] == want, f
-
-
-@pytest.mark.xfail(strict=True, reason="OQ-28: isNull on a bucket that has some values")
-def test_bucket_filtering_keeps_buckets_with_a_missing_value(subject: Subject) -> None:
-    """[FR-32] a level filtered by "temperature is missing" should keep every bucket that
-    holds a row without a temperature. Today it keeps only buckets where no row has one,
-    so bucket filtering under-includes for isNull; the specification's own rule says so,
-    which is why this is an open question and not yet a fix."""
-    f = {"op": "isNull", "args": [{"property": "temperature"}]}
-    got, _ = subject.items("observations-10m", f)
-    buckets = oracle.build_level(with_derived(subject), 600, subject.kinds)
-    must = {(b.pack, b.start) for b in buckets if any(oracle.matches(x, f) for x in b.rows)}
-    assert must and must <= {key(x) for x in got}
 
 
 def test_true_false_and_undecided_rows_add_up(subject: Subject) -> None:
@@ -570,7 +557,7 @@ def test_how_the_recorder_splits_files_does_not_change_the_rows(
 def test_only_the_stated_time_format_is_read(
     client: TestClient, tmp_path: Path, written: str
 ) -> None:
-    """[FR-06] [CON-03] a time not written as YYYY-MM-DDTHH:MM:SS[.fff]Z is set aside, and
+    """[FR-69] [FR-06] [CON-03] a time not written as YYYY-MM-DDTHH:MM:SS[.fff]Z is set aside, and
     the readings around it are kept. A loosely read time would also push the good lines
     after it into quarantine as out of order."""
     rnd = random.Random(7)

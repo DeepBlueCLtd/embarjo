@@ -170,7 +170,7 @@ the previous version stays until the new one is accepted.
 
 | Store | Holds | Lifetime | Changed by |
 |---|---|---|---|
-| `datasets/{id}.sqlite`, `{id}~{variant}.sqlite`, `{id}.pending.sqlite` | One row per pack reading with derived columns, per-pack overview levels, format version (2); one file per version, variant and build awaiting keep/discard | Disposable; rebuilt, never migrated; an unknown format shows stale | Builds only |
+| `datasets/{id}.sqlite`, `{id}~{variant}.sqlite`, `{id}.pending.sqlite` | One row per pack reading with derived columns, per-pack overview levels, format version (3); one file per version, variant and build awaiting keep/discard | Disposable; rebuilt, never migrated; an unknown format shows stale | Builds only |
 | `user.sqlite` | Catalogue, manual and model annotations, tags, model registry, jobs, recent folders | Kept; migrated by schema version (`store.py`); the launcher backs it up first | Service; launcher backup |
 | `models/` | Scientists' Python source files | Kept; scientists own them | Scientists |
 | `mapping.csv` | The scientists' editable copy of the mapping, written on first start (FR-17) | Kept; never overwritten by start-up or upgrade | Scientists; installed with `embarjo-model mapping-install` |

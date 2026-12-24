@@ -98,7 +98,7 @@ is kept only when the filter is true. `v` is the parameter's value, `x` a litera
   could if `S ≠ {x}`, must if `x ∉ S`; `like` could if some member matches, must if every
   member does; `in(list)` could if `S` meets the list's strings, must if `S` is inside
   them. On a numeric envelope, `in` is the `or` of `=` with each item. `between` combines
-  `>=` and `<=` with *and* below. `isNull` is true exactly when the envelope is null; every
+  `>=` and `<=` with *and* below. `isNull` is true when the envelope is null (and see below for a bucket in which only some rows have no value); every
   other predicate on a null (or empty) envelope is unknown. Logic:
 
   | | could | must | couldFalse |
@@ -107,9 +107,12 @@ is kept only when the filter is true. `v` is the parameter's value, `x` a litera
   | `or` | any could | any must | all couldFalse |
   | `not p` | `p.couldFalse` | not `p.could` and `p.couldFalse` | `p.could` |
 
-  A bucket with some rows that have a value and some that do not has a non-null envelope,
-  so `isNull` drops it although rows in it match: see open question
-  [OQ-28](../open-questions.md).
+  A bucket's envelope also says whether **some** of its rows have no value (it holds
+  fewer values than rows). On such a bucket `isNull` is (could, not must, couldFalse):
+  the bucket is kept by `isNull` and by `not isNull` alike. On a bucket with no value at
+  all `isNull` is true; on a bucket where every row has a value it is false. Missing rows
+  change no other predicate. So bucket filtering never leaves out a bucket that holds a
+  matching row.
 
   **Worked example.** Bucket depth `[10, 30]`, label `{calm, rough}`; filter
   `depth > 25 and label = "calm"`. `depth > 25`: could (30 > 25), not must. `label =

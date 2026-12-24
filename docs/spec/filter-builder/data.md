@@ -64,3 +64,6 @@ another expression. Examples:
 | Interval `[lo, hi]` | Numeric parameter | `lo = hi = value` | `lo = min`, `hi = max` |
 | Set of strings | Text or categorical parameter | One value | Every value present |
 | Null | No value (missing, empty or not-a-number) | | Bucket with no values |
+
+A bucket's interval or set also carries one flag, *some rows have no value*: true when the
+bucket holds fewer values of the parameter than rows (LVL-04). Rows never carry it.

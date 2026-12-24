@@ -10,8 +10,9 @@ import { firstUnsupportedOperator, isExpression, isProperty } from '@embarjo/con
 import { HttpError } from './http';
 
 export type Envelope =
-  | { type: 'num'; lo: number; hi: number }
-  | { type: 'set'; values: Set<string> }
+  /** `gaps` (buckets only): some row of the bucket has no value, so `isNull` could hold. */
+  | { type: 'num'; lo: number; hi: number; gaps?: boolean }
+  | { type: 'set'; values: Set<string>; gaps?: boolean }
   | { type: 'time'; lo: number; hi: number }
   | { type: 'null' };
 
@@ -188,7 +189,11 @@ export function evaluate(e: Cql2Expression, lookup: Lookup): Truth {
     }
     case 'isNull': {
       const v = operand(args[0]!, lookup) as Envelope;
-      return v.type === 'null' ? T : F;
+      if (v.type === 'null') return T;
+      // Some rows of the bucket have a value and some do not: missing could hold or fail.
+      if ((v.type === 'num' || v.type === 'set') && v.gaps)
+        return { could: true, must: false, couldFalse: true };
+      return F;
     }
     case 'like': {
       const v = operand(args[0]!, lookup) as Envelope;

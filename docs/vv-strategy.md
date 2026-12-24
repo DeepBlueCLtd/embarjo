@@ -73,7 +73,7 @@ features.
   on Windows; the page says so (decision record 0008). Built in steps: the backend and a
   page that proves it on a device first, then the tour and inspectors.
 
-- **VV-15 Independent answers.** The service's numeric answers are checked against
+- **VV-15 Independent answers** (SRD V-13). The service's numeric answers are checked against
   expected values that do not come from the service. A second calculator
   (`service/tests/oracle.py`) reads a synthetic trip's CSV files and works each answer out
   by brute force, from the system specification alone, using only the standard library;

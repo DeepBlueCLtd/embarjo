@@ -66,7 +66,8 @@ The filter sent for a context (FB-20). Fixtures: [combine-chips.json](fixtures/c
 
 ### `evaluateBuckets(columns, buckets, filter) -> List<integer>`
 - Each bucket maps a parameter to `{min, max}` (numbers), `{values: [...]}` (text), or
-  `null`. Returns the indices of kept buckets (FB-38).
+  `null`; `gaps: true` beside the first two says some rows of the bucket have no value.
+  Returns the indices of kept buckets (FB-38).
 - Fixtures: [evaluate-buckets.json](fixtures/evaluate-buckets.json), `expect` is `kept`.
 
 ## HTTP
