@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analyst guide · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· pr-35</span></b><a href="../../pr-35/">App preview</a><a href="../../pr-35/docs/">Documentation</a><a href="../../pr-35/docs/#blog">Blog</a><a href="../../pr-35/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="analyst-guide">Analyst guide</h1>
+<p>One source for the project site and the app&#39;s built-in help (delivery plan D-04). The
+guided tours teach the screen; this guide explains the work.</p>
+<h2 id="importing-a-trip">Importing a trip</h2>
+<ul>
+<li>Choose <strong>Load data</strong> at the top of the Contexts panel, then <strong>Import a new trip…</strong> (or press I). The picker is drawn by the app and lists folders on this PC; you can also paste a folder path copied from Explorer. It opens on the folder you used last.</li>
+<li>The <strong>trip preview</strong> lists each sensor&#39;s files in order, their time spans and an estimated number of rows, gaps and overlaps in time between files, the estimated size and the free disk space, with a warning if less than 2 GB would be left. The preview is a quick look at the start and end of each file, so it is fast for long trips; rows that cannot be used (quarantined) and exact repeats are found during the import and listed in the import summary. Quarantined rows never stop an import. A folder with files from more than two sensors, or with two columns that would get the same parameter name, is refused with a message saying what to fix. Accented letters in column names become plain letters (<code>Température</code> → <code>temperature</code>). Nothing is imported until you confirm.</li>
+<li>Give the trip a <strong>label</strong>. File names do not identify a trip; the folder and the label do.</li>
+<li>If the same files were imported before, choose <strong>Open existing</strong> or <strong>Rebuild</strong> instead of creating a duplicate.</li>
+<li>The import runs in the background. The footer changes colour when the new dataset is ready; click it for the import summary, including any quarantined rows, and to open the dataset with a preset.</li>
+</ul>
+<h2 id="contexts-windows-and-replay">Contexts, windows and replay</h2>
+<ul>
+<li>A <strong>context</strong> holds a dataset, a time window, filters, a selection and a run variant. Each context has a card in the <strong>Contexts</strong> panel at the left, holding all of these. Each panel follows one context, shown by a frame in the context&#39;s colour; colours inside a panel belong to the data, never to the context. A <strong>relative</strong> context follows an absolute one with a time offset, to compare two stretches.</li>
+<li><strong>Time is the window, not a filter.</strong> Each context has a lane on the time strip along the bottom: drag the window there or drag its edges; the mouse wheel pans the window, Ctrl+wheel zooms it and Shift+wheel moves the current time. The wheel does this wherever the pointer is, acting on the context of the panel under it, except over the map (which zooms) and over lists that scroll. Drag the red current-time marker to move the current time inside the window. When you move or shrink the window the current time stays where it is on the trip; if that would leave it outside the window, it moves to the nearer end. On the context&#39;s card, type start and end times, zoom, take the whole trip, or choose a saved data-of-interest record.</li>
+<li>A <strong>Timeline</strong> panel plots parameters against time, one lane each on a shared time axis, with the value under the pointer beside each lane. <strong>Colour by Z</strong> colours every lane&#39;s line by a third parameter on one scale, for example depth. A <strong>Scatter plot</strong> plots one parameter against another. Use the Timeline for anything against time.</li>
+<li>Long windows are shown as <strong>overview levels</strong> (10 s, 1 min, 10 min, 1 h summaries); each panel states its resolution.</li>
+<li><strong>Replay</strong> sits once on the time strip, because one clock drives every context. It runs inside the window from stored results. Panels show either the whole window with a cursor, or data up to the cursor.</li>
+</ul>
+<h2 id="filters">Filters</h2>
+<ul>
+<li>The current query is the <strong>filter chips</strong> on each context&#39;s card. Each chip shows its filter as parts: parameter, operator, value, and AND, OR or NOT between them.</li>
+<li>Choose <strong>+ Filter</strong> (or press F) to build a filter in the <strong>Filter Builder</strong> popup: pick the context, add conditions, choose whether all or any must match, and tick NOT to exclude the matches.</li>
+<li>In the popup the filter is a line of chips too. Tap a condition chip to edit it in the card below. For mixed logic such as <em>depth &gt; 100 AND (speed &lt; 1 OR sensor = Sonar)</em>, choose <strong>+ Group</strong>: a group has its own <em>all</em> or <em>any</em> and NOT, and shows as one bracketed chip. Tap a group chip to open it; the path above the chips leads back. Groups can hold groups.</li>
+<li>On a chip, the pencil (or a double-click) reopens it in the Filter Builder, × removes it, and the tick box switches it off. Slider chips are adjusted with <strong>Range sliders</strong> on the context&#39;s card, or in a Sliders panel.</li>
+<li>Filtered data is a <strong>mask</strong>: lines never join across excluded data.</li>
+<li>A condition never matches rows where its parameter is missing, even under NOT. To include them, add an <strong>is empty</strong> condition and choose <em>any</em>. Text parameters offer equals and lists, not less than or greater than.</li>
+<li>On overview levels a filter keeps whole summary buckets, so it may include extra rows; the panel shows a warning. Short spikes are never missed, because each bucket keeps its minimum and maximum. For windows up to 31 days the app filters exact rows instead.</li>
+<li>The <strong>parameter slider panel</strong> gives quick range filters with a histogram per parameter. Sliders combine with AND; use the Filter Builder for OR and other logic.</li>
+</ul>
+<h2 id="annotations">Annotations</h2>
+<ul>
+<li>Select a time range on a timeline or the time strip, or draw an area on the map, then <strong>Annotate</strong>. Add a note and one or more tags.</li>
+<li>Tags match as you type, ignoring case. Rename or merge tags from the annotations panel.</li>
+<li>Model annotations come from the scientists&#39; models; they show the model and version and cannot be edited. If you disagree, add your own.</li>
+<li>Export annotations as CSV or GeoJSON from the annotations panel.</li>
+</ul>
+<h2 id="datasets-rebuilds-and-models">Datasets, rebuilds and models</h2>
+<ul>
+<li><strong>Load data</strong> opens the <strong>Datasets browser</strong>. It lists every trip with two states: whether it is <strong>loaded</strong> for this session, and its build state (current, partial, stale, building, failed, or deleted with annotations retained). Only loaded datasets appear in a context&#39;s dataset list; <strong>Load</strong> adds one, and the first one loaded opens in Context A. Choose a row for its details and to rebuild, relabel or delete it.</li>
+<li>A <strong>stale</strong> dataset was built with a superseded model, climatology, mapping or format. It stays viewable; you choose <strong>Rebuild now</strong> or later. Nothing is rebuilt silently.</li>
+<li>If a model fails during a build, you choose to <strong>keep</strong> the partial build or <strong>discard</strong> it.</li>
+<li>A <strong>cold start</strong> reruns the models from a chosen time with their state reset, stored as a run variant you can select per context.</li>
+<li>Models are added by scientists from the command line, never from this app.</li>
+</ul>
+<h2 id="saving-your-work">Saving your work</h2>
+<ul>
+<li>The app opens with no panels. Its start screen offers every panel type and the stored layouts; <strong>Add panel</strong> in the top bar adds any panel later. A panel&#39;s settings are behind its <strong>⚙ Settings</strong> button; when something is selected, <strong>Zoom</strong> and <strong>Annotate…</strong> appear on the frame of every panel of that context.</li>
+<li><strong>Presets</strong> (stored layouts) bundle layout, panels, parameters, filters and contexts. Four are shipped (marked provisional until the analyst walkthrough); use <strong>Save as</strong> for your own.</li>
+<li>Presets, layouts, saved queries and data-of-interest records live in this browser. Before backing up the user data folder, use <strong>Export all / import browser data</strong> in the <strong>⋯</strong> menu.</li>
+<li><strong>Copy state</strong> puts a string on the clipboard that restores the full session on any installation holding the same datasets.</li>
+</ul>
+<h2 id="reporting-a-problem">Reporting a problem</h2>
+<ul>
+<li>Every error shows a notice with a short message; <strong>Copy</strong> it into the feedback table with a screenshot. The footer in every exported PNG shows version, dataset, window and time zone.</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/36ed1902fefe42835eae1df342fe16072037abe2/docs/analyst-guide.md"><code>docs/analyst-guide.md</code></a> at <code>36ed190</code></p></main></body></html>
