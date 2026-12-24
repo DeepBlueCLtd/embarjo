@@ -1,8 +1,8 @@
 {
   "target": "pr-35",
   "pr": 35,
-  "title": "State the owner's discussion decisions in the SRD",
-  "sha": "36ed1902fefe42835eae1df342fe16072037abe2",
-  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51627209220",
-  "updated": "2026-12-24T16:46:19.926Z"
+  "title": "Add the missing requirements found by the SRD gap analysis",
+  "sha": "7ee045b9f95d2033fbdf63c5fcafce8f0902d01f",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51639249164",
+  "updated": "2026-12-24T18:03:07.754Z"
 }
