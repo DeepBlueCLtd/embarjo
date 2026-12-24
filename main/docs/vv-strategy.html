@@ -70,31 +70,38 @@ test support; running those checks is their responsibility.</li>
 </ul>
 <h2 id="software">Software</h2>
 <ul>
-<li id="VV-07" class="req"><a class="anchor" href="#VV-07" aria-label="Link to VV-07">#</a><strong>VV-07 Verification</strong> is the automated regime in SRD §8: unit, contract, Playwright
+<li id="VV-07" class="req"><p><a class="anchor" href="#VV-07" aria-label="Link to VV-07">#</a><strong>VV-07 Verification</strong> is the automated regime in SRD §8: unit, contract, Playwright
 end-to-end, off-browser journeys, performance trends, upgrade and export tests, with
-planted features in the demo data.</li>
-<li id="VV-08" class="req"><a class="anchor" href="#VV-08" aria-label="Link to VV-08">#</a><strong>VV-08 Traceability.</strong> Each test is tagged with the requirement IDs it covers. CI
+planted features in the demo data.</p>
+</li>
+<li id="VV-08" class="req"><p><a class="anchor" href="#VV-08" aria-label="Link to VV-08">#</a><strong>VV-08 Traceability.</strong> Each test is tagged with the requirement IDs it covers. CI
 <strong>generates</strong> the requirement-to-test matrix on every build and flags any requirement
 verified by test (see &quot;Verification methods&quot; below) with no test. The matrix is never
-maintained by hand.</li>
-<li id="VV-09" class="req"><a class="anchor" href="#VV-09" aria-label="Link to VV-09">#</a><strong>VV-09 Bug fixes are test-first:</strong> write a test that shows the bug, fix it, and see
-the test pass. Routine development tests do not need to be seen failing first.</li>
-<li id="VV-10" class="req"><a class="anchor" href="#VV-10" aria-label="Link to VV-10">#</a><strong>VV-10 Validation with analysts:</strong> dogfooding by analysts once the build is stable,
+maintained by hand.</p>
+</li>
+<li id="VV-09" class="req"><p><a class="anchor" href="#VV-09" aria-label="Link to VV-09">#</a><strong>VV-09 Bug fixes are test-first:</strong> write a test that shows the bug, fix it, and see
+the test pass. Routine development tests do not need to be seen failing first.</p>
+</li>
+<li id="VV-10" class="req"><p><a class="anchor" href="#VV-10" aria-label="Link to VV-10">#</a><strong>VV-10 Validation with analysts:</strong> dogfooding by analysts once the build is stable,
 feedback via the feedback table, and the three task presets as acceptance tests. A
 preset task passes when [each analyst completes it on the demo data and finds every
-planted feature, proposed].</li>
-<li id="VV-11" class="req"><a class="anchor" href="#VV-11" aria-label="Link to VV-11">#</a><strong>VV-11 Quality assurance by automation.</strong> The level of formal testing is agreed with
+planted feature, proposed].</p>
+</li>
+<li id="VV-11" class="req"><p><a class="anchor" href="#VV-11" aria-label="Link to VV-11">#</a><strong>VV-11 Quality assurance by automation.</strong> The level of formal testing is agreed with
 the business&#39;s QA professionals. The aim is to show through automated evidence that the
-testing is sufficient, keeping manual acceptance testing to what QA still requires.</li>
-<li id="VV-12" class="req"><a class="anchor" href="#VV-12" aria-label="Link to VV-12">#</a><strong>VV-12 Release report.</strong> Each release produces a report tied to the build hash that
+testing is sufficient, keeping manual acceptance testing to what QA still requires.</p>
+</li>
+<li id="VV-12" class="req"><p><a class="anchor" href="#VV-12" aria-label="Link to VV-12">#</a><strong>VV-12 Release report.</strong> Each release produces a report tied to the build hash that
 lists every current requirement with its verification method and links to the evidence
 that its tests passed in that build, and flags any requirement verified by test with no
 test, or with a failing or skipped test. The
 software bill of materials and licence scan are linked from it, as is
-<code>docs/ai-contributions.md</code>.</li>
-<li id="VV-13" class="req"><a class="anchor" href="#VV-13" aria-label="Link to VV-13">#</a><strong>VV-13 Publication.</strong> This strategy and the latest release report are published on the
-project site, subject to the content check (delivery plan D-02).</li>
-<li id="VV-14" class="req"><a class="anchor" href="#VV-14" aria-label="Link to VV-14">#</a><strong>VV-14 Verification environment.</strong> A page on the project site runs the <strong>real service
+<code>docs/ai-contributions.md</code>.</p>
+</li>
+<li id="VV-13" class="req"><p><a class="anchor" href="#VV-13" aria-label="Link to VV-13">#</a><strong>VV-13 Publication.</strong> This strategy and the latest release report are published on the
+project site, subject to the content check (delivery plan D-02).</p>
+</li>
+<li id="VV-14" class="req"><p><a class="anchor" href="#VV-14" aria-label="Link to VV-14">#</a><strong>VV-14 Verification environment.</strong> A page on the project site runs the <strong>real service
 and build worker in the browser</strong> (Pyodide, two interpreters) on synthetic trips, so
 that the owner and stakeholders can walk through each process (first: import a trip;
 then add a model and rebuild; then an analyst query; then the layouts and favourites
@@ -105,7 +112,28 @@ storage, the browser&#39;s own database. The contract
 tests run against this browser build as a third target, beside the mock and the
 service. It verifies the system&#39;s logic on Pyodide&#39;s library versions, not the product
 on Windows; the page says so (decision record 0008). Built in steps: the backend and a
-page that proves it on a device first, then the tour and inspectors.</li>
+page that proves it on a device first, then the tour and inspectors.</p>
+</li>
+<li id="VV-15" class="req"><p><a class="anchor" href="#VV-15" aria-label="Link to VV-15">#</a><strong>VV-15 Independent answers.</strong> The service&#39;s numeric answers are checked against
+expected values that do not come from the service. A second calculator
+(<code>service/tests/oracle.py</code>) reads a synthetic trip&#39;s CSV files and works each answer out
+by brute force, from the system specification alone, using only the standard library;
+<code>service/tests/test_independent_answers.py</code> compares it with the real service for the
+import (accepted, quarantined and repeated lines), every stored row, every bucket of
+every overview level, time windows, paging, generated filters on rows and exact
+filtering on a level. Invariants that need no expected value sit beside it: true, false
+and undecided rows add up; bucket filtering never loses a bucket with a matching row;
+the anomaly is the measurement minus the climatology; how the recorder splits files
+does not change the rows. Three rules keep it independent: the calculator imports
+nothing from the service or the mock; it is changed only for a reason found in the
+specification or the SRD, never to agree with the service; and a disagreement is
+settled by reading the requirement, with the fix carried test-first by whichever side
+was wrong. What it cannot catch is a misreading written into the specification itself,
+since the same author wrote both; only a review of the requirements by the owner, or
+a calculator written by another party, closes that. Not yet covered: model outputs,
+run variants, annotations, the climatology lookup itself, arithmetic and spatial filter
+operators, and Arrow answers (the checks read JSON).</p>
+</li>
 </ul>
 <h2 id="verification-methods">Verification methods</h2>
 <p>Each requirement is verified by one method. <strong>Test</strong>: an automated test cites it and
@@ -168,4 +196,4 @@ another way, and its result is shown.</p>
 <td>The release workflow builds <code>app-&lt;version&gt;</code> and smoke-tests it</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/1ae3a18082f465293452c1dca0e3ac67d5c8d71f/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>1ae3a18</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/63f2f1710ec202375544e0e48cc12def1ba33b83/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>63f2f17</code></p></main></body></html>

@@ -190,6 +190,9 @@ other predicate on a null (or empty) envelope is unknown. Logic:</p>
 <td><code>p.could</code></td>
 </tr>
 </tbody></table>
+<p>A bucket with some rows that have a value and some that do not has a non-null envelope,
+so <code>isNull</code> drops it although rows in it match: see open question
+<a href="../open-questions.html">OQ-28</a>.</p>
 <p><strong>Worked example.</strong> Bucket depth <code>[10, 30]</code>, label <code>{calm, rough}</code>; filter
 <code>depth &gt; 25 and label = &quot;calm&quot;</code>. <code>depth &gt; 25</code>: could (30 &gt; 25), not must. <code>label = &quot;calm&quot;</code>: could, not must. <code>and</code>: could → <strong>kept</strong>, though no single row may match both.</p>
 </li>
@@ -198,4 +201,4 @@ other predicate on a null (or empty) envelope is unknown. Logic:</p>
 of a window longer than 31 days is refused with 400.</p>
 </li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/1ae3a18082f465293452c1dca0e3ac67d5c8d71f/docs/spec/filter-builder/evaluation.md"><code>docs/spec/filter-builder/evaluation.md</code></a> at <code>1ae3a18</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/63f2f1710ec202375544e0e48cc12def1ba33b83/docs/spec/filter-builder/evaluation.md"><code>docs/spec/filter-builder/evaluation.md</code></a> at <code>63f2f17</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

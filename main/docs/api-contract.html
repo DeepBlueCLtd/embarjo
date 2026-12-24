@@ -246,7 +246,8 @@ envelope (continuous: <code>p_min</code>…<code>p_max</code>; categorical: the 
 kept if any value in it <strong>could</strong> satisfy the predicate, so results <strong>over-include</strong>.
 Responses carry <code>&quot;x-uuv-filter-mode&quot;: &quot;bucket&quot;</code>.</li>
 <li><strong><code>raw-filter=true</code> [vendor]:</strong> filter raw rows first, then aggregate. Exact, only for
-windows ≤ 31 days (else 400). Responses carry
+windows ≤ 31 days (else 400); an open or absent end of the window is the trip&#39;s own
+first or last row, so the whole of a shorter trip may be filtered. Responses carry
 <code>&quot;x-uuv-filter-mode&quot;: &quot;exact&quot;</code>.</li>
 </ul>
 <h3 id="24-annotations--manual-and-model-annotations-features-part-4-transactions">2.4 <code>annotations</code> — manual and model annotations (Features Part 4 transactions)</h3>
@@ -801,4 +802,4 @@ path → 404 <code>NoSuchFile</code> (checked in that order).</p>
 <p>A backend serves the files it has. The mock holds trip files and the mapping file as
 text and no SQLite or NetCDF file, so there <code>sql</code> and <code>netcdf</code> can answer only
 <code>NoSuchFile</code>, <code>NotSqlite</code> or <code>NotNetcdf</code>.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/1ae3a18082f465293452c1dca0e3ac67d5c8d71f/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>1ae3a18</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/63f2f1710ec202375544e0e48cc12def1ba33b83/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>63f2f17</code></p></main></body></html>

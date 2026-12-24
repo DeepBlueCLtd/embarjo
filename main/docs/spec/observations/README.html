@@ -122,7 +122,8 @@ unknown or deleted dataset → <strong>404</strong> <code>NotFound</code>; a <co
 (other than <code>time</code>, <code>geometry</code>, <code>pack</code>) → <code>UnknownProperty</code>; the filter (FB-30); a malformed
 <code>datetime</code> → <code>InvalidParameter</code>; unknown <code>variant</code> → <strong>404</strong> <code>NotFound</code>; dataset not built
 yet → <strong>409</strong> <code>NotBuilt</code>; <code>raw-filter</code> over a window longer than 31 days → 400
-<code>WindowTooLong</code>.</p>
+<code>WindowTooLong</code>. The window is measured within the trip: an open or absent end is the
+trip&#39;s first or last row, so a trip shorter than 31 days is never refused.</p>
 </li>
 <li id="OBS-03" class="req"><p><a class="anchor" href="#OBS-03" aria-label="Link to OBS-03">#</a><strong>OBS-03 [Required]</strong> <code>datetime</code> instants are ISO 8601. An instant without a zone is UTC,
 never the local zone. An instant <code>t</code> means the interval <code>[t, t]</code>.</p>
@@ -133,7 +134,7 @@ never the local zone. An instant <code>t</code> means the interval <code>[t, t]<
 <li id="OBS-04" class="req"><a class="anchor" href="#OBS-04" aria-label="Link to OBS-04">#</a><strong>OBS-04 [Required]</strong> Raw rows: those with <code>start ≤ time ≤ end</code>, ordered by time then
 pack id, then the filter. Every pack is returned; a filter on <code>pack</code> (FB rules) keeps
 some. Levels: the buckets (one per pack per bucket start) that overlap the interval,
-that is <code>start − s &lt; bucket_start ≤ end</code>, ordered by bucket start then pack id, then the
+that is <code>start − s &lt; bucket_start ≤ end</code> (for any <code>start</code>, on a whole second or not), ordered by bucket start then pack id, then the
 filter (bucket or exact mode). Row limits count rows of all packs together.</li>
 <li id="OBS-05" class="req"><a class="anchor" href="#OBS-05" aria-label="Link to OBS-05">#</a><strong>OBS-05 [Required]</strong> <code>x-uuv-number-matched</code> gives the number of items after the filter
 and before paging. Paging returns items <code>offset … offset + limit − 1</code>. With <code>f=json</code>, a
@@ -191,4 +192,4 @@ rides on the same vehicle and mixing packs would count each moment once per pack
 <td><code>httpExchange</code> (as in the API slice) for parameter checks that need no data</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/1ae3a18082f465293452c1dca0e3ac67d5c8d71f/docs/spec/observations/README.md"><code>docs/spec/observations/README.md</code></a> at <code>1ae3a18</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/63f2f1710ec202375544e0e48cc12def1ba33b83/docs/spec/observations/README.md"><code>docs/spec/observations/README.md</code></a> at <code>63f2f17</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

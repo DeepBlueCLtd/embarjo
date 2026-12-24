@@ -90,7 +90,10 @@ quarantines it with its file name, line number and a reason (wording <strong>[In
 <ol>
 <li>Field count differs from the header&#39;s → &quot;expected N fields, found M&quot;.</li>
 <li>Time is not an ISO 8601 UTC timestamp ending in <code>Z</code> → &quot;time &quot;…&quot; is not a UTC
-timestamp&quot;. Accepted: <code>YYYY-MM-DDTHH:MM:SS</code> with optional fraction, then <code>Z</code>.</li>
+timestamp&quot;. Accepted: <code>YYYY-MM-DDTHH:MM:SS</code> with optional fraction, then <code>Z</code>, for
+a date and time that exist. Nothing looser is read as a time (no space or lower-case
+<code>t</code> for the <code>T</code>, no missing punctuation or seconds, no offset, no hour 24): a line
+read as a later time than it holds would quarantine the good lines after it.</li>
 <li>Time is not later than the pack&#39;s previous accepted time (across its files) → either
 an <strong>exact repeat</strong> (IMP-07) or &quot;time … does not increase&quot;.</li>
 <li>Latitude or longitude is empty (after trimming) or not a finite number, or
@@ -255,4 +258,4 @@ climatology is in the parameter&#39;s unit.</li>
 <td><code>tripShape(files)</code>: <code>files</code> is a list of <code>{name, text}</code>; <code>result</code> is <code>null</code> or the refusal code (IMP-10)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/1ae3a18082f465293452c1dca0e3ac67d5c8d71f/docs/spec/import/README.md"><code>docs/spec/import/README.md</code></a> at <code>1ae3a18</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/63f2f1710ec202375544e0e48cc12def1ba33b83/docs/spec/import/README.md"><code>docs/spec/import/README.md</code></a> at <code>63f2f17</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
