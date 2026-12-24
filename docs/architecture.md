@@ -100,7 +100,7 @@ The three ideas that shape everything else:
   scientist's command line, FR-26). `helper` never depends on `service`.
 - `helper` stays pure Python plus Pyodide-available packages, and its tests run under
   both CPython and Pyodide (AR-09).
-- Nothing outside `service/` imports pygeoapi.
+- Nothing imports pygeoapi: it is not a dependency (decision record 0006).
 - `verify` runs `service` and `helper` unchanged. Python written for the browser alone is
   limited to converting values at the JavaScript boundary (`verify/src/service.worker.ts`,
   `verify/src/build.worker.ts`); everything else it needs is product code in

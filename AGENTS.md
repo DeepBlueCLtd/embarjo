@@ -45,8 +45,8 @@ browser-only mock that implements the same API contract. Read these before start
 - **Nothing is silently changed or patched:** bad rows are quarantined and reported;
   stale datasets are flagged, not rebuilt automatically.
 - **`helper/` stays Pyodide-compatible:** pure Python plus Pyodide-available packages.
-- **pygeoapi** is used only for the climatology EDR collection, through public
-  configuration. Never import its internals.
+- **pygeoapi is not used.** The service serves the climatology EDR collection itself
+  (decision record 0006). Do not add it back as a dependency.
 - **Offline.** No runtime network calls, CDNs or telemetry. No GDAL, no DuckDB.
 - **Local-request guard (NFR-11)** must stay in front of every route.
 - **Times are UTC** in storage and on the wire.
