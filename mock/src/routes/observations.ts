@@ -261,8 +261,11 @@ function levelResponse(q: Query, data: DatasetData, collection: string, url: URL
   let mode: 'bucket' | 'exact' = 'bucket';
   if (q.filter && q.rawFilter) {
     // contract §2.3: filter raw rows first, then aggregate; only for short windows.
-    const span = q.datetime[1] - q.datetime[0];
-    if (!(span <= RAW_FILTER_MAX_SECONDS)) {
+    // An open end is the trip's own end, so the window is never longer than the trip.
+    const n = data.rows.time.length;
+    const lo = n ? Math.max(q.datetime[0], data.rows.time[0]!) : 0;
+    const hi = n ? Math.min(q.datetime[1], data.rows.time[n - 1]!) : 0;
+    if (!(hi - lo <= RAW_FILTER_MAX_SECONDS)) {
       throw new HttpError(
         400,
         'WindowTooLong',
@@ -289,7 +292,8 @@ function levelResponse(q: Query, data: DatasetData, collection: string, url: URL
     level = buildLevel(subset, kinds, seconds);
     mode = 'exact';
   }
-  const a = lowerBound(level.start, q.datetime[0] - seconds + 1);
+  // Buckets that overlap the window: start - s < bucket start <= end, whole seconds or not.
+  const a = upperBound(level.start, q.datetime[0] - seconds);
   const b = upperBound(level.start, q.datetime[1]);
   let idx: number[] = [];
   for (let g = a; g < b; g++) {

@@ -45,7 +45,8 @@ sequenceDiagram
   (other than `time`, `geometry`, `pack`) → `UnknownProperty`; the filter (FB-30); a malformed
   `datetime` → `InvalidParameter`; unknown `variant` → **404** `NotFound`; dataset not built
   yet → **409** `NotBuilt`; `raw-filter` over a window longer than 31 days → 400
-  `WindowTooLong`.
+  `WindowTooLong`. The window is measured within the trip: an open or absent end is the
+  trip's first or last row, so a trip shorter than 31 days is never refused.
 - **OBS-03 [Required]** `datetime` instants are ISO 8601. An instant without a zone is UTC,
   never the local zone. An instant `t` means the interval `[t, t]`.
 
@@ -54,7 +55,7 @@ sequenceDiagram
 - **OBS-04 [Required]** Raw rows: those with `start ≤ time ≤ end`, ordered by time then
   pack id, then the filter. Every pack is returned; a filter on `pack` (FB rules) keeps
   some. Levels: the buckets (one per pack per bucket start) that overlap the interval,
-  that is `start − s < bucket_start ≤ end`, ordered by bucket start then pack id, then the
+  that is `start − s < bucket_start ≤ end` (for any `start`, on a whole second or not), ordered by bucket start then pack id, then the
   filter (bucket or exact mode). Row limits count rows of all packs together.
 - **OBS-05 [Required]** `x-uuv-number-matched` gives the number of items after the filter
   and before paging. Paging returns items `offset … offset + limit − 1`. With `f=json`, a

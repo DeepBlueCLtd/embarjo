@@ -399,6 +399,7 @@ recorded as an ADR in `docs/decisions/`.
 | A two-page introduction for a new developer | `docs/overview.md` |
 | What the system must do | `docs/srd.md` |
 | Behaviour, as a reimplementer would need it (D-15) | `docs/spec/README.md`; slice sources are listed in `tools/spec/slices.json` |
+| A check of the service's answers against independently worked expected values (VV-15) | `service/tests/oracle.py` (never import the service there) and `service/tests/test_independent_answers.py`; why and its limits: `docs/vv-strategy.md` |
 | An endpoint, parameter or status code | `docs/api-contract.md`, then both `service/` and `mock/`, then `contracts/` |
 | A panel | `client/` panels, its tour, and its Playwright journey |
 | The screen layout: top bar, contexts rail, time strip, Datasets browser | `client/src/shell/App.tsx` and the parts it lays out, `client/src/shell/layout.css`; why: `docs/decisions/0009-screen-layout.md` |

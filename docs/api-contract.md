@@ -118,7 +118,8 @@ parameters (built after models run).
   kept if any value in it **could** satisfy the predicate, so results **over-include**.
   Responses carry `"x-uuv-filter-mode": "bucket"`.
 - **`raw-filter=true` [vendor]:** filter raw rows first, then aggregate. Exact, only for
-  windows ≤ 31 days (else 400). Responses carry
+  windows ≤ 31 days (else 400); an open or absent end of the window is the trip's own
+  first or last row, so the whole of a shorter trip may be filtered. Responses carry
   `"x-uuv-filter-mode": "exact"`.
 
 ### 2.4 `annotations` — manual and model annotations (Features Part 4 transactions)

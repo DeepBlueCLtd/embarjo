@@ -444,6 +444,82 @@
         }
       },
       "note": "OQ-09 decided: an empty latitude quarantines the row, in the service and the mock."
+    },
+    {
+      "id": "PS-09",
+      "rules": [
+        "IMP-06"
+      ],
+      "status": "required",
+      "title": "Only the stated time format is read as a time",
+      "given": {
+        "pack": "ctd",
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,48.5,-16.2,10.5\n2026-03-02 06:00:05Z,48.5,-16.2,10.5\n2026-03-02t06:00:05Z,48.5,-16.2,10.5\n20260302T060005Z,48.5,-16.2,10.5\n2026-03-02T06:00Z,48.5,-16.2,10.5\n2026-03-02T06:00:05+00:00,48.5,-16.2,10.5\n2026-03-02T06:00:05z,48.5,-16.2,10.5\n2026-02-30T06:00:05Z,48.5,-16.2,10.5\n2026-03-02T24:00:00Z,48.5,-16.2,10.5\n2026-03-02T06:00:01.250Z,48.5,-16.2,10.5\n2026-03-02T06:00:02Z,48.5,-16.2,10.5\n"
+          }
+        ],
+        "kinds": {
+          "temperature": "continuous"
+        }
+      },
+      "expect": {
+        "result": {
+          "times": [
+            "2026-03-02T06:00:00Z",
+            "2026-03-02T06:00:01.250Z",
+            "2026-03-02T06:00:02Z"
+          ],
+          "quarantined": [
+            [
+              "ctd_1.csv",
+              3
+            ],
+            [
+              "ctd_1.csv",
+              4
+            ],
+            [
+              "ctd_1.csv",
+              5
+            ],
+            [
+              "ctd_1.csv",
+              6
+            ],
+            [
+              "ctd_1.csv",
+              7
+            ],
+            [
+              "ctd_1.csv",
+              8
+            ],
+            [
+              "ctd_1.csv",
+              9
+            ],
+            [
+              "ctd_1.csv",
+              10
+            ]
+          ],
+          "dropped": [],
+          "boundaries": [],
+          "rows": {
+            "ctd_1.csv": 3
+          },
+          "columns": {
+            "temperature": [
+              10.5,
+              10.5,
+              10.5
+            ]
+          }
+        }
+      },
+      "note": "Lines 3 to 10: a space or a lower-case t for the T, no punctuation, no seconds, an offset for the Z, a lower-case z, 30 February and hour 24. Each would be a later time than the good lines after it, so reading any of them as a time would quarantine those good lines instead."
     }
   ]
 }

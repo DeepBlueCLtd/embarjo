@@ -170,8 +170,8 @@ export async function parsePack(
         reject(`expected ${header.length} fields, found ${cells.length}`);
         continue;
       }
-      const t = Date.parse(cells[0]!) / 1000;
-      if (!Number.isFinite(t) || !cells[0]!.endsWith('Z')) {
+      const t = recorderTime(cells[0]!);
+      if (t === null) {
         reject(`time "${cells[0]}" is not a UTC timestamp`);
         continue;
       }
@@ -319,14 +319,27 @@ export function combinePacks(packs: PackSeries[]): Readings {
   };
 }
 
+/**
+ * A recorder time in seconds: YYYY-MM-DDTHH:MM:SS, an optional fraction, then Z. Nothing
+ * looser is read as a time: a line taken for a later time than it holds would push the
+ * good lines after it into quarantine.
+ */
+function recorderTime(cell: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(cell)) return null;
+  const ms = Date.parse(cell);
+  // Date.parse rolls 30 February into March and reads 24:00:00; neither is a recorder time.
+  if (!Number.isFinite(ms) || new Date(ms).toISOString().slice(0, 19) !== cell.slice(0, 19))
+    return null;
+  return ms / 1000;
+}
+
 // Quick look (FR-02) --------------------------------------------------------------------------
 
 /** The time of a data line, judged by its first field alone; null if blank or not UTC. */
 function lineTime(raw: string): number | null {
   if (raw.trim() === '') return null;
   const cell = splitCsvLine(raw)[0] ?? '';
-  const t = Date.parse(cell) / 1000;
-  return Number.isFinite(t) && cell.endsWith('Z') ? t : null;
+  return recorderTime(cell);
 }
 
 /**

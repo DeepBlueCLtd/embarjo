@@ -122,8 +122,14 @@ class ParsedTrip:
     total_rows: int = 0
 
 
+_RECORDER_TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z")
+
+
 def _time(cell: str) -> float | None:
-    if not cell.endswith("Z"):
+    """A recorder time: ``YYYY-MM-DDTHH:MM:SS``, an optional fraction, then ``Z``. Nothing
+    looser is read as a time: a line taken for a later time than it holds would push the
+    good lines after it into quarantine."""
+    if not _RECORDER_TIME.fullmatch(cell):
         return None
     try:
         return from_iso(cell)
