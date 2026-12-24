@@ -73,6 +73,26 @@ features.
   on Windows; the page says so (decision record 0008). Built in steps: the backend and a
   page that proves it on a device first, then the tour and inspectors.
 
+- **VV-15 Independent answers.** The service's numeric answers are checked against
+  expected values that do not come from the service. A second calculator
+  (`service/tests/oracle.py`) reads a synthetic trip's CSV files and works each answer out
+  by brute force, from the system specification alone, using only the standard library;
+  `service/tests/test_independent_answers.py` compares it with the real service for the
+  import (accepted, quarantined and repeated lines), every stored row, every bucket of
+  every overview level, time windows, paging, generated filters on rows and exact
+  filtering on a level. Invariants that need no expected value sit beside it: true, false
+  and undecided rows add up; bucket filtering never loses a bucket with a matching row;
+  the anomaly is the measurement minus the climatology; how the recorder splits files
+  does not change the rows. Three rules keep it independent: the calculator imports
+  nothing from the service or the mock; it is changed only for a reason found in the
+  specification or the SRD, never to agree with the service; and a disagreement is
+  settled by reading the requirement, with the fix carried test-first by whichever side
+  was wrong. What it cannot catch is a misreading written into the specification itself,
+  since the same author wrote both; only a review of the requirements by the owner, or
+  a calculator written by another party, closes that. Not yet covered: model outputs,
+  run variants, annotations, the climatology lookup itself, arithmetic and spatial filter
+  operators, and Arrow answers (the checks read JSON).
+
 ## Verification methods
 
 Each requirement is verified by one method. **Test**: an automated test cites it and

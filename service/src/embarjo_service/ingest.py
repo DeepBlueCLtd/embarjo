@@ -122,8 +122,15 @@ class ParsedTrip:
     total_rows: int = 0
 
 
+# Hour 24 is spelled out as refused: newer Pythons read it as the next day's midnight.
+_RECORDER_TIME = re.compile(r"\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d+)?Z")
+
+
 def _time(cell: str) -> float | None:
-    if not cell.endswith("Z"):
+    """A recorder time: ``YYYY-MM-DDTHH:MM:SS``, an optional fraction, then ``Z``. Nothing
+    looser is read as a time: a line taken for a later time than it holds would push the
+    good lines after it into quarantine."""
+    if not _RECORDER_TIME.fullmatch(cell):
         return None
     try:
         return from_iso(cell)

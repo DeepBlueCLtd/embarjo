@@ -107,6 +107,10 @@ is kept only when the filter is true. `v` is the parameter's value, `x` a litera
   | `or` | any could | any must | all couldFalse |
   | `not p` | `p.couldFalse` | not `p.could` and `p.couldFalse` | `p.could` |
 
+  A bucket with some rows that have a value and some that do not has a non-null envelope,
+  so `isNull` drops it although rows in it match: see open question
+  [OQ-28](../open-questions.md).
+
   **Worked example.** Bucket depth `[10, 30]`, label `{calm, rough}`; filter
   `depth > 25 and label = "calm"`. `depth > 25`: could (30 > 25), not must. `label =
   "calm"`: could, not must. `and`: could → **kept**, though no single row may match both.

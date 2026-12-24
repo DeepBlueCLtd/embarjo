@@ -40,6 +40,7 @@ marked `open` until they are settled.
 | **OQ-25** | How is a sensor pack identified in real trip files? | The lower-cased file-name prefix before the sequence number (IMP-01), assumed until real files arrive. | A header line, a column or the folder name. |
 | **OQ-26** | Does an annotation belong to a pack? | A per-pack model's annotations carry their pack; a multi-pack model's and manual annotations carry none (MOD-07). | Manual annotations may name a pack; the annotations panel filters by pack. |
 | **OQ-27** | May a filter ever compare packs (for example pack 1 warmer than pack 2)? | No: a filter tests one row, and a row is one pack's reading (FB-31). Comparing packs needs a multi-pack model's output. | A filter over aligned packs, which would need a new query shape. |
+| **OQ-28** | On an overview level, which buckets does "value is missing" (`isNull`) keep? | Only buckets in which **no** row has a value (FB-38), so a bucket holding some rows with a value and some without is dropped: bucket filtering under-includes for `isNull`, against the promise that it only ever over-includes. Exact filtering is right. | Keep every bucket that holds at least one row without a value (needs a per-bucket count of values, which `n` and the stored statistics do not give for numeric parameters). |
 
 ## As asked
 

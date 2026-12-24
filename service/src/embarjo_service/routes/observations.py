@@ -260,14 +260,17 @@ def level_response(q: Query, data: DatasetData, collection: str, req: Request) -
     mode = "bucket"
     if q.filter is not None and q.raw_filter:
         # contract §2.3: filter raw rows first, then aggregate; only for short windows.
-        if not q.datetime[1] - q.datetime[0] <= RAW_FILTER_MAX_SECONDS:
+        # An open end is the trip's own end, so the window is never longer than the trip.
+        r = data.rows
+        lo = max(q.datetime[0], float(r.time[0])) if len(r) else 0.0
+        hi = min(q.datetime[1], float(r.time[-1])) if len(r) else 0.0
+        if not hi - lo <= RAW_FILTER_MAX_SECONDS:
             raise ApiError(
                 400,
                 "WindowTooLong",
                 f"raw-filter is only offered for windows up to "
                 f"{RAW_FILTER_MAX_SECONDS // 86400} days",
             )
-        r = data.rows
         a = int(np.searchsorted(r.time, q.datetime[0], side="left"))
         b = int(np.searchsorted(r.time, q.datetime[1], side="right"))
         sub = r.slice(a, b)
@@ -282,7 +285,8 @@ def level_response(q: Query, data: DatasetData, collection: str, req: Request) -
             kept.time, kept.pack, kept.lat, kept.lon, kept.numeric, kept.text, kinds, seconds
         )
         mode = "exact"
-    a = int(np.searchsorted(level.start, q.datetime[0] - seconds + 1, side="left"))
+    # Buckets that overlap the window: start - s < bucket start <= end, whole seconds or not.
+    a = int(np.searchsorted(level.start, q.datetime[0] - seconds, side="right"))
     b = int(np.searchsorted(level.start, q.datetime[1], side="right"))
     idx = np.arange(a, b)
     if mode == "bucket" and q.filter is not None and len(idx):

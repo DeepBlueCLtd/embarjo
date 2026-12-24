@@ -427,6 +427,29 @@ export function defineContractTests(target: Target): void {
         expect(p).toHaveProperty(k);
       }
     });
+    test('[AR-05] a level window in the last second of a bucket returns that bucket', async () => {
+      // No bucket starts inside the window and it is not on whole seconds.
+      const bucket = Math.floor(Date.parse(dataset.time_start) / 600_000) * 600_000;
+      const start = bucket + 599_250;
+      const inside = `${new Date(start).toISOString()}/${new Date(start + 500).toISOString()}`;
+      const body = await c.getJson(
+        `/collections/observations-10m/items?dataset=${dataset.id}&datetime=${inside}`,
+      );
+      expect(body.numberMatched).toBeGreaterThan(0);
+      expect(body.numberMatched).toBeLessThanOrEqual(dataset.packs.length);
+    });
+    test('[FR-34] exact filtering with no window, or an open one, covers the whole trip', async () => {
+      const filter = { op: '>', args: [{ property: 'temperature' }, -100] };
+      for (const window of ['', '&datetime=../..', `&datetime=${dataset.time_start}/..`]) {
+        const res = await c.send(
+          'POST',
+          `/collections/observations-10m/items?dataset=${dataset.id}${window}&filter-lang=cql2-json&raw-filter=true`,
+          filter,
+        );
+        expect(res.status).toBe(200);
+        expect(res.headers.get('x-uuv-filter-mode')).toBe('exact');
+      }
+    });
     test('[FR-32] [FR-34] bucket filtering over-includes; raw-filter is exact', async () => {
       const filter = { op: '>', args: [{ property: 'temperature' }, 14] };
       const bucket = await c.send(

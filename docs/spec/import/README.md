@@ -57,7 +57,10 @@ flowchart TD
 
   1. Field count differs from the header's → "expected N fields, found M".
   2. Time is not an ISO 8601 UTC timestamp ending in `Z` → "time "…" is not a UTC
-     timestamp". Accepted: `YYYY-MM-DDTHH:MM:SS` with optional fraction, then `Z`.
+     timestamp". Accepted: `YYYY-MM-DDTHH:MM:SS` with optional fraction, then `Z`, for
+     a date and time that exist. Nothing looser is read as a time (no space or lower-case
+     `t` for the `T`, no missing punctuation or seconds, no offset, no hour 24): a line
+     read as a later time than it holds would quarantine the good lines after it.
   3. Time is not later than the pack's previous accepted time (across its files) → either
      an **exact repeat** (IMP-07) or "time … does not increase".
   4. Latitude or longitude is empty (after trimming) or not a finite number, or
