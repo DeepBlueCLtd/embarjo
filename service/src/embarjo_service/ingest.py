@@ -122,7 +122,8 @@ class ParsedTrip:
     total_rows: int = 0
 
 
-_RECORDER_TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z")
+# Hour 24 is spelled out as refused: newer Pythons read it as the next day's midnight.
+_RECORDER_TIME = re.compile(r"\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d+)?Z")
 
 
 def _time(cell: str) -> float | None:
