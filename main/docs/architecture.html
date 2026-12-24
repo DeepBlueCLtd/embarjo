@@ -187,7 +187,7 @@ through the same transport interface it uses for the real service (§4.2).</li>
 scientist&#39;s command line, FR-26). <code>helper</code> never depends on <code>service</code>.</li>
 <li><code>helper</code> stays pure Python plus Pyodide-available packages, and its tests run under
 both CPython and Pyodide (AR-09).</li>
-<li>Nothing outside <code>service/</code> imports pygeoapi.</li>
+<li>Nothing imports pygeoapi: it is not a dependency (decision record 0006).</li>
 <li><code>verify</code> runs <code>service</code> and <code>helper</code> unchanged. Python written for the browser alone is
 limited to converting values at the JavaScript boundary (<code>verify/src/service.worker.ts</code>,
 <code>verify/src/build.worker.ts</code>); everything else it needs is product code in
@@ -668,4 +668,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/63f2f1710ec202375544e0e48cc12def1ba33b83/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>63f2f17</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b7d42e4aecfa4a8cd31df766ad92c5d99649643d/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>b7d42e4</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

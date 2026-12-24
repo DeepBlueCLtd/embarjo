@@ -104,8 +104,8 @@ the analyst client. Registry changes come only from the helper CLI.</li>
 <li><strong>Nothing is silently changed or patched:</strong> bad rows are quarantined and reported;
 stale datasets are flagged, not rebuilt automatically.</li>
 <li><strong><code>helper/</code> stays Pyodide-compatible:</strong> pure Python plus Pyodide-available packages.</li>
-<li><strong>pygeoapi</strong> is used only for the climatology EDR collection, through public
-configuration. Never import its internals.</li>
+<li><strong>pygeoapi is not used.</strong> The service serves the climatology EDR collection itself
+(decision record 0006). Do not add it back as a dependency.</li>
 <li><strong>Offline.</strong> No runtime network calls, CDNs or telemetry. No GDAL, no DuckDB.</li>
 <li><strong>Local-request guard (NFR-11)</strong> must stay in front of every route.</li>
 <li><strong>Times are UTC</strong> in storage and on the wire.</li>
@@ -233,4 +233,4 @@ synthetic and labelled as such. The repository will become public with its full 
 <code>CONTRIBUTING.md</code>. Write the PR description so that reviewer can check each item.</li>
 <li>Report progress as PR comments with preview links.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/63f2f1710ec202375544e0e48cc12def1ba33b83/AGENTS.md"><code>AGENTS.md</code></a> at <code>63f2f17</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b7d42e4aecfa4a8cd31df766ad92c5d99649643d/AGENTS.md"><code>AGENTS.md</code></a> at <code>b7d42e4</code></p></main></body></html>

@@ -42,7 +42,13 @@ applies decision record 0007 (one row per sensor pack; models align packs). FR-5
 19 December 2026 (decision record 0008, awaiting sign-off). FR-13, FR-29, FR-30, FR-32,
 FR-33 and FR-35 reworded 22 December 2026 for the screen layout of decision record 0009
 (accepted by the owner). FR-35 reworded 23 December 2026: Timeline and Scatter plot
-(decision record 0010, accepted by the owner). Pre-contract.
+(decision record 0010, accepted by the owner). 24 December 2026: requirements the owner
+had decided in discussion but the document did not state were added or reworded (CON-08,
+FR-59 to FR-61; FR-02, FR-11, FR-15, FR-19, FR-20, FR-22, FR-30, FR-32, FR-34, FR-35,
+FR-37, FR-46; AR-01, C-03, C-08 and NFR-12 brought in line with decision record 0006),
+awaiting sign-off. The same day, at the owner&#39;s choice, every other gap found was added
+as a requirement marked [proposed] (sections 5.13 and 5.14, NFR-15, V-13, V-14).
+Pre-contract.
 <strong>Owner:</strong> project tech lead.
 <strong>Related documents:</strong> API contract <code>docs/api-contract.md</code> (v0.12);
 decision records <code>docs/decisions/</code>; delivery plan <code>docs/delivery-plan.md</code>;
@@ -109,6 +115,9 @@ salinity and other variables. Natural Earth (low detail) as basemap.</li>
 [110 or later, proposed]. IE11 and Edge Legacy are not supported. Each analyst uses one
 browser and one profile for the app (browser-held data is per profile).</li>
 <li id="CON-07" class="req"><a class="anchor" href="#CON-07" aria-label="Link to CON-07">#</a><strong>CON-07</strong> Typical display: a <strong>2K external monitor (2560×1440)</strong> beside the laptop.</li>
+<li id="CON-08" class="req"><a class="anchor" href="#CON-08" aria-label="Link to CON-08">#</a><strong>CON-08 Real data stays off the Internet.</strong> Real recorded data is never, without
+exception, placed on a backend that is hosted on or reachable from the Internet.
+Hosted demonstrations, previews and the project site use synthetic data only.</li>
 </ul>
 <hr>
 <h2 id="3-architecture">3. Architecture</h2>
@@ -119,7 +128,7 @@ browser and one profile for the app (browser-held data is per profile).</li>
  JS enrichment (Web Worker)         overview levels, annotations, tags,          User data folder:
  IndexedDB (presets, layouts,       models, basemap) · Part 4 transactions       models/, user.sqlite,
   saved queries, prefs)             Processes-style jobs (fs, import, …)         datasets/, mapping,
-                                    └ pygeoapi mounted: climatology EDR          climatology, logs/
+                                    └ climatology EDR (own reader)               climatology, logs/
                                         │                                      CSV trip folders (retained)
                                         └── worker process (imports, rebuilds, model runs)
  Scientist: Python model source files ── helper library command-line tool ──▶ service API</code></pre>
@@ -128,11 +137,11 @@ browser and one profile for the app (browser-held data is per profile).</li>
 implements the API contract: Features with CQL2 (our own CQL2→SQL translator), Part 4
 transactions for annotations, Processes-style jobs (our job layer: one build at a time,
 queue, cancel, crash recovery), the columnar <code>f=arrow</code> format and overview-level
-collections. <strong>pygeoapi is kept only for the climatology EDR collection</strong> (stock xarray
-provider, public configuration), mounted in the same process and origin under
-<code>/collections/climatology/**</code>, time-boxed to Spike 8 with a fallback of reading the
-NetCDF directly with xarray behind the same paths. Contract tests are the conformance
-evidence. <strong>[S 1, 2, 4]</strong></li>
+collections. The <strong>climatology EDR collection</strong> under <code>/collections/climatology/**</code> is
+served by the same service, reading the installed NetCDF directly with xarray: Spike 8
+showed that stock pygeoapi could not meet the contract, so the fallback of decision
+record 0001 was taken and pygeoapi is not used (decision record 0006, awaiting
+sign-off). Contract tests are the conformance evidence. <strong>[S 1, 2, 4, 8]</strong></li>
 <li id="AR-02" class="req"><a class="anchor" href="#AR-02" aria-label="Link to AR-02">#</a><strong>AR-02 Re-validation.</strong> Spikes 1, 2 and 4 were measured on code hosted in pygeoapi.
 Before the real-service phase is accepted, they are re-run against our service and their
 thresholds become contract-test or performance-test assertions.</li>
@@ -200,8 +209,8 @@ lists folders on the PC and reads trip files in place.</li>
 <tr id="C-03" class="req">
 <td>C-03</td>
 <td>Panels</td>
-<td>Timeline (uPlot), Scatter plot (own raster scatter/lasso), Map (OpenLayers), Annotations Gantt, Data table, Parameter slider panel</td>
-<td>6, 7</td>
+<td>Timeline (uPlot), Scatter plot (own raster scatter/lasso), Map (OpenLayers), Annotations Gantt, Data table, Parameter slider panel, Statistics</td>
+<td>6, 7, 9</td>
 </tr>
 <tr id="C-04" class="req">
 <td>C-04</td>
@@ -230,7 +239,7 @@ lists folders on the PC and reads trip files in place.</li>
 <tr id="C-08" class="req">
 <td>C-08</td>
 <td>Climatology EDR</td>
-<td>pygeoapi (stock xarray provider) mounted in C-06; xarray fallback</td>
+<td>Served by C-06, reading the installed NetCDF with xarray (decision record 0006)</td>
 <td>8</td>
 </tr>
 <tr id="C-09" class="req">
@@ -287,7 +296,10 @@ quickly however long the trip; rows to be quarantined and exact repeats are foun
 reported by the import (FR-06). The analyst confirms before the import starts. Any
 number of packs is accepted. A
 folder whose packs do not all have the same columns, or with two columns that get the
-same parameter name, is refused at preview and import with a message naming the cause.</li>
+same parameter name, is refused at preview and import with a message naming the cause.
+Parameter names are made from the column headers with accented letters converted to
+plain letters (&quot;Température&quot; becomes <code>temperature</code>), so two headers that differ only by
+accent clash and are refused.</li>
 <li id="FR-03" class="req"><a class="anchor" href="#FR-03" aria-label="Link to FR-03">#</a><strong>FR-03 Trip identity and duplicates.</strong> A dataset&#39;s id is derived from the sorted set
 of its source file hashes. Importing a file set already in the catalogue offers &quot;open
 existing&quot; or &quot;rebuild&quot; instead of creating a duplicate, whatever the folder or label. If
@@ -340,7 +352,10 @@ same dataset waits for the choice.</li>
 <li id="FR-11" class="req"><a class="anchor" href="#FR-11" aria-label="Link to FR-11">#</a><strong>FR-11 Stale datasets.</strong> Datasets built with superseded models, climatology, parameter
 mapping or dataset format are marked <strong>stale</strong> and <strong>stay viewable</strong> with a stale badge,
 shown independently of &quot;partial&quot;. On opening one, the analyst is offered <strong>&quot;rebuild
-now&quot; or &quot;later&quot;</strong>; nothing is rebuilt silently. Rebuilds queue behind a running job.</li>
+now&quot; or &quot;later&quot;</strong>; nothing is rebuilt silently. Rebuilds queue behind a running job.
+A model registry change marks stale <strong>only the datasets it affects</strong>: those built with
+a model that was changed, disabled, removed or reverted, and those that hold every
+input of a newly active model. Other datasets stay current.</li>
 <li id="FR-12" class="req"><a class="anchor" href="#FR-12" aria-label="Link to FR-12">#</a><strong>FR-12 Climatology comparison.</strong> Climatology value and anomaly along the track are
 derived at ingest for each measured parameter with a climatology counterpart. <strong>[S 8]</strong></li>
 </ul>
@@ -365,7 +380,9 @@ browser-held data (presets, layouts, saved queries, data-of-interest records, UI
 preferences and tour progress; session restore excluded) into that folder. Restore is
 the reverse: copy the folder back, then import the browser data. Paths inside the user
 data folder are stored relative to it; on start, the service reports registered scripts
-and trip folders whose paths no longer exist.</li>
+and trip folders whose paths no longer exist. This start-up report is about paths only:
+whether a dataset&#39;s source files are present and unchanged is checked when FR-07 says,
+not at start.</li>
 </ul>
 <h3 id="53-reference-data">5.3 Reference data</h3>
 <ul>
@@ -401,7 +418,9 @@ annotations produced, seed). A <strong>code hash</strong> is recorded over the s
 together with the helper library version. While a registered model&#39;s hash does not
 match, builds that need it do not start: the job fails with &quot;model X changed since
 registration; re-register or revert&quot;, shown in the status panel. Each dataset records,
-per model, the name, version and code hash it was built with.</li>
+per model, the name, version and code hash it was built with. The descriptor is binding
+at run time: a model that emits an annotation of a type its descriptor does not declare
+fails (FR-10 then applies).</li>
 <li id="FR-20" class="req"><a class="anchor" href="#FR-20" aria-label="Link to FR-20">#</a><strong>FR-20 Registration and registry changes.</strong> A scientist registers a model with the
 command-line tool by giving the <strong>path to the script plus its descriptor</strong>; the tool
 calls the running service. Models are <strong>disabled, enabled, removed or reverted</strong> to a
@@ -409,7 +428,7 @@ previously registered version with the same tool. Scripts are expected in <code>
 the user data folder; a path outside it is accepted with a warning that the script is
 not covered by backup or upgrade. Registration checks the descriptor (required fields,
 inputs that exist, units known to the mapping, no dependency cycles, no duplicate
-outputs) and runs the model on a synthetic chunk of [10 000 rows, proposed] within
+outputs; a model that lists one of its own outputs as an input is refused as a cycle) and runs the model on a synthetic chunk of [10 000 rows, proposed] within
 [60 s, proposed]; each failed check is reported with its reason. Each change marks
 affected datasets stale (FR-11).</li>
 <li id="FR-21" class="req"><a class="anchor" href="#FR-21" aria-label="Link to FR-21">#</a><strong>FR-21 Registration isolation and timing.</strong> The registration trial run executes in a
@@ -419,7 +438,9 @@ build started; a registry change during it marks the dataset stale afterwards. Q
 builds use the registry as it stands when they start.</li>
 <li id="FR-22" class="req"><a class="anchor" href="#FR-22" aria-label="Link to FR-22">#</a><strong>FR-22 Chunked execution and scope.</strong> Models receive time-ordered chunks, keep their
 own state, never see the future, may consume other models&#39; outputs, and are ordered by
-dependency (cycles and duplicate outputs rejected). A model declares its <strong>scope</strong>:<ul>
+dependency (cycles and duplicate outputs rejected). Models that do not depend on each
+other run in plain character order of their names (digits, then underscore, then
+letters), the same on every machine. A model declares its <strong>scope</strong>:<ul>
 <li><code>pack</code> (default): the runner calls it once per pack stream, with separate state per
 pack; its outputs land on that pack&#39;s rows.</li>
 <li><code>multi</code>: it receives every pack&#39;s rows for the same time span and aligns them itself
@@ -472,7 +493,13 @@ absolute or relative (absolute parent only).</li>
 slider, typed times or a saved data-of-interest record. The overview strip shows
 coverage and annotations, with an optional parameter. One <strong>time strip</strong> along the
 bottom holds a lane for each context; <strong>replay controls sit on the time strip, once</strong>,
-because one clock drives every context (FR-41).</li>
+because one clock drives every context (FR-41). On the time strip the window can be
+dragged, and dragging on the current-time marker moves the current time within the
+window. The <strong>mouse wheel belongs to time wherever the pointer is</strong>: the wheel pans the
+window, Ctrl+wheel zooms it and Shift+wheel moves the current time (the map and
+scrolling lists keep the wheel for themselves). When a window changes so that the
+current time falls outside it, the current time is moved to the nearer end of the
+window.</li>
 <li id="FR-31" class="req"><a class="anchor" href="#FR-31" aria-label="Link to FR-31">#</a><strong>FR-31 Resolution display.</strong> Panels state their resolution (raw or overview level) and
 keep the y-axis range when switching.</li>
 <li id="FR-32" class="req"><a class="anchor" href="#FR-32" aria-label="Link to FR-32">#</a><strong>FR-32 Filter Builder.</strong> Graphical CQL2 builder. The current query is shown as
@@ -483,7 +510,12 @@ which shows the filter as chips too. A filter may hold <strong>groups</strong> t
 with its own AND/OR and NOT; a group is drawn as one bracketed chip and opened for
 editing one level at a time (decision record 0005).
 Results are a <strong>mask</strong>; lines are never drawn across excluded data. On overview levels
-a filter selects whole buckets and may over-include, and the panel says so. <strong>[S 1, 3]</strong></li>
+a filter selects whole buckets and may over-include, and the panel says so. <strong>[S 1, 3]</strong>
+A comparison with a <strong>missing value never matches</strong>, and NOT does not turn it into a
+match (as in SQL): <code>NOT temperature &gt; 15</code> leaves out rows with no temperature. Invalid
+filters are <strong>refused with a clear error</strong>, never guessed at: an AND or OR of fewer
+than two conditions, a value list with an empty entry, and less-than or greater-than
+comparisons on text (text is compared with equals and lists only).</li>
 <li id="FR-33" class="req"><a class="anchor" href="#FR-33" aria-label="Link to FR-33">#</a><strong>FR-33 Parameter slider panel.</strong> A tall, narrow vertical panel holding <strong>any number of
 range sliders side by side</strong> (the panel widens as sliders are added). Each slider has a
 parameter drop-down, a small histogram of that parameter and a remove button. Sliders
@@ -491,9 +523,11 @@ combine with AND; dragging a slider updates its own filter chip in the Filter Bu
 OR and other logic stay in the full builder. The same sliders can be opened on the
 context&#39;s card, without adding a panel.</li>
 <li id="FR-34" class="req"><a class="anchor" href="#FR-34" aria-label="Link to FR-34">#</a><strong>FR-34 Exact filtering on overview levels.</strong> Exact filtering (contract <code>raw-filter</code>,
-in SQLite) is offered for windows up to [31 days, proposed]; beyond that the panel
+in SQLite) is offered for windows up to 31 days; beyond that the panel
 states that bucket filtering is in use.</li>
 <li id="FR-35" class="req"><a class="anchor" href="#FR-35" aria-label="Link to FR-35">#</a><strong>FR-35 Panels.</strong> Any number of panels of each type, linked selection by default.
+The app opens with <strong>no analysis panels</strong>: a start screen offers each panel type and
+the stored layouts, and <strong>Add panel</strong> stays prominent in the top bar.
 A panel&#39;s settings fold behind a <strong>Settings</strong> control so that a panel header is one
 row; tools stay visible. Actions on the selection (zoom to it, annotate it, clear it)
 sit on the frame of every panel of that context.<ul>
@@ -514,6 +548,8 @@ projections incl. polar; track; climatology heatmap as polygons; annotations;
 basemap; canvas fallback without WebGL. <strong>[S 7]</strong></li>
 <li><strong>Annotations Gantt</strong> with a list for non-temporal annotations.</li>
 <li><strong>Data table:</strong> exact values, linked selection, a pack column and pack selector.</li>
+<li><strong>Statistics:</strong> one browser enrichment at a time (FR-43) over chosen parameters of
+the data in view, for one chosen pack.</li>
 </ul>
 </li>
 <li id="FR-36" class="req"><a class="anchor" href="#FR-36" aria-label="Link to FR-36">#</a><strong>FR-36 Derived parameters.</strong> Derived parameters appear automatically, grouped apart
@@ -522,7 +558,8 @@ from measured ones and labelled with model and version.</li>
 <li>Light and dark themes, switchable; perceptual, colour-blind-safe colour scales
 (e.g. viridis) that read on both, with PNG exports checked on both.</li>
 <li>Times stored in UTC, <strong>displayed in UTC by default</strong> with a switch to local time;
-the zone in force is shown in the status footer.</li>
+the zone in force is shown in the status footer. A time typed or sent <strong>without a
+zone is read as UTC</strong>, everywhere.</li>
 <li><strong>Standard oceanographic units</strong>, fixed per parameter and declared in the mapping
 (e.g. °C, dbar, practical salinity), including derived parameters.</li>
 <li>Shipped presets are designed for 2560×1440 and checked on the laptop&#39;s own screen at
@@ -570,7 +607,9 @@ Stored server-side through Features transactions, keyed by source file hashes an
 time/space bounds, never by row. <strong>[S 1]</strong></li>
 <li id="FR-46" class="req"><a class="anchor" href="#FR-46" aria-label="Link to FR-46">#</a><strong>FR-46 Notes and tags.</strong> An annotation carries a <strong>free-text note</strong> and <strong>one or more
 tags</strong>. Tags are chosen from a drop-down of existing tags or created new; matching is
-case-insensitive as the analyst types, and tags can be <strong>renamed or merged</strong>.</li>
+case-insensitive as the analyst types, and tags can be <strong>renamed or merged</strong>. Renaming
+or merging into a tag that already exists in another case joins it and keeps the
+existing spelling (&quot;edge&quot; renamed to &quot;FRONT&quot; where &quot;front&quot; exists becomes &quot;front&quot;).</li>
 <li id="FR-47" class="req"><a class="anchor" href="#FR-47" aria-label="Link to FR-47">#</a><strong>FR-47 Model annotations</strong> carry model name and version instead of tags, are
 regenerated on rebuild, and <strong>cannot be edited or deleted by analysts</strong>; an analyst who
 disagrees adds their own annotation.</li>
@@ -583,6 +622,14 @@ their own.</li>
 <li id="FR-49" class="req"><a class="anchor" href="#FR-49" aria-label="Link to FR-49">#</a><strong>FR-49 Browser persistence.</strong> Presets, layouts, saved queries and data-of-interest
 records persist in browser IndexedDB, survive upgrades, and can be <strong>exported and
 imported</strong>.</li>
+<li id="FR-59" class="req"><a class="anchor" href="#FR-59" aria-label="Link to FR-59">#</a><strong>FR-59 Saved queries (favourites).</strong> The analyst can save a context&#39;s current filter
+under a name and later load it into any context, replacing that context&#39;s filter. On
+starting the app the analyst is offered their saved queries and stored layouts.</li>
+<li id="FR-60" class="req"><a class="anchor" href="#FR-60" aria-label="Link to FR-60">#</a><strong>FR-60 Data-of-interest records.</strong> The analyst can save a labelled time window of a
+dataset and return to it later (FR-30).</li>
+<li id="FR-61" class="req"><a class="anchor" href="#FR-61" aria-label="Link to FR-61">#</a><strong>FR-61 Session restore.</strong> Reopening the app in the same browser profile brings back
+the last view: loaded datasets, contexts, windows, filters and layout. Session restore
+is not part of &quot;export all&quot; (FR-15).</li>
 </ul>
 <h3 id="510-status-feedback-and-diagnostics">5.10 Status, feedback and diagnostics</h3>
 <ul>
@@ -624,6 +671,99 @@ by the product. Events carry summaries, never observation values. The extension 
 verification with synthetic data: <strong>it is never enabled on a backend that holds real
 data and can be reached from a network.</strong></li>
 </ul>
+<h3 id="513-definitions-of-correct-answers">5.13 Definitions of correct answers</h3>
+<p>Every requirement in this section is <strong>[proposed]</strong>: it states today&#39;s behaviour, taken from the
+system specification, so that the owner, the scientists or the customer can confirm or
+strike it. None is settled until its mark is removed.</p>
+<ul>
+<li id="FR-62" class="req"><a class="anchor" href="#FR-62" aria-label="Link to FR-62">#</a><strong>FR-62 Window bounds.</strong> <strong>[proposed]</strong> A time window includes both its start instant and its end
+instant. On an overview level a window selects every bucket that overlaps it, so a
+window lying inside one bucket selects that bucket.</li>
+<li id="FR-63" class="req"><a class="anchor" href="#FR-63" aria-label="Link to FR-63">#</a><strong>FR-63 Overview buckets.</strong> <strong>[proposed]</strong> Buckets are aligned to the epoch (a bucket starts at a
+whole multiple of its length since 1970-01-01T00:00:00Z). Each bucket holds its row
+count. Missing values are ignored in its statistics; a bucket with no value for a
+parameter has missing statistics for it.</li>
+<li id="FR-64" class="req"><a class="anchor" href="#FR-64" aria-label="Link to FR-64">#</a><strong>FR-64 Bucket position.</strong> <strong>[proposed]</strong> A bucket&#39;s position is the arithmetic mean of its
+latitudes and the circular mean of its longitudes, so a track across ±180° does not
+average to 0°.</li>
+<li id="FR-65" class="req"><a class="anchor" href="#FR-65" aria-label="Link to FR-65">#</a><strong>FR-65 Circular and categorical statistics.</strong> <strong>[proposed]</strong> For directions d in degrees, with
+S = Σ sin d, C = Σ cos d and R = √(S² + C²) / n: the mean is atan2(S, C) brought into
+[0, 360) and the spread is 1 − R, both rounded to 6 decimals. The most common value of
+a categorical parameter ignores missing and empty values; a tie goes to the value that
+sorts first in plain character order.</li>
+<li id="FR-66" class="req"><a class="anchor" href="#FR-66" aria-label="Link to FR-66">#</a><strong>FR-66 Bucket filtering.</strong> <strong>[proposed]</strong> On an overview level a filter keeps a bucket when its
+minimum-to-maximum range could hold a matching value; a circular parameter&#39;s bucket is
+always kept when it has a value; a categorical parameter&#39;s bucket is tested against
+the values present in it. Bucket filtering may over-include but <strong>never leaves out a
+bucket that holds a matching row</strong>. (Not met today for &quot;value is missing&quot;, which drops
+buckets where only some rows lack the value.)</li>
+<li id="FR-67" class="req"><a class="anchor" href="#FR-67" aria-label="Link to FR-67">#</a><strong>FR-67 Climatology lookup and anomaly.</strong> <strong>[proposed]</strong> The climatology value for a row is that
+of the grid cell whose centre is nearest the row&#39;s position, for the calendar month of
+the row&#39;s UTC time, with no interpolation in space or time. The anomaly is the
+measured value minus the climatology value. Only surface monthly means are used.</li>
+<li id="FR-68" class="req"><a class="anchor" href="#FR-68" aria-label="Link to FR-68">#</a><strong>FR-68 Gaps.</strong> <strong>[proposed]</strong> At a file boundary, any step other than exactly the recorder
+interval (1 s) is reported as a gap (longer) or an overlap (shorter). In panels and
+enrichments, a step longer than 1.5 times the median step starts a new contiguous run
+(FR-32, FR-44).</li>
+<li id="FR-69" class="req"><a class="anchor" href="#FR-69" aria-label="Link to FR-69">#</a><strong>FR-69 Trip file layout.</strong> <strong>[proposed]</strong> Trip files are UTF-8 text with LF or CRLF line ends
+and one header line. Columns are taken by position: time, latitude, longitude, then
+one column per parameter. Time is an ISO 8601 UTC timestamp ending in <code>Z</code>
+(<code>YYYY-MM-DDTHH:MM:SS</code>, optional fraction); any other form quarantines the row (FR-06),
+as does a latitude beyond ±90 or a longitude beyond ±180. An empty measurement is a
+missing value, never 0. To be replaced by the real layout when it is known (§9).</li>
+<li id="FR-70" class="req"><a class="anchor" href="#FR-70" aria-label="Link to FR-70">#</a><strong>FR-70 Resolution of last resort.</strong> <strong>[proposed]</strong> If even the 1 h overview level holds more
+than 200 000 buckets for a window (AR-05), the 1 h level is used all the same.</li>
+<li id="FR-71" class="req"><a class="anchor" href="#FR-71" aria-label="Link to FR-71">#</a><strong>FR-71 Alignment details.</strong> <strong>[proposed]</strong> In <code>align</code> (FR-23) a reading exactly at the tolerance
+counts as within it, and one reading may be matched to more than one row of the
+timeline pack.</li>
+<li id="FR-72" class="req"><a class="anchor" href="#FR-72" aria-label="Link to FR-72">#</a><strong>FR-72 Enrichment definitions.</strong> <strong>[proposed]</strong> For the enrichments of FR-43:<ul>
+<li>Missing values: each enrichment leaves out rows where a value it uses is missing,
+reports how many it left out, and never fills values in; a result that cannot be
+computed is missing, never 0.</li>
+<li>Descriptive statistics: count, mean, sample standard deviation (divisor n − 1),
+minimum, 5th percentile, median, 95th percentile, maximum; quantiles by linear
+interpolation between order statistics.</li>
+<li>Rolling mean: over a trailing time window, [600 s by default], within one contiguous
+run.</li>
+<li>Regression: ordinary least squares of y on x, with slope, intercept and R².</li>
+<li>Correlation matrix: Pearson, over the rows where both parameters are present.</li>
+<li>k-means: each parameter standardised; saved centroids if present, otherwise
+k-means++ with a fixed seed; at most 100 iterations; [k = 3 by default].</li>
+</ul>
+</li>
+<li id="FR-73" class="req"><a class="anchor" href="#FR-73" aria-label="Link to FR-73">#</a><strong>FR-73 Size limits.</strong> <strong>[proposed]</strong> A climatology holds at most [20 000 000] values across its
+served variables; one climatology query returns at most [500 000] cells; a context&#39;s
+window is at least [60 s] long.</li>
+<li id="FR-74" class="req"><a class="anchor" href="#FR-74" aria-label="Link to FR-74">#</a><strong>FR-74 Measuring the exact-filter limit.</strong> <strong>[proposed]</strong> The 31 days of FR-34 are measured from
+the window&#39;s start to its end; a window with an open end is measured to the end of the
+trip. (Today&#39;s behaviour for an open end has not been checked.)</li>
+</ul>
+<h3 id="514-checks-and-housekeeping-not-yet-discussed">5.14 Checks and housekeeping not yet discussed</h3>
+<p>Every requirement in this section is <strong>[proposed]</strong>. None describes built behaviour unless it says
+so; each is a gap offered for the owner to accept, change or strike.</p>
+<ul>
+<li id="FR-75" class="req"><a class="anchor" href="#FR-75" aria-label="Link to FR-75">#</a><strong>FR-75 Checking the clock assumption.</strong> <strong>[proposed]</strong> CON-03 assumes the packs&#39; clocks do not
+drift. The import summary reports when the offset between two packs&#39; readings changes
+over the trip by more than the alignment tolerance, so a broken assumption is seen.
+Nothing is corrected.</li>
+<li id="FR-76" class="req"><a class="anchor" href="#FR-76" aria-label="Link to FR-76">#</a><strong>FR-76 Implausible positions.</strong> <strong>[proposed]</strong> A position that implies a speed above [limit to
+be set] from the previous reading is reported in the import summary. The row is kept:
+only unreadable or out-of-range positions are quarantined (FR-69).</li>
+<li id="FR-77" class="req"><a class="anchor" href="#FR-77" aria-label="Link to FR-77">#</a><strong>FR-77 Annotation content.</strong> <strong>[proposed]</strong> An annotation holds: id, the dataset&#39;s source file
+hashes, time start and end (UTC) or none, an area or none, note, tags, source (manual
+or model), model name and version, pack (FR-47, §9), created and modified times. The
+CSV and GeoJSON exports (FR-56) carry all of these. (Built so today.)</li>
+<li id="FR-78" class="req"><a class="anchor" href="#FR-78" aria-label="Link to FR-78">#</a><strong>FR-78 Local time.</strong> <strong>[proposed]</strong> &quot;Local time&quot; (FR-37) is the time zone of the PC, with the
+offset in force at each instant shown, so a day with a clock change shows both offsets.</li>
+<li id="FR-79" class="req"><a class="anchor" href="#FR-79" aria-label="Link to FR-79">#</a><strong>FR-79 Results leaving the lab.</strong> <strong>[proposed]</strong> Saved images and annotation exports are written
+only where the analyst chooses and are never sent anywhere by the app. They hold
+positions and times from real trips; how they are handled outside the lab is for the
+lab&#39;s own rules, and the analyst guide says so.</li>
+<li id="FR-80" class="req"><a class="anchor" href="#FR-80" aria-label="Link to FR-80">#</a><strong>FR-80 Housekeeping.</strong> <strong>[proposed]</strong> There is no limit on the number of datasets. The Datasets
+browser shows total disk use and free space. Deleting a dataset frees its file at
+once. Removing the app means deleting the app folder and, if wanted, the user data
+folder; nothing else is left on the PC.</li>
+</ul>
 <hr>
 <h2 id="6-non-functional-requirements">6. Non-functional requirements</h2>
 <ul>
@@ -657,13 +797,17 @@ origin, so other web pages open in the same browser cannot drive it. Requests wi
 an <code>Origin</code> (the command-line tool) are accepted. Accepted residual risk: no
 authentication.</li>
 <li id="NFR-12" class="req"><a class="anchor" href="#NFR-12" aria-label="Link to NFR-12">#</a><strong>NFR-12 Pinned dependencies.</strong> Third-party versions are pinned and hash-locked
-(pygeoapi for EDR only; uPlot vendored); regression tests guard each pinned dependency&#39;s
+(uPlot vendored); regression tests guard each pinned dependency&#39;s
 known failures.</li>
 <li id="NFR-13" class="req"><a class="anchor" href="#NFR-13" aria-label="Link to NFR-13">#</a><strong>NFR-13 Runtime lifetime.</strong> The embedded Python runtime is upgraded within the support
 contract term [N years, to be set] (Python 3.14 Windows binaries end around Oct 2027).</li>
 <li id="NFR-14" class="req"><a class="anchor" href="#NFR-14" aria-label="Link to NFR-14">#</a><strong>NFR-14 Performance as a tracked risk.</strong> Until reference hardware is available,
 NFR-02 and NFR-03 are tracked using performance-test trends; they become release gates
 once it is.</li>
+<li id="NFR-15" class="req"><a class="anchor" href="#NFR-15" aria-label="Link to NFR-15">#</a><strong>NFR-15 Faster than the legacy display.</strong> <strong>[proposed]</strong> Each of the three repeated analyst tasks
+(CON-02) is timed with analysts on the legacy display and on this app; the app is no
+slower on any, and faster by [margin to be set] on at least [two]. The tasks are still
+to be defined (§9).</li>
 </ul>
 <hr>
 <h2 id="7-operational-requirements">7. Operational requirements</h2>
@@ -726,6 +870,12 @@ on Linux and Windows.</li>
 hash, listing every current requirement with its verification method and links to the
 evidence that its tests passed in that build, and flagging any requirement verified by
 test with no test or a failing or skipped test; plus a <strong>software bill of materials</strong> and a <strong>licence scan</strong> of all dependencies.</li>
+<li id="V-13" class="req"><a class="anchor" href="#V-13" aria-label="Link to V-13">#</a><strong>V-13 Independent expected answers.</strong> <strong>[proposed]</strong> Numeric answers (stored rows, overview
+levels, filters, climatology comparison, alignment, enrichments) are verified against
+expected values worked out independently of the implementation, not recorded from it.</li>
+<li id="V-14" class="req"><a class="anchor" href="#V-14" aria-label="Link to V-14">#</a><strong>V-14 Example model reference results.</strong> <strong>[proposed]</strong> Each example model shipped with the
+scientist guide has stated reference inputs, expected outputs and tolerances, and a
+test that checks them (<code>docs/vv-strategy.md</code>, VV-02 to VV-04).</li>
 </ul>
 <hr>
 <h2 id="9-open-questions">9. Open questions</h2>
@@ -739,6 +889,14 @@ pack or always to all (built: manual annotations carry no pack [proposed]); whet
 model annotations from per-pack models carry their pack (built: they do [proposed]);
 whether a filter may ever compare packs (today a filter tests one row, so it cannot).</li>
 <li>Climatology variables and definitions, from the scientists, before Spike 8.</li>
+<li>Climatology depth: the owner expects analysts to ask for horizontal slices through the
+ocean on the map, but a climatology with depth levels is refused today (surface monthly
+means only). To settle with the scientists&#39; file.</li>
+<li>Sections 5.13 and 5.14, NFR-15, V-13 and V-14 are wholly [proposed]: each is to be
+confirmed, changed or struck by the owner, the scientists (FR-64, FR-65, FR-67, FR-72)
+or the customer (FR-69).</li>
+<li>FR-50 names one dataset, window and context in the status footer; with several
+contexts the app shows the first. To decide which is right.</li>
 <li>Whether the three repeated tasks can all be expressed as presets: walkthrough with
 analysts.</li>
 <li>Relative-context chains: deferred.</li>
@@ -755,4 +913,4 @@ sandboxing of scientist models (scientists are trusted); GDAL; DuckDB; segment s
 observation data; IE11 and Edge Legacy; CSV upload or drag-and-drop import; a
 diagnostics-bundle button; capturing browser errors into server logs; analysts editing
 model annotations; automatic backups.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/63f2f1710ec202375544e0e48cc12def1ba33b83/docs/srd.md"><code>docs/srd.md</code></a> at <code>63f2f17</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b7d42e4aecfa4a8cd31df766ad92c5d99649643d/docs/srd.md"><code>docs/srd.md</code></a> at <code>b7d42e4</code></p></main></body></html>
