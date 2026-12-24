@@ -200,7 +200,7 @@ export function defineContractTests(target: Target): void {
       expect(typeof body.code).toBe('string');
       expect(typeof body.description).toBe('string');
     });
-    test('[FR-51] [FR-15] system-status reports server, jobs, failures, disk and missing paths', async () => {
+    test('[FR-51] system-status reports server, jobs, failures, disk and missing paths', async () => {
       const body = await (await c.exec('system-status', {})).json();
       for (const k of [
         'server_up',
@@ -364,7 +364,7 @@ export function defineContractTests(target: Target): void {
       expect(f.properties.time).toMatch(/Z$/);
       expect(body.links.some((l: { rel: string }) => l.rel === 'next')).toBe(true);
     });
-    test('[NFR-02] f=arrow returns columnar Arrow IPC', async () => {
+    test('[AR-01] f=arrow returns columnar Arrow IPC', async () => {
       const r = await c.send(
         'GET',
         `/collections/observations/items?${q()}&limit=5000&f=arrow&properties=temperature,mode`,

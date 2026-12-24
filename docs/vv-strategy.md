@@ -42,7 +42,10 @@ features.
 - **VV-08 Traceability.** Each test is tagged with the requirement IDs it covers. CI
   **generates** the requirement-to-test matrix on every build and flags any requirement
   verified by test (see "Verification methods" below) with no test. The matrix is never
-  maintained by hand.
+  maintained by hand. A test cites a requirement only when it **would fail if that
+  requirement were broken**; a test of something the requirement merely relies on (a data
+  format, an address, a route that exists) does not cite it. A requirement left with no
+  test by this rule shows as such in the release report, which is the true position.
 - **VV-09 Bug fixes are test-first:** write a test that shows the bug, fix it, and see
   the test pass. Routine development tests do not need to be seen failing first.
 - **VV-10 Validation with analysts:** dogfooding by analysts once the build is stable,

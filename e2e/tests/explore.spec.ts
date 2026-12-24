@@ -91,9 +91,7 @@ test('compare two contexts side by side [V-06] [FR-29]', async ({ page }) => {
   await expect(page.locator('.timebar .play')).toHaveCount(1);
 });
 
-test('replay moves the cursor without rerunning models [V-06] [FR-41] [FR-42]', async ({
-  page,
-}) => {
+test('replay moves the cursor without rerunning models [V-06] [FR-41]', async ({ page }) => {
   await openTrip(page, 'mid-latitude, 6 h');
   await page.locator('.timebar .play').click();
   await page.waitForTimeout(1500);
