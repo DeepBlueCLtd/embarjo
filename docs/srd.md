@@ -6,7 +6,13 @@ applies decision record 0007 (one row per sensor pack; models align packs). FR-5
 19 December 2026 (decision record 0008, awaiting sign-off). FR-13, FR-29, FR-30, FR-32,
 FR-33 and FR-35 reworded 22 December 2026 for the screen layout of decision record 0009
 (accepted by the owner). FR-35 reworded 23 December 2026: Timeline and Scatter plot
-(decision record 0010, accepted by the owner). Pre-contract.
+(decision record 0010, accepted by the owner). 24 December 2026: requirements the owner
+had decided in discussion but the document did not state were added or reworded (CON-08,
+FR-59 to FR-61; FR-02, FR-11, FR-15, FR-19, FR-20, FR-22, FR-30, FR-32, FR-34, FR-35,
+FR-37, FR-46; AR-01, C-03, C-08 and NFR-12 brought in line with decision record 0006),
+awaiting sign-off. The same day, at the owner's choice, every other gap found was added
+as a requirement marked [proposed] (sections 5.13 and 5.14, NFR-15, V-13, V-14).
+Pre-contract.
 **Owner:** project tech lead.
 **Related documents:** API contract `docs/api-contract.md` (v0.12);
 decision records `docs/decisions/`; delivery plan `docs/delivery-plan.md`;
@@ -80,6 +86,9 @@ may never override purposes 1 and 2.
   [110 or later, proposed]. IE11 and Edge Legacy are not supported. Each analyst uses one
   browser and one profile for the app (browser-held data is per profile).
 - **CON-07** Typical display: a **2K external monitor (2560×1440)** beside the laptop.
+- **CON-08 Real data stays off the Internet.** Real recorded data is never, without
+  exception, placed on a backend that is hosted on or reachable from the Internet.
+  Hosted demonstrations, previews and the project site use synthetic data only.
 
 ---
 
@@ -94,7 +103,7 @@ Three parts on one PC, one origin:
  JS enrichment (Web Worker)         overview levels, annotations, tags,          User data folder:
  IndexedDB (presets, layouts,       models, basemap) · Part 4 transactions       models/, user.sqlite,
   saved queries, prefs)             Processes-style jobs (fs, import, …)         datasets/, mapping,
-                                    └ pygeoapi mounted: climatology EDR          climatology, logs/
+                                    └ climatology EDR (own reader)               climatology, logs/
                                         │                                      CSV trip folders (retained)
                                         └── worker process (imports, rebuilds, model runs)
  Scientist: Python model source files ── helper library command-line tool ──▶ service API
@@ -104,11 +113,11 @@ Three parts on one PC, one origin:
   implements the API contract: Features with CQL2 (our own CQL2→SQL translator), Part 4
   transactions for annotations, Processes-style jobs (our job layer: one build at a time,
   queue, cancel, crash recovery), the columnar `f=arrow` format and overview-level
-  collections. **pygeoapi is kept only for the climatology EDR collection** (stock xarray
-  provider, public configuration), mounted in the same process and origin under
-  `/collections/climatology/**`, time-boxed to Spike 8 with a fallback of reading the
-  NetCDF directly with xarray behind the same paths. Contract tests are the conformance
-  evidence. **[S 1, 2, 4]**
+  collections. The **climatology EDR collection** under `/collections/climatology/**` is
+  served by the same service, reading the installed NetCDF directly with xarray: Spike 8
+  showed that stock pygeoapi could not meet the contract, so the fallback of decision
+  record 0001 was taken and pygeoapi is not used (decision record 0006, awaiting
+  sign-off). Contract tests are the conformance evidence. **[S 1, 2, 4, 8]**
 - **AR-02 Re-validation.** Spikes 1, 2 and 4 were measured on code hosted in pygeoapi.
   Before the real-service phase is accepted, they are re-run against our service and their
   thresholds become contract-test or performance-test assertions.
@@ -158,12 +167,12 @@ Three parts on one PC, one origin:
 |---|---|---|---|
 | C-01 | Client shell | Dockable panels, contexts, presets, status footer, status panel, themes, shortcuts, help and tours | 6 |
 | C-02 | Data layer | Queries the service one at a time; holds each context's window (raw or level) | 2 |
-| C-03 | Panels | Timeline (uPlot), Scatter plot (own raster scatter/lasso), Map (OpenLayers), Annotations Gantt, Data table, Parameter slider panel | 6, 7 |
+| C-03 | Panels | Timeline (uPlot), Scatter plot (own raster scatter/lasso), Map (OpenLayers), Annotations Gantt, Data table, Parameter slider panel, Statistics | 6, 7, 9 |
 | C-04 | Enrichment engine | simple-statistics, ml-matrix, ml-kmeans in a Web Worker; own rolling statistics | 9 |
 | C-05 | Client persistence | IndexedDB, versioned migrations, export/import | 10 |
 | C-06 | OGC-shaped service | FastAPI: Features + CQL2, transactions, columnar output, overview levels, catalogue, tags, model registry | 1, 2, 3 |
 | C-07 | Annotations | Manual and model annotations; CSV/GeoJSON export | 1 |
-| C-08 | Climatology EDR | pygeoapi (stock xarray provider) mounted in C-06; xarray fallback | 8 |
+| C-08 | Climatology EDR | Served by C-06, reading the installed NetCDF with xarray (decision record 0006) | 8 |
 | C-09 | Basemap | Natural Earth shipped with the app; own clipping, densifying and graticule | 7 |
 | C-10 | Job layer | Folder listing, trip preview, import, rebuild, build resolution, delete, cold start, model registry changes, reference-data install, tag rename/merge, system status | 4 |
 | C-11 | Worker / model runner | File sequencing per pack, row quarantine, time-based chunking, chunked streaming models, overview levels, isolation | 3, 5 |
@@ -191,6 +200,9 @@ Three parts on one PC, one origin:
   number of packs is accepted. A
   folder whose packs do not all have the same columns, or with two columns that get the
   same parameter name, is refused at preview and import with a message naming the cause.
+  Parameter names are made from the column headers with accented letters converted to
+  plain letters ("Température" becomes `temperature`), so two headers that differ only by
+  accent clash and are refused.
 - **FR-03 Trip identity and duplicates.** A dataset's id is derived from the sorted set
   of its source file hashes. Importing a file set already in the catalogue offers "open
   existing" or "rebuild" instead of creating a duplicate, whatever the folder or label. If
@@ -244,6 +256,9 @@ Three parts on one PC, one origin:
   mapping or dataset format are marked **stale** and **stay viewable** with a stale badge,
   shown independently of "partial". On opening one, the analyst is offered **"rebuild
   now" or "later"**; nothing is rebuilt silently. Rebuilds queue behind a running job.
+  A model registry change marks stale **only the datasets it affects**: those built with
+  a model that was changed, disabled, removed or reverted, and those that hold every
+  input of a newly active model. Other datasets stay current.
 - **FR-12 Climatology comparison.** Climatology value and anomaly along the track are
   derived at ingest for each measured parameter with a climatology counterpart. **[S 8]**
 
@@ -268,7 +283,9 @@ Three parts on one PC, one origin:
   preferences and tour progress; session restore excluded) into that folder. Restore is
   the reverse: copy the folder back, then import the browser data. Paths inside the user
   data folder are stored relative to it; on start, the service reports registered scripts
-  and trip folders whose paths no longer exist.
+  and trip folders whose paths no longer exist. This start-up report is about paths only:
+  whether a dataset's source files are present and unchanged is checked when FR-07 says,
+  not at start.
 
 ### 5.3 Reference data
 
@@ -305,7 +322,9 @@ the client only shows their consequences.
   together with the helper library version. While a registered model's hash does not
   match, builds that need it do not start: the job fails with "model X changed since
   registration; re-register or revert", shown in the status panel. Each dataset records,
-  per model, the name, version and code hash it was built with.
+  per model, the name, version and code hash it was built with. The descriptor is binding
+  at run time: a model that emits an annotation of a type its descriptor does not declare
+  fails (FR-10 then applies).
 - **FR-20 Registration and registry changes.** A scientist registers a model with the
   command-line tool by giving the **path to the script plus its descriptor**; the tool
   calls the running service. Models are **disabled, enabled, removed or reverted** to a
@@ -313,7 +332,7 @@ the client only shows their consequences.
   the user data folder; a path outside it is accepted with a warning that the script is
   not covered by backup or upgrade. Registration checks the descriptor (required fields,
   inputs that exist, units known to the mapping, no dependency cycles, no duplicate
-  outputs) and runs the model on a synthetic chunk of [10 000 rows, proposed] within
+  outputs; a model that lists one of its own outputs as an input is refused as a cycle) and runs the model on a synthetic chunk of [10 000 rows, proposed] within
   [60 s, proposed]; each failed check is reported with its reason. Each change marks
   affected datasets stale (FR-11).
 - **FR-21 Registration isolation and timing.** The registration trial run executes in a
@@ -323,7 +342,9 @@ the client only shows their consequences.
   builds use the registry as it stands when they start.
 - **FR-22 Chunked execution and scope.** Models receive time-ordered chunks, keep their
   own state, never see the future, may consume other models' outputs, and are ordered by
-  dependency (cycles and duplicate outputs rejected). A model declares its **scope**:
+  dependency (cycles and duplicate outputs rejected). Models that do not depend on each
+  other run in plain character order of their names (digits, then underscore, then
+  letters), the same on every machine. A model declares its **scope**:
   - `pack` (default): the runner calls it once per pack stream, with separate state per
     pack; its outputs land on that pack's rows.
   - `multi`: it receives every pack's rows for the same time span and aligns them itself
@@ -374,7 +395,13 @@ the client only shows their consequences.
   slider, typed times or a saved data-of-interest record. The overview strip shows
   coverage and annotations, with an optional parameter. One **time strip** along the
   bottom holds a lane for each context; **replay controls sit on the time strip, once**,
-  because one clock drives every context (FR-41).
+  because one clock drives every context (FR-41). On the time strip the window can be
+  dragged, and dragging on the current-time marker moves the current time within the
+  window. The **mouse wheel belongs to time wherever the pointer is**: the wheel pans the
+  window, Ctrl+wheel zooms it and Shift+wheel moves the current time (the map and
+  scrolling lists keep the wheel for themselves). When a window changes so that the
+  current time falls outside it, the current time is moved to the nearer end of the
+  window.
 - **FR-31 Resolution display.** Panels state their resolution (raw or overview level) and
   keep the y-axis range when switching.
 - **FR-32 Filter Builder.** Graphical CQL2 builder. The current query is shown as
@@ -386,6 +413,11 @@ the client only shows their consequences.
   editing one level at a time (decision record 0005).
   Results are a **mask**; lines are never drawn across excluded data. On overview levels
   a filter selects whole buckets and may over-include, and the panel says so. **[S 1, 3]**
+  A comparison with a **missing value never matches**, and NOT does not turn it into a
+  match (as in SQL): `NOT temperature > 15` leaves out rows with no temperature. Invalid
+  filters are **refused with a clear error**, never guessed at: an AND or OR of fewer
+  than two conditions, a value list with an empty entry, and less-than or greater-than
+  comparisons on text (text is compared with equals and lists only).
 - **FR-33 Parameter slider panel.** A tall, narrow vertical panel holding **any number of
   range sliders side by side** (the panel widens as sliders are added). Each slider has a
   parameter drop-down, a small histogram of that parameter and a remove button. Sliders
@@ -393,9 +425,11 @@ the client only shows their consequences.
   OR and other logic stay in the full builder. The same sliders can be opened on the
   context's card, without adding a panel.
 - **FR-34 Exact filtering on overview levels.** Exact filtering (contract `raw-filter`,
-  in SQLite) is offered for windows up to [31 days, proposed]; beyond that the panel
+  in SQLite) is offered for windows up to 31 days; beyond that the panel
   states that bucket filtering is in use.
 - **FR-35 Panels.** Any number of panels of each type, linked selection by default.
+  The app opens with **no analysis panels**: a start screen offers each panel type and
+  the stored layouts, and **Add panel** stays prominent in the top bar.
   A panel's settings fold behind a **Settings** control so that a panel header is one
   row; tools stay visible. Actions on the selection (zoom to it, annotate it, clear it)
   sit on the frame of every panel of that context.
@@ -416,13 +450,16 @@ the client only shows their consequences.
     basemap; canvas fallback without WebGL. **[S 7]**
   - **Annotations Gantt** with a list for non-temporal annotations.
   - **Data table:** exact values, linked selection, a pack column and pack selector.
+  - **Statistics:** one browser enrichment at a time (FR-43) over chosen parameters of
+    the data in view, for one chosen pack.
 - **FR-36 Derived parameters.** Derived parameters appear automatically, grouped apart
   from measured ones and labelled with model and version.
 - **FR-37 Display conventions.**
   - Light and dark themes, switchable; perceptual, colour-blind-safe colour scales
     (e.g. viridis) that read on both, with PNG exports checked on both.
   - Times stored in UTC, **displayed in UTC by default** with a switch to local time;
-    the zone in force is shown in the status footer.
+    the zone in force is shown in the status footer. A time typed or sent **without a
+    zone is read as UTC**, everywhere.
   - **Standard oceanographic units**, fixed per parameter and declared in the mapping
     (e.g. °C, dbar, practical salinity), including derived parameters.
   - Shipped presets are designed for 2560×1440 and checked on the laptop's own screen at
@@ -466,7 +503,9 @@ the client only shows their consequences.
   time/space bounds, never by row. **[S 1]**
 - **FR-46 Notes and tags.** An annotation carries a **free-text note** and **one or more
   tags**. Tags are chosen from a drop-down of existing tags or created new; matching is
-  case-insensitive as the analyst types, and tags can be **renamed or merged**.
+  case-insensitive as the analyst types, and tags can be **renamed or merged**. Renaming
+  or merging into a tag that already exists in another case joins it and keeps the
+  existing spelling ("edge" renamed to "FRONT" where "front" exists becomes "front").
 - **FR-47 Model annotations** carry model name and version instead of tags, are
   regenerated on rebuild, and **cannot be edited or deleted by analysts**; an analyst who
   disagrees adds their own annotation.
@@ -479,6 +518,14 @@ the client only shows their consequences.
 - **FR-49 Browser persistence.** Presets, layouts, saved queries and data-of-interest
   records persist in browser IndexedDB, survive upgrades, and can be **exported and
   imported**.
+- **FR-59 Saved queries (favourites).** The analyst can save a context's current filter
+  under a name and later load it into any context, replacing that context's filter. On
+  starting the app the analyst is offered their saved queries and stored layouts.
+- **FR-60 Data-of-interest records.** The analyst can save a labelled time window of a
+  dataset and return to it later (FR-30).
+- **FR-61 Session restore.** Reopening the app in the same browser profile brings back
+  the last view: loaded datasets, contexts, windows, filters and layout. Session restore
+  is not part of "export all" (FR-15).
 
 ### 5.10 Status, feedback and diagnostics
 
@@ -520,6 +567,99 @@ the client only shows their consequences.
   verification with synthetic data: **it is never enabled on a backend that holds real
   data and can be reached from a network.**
 
+### 5.13 Definitions of correct answers
+
+Every requirement in this section is **[proposed]**: it states today's behaviour, taken from the
+system specification, so that the owner, the scientists or the customer can confirm or
+strike it. None is settled until its mark is removed.
+
+- **FR-62 Window bounds.** **[proposed]** A time window includes both its start instant and its end
+  instant. On an overview level a window selects every bucket that overlaps it, so a
+  window lying inside one bucket selects that bucket.
+- **FR-63 Overview buckets.** **[proposed]** Buckets are aligned to the epoch (a bucket starts at a
+  whole multiple of its length since 1970-01-01T00:00:00Z). Each bucket holds its row
+  count. Missing values are ignored in its statistics; a bucket with no value for a
+  parameter has missing statistics for it.
+- **FR-64 Bucket position.** **[proposed]** A bucket's position is the arithmetic mean of its
+  latitudes and the circular mean of its longitudes, so a track across ±180° does not
+  average to 0°.
+- **FR-65 Circular and categorical statistics.** **[proposed]** For directions d in degrees, with
+  S = Σ sin d, C = Σ cos d and R = √(S² + C²) / n: the mean is atan2(S, C) brought into
+  [0, 360) and the spread is 1 − R, both rounded to 6 decimals. The most common value of
+  a categorical parameter ignores missing and empty values; a tie goes to the value that
+  sorts first in plain character order.
+- **FR-66 Bucket filtering.** **[proposed]** On an overview level a filter keeps a bucket when its
+  minimum-to-maximum range could hold a matching value; a circular parameter's bucket is
+  always kept when it has a value; a categorical parameter's bucket is tested against
+  the values present in it. Bucket filtering may over-include but **never leaves out a
+  bucket that holds a matching row**. (Not met today for "value is missing", which drops
+  buckets where only some rows lack the value.)
+- **FR-67 Climatology lookup and anomaly.** **[proposed]** The climatology value for a row is that
+  of the grid cell whose centre is nearest the row's position, for the calendar month of
+  the row's UTC time, with no interpolation in space or time. The anomaly is the
+  measured value minus the climatology value. Only surface monthly means are used.
+- **FR-68 Gaps.** **[proposed]** At a file boundary, any step other than exactly the recorder
+  interval (1 s) is reported as a gap (longer) or an overlap (shorter). In panels and
+  enrichments, a step longer than 1.5 times the median step starts a new contiguous run
+  (FR-32, FR-44).
+- **FR-69 Trip file layout.** **[proposed]** Trip files are UTF-8 text with LF or CRLF line ends
+  and one header line. Columns are taken by position: time, latitude, longitude, then
+  one column per parameter. Time is an ISO 8601 UTC timestamp ending in `Z`
+  (`YYYY-MM-DDTHH:MM:SS`, optional fraction); any other form quarantines the row (FR-06),
+  as does a latitude beyond ±90 or a longitude beyond ±180. An empty measurement is a
+  missing value, never 0. To be replaced by the real layout when it is known (§9).
+- **FR-70 Resolution of last resort.** **[proposed]** If even the 1 h overview level holds more
+  than 200 000 buckets for a window (AR-05), the 1 h level is used all the same.
+- **FR-71 Alignment details.** **[proposed]** In `align` (FR-23) a reading exactly at the tolerance
+  counts as within it, and one reading may be matched to more than one row of the
+  timeline pack.
+- **FR-72 Enrichment definitions.** **[proposed]** For the enrichments of FR-43:
+  - Missing values: each enrichment leaves out rows where a value it uses is missing,
+    reports how many it left out, and never fills values in; a result that cannot be
+    computed is missing, never 0.
+  - Descriptive statistics: count, mean, sample standard deviation (divisor n − 1),
+    minimum, 5th percentile, median, 95th percentile, maximum; quantiles by linear
+    interpolation between order statistics.
+  - Rolling mean: over a trailing time window, [600 s by default], within one contiguous
+    run.
+  - Regression: ordinary least squares of y on x, with slope, intercept and R².
+  - Correlation matrix: Pearson, over the rows where both parameters are present.
+  - k-means: each parameter standardised; saved centroids if present, otherwise
+    k-means++ with a fixed seed; at most 100 iterations; [k = 3 by default].
+- **FR-73 Size limits.** **[proposed]** A climatology holds at most [20 000 000] values across its
+  served variables; one climatology query returns at most [500 000] cells; a context's
+  window is at least [60 s] long.
+- **FR-74 Measuring the exact-filter limit.** **[proposed]** The 31 days of FR-34 are measured from
+  the window's start to its end; a window with an open end is measured to the end of the
+  trip. (Today's behaviour for an open end has not been checked.)
+
+### 5.14 Checks and housekeeping not yet discussed
+
+Every requirement in this section is **[proposed]**. None describes built behaviour unless it says
+so; each is a gap offered for the owner to accept, change or strike.
+
+- **FR-75 Checking the clock assumption.** **[proposed]** CON-03 assumes the packs' clocks do not
+  drift. The import summary reports when the offset between two packs' readings changes
+  over the trip by more than the alignment tolerance, so a broken assumption is seen.
+  Nothing is corrected.
+- **FR-76 Implausible positions.** **[proposed]** A position that implies a speed above [limit to
+  be set] from the previous reading is reported in the import summary. The row is kept:
+  only unreadable or out-of-range positions are quarantined (FR-69).
+- **FR-77 Annotation content.** **[proposed]** An annotation holds: id, the dataset's source file
+  hashes, time start and end (UTC) or none, an area or none, note, tags, source (manual
+  or model), model name and version, pack (FR-47, §9), created and modified times. The
+  CSV and GeoJSON exports (FR-56) carry all of these. (Built so today.)
+- **FR-78 Local time.** **[proposed]** "Local time" (FR-37) is the time zone of the PC, with the
+  offset in force at each instant shown, so a day with a clock change shows both offsets.
+- **FR-79 Results leaving the lab.** **[proposed]** Saved images and annotation exports are written
+  only where the analyst chooses and are never sent anywhere by the app. They hold
+  positions and times from real trips; how they are handled outside the lab is for the
+  lab's own rules, and the analyst guide says so.
+- **FR-80 Housekeeping.** **[proposed]** There is no limit on the number of datasets. The Datasets
+  browser shows total disk use and free space. Deleting a dataset frees its file at
+  once. Removing the app means deleting the app folder and, if wanted, the user data
+  folder; nothing else is left on the PC.
+
 ---
 
 ## 6. Non-functional requirements
@@ -554,13 +694,17 @@ the client only shows their consequences.
   an `Origin` (the command-line tool) are accepted. Accepted residual risk: no
   authentication.
 - **NFR-12 Pinned dependencies.** Third-party versions are pinned and hash-locked
-  (pygeoapi for EDR only; uPlot vendored); regression tests guard each pinned dependency's
+  (uPlot vendored); regression tests guard each pinned dependency's
   known failures.
 - **NFR-13 Runtime lifetime.** The embedded Python runtime is upgraded within the support
   contract term [N years, to be set] (Python 3.14 Windows binaries end around Oct 2027).
 - **NFR-14 Performance as a tracked risk.** Until reference hardware is available,
   NFR-02 and NFR-03 are tracked using performance-test trends; they become release gates
   once it is.
+- **NFR-15 Faster than the legacy display.** **[proposed]** Each of the three repeated analyst tasks
+  (CON-02) is timed with analysts on the legacy display and on this app; the app is no
+  slower on any, and faster by [margin to be set] on at least [two]. The tasks are still
+  to be defined (§9).
 
 ---
 
@@ -626,6 +770,12 @@ the requirements on testing:
   hash, listing every current requirement with its verification method and links to the
   evidence that its tests passed in that build, and flagging any requirement verified by
   test with no test or a failing or skipped test; plus a **software bill of materials** and a **licence scan** of all dependencies.
+- **V-13 Independent expected answers.** **[proposed]** Numeric answers (stored rows, overview
+  levels, filters, climatology comparison, alignment, enrichments) are verified against
+  expected values worked out independently of the implementation, not recorded from it.
+- **V-14 Example model reference results.** **[proposed]** Each example model shipped with the
+  scientist guide has stated reference inputs, expected outputs and tolerances, and a
+  test that checks them (`docs/vv-strategy.md`, VV-02 to VV-04).
 
 ---
 
@@ -640,6 +790,14 @@ the requirements on testing:
   model annotations from per-pack models carry their pack (built: they do [proposed]);
   whether a filter may ever compare packs (today a filter tests one row, so it cannot).
 - Climatology variables and definitions, from the scientists, before Spike 8.
+- Climatology depth: the owner expects analysts to ask for horizontal slices through the
+  ocean on the map, but a climatology with depth levels is refused today (surface monthly
+  means only). To settle with the scientists' file.
+- Sections 5.13 and 5.14, NFR-15, V-13 and V-14 are wholly [proposed]: each is to be
+  confirmed, changed or struck by the owner, the scientists (FR-64, FR-65, FR-67, FR-72)
+  or the customer (FR-69).
+- FR-50 names one dataset, window and context in the status footer; with several
+  contexts the app shows the first. To decide which is right.
 - Whether the three repeated tasks can all be expressed as presets: walkthrough with
   analysts.
 - Relative-context chains: deferred.
