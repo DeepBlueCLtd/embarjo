@@ -1,0 +1,127 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "regression",
+  "description": "Linear regression of y on x (ENR-05).",
+  "cases": [
+    {
+      "id": "RG-01",
+      "rules": [
+        "ENR-05"
+      ],
+      "status": "required",
+      "title": "An exact line",
+      "given": {
+        "x": [
+          0.0,
+          1.0,
+          2.0,
+          3.0
+        ],
+        "y": [
+          1.0,
+          3.0,
+          5.0,
+          7.0
+        ]
+      },
+      "expect": {
+        "result": {
+          "n": 4,
+          "excluded": 0,
+          "slope": 2.0000000000000004,
+          "intercept": 1.000000000000001,
+          "r2": 1.0
+        }
+      }
+    },
+    {
+      "id": "RG-02",
+      "rules": [
+        "ENR-05"
+      ],
+      "status": "required",
+      "title": "Least squares with noise, rows with a missing x or y excluded",
+      "given": {
+        "x": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          null,
+          5.0
+        ],
+        "y": [
+          0.1,
+          0.9,
+          2.2,
+          2.8,
+          4.0,
+          null
+        ]
+      },
+      "expect": {
+        "result": {
+          "n": 4,
+          "excluded": 2,
+          "slope": 0.94,
+          "intercept": 0.09000000000000045,
+          "r2": 0.9817777777777777
+        }
+      }
+    },
+    {
+      "id": "RG-03",
+      "rules": [
+        "ENR-05"
+      ],
+      "status": "required",
+      "title": "All x equal: no line",
+      "given": {
+        "x": [
+          2.0,
+          2.0,
+          2.0
+        ],
+        "y": [
+          1.0,
+          2.0,
+          3.0
+        ]
+      },
+      "expect": {
+        "result": {
+          "n": 3,
+          "excluded": 0,
+          "slope": null,
+          "intercept": null,
+          "r2": null
+        }
+      }
+    },
+    {
+      "id": "RG-04",
+      "rules": [
+        "ENR-05"
+      ],
+      "status": "required",
+      "title": "One point: no line",
+      "given": {
+        "x": [
+          1.0
+        ],
+        "y": [
+          1.0
+        ]
+      },
+      "expect": {
+        "result": {
+          "n": 1,
+          "excluded": 0,
+          "slope": null,
+          "intercept": null,
+          "r2": null
+        }
+      }
+    }
+  ]
+}

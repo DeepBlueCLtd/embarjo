@@ -1,0 +1,805 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UUV Display Retrofit — API contract (draft v0.12) · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· pr-36</span></b><a href="../../pr-36/">App preview</a><a href="../../pr-36/docs/">Documentation</a><a href="../../pr-36/docs/#blog">Blog</a><a href="../../pr-36/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="uuv-display-retrofit--api-contract-draft-v012">UUV Display Retrofit — API contract (draft v0.12)</h1>
+<p><strong>Status:</strong> Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
+record 0001) and by the browser mock backend; one shared contract-test suite runs
+against both. <strong>The climatology EDR collection keeps the shape of pygeoapi 0.24&#39;s xarray
+provider but is served by our own code reading the installed NetCDF with xarray
+(decision record 0006, the fallback decision record 0001 allowed for); all other paths are
+our own implementation too.</strong> The
+contract describes behaviour, not implementation. Any change is a versioned change to
+this document. Requirement IDs refer to <code>docs/srd.md</code> v1.1.
+<strong>Base URL:</strong> <code>http://127.0.0.1:8743/</code> (fixed origin). All responses JSON unless stated.
+<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.12</code>.</p>
+<p>Items marked <strong>[vendor]</strong> are our extensions beyond the OGC standards; everything else
+is standard OGC API behaviour. Items marked <strong>[verify]</strong> are details to confirm in the
+first contract tests.</p>
+<hr>
+<h2 id="1-common-resources">1. Common resources</h2>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET /</code></td>
+<td>Landing page; links; <code>x-uuv-api-version</code>; <code>x-uuv-verification</code> <strong>[vendor]</strong> (§9)</td>
+</tr>
+<tr>
+<td><code>GET /conformance</code></td>
+<td>Declared conformance classes (the Filter Builder reads this, §6)</td>
+</tr>
+<tr>
+<td><code>GET /openapi</code></td>
+<td>OpenAPI document</td>
+</tr>
+<tr>
+<td><code>GET /collections</code></td>
+<td>All collections below</td>
+</tr>
+<tr>
+<td><code>GET /collections/{id}/queryables</code></td>
+<td>Filterable properties with type and unit (§3)</td>
+</tr>
+</tbody></table>
+<p>Errors use the OGC exception shape <code>{ &quot;code&quot;: &quot;...&quot;, &quot;description&quot;: &quot;...&quot; }</code>. An
+unsupported CQL2 operator returns <strong>400</strong> naming the operator.</p>
+<p><strong>Local-request guard (NFR-11):</strong> requests whose <code>Host</code> is not <code>127.0.0.1:8743</code> are
+rejected with <strong>421</strong>; state-changing requests (POST, PUT, DELETE) that carry an
+<code>Origin</code> other than <code>http://127.0.0.1:8743</code> are rejected with <strong>403</strong>. Requests without
+an <code>Origin</code> header (the command-line tool) are accepted.</p>
+<hr>
+<h2 id="2-collections-ogc-api--features-unless-stated">2. Collections (OGC API – Features unless stated)</h2>
+<h3 id="21-datasets--the-catalogue">2.1 <code>datasets</code> — the catalogue</h3>
+<p>One feature per imported trip; geometry = track bounding box (or null before the first
+build completes).</p>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>id</code></td>
+<td>string</td>
+<td>Derived from the sorted set of source file hashes (FR-03)</td>
+</tr>
+<tr>
+<td><code>label</code></td>
+<td>string</td>
+<td>Analyst-given trip label, editable</td>
+</tr>
+<tr>
+<td><code>source_folder</code></td>
+<td>string</td>
+<td>Folder the trip was imported from (file names do not identify the trip)</td>
+</tr>
+<tr>
+<td><code>sources_present</code></td>
+<td>boolean</td>
+<td>False if a source file is missing or changed (FR-07)</td>
+</tr>
+<tr>
+<td><code>files</code></td>
+<td>array</td>
+<td>Per sensor pack, in pack id order: <code>{pack, files: [{name, hash, rows}]}</code>, files in time order</td>
+</tr>
+<tr>
+<td><code>quarantined</code></td>
+<td>array</td>
+<td>File name, line number and reason per quarantined row (FR-06); dropped exact repeats listed separately</td>
+</tr>
+<tr>
+<td><code>time_start</code>, <code>time_end</code></td>
+<td>timestamp (UTC)</td>
+<td>Earliest start and latest end over all packs</td>
+</tr>
+<tr>
+<td><code>packs</code></td>
+<td>array</td>
+<td>Per pack, in id order: <code>id</code>, <code>time_start</code>, <code>time_end</code>, <code>rows</code></td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>enum</td>
+<td><code>building</code> · <code>ready</code> · <code>partial</code> · <code>failed</code> · <code>deleted_annotations_retained</code>. While a rebuild runs, <code>status</code> is that of the previous version</td>
+</tr>
+<tr>
+<td><code>stale</code></td>
+<td>boolean</td>
+<td>Independent of <code>status</code> (FR-11)</td>
+</tr>
+<tr>
+<td><code>job</code></td>
+<td>string or null</td>
+<td>Id of a running or queued job for this dataset</td>
+</tr>
+<tr>
+<td><code>build_kind</code></td>
+<td>enum or null</td>
+<td><code>import</code> · <code>rebuild</code> · <code>cold-start</code>, while <code>job</code> is set</td>
+</tr>
+<tr>
+<td><code>pending_resolution</code></td>
+<td>boolean</td>
+<td>True while a build with model failures awaits keep/discard (FR-10)</td>
+</tr>
+<tr>
+<td><code>models</code></td>
+<td>array</td>
+<td>Per model: name, version, code hash, outcome (<code>ok</code> · <code>failed</code> · <code>skipped</code>)</td>
+</tr>
+<tr>
+<td><code>variants</code></td>
+<td>array</td>
+<td>Run variants: <code>id</code>, <code>label</code>, <code>start_time</code>, window, <code>created</code> (FR-28)</td>
+</tr>
+<tr>
+<td><code>format_version</code></td>
+<td>string</td>
+<td>Dataset file format version (OPS-04)</td>
+</tr>
+<tr>
+<td><code>climatology_version</code>, <code>mapping_version</code></td>
+<td>string</td>
+<td>Reference data used</td>
+</tr>
+<tr>
+<td><code>size_bytes</code></td>
+<td>integer</td>
+<td>Disk usage</td>
+</tr>
+</tbody></table>
+<p>Read-only through Features; changed only through processes (§4).</p>
+<h3 id="22-observations--raw-rows">2.2 <code>observations</code> — raw rows</h3>
+<p>One feature per <strong>sensor pack reading</strong> (FR-05, decision record 0007): rows are unique by
+(<code>pack</code>, <code>time</code>) and ordered by time, then pack id. Geometry: Point (WGS84 lon/lat), the
+pack&#39;s own position. Feature id <code>{dataset}:{pack}:{time}</code>.</p>
+<ul>
+<li>Properties: <code>dataset</code>, <code>time</code> (UTC), <code>pack</code>, then one property per parameter.</li>
+<li>Packs are selected by CQL2 on <code>pack</code> (e.g. <code>pack IN (&#39;pack1&#39;,&#39;pack2&#39;)</code>); without one,
+all packs are returned. Rows of different packs are never joined by the service.</li>
+<li>A pack is identified by the lower-cased file-name prefix before the sequence number
+(<code>PACK1_0001.csv</code> → <code>pack1</code>), assumed until real files arrive.</li>
+<li><strong>Property naming rule:</strong><ul>
+<li>Measured: <code>{column}</code>, the CSV column name converted to lower case, with letters
+transliterated to plain ASCII (accents removed, <code>ß</code>→<code>ss</code> and similar), then any run
+of non-alphanumeric characters replaced by a single underscore. Example:
+<code>Température</code> → <code>temperature</code>. Every pack shares the same names.</li>
+<li>Derived: <code>{model}__{output}</code> (double underscore), same normalisation.</li>
+<li>Display names, units and kinds come from the <strong>mapping file</strong> and are published
+through queryables, never inferred from the name.</li>
+<li>A collision after normalisation is an import error naming both columns
+(<code>ParameterNameClash</code>, 400 at preview and import).</li>
+</ul>
+</li>
+<li>Query parameters: <code>datetime</code> (interval, required in practice), <code>dataset</code> (required),
+<code>variant</code> (optional run variant id; default the full run), <code>properties</code> (column
+selection), <code>limit</code> (≤ 200 000, counted across packs), <code>offset</code>, <code>sortby=time</code> (then
+<code>pack</code>; <code>sortby=time,pack</code> is accepted).</li>
+<li><strong>Filtering:</strong> <code>POST /collections/observations/items</code> with a CQL2-JSON body
+(<code>filter-lang=cql2-json</code>) <strong>[verify content type]</strong>; GET with CQL2-text <code>filter=</code> is
+accepted for debugging only. Logic is SQL three-valued: a comparison with a missing
+value is unknown, <code>not</code> keeps unknown unknown, and only true rows match. <code>and</code> and <code>or</code>
+need at least two arguments, and <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code> and <code>between</code> apply to numbers and
+times only, never text; otherwise 400 <code>InvalidFilter</code>.</li>
+<li><strong>Formats:</strong> <code>f=json</code> (GeoJSON, slow above ~50k rows); <strong><code>f=arrow</code> [vendor]</strong>
+(Apache Arrow IPC, columnar, the client&#39;s default; columns <code>time</code>, <code>pack</code>, <code>lon</code>,
+<code>lat</code>, then the parameters).</li>
+<li>The server serialises queries: the client sends one at a time.</li>
+</ul>
+<h3 id="23-observations-10s--1m--10m--1h--overview-levels-vendor-semantics">2.3 <code>observations-10s</code>, <code>-1m</code>, <code>-10m</code>, <code>-1h</code> — overview levels [vendor semantics]</h3>
+<p>Same query parameters (including <code>variant</code>) and formats as §2.2. Built <strong>per pack</strong>: one
+feature per pack per time bucket, ordered by bucket start then pack id; feature id
+<code>{dataset}:{pack}:{seconds}:{bucket_start}</code>. Levels cover measured and derived
+parameters (built after models run).</p>
+<ul>
+<li>Properties: <code>dataset</code>, <code>bucket_start</code>, <code>pack</code>, <code>bucket_seconds</code>, <code>n</code> (rows in bucket), and per
+parameter, by kind (AR-05):<ul>
+<li>continuous: <code>{name}_min</code>, <code>{name}_max</code>, <code>{name}_mean</code>;</li>
+<li>circular: <code>{name}_cmean</code> (circular mean), <code>{name}_cspread</code> (circular spread);</li>
+<li>categorical: <code>{name}_mode</code>, <code>{name}_counts</code> (value → count).</li>
+</ul>
+</li>
+<li>Geometry: Point at the pack&#39;s mean position in the bucket.</li>
+<li><strong>Filter semantics:</strong> a predicate on parameter <code>p</code> is evaluated against the bucket&#39;s
+envelope (continuous: <code>p_min</code>…<code>p_max</code>; categorical: the values present). A bucket is
+kept if any value in it <strong>could</strong> satisfy the predicate, so results <strong>over-include</strong>.
+Responses carry <code>&quot;x-uuv-filter-mode&quot;: &quot;bucket&quot;</code>.</li>
+<li><strong><code>raw-filter=true</code> [vendor]:</strong> filter raw rows first, then aggregate. Exact, only for
+windows ≤ 31 days (else 400); an open or absent end of the window is the trip&#39;s own
+first or last row, so the whole of a shorter trip may be filtered. Responses carry
+<code>&quot;x-uuv-filter-mode&quot;: &quot;exact&quot;</code>.</li>
+</ul>
+<h3 id="24-annotations--manual-and-model-annotations-features-part-4-transactions">2.4 <code>annotations</code> — manual and model annotations (Features Part 4 transactions)</h3>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Type</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>id</code></td>
+<td>string</td>
+<td></td>
+</tr>
+<tr>
+<td><code>dataset_key</code></td>
+<td>array of string</td>
+<td>Source file hashes, so annotations survive dataset deletion</td>
+</tr>
+<tr>
+<td><code>orphaned</code></td>
+<td>boolean</td>
+<td>True when no dataset contains all hashes in <code>dataset_key</code> (FR-03)</td>
+</tr>
+<tr>
+<td><code>variant</code></td>
+<td>string or null</td>
+<td>Model annotations from a run variant</td>
+</tr>
+<tr>
+<td><code>time_start</code>, <code>time_end</code></td>
+<td>timestamp or null</td>
+<td>Temporal extent (optional)</td>
+</tr>
+<tr>
+<td>geometry</td>
+<td>GeoJSON or null</td>
+<td>Spatial extent (optional)</td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>string</td>
+<td>Free text</td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td>array of string</td>
+<td>Manual annotations only</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>enum</td>
+<td><code>manual</code> · <code>model</code></td>
+</tr>
+<tr>
+<td><code>model</code>, <code>model_version</code></td>
+<td>string</td>
+<td>Model annotations only</td>
+</tr>
+<tr>
+<td><code>pack</code></td>
+<td>string or null</td>
+<td>The sensor pack of a per-pack model&#39;s annotation; null for manual and multi-pack model annotations</td>
+</tr>
+<tr>
+<td><code>created</code>, <code>modified</code></td>
+<td>timestamp</td>
+<td></td>
+</tr>
+</tbody></table>
+<ul>
+<li><code>POST /collections/annotations/items</code>, <code>PUT …/items/{id}</code>, <code>DELETE …/items/{id}</code>:
+manual annotations only; model annotations return 403.</li>
+<li>Formats: <code>f=json</code> (GeoJSON export), <code>f=csv</code> (one row per annotation, bbox columns).</li>
+<li>Filters: CQL2 incl. temporal functions on <code>time_start</code>/<code>time_end</code>.</li>
+</ul>
+<h3 id="25-tags--tag-vocabulary">2.5 <code>tags</code> — tag vocabulary</h3>
+<p>One feature (null geometry) per distinct manual tag, with <code>usage_count</code>. Read-only;
+rename and merge go through processes (§4). Matching is case-insensitive.</p>
+<h3 id="26-models--the-model-registry-vendor-collection">2.6 <code>models</code> — the model registry [vendor collection]</h3>
+<p>One feature (null geometry) per registered model version: <code>name</code>, <code>version</code>, <code>path</code>
+(relative to the user data folder where possible), <code>code_hash</code> (script plus imported
+local modules plus helper library version), <code>hash_matches</code> (false if any of these changed
+since registration), <code>inputs</code>, <code>outputs</code> (with units), <code>annotations</code>, <code>seed</code>, <code>scope</code> (<code>pack</code>: run once per
+pack; <code>multi</code>: sees every pack and its outputs follow the first pack in id order),
+<code>state</code>
+(<code>active</code> · <code>disabled</code> · <code>superseded</code>), <code>registered</code>. Read-only; changed through
+processes (§4).</p>
+<h3 id="27-basemap-ne-coastline-ne-land">2.7 Basemap: <code>ne-coastline</code>, <code>ne-land</code></h3>
+<p>Natural Earth, served as static GeoJSON features (no GDAL). The graticule is generated
+client-side.</p>
+<h3 id="28-climatology--ogc-api--edr-our-own-code-decision-record-0006">2.8 <code>climatology</code> — OGC API – EDR (our own code, decision record 0006)</h3>
+<ul>
+<li><code>GET /collections/climatology</code> lists parameters, units, the grid&#39;s extent, the monthly
+time axis and <code>x-uuv-climatology-version</code> <strong>[vendor]</strong>.</li>
+<li>Queries used: <code>position</code>, <code>area</code>, <code>cube</code> (CoverageJSON). Time is month-of-year. Cells
+are those of the installed grid (the synthetic field&#39;s 1° grid until one is installed);
+a cell with no value (land) is <code>null</code>.</li>
+<li>Models and the ingest-time comparison read the same collection through <code>cube</code>, once
+per build (FR-27).</li>
+<li>Reloaded after <code>climatology-install</code> without restarting the service (FR-16).</li>
+<li><code>503 ClimatologyUnavailable</code> when the installed file is missing, unreadable or changed
+since it was installed; no other field is served in its place. <code>system-status</code> lists
+it under <code>missing_paths</code> (<code>kind: climatology</code>).</li>
+</ul>
+<hr>
+<h2 id="3-queryables">3. Queryables</h2>
+<p><code>GET /collections/{id}/queryables</code> returns JSON Schema properties. Each parameter
+carries <strong>[vendor]</strong> keywords, filled from the mapping file:</p>
+<pre><code>&quot;temperature&quot;: {
+  &quot;type&quot;: &quot;number&quot;,
+  &quot;title&quot;: &quot;Temperature&quot;,
+  &quot;x-uuv-unit&quot;: &quot;°C&quot;,
+  &quot;x-uuv-kind&quot;: &quot;continuous&quot;,
+  &quot;x-uuv-group&quot;: &quot;measured&quot;
+}</code></pre>
+<p>Observation collections also list <code>pack</code> (<code>&quot;type&quot;: &quot;string&quot;</code>, title &quot;Sensor pack&quot;) with
+an <code>enum</code> of the dataset&#39;s pack ids in id order.</p>
+<p><code>x-uuv-kind</code> ∈ <code>continuous</code> · <code>categorical</code> · <code>circular</code> · <code>text</code>. Derived parameters
+add <code>x-uuv-group: &quot;derived&quot;</code>, <code>x-uuv-model</code>, <code>x-uuv-model-version</code>.</p>
+<hr>
+<h2 id="4-processes-ogc-api--processes-style-async-via-our-job-layer">4. Processes (OGC API – Processes style; async via our job layer)</h2>
+<p><strong>Callers:</strong> the analyst client calls the analyst processes. Model registry and
+reference-data processes are called <strong>only by the helper library&#39;s command-line tool</strong>,
+never by the analyst client (FR-20).</p>
+<table>
+<thead>
+<tr>
+<th>Process</th>
+<th>Caller</th>
+<th>Mode</th>
+<th>Inputs</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>fs-list</code></td>
+<td>client</td>
+<td>sync</td>
+<td><code>path</code> (or none: configured roots and recent folders)</td>
+<td>Folders and files at path, its <code>parent</code>, plus <code>roots</code>, <code>drives</code> (the PC&#39;s filesystem roots) and <code>recent</code>. Any folder on the PC may be listed; an unreadable one gives 403 <code>NotReadable</code></td>
+</tr>
+<tr>
+<td><code>trip-preview</code></td>
+<td>client</td>
+<td>sync</td>
+<td><code>folder</code></td>
+<td>A quick look: only the first and last timed line of each file is read. <code>packs</code>: per pack in id order its <code>id</code>, files in order, <code>time_start</code>, <code>time_end</code> and <code>estimated_rows</code> (each file&#39;s span at the 1 Hz recorder interval); <code>boundaries</code>: gaps and overlaps in seconds between one file&#39;s last time and the next file&#39;s first; estimated size, free disk space, <code>low_disk_warning</code> (free space after the import would be under 2 GB), Quarantined rows and exact repeats are not reported here: the import finds them (§2.1 <code>quarantined</code>, <code>dropped_repeats</code>). Any number of packs. 400 <code>PackColumnsDiffer</code> (packs without the same columns, naming both packs and the columns) or <code>ParameterNameClash</code>; <code>trip-import</code> refuses the same folders. <strong>Already imported:</strong> after those refusals the files are hashed, and if the file set is a dataset whose status is not <code>deleted_annotations_retained</code>, the response is only <code>{folder, existing_dataset: {id, status}}</code>: no row is read and every other field is left out. Otherwise (a new file set, or a deleted dataset) the quick look is returned and <code>existing_dataset</code> is null or the deleted dataset</td>
+</tr>
+<tr>
+<td><code>trip-import</code></td>
+<td>client</td>
+<td>async</td>
+<td><code>folder</code>, <code>label</code>, <code>on_existing</code> (<code>open</code> · <code>rebuild</code>)</td>
+<td>Dataset id</td>
+</tr>
+<tr>
+<td><code>dataset-rebuild</code></td>
+<td>client</td>
+<td>async</td>
+<td><code>dataset</code></td>
+<td>Dataset id</td>
+</tr>
+<tr>
+<td><code>build-resolve</code></td>
+<td>client</td>
+<td>sync</td>
+<td><code>dataset</code>, <code>choice</code> (<code>keep</code> · <code>discard</code>)</td>
+<td>New status</td>
+</tr>
+<tr>
+<td><code>dataset-delete</code></td>
+<td>client</td>
+<td>sync</td>
+<td><code>dataset</code></td>
+<td>Status <code>deleted_annotations_retained</code></td>
+</tr>
+<tr>
+<td><code>dataset-relabel</code></td>
+<td>client</td>
+<td>sync</td>
+<td><code>dataset</code>, <code>label</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>cold-start-run</code></td>
+<td>client</td>
+<td>async</td>
+<td><code>dataset</code>, <code>start_time</code>, window, <code>label</code></td>
+<td>Variant id</td>
+</tr>
+<tr>
+<td><code>variant-delete</code></td>
+<td>client</td>
+<td>sync</td>
+<td><code>dataset</code>, <code>variant</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>tags-rename</code></td>
+<td>client</td>
+<td>sync</td>
+<td><code>from</code>, <code>to</code></td>
+<td>Updated counts</td>
+</tr>
+<tr>
+<td><code>tags-merge</code></td>
+<td>client</td>
+<td>sync</td>
+<td><code>from[]</code>, <code>to</code></td>
+<td>Updated counts</td>
+</tr>
+<tr>
+<td><code>system-status</code></td>
+<td>client</td>
+<td>sync</td>
+<td>—</td>
+<td>Server up, running job and progress, queued jobs, recent model failures, disk space, <code>missing_paths</code> (registered scripts, trip folders and the installed climatology whose paths no longer exist, FR-15)</td>
+</tr>
+<tr>
+<td><code>model-register</code></td>
+<td>command line</td>
+<td>sync</td>
+<td><code>path</code>, descriptor</td>
+<td>Registry entry, or a list of failed checks; affected datasets marked stale</td>
+</tr>
+<tr>
+<td><code>model-disable</code> · <code>model-enable</code> · <code>model-remove</code></td>
+<td>command line</td>
+<td>sync</td>
+<td><code>name</code></td>
+<td>Registry state; affected datasets marked stale</td>
+</tr>
+<tr>
+<td><code>model-revert</code></td>
+<td>command line</td>
+<td>sync</td>
+<td><code>name</code>, <code>version</code></td>
+<td>Registry state; affected datasets marked stale</td>
+</tr>
+<tr>
+<td><code>climatology-install</code></td>
+<td>command line</td>
+<td>sync</td>
+<td><code>path</code> (a NetCDF; relative paths are in the user data folder)</td>
+<td><code>{ok: true, version, variables}</code>, or <code>{ok: false, reasons}</code>; datasets marked stale</td>
+</tr>
+<tr>
+<td><code>mapping-update</code></td>
+<td>command line</td>
+<td>sync</td>
+<td><code>mapping</code> (the file&#39;s text)</td>
+<td><code>{ok: true, version}</code>, or <code>{ok: false, errors: [{line, reason}]}</code> (including climatology variables not served, or in another unit); datasets marked stale</td>
+</tr>
+</tbody></table>
+<ul>
+<li>Async jobs: <code>POST /processes/{id}/execution</code> with <code>Prefer: respond-async</code> → <code>201</code> and
+<code>Location: /jobs/{jobId}</code>.</li>
+<li><code>GET /jobs/{jobId}</code>: <code>status</code> (<code>accepted</code> · <code>queued</code> · <code>running</code> · <code>successful</code> ·
+<code>failed</code> · <code>dismissed</code>) and <code>progress</code> (0–100) with a <code>message</code>.</li>
+<li><code>DELETE /jobs/{jobId}</code>: <strong>cancels</strong> a running or queued job; the previous dataset
+version stays intact.</li>
+<li><strong>One build at a time:</strong> a further import, rebuild or cold start is accepted with
+status <code>queued</code>. A queued build of a dataset with <code>pending_resolution</code> true waits for
+<code>build-resolve</code>; other queued builds proceed.</li>
+<li>A build in which models failed ends with the dataset&#39;s <code>pending_resolution</code> true; the
+client asks the analyst and calls <code>build-resolve</code>.</li>
+<li>A build that needs a model whose <code>hash_matches</code> is false fails with a message naming
+the model (FR-19).</li>
+<li>A rebuild of a dataset whose <code>sources_present</code> is false is refused, naming the missing
+or changed files (FR-07).</li>
+<li>If free disk space falls below the configured threshold during a job, the job ends
+<code>failed</code> with a disk-space message and its partial files are removed.</li>
+<li>An import whose quarantined rows exceed the threshold (FR-06) ends <code>failed</code>, with the
+quarantine list in the job message.</li>
+</ul>
+<hr>
+<h2 id="5-conformance-declared">5. Conformance declared</h2>
+<ul>
+<li>OGC API – Features: Core, GeoJSON, Queryables, Filter (Part 3), Create/Replace/Delete
+(Part 4, <code>annotations</code> only).</li>
+<li>CQL2: Basic, Advanced Comparison, Basic Spatial Functions (+ spatial literals),
+Property–Property, Arithmetic, Temporal Functions (<code>annotations</code> only), CQL2-JSON
+(CQL2-text for debugging).</li>
+<li>OGC API – EDR: Core, CoverageJSON (<code>climatology</code>).</li>
+<li>OGC API – Processes: Core, JSON, Job list, Dismiss, async execution.</li>
+</ul>
+<p>Not declared: case/accent-insensitive comparison, array functions, functions.</p>
+<hr>
+<h2 id="6-rules-for-clients-and-the-mock">6. Rules for clients and the mock</h2>
+<ol>
+<li>The client offers only what <code>/conformance</code> and queryables declare.</li>
+<li>The client sends one data query at a time.</li>
+<li>The client uses raw <code>observations</code> if the window holds at most 200 000 rows counted
+across the packs requested, otherwise the finest overview level whose bucket count
+across those packs is at most 200 000.</li>
+<li>The mock implements every path, parameter, header and status code above, including
+queued jobs, <code>build-resolve</code>, run variants, quarantine, 400 naming operators, bucket
+filter mode and async progress. Its data is synthetic demo trips, labelled as
+synthetic. Mock-only instrumentation for the stakeholder view (holding a job between
+stages) is documented in the mock&#39;s README and is not part of this contract.</li>
+<li>JavaScript models in the mock use the same descriptor and chunk interface as the
+Python models; Pyodide replaces them later without contract changes.</li>
+</ol>
+<h2 id="7-changes">7. Changes</h2>
+<ul>
+<li><p><strong>v0.4</strong> (10 December 2026): <code>system-status</code> gains <code>missing_paths</code> (FR-15).</p>
+</li>
+<li><p><strong>v0.5</strong> (17 December 2026), the owner&#39;s answers to the specification&#39;s open
+questions: three-valued filter logic; <code>and</code>/<code>or</code> arity and no ordering on text
+(<code>InvalidFilter</code>); 31-day exact-filter limit confirmed; naming rule transliterates
+accented letters; <code>trip-preview</code> and <code>trip-import</code> refuse more than two sensors
+(<code>TooManySensors</code>) and name clashes (<code>ParameterNameClash</code>); <code>low_disk_warning</code> when
+under 2 GB would be left; quarantined rows never fail an import; the mapping file loses
+its <code>unit_conversion</code> column; registry changes mark only affected datasets stale; a tag
+rename or merge into another case of an existing tag keeps the existing spelling.</p>
+</li>
+<li><p><strong>v0.6</strong> (18 December 2026): the trip picker browses anywhere on the PC, as FR-01
+says (owner&#39;s choice): <code>fs-list</code>, <code>trip-preview</code> and <code>trip-import</code> no longer refuse a
+folder outside the configured data folders (<code>OutsideDataRoots</code> withdrawn); <code>fs-list</code>
+gains <code>drives</code> and gives a <code>parent</code> up to the filesystem root; a folder the service
+cannot read gives 403 <code>NotReadable</code>.</p>
+</li>
+<li><p><strong>v0.7</strong> (19 December 2026): <code>climatology-install</code> installs a validated NetCDF instead
+of always refusing (FR-16); the EDR collection serves the installed grid, with <code>null</code>
+for cells without a value, and answers <code>503 ClimatologyUnavailable</code> if the installed
+file goes missing; <code>system-status</code> lists a missing installed climatology;
+<code>mapping-update</code> also rejects a mapping naming a climatology variable that is not
+served or is in another unit (FR-17).</p>
+</li>
+<li><p><strong>v0.8</strong> (19 December 2026, implemented). Decision record 0007, one row per sensor pack (SRD v1.1):</p>
+<ul>
+<li><strong>Naming rule (§2.2):</strong> measured parameters lose the sensor prefix: <code>{column}</code>
+(normalised as today, e.g. <code>temperature</code>); all packs share them. Derived
+<code>{model}__{output}</code> is unchanged. Queryables drop <code>x-uuv-sensor</code>.</li>
+<li><strong><code>observations</code> (§2.2):</strong> one feature per pack reading, geometry the pack&#39;s own
+position; properties gain <code>pack</code>; rows are unique by (<code>pack</code>, <code>time</code>); <code>limit</code>
+(≤ 200 000) counts across packs; <code>sortby=time</code> then <code>pack</code>. Packs are selected by
+CQL2 on <code>pack</code> (e.g. <code>pack IN (&#39;A&#39;,&#39;B&#39;)</code>); without one, all packs are returned. Rows
+of different packs are never joined by the service (a later <code>align=</code> option is
+foreseen).</li>
+<li><strong>Overview levels (§2.3):</strong> built per pack: one feature per pack per bucket, with
+<code>pack</code>; geometry the pack&#39;s mean position in the bucket.</li>
+<li><strong>Catalogue (§2.1):</strong> <code>files</code> are per pack; <code>sensors</code> is replaced by <code>packs</code> (per
+pack: <code>id</code>, <code>time_start</code>, <code>time_end</code>, <code>rows</code>); <code>time_start</code>/<code>time_end</code> are the
+earliest start and latest end over all packs. The pairing offset goes.</li>
+<li><strong>Queryables (§3):</strong> <code>pack</code> is a string queryable whose <code>enum</code> lists the dataset&#39;s
+pack ids.</li>
+<li><strong>Models (§2.5):</strong> gain <code>scope</code> (<code>pack</code> · <code>multi</code>); a multi-pack model&#39;s outputs follow
+the first pack in id order.</li>
+<li><strong>Processes (§4):</strong> <code>trip-preview</code> reports packs found, files per pack and spans per
+pack; any number of packs is accepted (<code>TooManySensors</code> withdrawn); a folder whose
+packs do not share the same columns is refused (<code>PackColumnsDiffer</code>). A pack is
+identified by the file-name prefix before the sequence number (assumed until real
+files arrive).</li>
+<li><strong>Client rules (§6 rule 3):</strong> raw rows if the window holds at most 200 000 rows across
+the packs requested, otherwise the finest level whose bucket count across those packs
+is at most 200 000.</li>
+<li><strong>Annotations (§2.4):</strong> gain <code>pack</code> (a per-pack model&#39;s annotations carry their pack;
+manual and multi-pack model annotations carry null). Arrow columns put <code>pack</code> right
+after <code>time</code> / <code>bucket_start</code>. Dataset files move to format version 2, so existing
+datasets are rebuilt (never migrated).</li>
+</ul>
+</li>
+<li><p><strong>v0.9</strong> (19 December 2026). Decision record 0008: the <strong>verification extension</strong>
+(§9, all <strong>[vendor]</strong>): trace events at <code>GET /_trace</code> and read-only inspect routes
+under <code>/_inspect/</code>, present only when the service is started with it. The landing page
+gains <code>x-uuv-verification</code>. Nothing else changes, and a backend started without the
+extension differs from v0.8 only in that landing-page field.</p>
+</li>
+<li><p><strong>v0.11</strong> (21 December 2026). <code>trip-preview</code> answers a file set that is already
+imported (and not deleted) from its file hashes alone, with only <code>folder</code> and
+<code>existing_dataset</code>; the whole preview is no longer computed for it. Clients tell the
+two answers apart by whether <code>packs</code> is present. (v0.10 was not issued.)</p>
+</li>
+<li><p><strong>v0.12</strong> (21 December 2026): <code>trip-preview</code> becomes a quick look, so that previewing a
+long trip no longer costs as much as importing it (owner&#39;s request). It reads only the
+first and last timed line of each file. Per pack, <code>rows</code> is replaced by
+<code>estimated_rows</code>; <code>boundaries</code> come from file end and start times only and lose
+<code>exact_repeats</code> (an overlap&#39;s <code>seconds</code> is now a time, not a count of rows);
+<code>dropped_repeats</code> and <code>quarantined</code> are removed from the preview. The import still
+finds, records and reports them. The v0.11 short answer for a file set already
+imported is unchanged. SRD FR-02 and FR-06 are reworded to match.</p>
+</li>
+</ul>
+<h2 id="8-open-points">8. Open points</h2>
+<ul>
+<li><code>[verify]</code> items are confirmed by the first contract tests.</li>
+</ul>
+<h2 id="9-verification-extension-vendor">9. Verification extension [vendor]</h2>
+<p>For verifying the system with synthetic data (SRD FR-58, decision record 0008). The
+analyst client never uses it.</p>
+<p><strong>Off unless started with it.</strong> The service serves this section only when started with
+<code>EMBARJO_VERIFICATION=1</code>; the mock, when created with <code>verification: true</code>. The landing
+page reports <code>x-uuv-verification: true</code> or <code>false</code>. When off, every path below is an
+unknown path (404 <code>NotFound</code>) and nothing is recorded. The local-request guard (§1)
+stands in front of every path here and is the only protection: <strong>the extension must
+never be enabled on a backend that holds real data and can be reached from a network.</strong></p>
+<h3 id="91-get-_trace--trace-events">9.1 <code>GET /_trace</code> — trace events</h3>
+<p>Returns <code>{ &quot;events&quot;: [...], &quot;next&quot;: n, &quot;dropped&quot;: n }</code>, oldest first.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Meaning</th>
+<th>Default</th>
+<th>Range (else 400 <code>InvalidParameter</code>)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>since</code></td>
+<td>Events with a greater <code>seq</code></td>
+<td>0</td>
+<td>whole number ≥ 0</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td>Most events returned</td>
+<td>1000</td>
+<td>1–1000</td>
+</tr>
+<tr>
+<td><code>wait</code></td>
+<td>Seconds to wait for a first event when there is none</td>
+<td>0</td>
+<td>0–25</td>
+</tr>
+</tbody></table>
+<ul>
+<li><code>seq</code> starts at 1 when the backend starts and rises by 1. <code>next</code> is the last <code>seq</code>
+returned (or <code>since</code> if none): pass it as the next <code>since</code>.</li>
+<li>The newest 5000 events are kept. <code>dropped</code> counts events after <code>since</code> that are gone.</li>
+<li>A <code>since</code> beyond the newest <code>seq</code> counts as 0 (the reader last read an earlier run).</li>
+<li>With <code>wait</code>, a read with nothing to return answers as soon as an event is recorded.</li>
+</ul>
+<p>Every event has <code>seq</code>, <code>time</code> (UTC), <code>source</code> (<code>service</code> · <code>worker</code>) and <code>kind</code>. Readers
+ignore kinds and fields they do not know. Events are summaries: sizes, counts and
+statistics, never result sets.</p>
+<h3 id="92-event-kinds">9.2 Event kinds</h3>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Source</th>
+<th>When</th>
+<th>Fields</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>http</code></td>
+<td>service</td>
+<td>Each request, once answered; the guard&#39;s refusals included; this section&#39;s own paths excluded</td>
+<td><code>method</code>, <code>path</code>, <code>query</code>, <code>ms</code>; <code>request</code>: <code>headers</code> (those present of <code>host</code>, <code>origin</code>, <code>accept</code>, <code>content-type</code>, <code>prefer</code>), <code>bytes</code>, <code>body</code>; <code>response</code>: <code>status</code>, <code>headers</code> (<code>content-type</code>, <code>location</code>, <code>x-uuv-filter-mode</code>), <code>bytes</code>, <code>body</code>. A <code>body</code> is the text when it is JSON or text of at most 16 384 bytes, else <code>null</code></td>
+</tr>
+<tr>
+<td><code>job</code></td>
+<td>service</td>
+<td>Each job state change and progress report</td>
+<td><code>job</code>, <code>process</code>, <code>dataset</code>, <code>status</code>, <code>progress</code>, <code>message</code>, <code>stage</code> (or <code>null</code>), <code>queue_position</code> (place among jobs not yet started, from 1; 0 once started)</td>
+</tr>
+<tr>
+<td><code>pipe</code></td>
+<td>service</td>
+<td>Each line between the service and a build worker</td>
+<td><code>direction</code> (<code>to-worker</code> · <code>from-worker</code>), <code>line</code></td>
+</tr>
+</tbody></table>
+<p><code>pipe</code> lines:</p>
+<ul>
+<li><code>to-worker</code>: the job handed over: <code>kind</code> (<code>build</code> · <code>variant</code> · <code>trial</code>), <code>folder</code>,
+<code>out</code>, <code>models</code> (names, in run order), <code>exclude</code>, <code>climatology_version</code>.</li>
+<li><code>from-worker</code>: <code>{progress, message, stage}</code> per stage; an import reports <code>read</code>,
+<code>packs</code>, <code>models</code>, <code>climatology</code>, <code>levels</code>, <code>store</code>, in that order.</li>
+<li><strong>Service only</strong> (the mock builds in-process and has no such lines): <code>{beat, phase}</code>
+around each model call, and the final <code>{result: {outcomes, annotations, packs, quarantined}}</code> (counts) or <code>{error}</code>.</li>
+</ul>
+<p><strong>Service only</strong>, source <code>worker</code>, what a build read, computed and wrote:</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Fields</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>file</code></td>
+<td><code>pack</code>, <code>name</code>, <code>sha256</code>, <code>rows</code></td>
+</tr>
+<tr>
+<td><code>quarantine</code></td>
+<td><code>rows</code>, <code>dropped_repeats</code>, <code>first</code> (at most 20 entries)</td>
+</tr>
+<tr>
+<td><code>packs</code></td>
+<td><code>packs</code> (id, time span, rows), <code>rows</code></td>
+</tr>
+<tr>
+<td><code>model-chunk</code></td>
+<td><code>model</code>, <code>rows</code>, <code>time_start</code>, <code>time_end</code>, <code>inputs</code>, <code>outputs</code> (per column <code>{n, nan, min, max}</code> or <code>{n, distinct}</code>), <code>annotations</code></td>
+</tr>
+<tr>
+<td><code>climatology</code></td>
+<td><code>version</code>, <code>url</code></td>
+</tr>
+<tr>
+<td><code>levels</code></td>
+<td><code>levels</code>: per level <code>seconds</code>, <code>buckets</code></td>
+</tr>
+<tr>
+<td><code>stored</code></td>
+<td><code>path</code>, <code>bytes</code>, <code>rows</code></td>
+</tr>
+</tbody></table>
+<h3 id="93-inspect-routes-read-only">9.3 Inspect routes (read-only)</h3>
+<p>Files are addressed by <code>root</code> and a <code>path</code> inside it. No route reaches outside a root:
+unknown root → 404 <code>NoSuchRoot</code>; a path leaving its root → 400 <code>OutsideRoot</code>; a missing
+path → 404 <code>NoSuchFile</code> (checked in that order).</p>
+<table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET /_inspect/files</code></td>
+<td><code>{roots: [{id, label, path}]}</code>: <code>user</code> (the user data folder), <code>trips-1</code>… (configured trip folders), then <code>dataset-{id}</code> per catalogued trip (its source folder)</td>
+</tr>
+<tr>
+<td><code>GET /_inspect/files?root=&amp;path=</code></td>
+<td><code>{root, path, entries: [{name, path, kind, size}]}</code>, folders first, then by name; <code>size</code> in bytes, <code>null</code> for a folder. A file → 400 <code>NotAFolder</code></td>
+</tr>
+<tr>
+<td><code>GET /_inspect/file?root=&amp;path=&amp;offset=&amp;limit=</code></td>
+<td>Part of a UTF-8 text file: <code>{root, path, size, sha256, offset, length, text, eof}</code>. <code>offset</code> and <code>limit</code> are bytes (<code>limit</code> default 65 536, at most 1 048 576); only whole characters are returned, so <code>offset</code> and <code>length</code> say what was. Folder → 400 <code>NotAFile</code>; not text → 400 <code>NotText</code></td>
+</tr>
+<tr>
+<td><code>POST /_inspect/sql</code></td>
+<td>Body <code>{root, path, sql, limit?}</code>: one statement on an SQLite file opened read-only → <code>{columns, rows, truncated}</code>; <code>limit</code> default and at most 1000; a binary value is <code>{&quot;bytes&quot;: n}</code>. Not SQLite → 400 <code>NotSqlite</code>; a failing, changing, multiple or over-long (5 s) statement → 400 <code>InvalidSql</code></td>
+</tr>
+<tr>
+<td><code>GET /_inspect/netcdf?root=&amp;path=</code></td>
+<td><code>{root, path, size, dimensions, variables: [{name, dimensions, shape, dtype, attributes}], attributes}</code>. Not NetCDF → 400 <code>NotNetcdf</code></td>
+</tr>
+<tr>
+<td><code>…&amp;variable=&amp;index=dim:i,…</code></td>
+<td>Adds <code>slice</code>: <code>{variable, index, dimensions, shape, coordinates, values}</code>; at most 2 remaining dimensions and 100 000 cells, else 400 <code>SliceTooLarge</code>; unknown variable → 404 <code>NoSuchVariable</code></td>
+</tr>
+</tbody></table>
+<p>A backend serves the files it has. The mock holds trip files and the mapping file as
+text and no SQLite or NetCDF file, so there <code>sql</code> and <code>netcdf</code> can answer only
+<code>NoSuchFile</code>, <code>NotSqlite</code> or <code>NotNetcdf</code>.</p>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/a8602384c73cd3bacc5f4850959c30c3d325ad21/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>a860238</code></p></main></body></html>
