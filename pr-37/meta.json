@@ -1,0 +1,8 @@
+{
+  "target": "pr-37",
+  "pr": 37,
+  "title": "Keep summary buckets that hold a row with a missing value",
+  "sha": "b5ab7dd78f6f92f3f64ee830607dfcba89847213",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51641025414",
+  "updated": "2026-12-24T18:14:12.701Z"
+}
