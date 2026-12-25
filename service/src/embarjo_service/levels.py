@@ -80,6 +80,14 @@ def mode_with_counts(values: np.ndarray) -> tuple[str | None, dict[str, int]]:
     return mode, dict(counts)
 
 
+def _value_counts(arr: np.ndarray, starts_idx: np.ndarray) -> np.ndarray:
+    """How many rows of each bucket have a value, so a filter can tell that some do not."""
+    if not len(starts_idx):
+        return np.zeros(0, dtype=np.int64)
+    counts: np.ndarray = np.add.reduceat(np.isfinite(arr).astype(np.int64), starts_idx)
+    return counts
+
+
 def build_level(
     time: np.ndarray,
     lat: np.ndarray,
@@ -115,7 +123,12 @@ def build_level(
             cs = np.empty(m)
             for g in range(m):
                 cm[g], cs[g] = circular_stats(arr[starts_idx[g] : ends_idx[g]])
-            level.columns[name] = {"kind": "circular", "cmean": cm, "cspread": cs}
+            level.columns[name] = {
+                "kind": "circular",
+                "cmean": cm,
+                "cspread": cs,
+                "values": _value_counts(arr, starts_idx),
+            }
         else:
             if m:
                 valid = np.isfinite(arr)
@@ -129,7 +142,13 @@ def build_level(
                 hi = np.where(k > 0, hi, np.nan)
             else:
                 lo = hi = mean = np.zeros(0)
-            level.columns[name] = {"kind": "continuous", "min": lo, "max": hi, "mean": mean}
+            level.columns[name] = {
+                "kind": "continuous",
+                "min": lo,
+                "max": hi,
+                "mean": mean,
+                "values": _value_counts(arr, starts_idx),
+            }
     for name, tarr in text.items():
         modes: list[str | None] = []
         cnts: list[dict[str, int]] = []

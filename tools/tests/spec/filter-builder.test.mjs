@@ -23,8 +23,10 @@ const rowEnvelope = (kind, v) => {
 const bucketEnvelope = (v) => {
   if (v === null || v === undefined) return { type: 'null' };
   if ('values' in v)
-    return v.values.length ? { type: 'set', values: new Set(v.values) } : { type: 'null' };
-  return { type: 'num', lo: v.min, hi: v.max };
+    return v.values.length
+      ? { type: 'set', values: new Set(v.values), gaps: v.gaps === true }
+      : { type: 'null' };
+  return { type: 'num', lo: v.min, hi: v.max, gaps: v.gaps === true };
 };
 const lookupOf = (columns, record, envelope) => (name) =>
   name in columns ? envelope(columns[name], record[name]) : undefined;
