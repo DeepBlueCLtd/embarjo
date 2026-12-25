@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0004. A clean-room system specification · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-45</span></b><a href="../../../pr-45/">App preview</a><a href="../../../pr-45/docs/">Documentation</a><a href="../../../pr-45/docs/#blog">Blog</a><a href="../../../pr-45/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="0004-a-clean-room-system-specification">0004. A clean-room system specification</h1>
+<p><strong>Status:</strong> Proposed, 17 December 2026. The owner chose the clean-room approach and a
+one-slice pilot, accepted the pilot&#39;s format and asked for the rest of the application
+(17 December 2026).
+<strong>Decides:</strong> how the system&#39;s behaviour is recorded so it can be reimplemented without
+this repository&#39;s source code (delivery plan D-15).</p>
+<h2 id="context">Context</h2>
+<p>The source code may not be usable for intellectual-property or licensing reasons, and
+the system may be reimplemented, possibly by a different AI model. A reimplementer needs
+data structures, interfaces and algorithms in a form both people and models can use, and
+must not depend on reading the current code.</p>
+<h2 id="decision">Decision</h2>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Choice</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Location</td>
+<td><code>docs/spec/</code>, self-contained; CI refuses links out of it and names of our paths</td>
+<td>It can be handed over alone</td>
+</tr>
+<tr>
+<td>Content</td>
+<td>Behaviour only: no code excerpts, file or function names</td>
+<td>Clean room</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>JSON Schema, one file per type</td>
+<td>Readable by people, checkable by tools, understood by models</td>
+</tr>
+<tr>
+<td>Operations</td>
+<td>Neutral signatures with pre- and postconditions and errors</td>
+<td>Language-neutral</td>
+</tr>
+<tr>
+<td>Algorithms</td>
+<td>Numbered pseudocode with worked examples</td>
+<td>Unambiguous without code</td>
+</tr>
+<tr>
+<td>Diagrams</td>
+<td>Mermaid, where they replace prose</td>
+<td>Renders on the project site; text that models read</td>
+</tr>
+<tr>
+<td>Rule markers</td>
+<td><strong>[Required]</strong>, <strong>[Incidental]</strong>, <strong>[Open]</strong> per rule</td>
+<td>A spec read off one implementation otherwise turns its accidents into requirements</td>
+</tr>
+<tr>
+<td>Proof</td>
+<td>Language-neutral JSON fixtures, run in CI against the client, the mock (TypeScript) and the service (Python)</td>
+<td>The spec cannot drift unnoticed; a reimplementation can prove itself</td>
+</tr>
+<tr>
+<td>Size</td>
+<td>Small files per slice, an index saying what to read in what order</td>
+<td>Fits a model&#39;s context; easy review on a tablet</td>
+</tr>
+<tr>
+<td>State</td>
+<td>Stateful behaviour as HTTP scenarios: request sequences against a fresh service, run on the mock and the service</td>
+<td>Covers flows (import, delete, re-import, tags) that single calls cannot</td>
+</tr>
+<tr>
+<td>Upkeep</td>
+<td>A PR that changes a slice&#39;s sources updates the slice, or one of them where several describe a file (<code>tools/check-spec.mjs</code>, mapping in <code>tools/spec/slices.json</code>)</td>
+<td>Documentation travels with the change</td>
+</tr>
+</tbody></table>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>The pilot slice (Filter Builder) found undecided behaviour, now recorded as open
+questions rather than rules, among them comparison with null (OQ-01).</li>
+<li>Writing the specification from the current code may carry the same IP concern; that is
+for the owner to settle and does not block the work.</li>
+<li>Every part of the application now has a slice (14 slices). Where the mock and the
+service disagree, the fixture records one side as <strong>[Open]</strong>, the other runner marks
+it as a strict expected failure, and an open question asks which is right.</li>
+<li>Two mock defects found by the scenarios were fixed (absent annotation times, a start
+without an end).</li>
+<li>The owner answered all 22 open questions on 17 December 2026. The service and the mock
+now follow the decisions, so no fixture is open and no runner expects a failure.</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b21407c58cb4eaf7b1ab3aba77f98b815343142a/docs/decisions/0004-system-specification.md"><code>docs/decisions/0004-system-specification.md</code></a> at <code>b21407c</code></p></main></body></html>

@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spike: import performance on the real service at 1, 3 and 8 months · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-45</span></b><a href="../../../pr-45/">App preview</a><a href="../../../pr-45/docs/">Documentation</a><a href="../../../pr-45/docs/#blog">Blog</a><a href="../../../pr-45/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="spike-import-performance-on-the-real-service-at-1-3-and-8-months">Spike: import performance on the real service at 1, 3 and 8 months</h1>
+<p><strong>Status:</strong> Findings, 25 December 2026; the memory limit it found was fixed the same day
+(see <em>After the fix</em>). A research spike: measurements and lessons, no change to the
+product. All data was synthetic. The times come from a cloud container,
+not the reference laptop (NFR-01 is not set yet), so read them for how cost grows with
+trip length, not as what an analyst will see.</p>
+<h2 id="verdict">Verdict</h2>
+<p><strong>Memory, not time, is the limit.</strong> A one-month trip imports in 90 s. A three-month trip
+and an eight-month trip both fail for lack of memory on a 15 GB machine, and a one-year
+import (NFR-03) would need about 60 GB as the code stands. Separately, the <strong>first
+question after import takes 48 s for a one-month trip</strong> and leaves the service holding
+5.3 GB, because the service loads a whole dataset file to answer anything about it. That
+is ten times the 5 s of NFR-02 and grows with trip length.</p>
+<h2 id="after-the-fix">After the fix</h2>
+<p>The two lessons at the head of the list below were built the same day (decision record
+0011, <code>docs/decisions/0011-datasets-by-slice-and-window.md</code>): a build handles a trip a
+slice at a time and the service reads a dataset file by window. The same trips, the same
+machine and the same scripts, one run each, on dataset format version 4:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>1 month</th>
+<th>3 months</th>
+<th>8 months</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Outcome</td>
+<td>Imported</td>
+<td><strong>Imported</strong></td>
+<td><strong>Imported</strong></td>
+</tr>
+<tr>
+<td>Time</td>
+<td>82 s</td>
+<td>254 s</td>
+<td>729 s</td>
+</tr>
+<tr>
+<td>Reading and checking trip files (first pass)</td>
+<td>41 s</td>
+<td>114 s</td>
+<td>319 s</td>
+</tr>
+<tr>
+<td>Models, climatology, levels and writing (second pass)</td>
+<td>40 s</td>
+<td>139 s</td>
+<td>405 s</td>
+</tr>
+<tr>
+<td>Build worker peak memory</td>
+<td>0.18 GB</td>
+<td>0.23 GB</td>
+<td>0.25 GB</td>
+</tr>
+<tr>
+<td>Dataset file</td>
+<td>1.02 GB</td>
+<td>3.05 GB</td>
+<td>8.11 GB</td>
+</tr>
+<tr>
+<td>First question about the dataset</td>
+<td>0.02 s</td>
+<td>0.04 s</td>
+<td>0.07 s</td>
+</tr>
+<tr>
+<td>Service memory after the first question</td>
+<td>0.10 GB</td>
+<td>0.10 GB</td>
+<td>0.13 GB</td>
+</tr>
+</tbody></table>
+<p>Time now grows in step with the rows (about 17.6 s per million); a year of two packs
+would take about 18 minutes on this machine. <em>An estimate.</em> Questions against the
+eight-month dataset, each asked once:</p>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Time</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>One-hour level, whole trip (11 520 buckets)</td>
+<td>0.4 s</td>
+</tr>
+<tr>
+<td>Raw rows, a 27-hour window (194 402 rows, every parameter)</td>
+<td>1.0 s</td>
+</tr>
+<tr>
+<td>10-minute level, whole trip, bucket filter</td>
+<td>1.2 s</td>
+</tr>
+<tr>
+<td>10-second level, 10 days, bucket filter (172 800 buckets read)</td>
+<td>3.4 s</td>
+</tr>
+<tr>
+<td>One-minute level, 31 days, exact filter (5.4 million rows read)</td>
+<td>10.5 s</td>
+</tr>
+<tr>
+<td>Raw rows of the whole trip with a filter (41 million rows read; the client never asks this)</td>
+<td>79 s</td>
+</tr>
+</tbody></table>
+<p>Still open from the lessons below: making the stages cheaper (3), which is what the
+10 s for exact filtering and the reading pass now wait on, and a warning before a trip
+that will not fit on the disk covers the scratch file (4, now a matter of disk, not
+memory). The rest of this report is the spike as first written, describing the code
+before the fix.</p>
+<h2 id="what-was-measured">What was measured</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Code</td>
+<td><code>main</code> at <code>b7d42e4</code>: dataset format version 2. The open change to format version 3 (one more count per summary bucket for each numeric parameter) was not measured; expect a little more levels time, write time and file size</td>
+</tr>
+<tr>
+<td>Machine</td>
+<td>Linux container, 4 cores, 15 GB memory, no swap, Python 3.13. The service and its build worker were limited to 13 GB of address space so that running out is reported instead of taking the machine down</td>
+</tr>
+<tr>
+<td>Trips</td>
+<td>One trip per duration (30, 90 and 240 days), <strong>2 sensor packs</strong> (the bracketed value in NFR-03), 1 Hz, one file per pack per day, the demo trips&#39; ten columns, clean data: no gaps, repeats or bad lines</td>
+</tr>
+<tr>
+<td>Models</td>
+<td>The two seeded demo models (surface temperature, front detector) and the synthetic climatology</td>
+</tr>
+<tr>
+<td>How</td>
+<td>The real service on a fresh user data folder, driven over HTTP through <code>trip-import</code>; stage times from the job&#39;s progress messages, memory from the operating system, sampled four times a second. One run per size, not repeated</td>
+</tr>
+</tbody></table>
+<p>The owner confirmed on 25 December 2026 that a single real trip is likely to hold
+<strong>several months</strong> of data, so the one-trip cases here are the real ones and the memory
+limit blocks real use. Two packs remains an assumption.</p>
+<h2 id="results">Results</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>1 month</th>
+<th>3 months</th>
+<th>8 months</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Rows (both packs)</td>
+<td>5.18 M</td>
+<td>15.55 M</td>
+<td>41.47 M</td>
+</tr>
+<tr>
+<td>Source files</td>
+<td>460 MB</td>
+<td>1.38 GB</td>
+<td>3.5 GB</td>
+</tr>
+<tr>
+<td>Outcome</td>
+<td><strong>Imported</strong></td>
+<td><strong>Failed: out of memory</strong> while writing the dataset</td>
+<td><strong>Failed: out of memory</strong> while still reading files</td>
+</tr>
+<tr>
+<td>Time</td>
+<td>90 s</td>
+<td>failed at 250 s</td>
+<td>failed at 450 s</td>
+</tr>
+<tr>
+<td>Build worker peak memory</td>
+<td>5.3 GB</td>
+<td>12.4 GB at failure</td>
+<td>12.2 GB at failure</td>
+</tr>
+<tr>
+<td>Dataset file</td>
+<td>1.03 GB</td>
+<td>none</td>
+<td>none</td>
+</tr>
+<tr>
+<td>First question about the dataset</td>
+<td>47.8 s</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Second question</td>
+<td>0.01 s</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Service memory after first question</td>
+<td>5.3 GB</td>
+<td></td>
+<td></td>
+</tr>
+</tbody></table>
+<p>Seconds per stage:</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>1 month</th>
+<th>3 months</th>
+<th>Growth for 3 times the rows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Reading and checking trip files</td>
+<td>38.6</td>
+<td>128.8</td>
+<td>3.3</td>
+</tr>
+<tr>
+<td>One row per pack reading</td>
+<td>1.6</td>
+<td>4.9</td>
+<td>3.1</td>
+</tr>
+<tr>
+<td>Models</td>
+<td>7.8</td>
+<td>30.8</td>
+<td>3.9</td>
+</tr>
+<tr>
+<td>Climatology comparison</td>
+<td>1.3</td>
+<td>3.6</td>
+<td>2.8</td>
+</tr>
+<tr>
+<td>Overview levels</td>
+<td>17.8</td>
+<td>69.3</td>
+<td>3.9</td>
+</tr>
+<tr>
+<td>Writing the dataset</td>
+<td>22.0</td>
+<td>failed after 10.5</td>
+<td></td>
+</tr>
+</tbody></table>
+<pre class="mermaid">pie title Where a one-month import spends its 90 s
+  &quot;Reading files&quot; : 38.6
+  &quot;Writing the dataset&quot; : 22.0
+  &quot;Overview levels&quot; : 17.8
+  &quot;Models&quot; : 7.8
+  &quot;Everything else&quot; : 3.2</pre>
+<h2 id="what-it-tells-us">What it tells us</h2>
+<ol>
+<li><strong>Memory per row is about 1 KB at the peak</strong>, some 60 times the size of the row in its
+source file. Reading holds about 0.3 KB per row (every value as a separate Python
+object until a pack is complete); writing adds a second full copy of the table as
+Python objects before anything reaches the file. Estimated need, by proportion: 16 GB
+for 3 months, 42 GB for 8 months, 63 GB for a year. <em>Estimates, not measurements.</em></li>
+<li><strong>Time is acceptable where memory allows</strong>, but grows a little faster than the row
+count (models and levels by 3.9 for 3 times the rows; cause not investigated). At the
+three-month rate a year would take 21 minutes or more on this machine, against 30
+minutes in NFR-03 on a laptop not yet chosen. <em>An estimate: there is little margin.</em></li>
+<li><strong>Opening a dataset costs as much as half of importing it.</strong> The first question, here
+100 one-hour buckets, waited 48 s while the service read every raw row of the file
+into memory. The service keeps up to three datasets loaded, so three one-month trips
+would hold about 16 GB. This is not an import cost, but importing a long trip is what
+exposes it, and it bears on NFR-02 more than anything measured in the import.</li>
+<li><strong>The failure is graceless.</strong> The job ends <code>failed</code> with the message <code>MemoryError</code>,
+after four to seven minutes. Without the address-space limit used here, a laptop would
+more likely slow to a crawl or have the worker stopped by the operating system. The
+trip preview&#39;s size estimate warns about disk space but nothing warns about memory.</li>
+<li><strong>The dataset file is 2.2 times the source files</strong> (1.03 GB for a month, so about
+12 GB for a year of two packs), close to the size the preview estimates.</li>
+<li><strong>Nothing else broke:</strong> no hang was reported, progress kept moving, and a failed
+import left no partial dataset file behind.</li>
+</ol>
+<p>Where the time goes, from profiling a one-day trip:</p>
+<ul>
+<li><strong>Reading:</strong> each line is split, checked and converted one value at a time. Reading
+the same file a column at a time took a third as long in a rough trial (without the
+per-row checks, so the real gain is smaller).</li>
+<li><strong>Overview levels:</strong> continuous parameters are summarised in bulk, but the circular
+parameter (heading) and the categorical one (mode) are summarised one bucket at a time,
+and they dominate.</li>
+<li><strong>Writing, and loading afterwards:</strong> every value passes through a Python object on its
+way into and out of the file.</li>
+</ul>
+<h2 id="lessons-for-the-design">Lessons for the design</h2>
+<p>In order of value; none is built here.</p>
+<ol>
+<li><strong>Answer questions from the dataset file, not from a whole copy in memory.</strong> Read only
+the window and level a question needs. This fixes the 48 s opening wait and the
+service&#39;s memory at once, and is the change that bears on NFR-02.</li>
+<li><strong>Import a trip a slice at a time</strong> (a file or a day), writing each slice before the
+next is read, so memory depends on the slice and not on the trip. Models already run
+in chunks; reading, levels and writing do not.</li>
+<li><strong>Then make the stages cheaper:</strong> read by column, summarise circular and categorical
+parameters in bulk, write without the intermediate copy.</li>
+<li><strong>Refuse or warn early</strong> when a trip will not fit in memory, until 2 is done.</li>
+<li><strong>Keep measuring:</strong> the two scripts under <code>tools/perf/</code> are the start of the trend
+that V-07 asks for. A one-month run costs about three minutes.</li>
+</ol>
+<p>Not measured: the reference laptop and Windows; real files; dirty data (quarantine,
+repeats); more than two packs; rebuild and cold-start jobs; several long datasets open
+at once; dataset format version 3.</p>
+<h2 id="running-it-again">Running it again</h2>
+<pre><code>uv run python tools/perf/gen_trip.py /tmp/perf/trips/m1 --days 30 --packs 2
+uv run python tools/perf/time_import.py /tmp/perf/trips/m1 /tmp/perf/work-m1</code></pre>
+<p>The first writes a synthetic trip (about 15 MB per pack per day); the second starts the
+service on a fresh user data folder under the work folder, imports the trip and prints
+the timings as JSON. Limit memory first (<code>ulimit -v 13000000</code>) for anything over a month.</p>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b21407c58cb4eaf7b1ab3aba77f98b815343142a/docs/spikes/import-performance.md"><code>docs/spikes/import-performance.md</code></a> at <code>b21407c</code></p></main><script src="../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

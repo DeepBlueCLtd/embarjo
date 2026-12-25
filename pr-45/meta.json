@@ -1,0 +1,8 @@
+{
+  "target": "pr-45",
+  "pr": 45,
+  "title": "Carry the pack and the whole area in the annotation CSV export",
+  "sha": "b21407c58cb4eaf7b1ab3aba77f98b815343142a",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51828931658",
+  "updated": "2026-12-25T18:31:58.601Z"
+}
