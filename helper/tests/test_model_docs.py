@@ -55,7 +55,7 @@ def _bbox(geometry: dict[str, Any]) -> list[float]:
 
 
 def test_every_demo_model_has_a_document() -> None:
-    """[D-17] each demo model has a model document and a verification case file."""
+    """[D-17] [V-14] each demo model has a model document and a verification case file."""
     assert DOCUMENTED == ["front_detector", "surface_temp", "turn_rate"]
     for name in DOCUMENTED:
         assert (DOCS / f"{name}.md").is_file(), name
