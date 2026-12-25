@@ -3,7 +3,14 @@
  * build outcomes into footer attention items (FR-08, FR-50); nothing takes the screen.
  */
 import type { DatasetProperties, Feature } from '@embarjo/contracts';
-import { getConformance, getQueryables, listDatasets, systemStatus } from '../api/api';
+import {
+  getConformance,
+  getJob,
+  getQueryables,
+  listDatasets,
+  startedJobs,
+  systemStatus,
+} from '../api/api';
 import { useStore } from '../state/store';
 
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -91,10 +98,51 @@ export async function refreshStatus(): Promise<void> {
   }
 }
 
+const JOB_NAMES: Record<string, string> = {
+  'trip-import': 'Import',
+  'dataset-rebuild': 'Rebuild',
+  'cold-start-run': 'Cold-start run',
+};
+
+/**
+ * Follow the jobs this client started to their end, and report each failure with the
+ * service's reason as an attention item (FR-08, FR-50). A build that never starts, such
+ * as one refused because a model changed since registration (FR-19), leaves its dataset
+ * as it was, so the catalogue alone would not show that anything happened.
+ */
+export async function reportEndedJobs(): Promise<void> {
+  for (const id of [...startedJobs]) {
+    const job = await getJob(id);
+    if (job.status !== 'failed' && job.status !== 'successful' && job.status !== 'dismissed')
+      continue;
+    startedJobs.delete(id);
+    if (job.status !== 'failed') continue;
+    const { session, setSession } = useStore.getState();
+    const label = session.datasets.find((d) => d.id === job.dataset)?.properties.label;
+    const item = {
+      id: `job-${job.jobID}`,
+      kind: 'failed' as const,
+      dataset: job.dataset,
+      message: `${JOB_NAMES[job.processID] ?? job.processID} failed${label ? `: ${label}` : ''}: ${job.message}`,
+    };
+    // This says why; it replaces the catalogue's bare "Import failed" for the same dataset.
+    setSession((s) => ({
+      ...s,
+      attention: [
+        ...s.attention.filter(
+          (a) => !(a.kind === 'failed' && a.dataset === job.dataset && a.id.startsWith('failed-')),
+        ),
+        item,
+      ],
+    }));
+  }
+}
+
 async function tick(): Promise<void> {
   try {
     await refreshStatus();
     await refreshCatalogue();
+    await reportEndedJobs();
   } catch (e) {
     useStore.getState().setSession((s) => ({ ...s, serverUp: false }));
     void e;

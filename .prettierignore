@@ -6,6 +6,7 @@ client/src/vendor/
 dist/
 coverage/
 reports/
+test-results/
 .venv/
 .claude/
 verify/public/pyodide/

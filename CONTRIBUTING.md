@@ -54,5 +54,5 @@ Test-first: write a test that shows the bug, fix it, see it pass.
 - Python: Ruff (lint and format) plus strict mypy or Pyright for our code and the helper
   library; warnings only for scientists' model scripts.
 - TypeScript: strict mode plus ESLint.
-- Unit tests, Playwright end-to-end tests, and contract tests against the mock (and the
-  real service once it exists) must pass. Coverage is reported, not enforced.
+- Unit tests, Playwright end-to-end tests on the mock and on the real service, and
+  contract tests against the mock and the real service must pass. Coverage is reported, not enforced.

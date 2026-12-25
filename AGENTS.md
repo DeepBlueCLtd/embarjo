@@ -68,6 +68,7 @@ Commands (from the repository root):
 | Type checks | `pnpm typecheck` | `uv run mypy` |
 | Unit and contract tests | `pnpm test` | `uv run pytest` |
 | End-to-end journeys | `pnpm --filter @embarjo/e2e test` | |
+| End-to-end journeys on the real service | `pnpm --filter @embarjo/e2e test:service` (after `uv sync`; `e2e/README.md`) | |
 | Run the client on the mock | `pnpm --filter @embarjo/client dev:mock` | |
 | Requirement matrix | `pnpm matrix` | |
 | Run the real service | | `uv run embarjo-service` (settings: `service/README.md`) |
@@ -80,8 +81,9 @@ Commands (from the repository root):
 - Every test cites the SRD requirement IDs it covers. The citation format is set by the
   first PR that builds the requirement-to-test matrix generator; follow it from then on.
 - Bug fixes are test-first: a failing test that shows the bug, then the fix.
-- Merge gates: lint, format, type checks, unit tests, Playwright journeys, contract tests
-  against the mock (and the real service once it exists), tour completeness.
+- Merge gates: lint, format, type checks, unit tests, Playwright journeys on the mock and
+  on the real service, contract tests against the mock and the real service, tour
+  completeness.
 - A new or changed panel needs its tour updated; a test fails otherwise (FR-40).
 
 ## Documentation duties in every PR

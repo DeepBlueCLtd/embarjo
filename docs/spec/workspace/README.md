@@ -160,7 +160,13 @@ flowchart TB
 - **WSP-17 [Required]** The status footer always shows the app version, the first
   context's dataset label, window, context name, preset name and time zone. It changes
   colour while there are attention items: a dataset newly ready after a first build, a
-  failed import, a build awaiting keep or discard (shown until resolved). It opens the
+  failed import, a build awaiting keep or discard (shown until resolved), and any job
+  this client started that ended as failed. The client follows each job it starts until
+  it ends, and reports a failure with the process, the dataset label and the reason the
+  backend gave; this is the only sign of a build that is refused before it starts (for
+  example a model changed since registration), because such a build leaves its dataset
+  unchanged. Where the same failed import is also seen in the catalogue, only the item
+  that carries the reason is kept. It opens the
   status panel (server up, running job and progress, queued jobs, recent model failures,
   disk space, missing paths). The catalogue and status are refreshed every 4 s, every
   0.7 s while a job runs or is queued, and soon after starting a job.

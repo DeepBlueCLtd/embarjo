@@ -52,3 +52,5 @@ that file, validated against the mapping and held in memory.
 - The shared contract suite runs against the service in CI (`contract-service` job). Locally:
   start the service as above, then
   `EMBARJO_SERVICE_URL=http://127.0.0.1:8743 pnpm vitest run --project contracts contracts/tests/service.test.ts`.
+- The browser journeys run against the service too (`e2e-service` job), each test on its
+  own service: `pnpm --filter @embarjo/e2e test:service` (`e2e/README.md`).

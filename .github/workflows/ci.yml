@@ -70,6 +70,38 @@ jobs:
           path: e2e/test-results/
           if-no-files-found: ignore
 
+  # The same journeys against the REAL service (V-06, VV-16): each test starts its own
+  # service; the journeys that need the command line, the launcher or the user data
+  # folder run only here.
+  e2e-service:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.11.32'
+      - run: pnpm install --frozen-lockfile
+      - run: uv sync --locked
+      - run: pnpm --filter @embarjo/e2e exec playwright install --with-deps chromium
+      - name: Playwright journeys on the real service
+        run: pnpm --filter @embarjo/e2e test:service
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports-e2e-service
+          path: reports/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-service-test-results
+          path: e2e/test-results/service/
+          if-no-files-found: ignore
+
   # The shared contract suite against the real service over HTTP (V-01). Areas listed in
   # contracts/service-areas.json are blocking; the rest are skipped and reported.
   contract-service:
@@ -238,7 +270,7 @@ jobs:
   # The matrix reads every lane's results, so it runs last.
   matrix:
     if: always()
-    needs: [gates, e2e, contract-service, contract-pyodide, windows]
+    needs: [gates, e2e, e2e-service, contract-service, contract-pyodide, windows]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -256,7 +288,7 @@ jobs:
   # The project site (D-02, VV-13) with the release report from every lane's results.
   pages:
     if: always()
-    needs: [gates, e2e, contract-service, contract-pyodide, portable, windows]
+    needs: [gates, e2e, e2e-service, contract-service, contract-pyodide, portable, windows]
     permissions:
       contents: write
       pull-requests: write
