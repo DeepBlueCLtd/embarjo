@@ -119,6 +119,7 @@ One FastAPI process bound to `127.0.0.1:8743` (NFR-09).
 |---|---|---|---|
 | Local-request guard | Reject wrong `Host` (421) and foreign `Origin` on state changes (403) | §1 | NFR-11 |
 | Features | `datasets`, `observations`, overview levels, `annotations`, `tags`, `models`, basemap | §2 | C-06 |
+| Dataset reads | No dataset is held in memory (decision record 0011): each question opens the dataset file, reads only the rows or buckets of its window a batch at a time (`datafile.py`), and closes it; row counts come from the one-hour level | §2.2, §2.3 | NFR-02 |
 | CQL2 evaluation | Our own evaluator, vectorised with numpy over the rows or buckets in the time window (`cql2.py`, a port of the mock's); CQL2-JSON by POST; 400 naming unsupported operators | §2.2, §5 | FR-32, FR-34 |
 | Columnar output | `f=arrow` (Arrow IPC), the client's default | §2.2 | AR-05, NFR-02 |
 | Query serialisation | One data query at a time | §6 | AR-08 |
@@ -153,15 +154,25 @@ the climatology therefore changes nothing on the build side.
 flowchart LR
   A["Group & order<br/>file sequences"] --> B["Check continuity<br/>quarantine rows"]
   B --> C["One row per<br/>pack reading"]
-  C --> D["Run active models<br/>time chunks, ≤10 000 rows per pack<br/>per pack or across packs"]
+  C --> S[("Scratch file")]
+  S --> D["Run active models<br/>time chunks, ≤10 000 rows per pack<br/>per pack or across packs"]
   D --> E["Climatology<br/>comparison"]
   E --> F["Overview levels<br/>10 s · 1 min · 10 min · 1 h"]
   F --> G["New dataset version<br/>replace, or await keep/discard"]
 ```
 
+A build never holds the whole trip (decision record 0011), so its memory does not grow
+with the trip's length. The first pass (A to C) reads each pack a batch at a time, merges
+the packs in time order and sets the rows aside in a scratch file beside the dataset
+(`*.stage`, removed when the build ends, however it ends). The second pass (D to G)
+takes the rows back and handles them a chunk at a time: models, climatology comparison
+and overview levels, each chunk written to the new dataset file before the next is read.
+Two passes are needed because the climatology is read once per build over the track's
+extent, which is known only when every row has been read.
+
 (FR-04 to FR-06, FR-12, FR-22, AR-05, FR-10.) Decision record 0007: packs are never
-paired at import. Each pack's readings are stored as their own rows, keyed by pack and
-time; models run per pack (`scope: pack`) or across packs (`scope: multi`, matching packs
+paired at import. Each pack's readings are stored as their own rows, keyed by time and
+pack; models run per pack (`scope: pack`) or across packs (`scope: multi`, matching packs
 only through the helper's `align`); chunks are cut by time so all packs' rows for a span
 arrive together; overview levels are built per pack. Each build writes a **new** dataset file;
 the previous version stays until the new one is accepted.
@@ -170,7 +181,7 @@ the previous version stays until the new one is accepted.
 
 | Store | Holds | Lifetime | Changed by |
 |---|---|---|---|
-| `datasets/{id}.sqlite`, `{id}~{variant}.sqlite`, `{id}.pending.sqlite` | One row per pack reading with derived columns, per-pack overview levels, format version (3); one file per version, variant and build awaiting keep/discard | Disposable; rebuilt, never migrated; an unknown format shows stale | Builds only |
+| `datasets/{id}.sqlite`, `{id}~{variant}.sqlite`, `{id}.pending.sqlite` | One row per pack reading with derived columns, per-pack overview levels, both stored in time order so a window is read without the rest, format version (4); one file per version, variant and build awaiting keep/discard | Disposable; rebuilt, never migrated; an unknown format shows stale | Builds only |
 | `user.sqlite` | Catalogue, manual and model annotations, tags, model registry, jobs, recent folders | Kept; migrated by schema version (`store.py`); the launcher backs it up first | Service; launcher backup |
 | `models/` | Scientists' Python source files | Kept; scientists own them | Scientists |
 | `mapping.csv` | The scientists' editable copy of the mapping, written on first start (FR-17) | Kept; never overwritten by start-up or upgrade | Scientists; installed with `embarjo-model mapping-install` |
@@ -382,6 +393,10 @@ frame.
 **Decided** in decision record 0010 (accepted by the owner, 23 December 2026): time gets its own
 panel, the Timeline; the plot becomes a Scatter plot.
 
+**Proposed** in decision record 0011 (awaiting the owner's sign-off): a build handles a
+trip a slice at a time and the service reads a dataset file by window, so neither holds a
+whole trip; dataset format version 4.
+
 **Proposed** in decision record 0008 (awaiting the owner's sign-off): the verification
 extension as a vendor section of the contract, off by default; the job runner seam; the
 service and build worker under Pyodide in two interpreters; Pyodide vendored and
@@ -416,6 +431,7 @@ recorded as an ADR in `docs/decisions/`.
 | The service in the browser, its page, the Pyodide version | `verify/README.md`, `tools/pyodide/lock.json` |
 | What the two-Pyodide spike measured on real devices (timings, memory, isolation lessons) | `docs/spikes/pyodide-two-interpreters.md` |
 | How import time and memory grow with trip length (1, 3 and 8 months on the real service), and the scripts that measure it | `docs/spikes/import-performance.md`, `tools/perf/` |
+| How a build and the service avoid holding a whole trip (slices, scratch file, reads by window) | `docs/decisions/0011-datasets-by-slice-and-window.md`, `service/src/embarjo_service/datafile.py`, `service/src/embarjo_service/build_worker.py` |
 | Why something was decided | `docs/decisions/`, then `docs/history.md` |
 | A term | `docs/glossary.md` |
 

@@ -13,6 +13,7 @@ import csv
 import hashlib
 import math
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -20,7 +21,7 @@ from typing import Any
 import numpy as np
 from embarjo_helper.naming import measured_name
 
-from .levels import RECORDER_INTERVAL_SECONDS
+from .levels import RECORDER_INTERVAL_SECONDS, slice_rows
 from .mapping import MappingEntry
 from .timeutil import from_iso, to_iso
 
@@ -138,130 +139,197 @@ def _time(cell: str) -> float | None:
         return None
 
 
-def parse_pack(
-    pack: str, files: list[Path], mapping: dict[str, MappingEntry], trip: ParsedTrip
-) -> Pack:
+#: Rows read from one pack before they are handed on, so memory does not grow with the trip.
+BATCH_ROWS = 50_000
+
+
+def _line(raw: bytes) -> str:
+    """One line of a file as text, without its line ending."""
+    if raw.endswith(b"\n"):
+        raw = raw[:-1]
+        if raw.endswith(b"\r"):
+            raw = raw[:-1]
+    return raw.decode("utf-8", errors="replace")
+
+
+def _pack_columns(files: list[Path], mapping: dict[str, MappingEntry]) -> dict[str, bool]:
+    """Every column the pack's files name, and whether it is numeric."""
+    cols: dict[str, bool] = {}
+    for f in files:
+        for _h, name in _header_names(f):
+            kind = mapping[name].kind if name in mapping else "continuous"
+            cols.setdefault(name, kind in ("continuous", "circular"))
+    return cols
+
+
+def read_pack(
+    pack: str,
+    files: list[Path],
+    mapping: dict[str, MappingEntry],
+    trip: ParsedTrip,
+    info: list[dict[str, Any]],
+    batch_rows: int | None = None,
+) -> Iterator[Pack]:
+    """The pack's good rows in file order, at most ``batch_rows`` at a time. Quarantined
+    rows, dropped repeats and boundaries go to ``trip``; each file's name, hash and row
+    count is added to ``info`` when the file has been read."""
+    all_cols = _pack_columns(files, mapping)
+    batch_rows = batch_rows or slice_rows(BATCH_ROWS)
     time: list[float] = []
     lat: list[float] = []
     lon: list[float] = []
-    numeric: dict[str, list[float]] = {}
-    text: dict[str, list[str | None]] = {}
-    info: list[dict[str, Any]] = []
+    numeric: dict[str, list[float]] = {k: [] for k, num in all_cols.items() if num}
+    text: dict[str, list[str | None]] = {k: [] for k, num in all_cols.items() if not num}
+
+    def batch() -> Pack:
+        out = Pack(
+            pack=pack,
+            files=[],
+            time=np.asarray(time, dtype=np.float64),
+            lat=np.asarray(lat, dtype=np.float64),
+            lon=np.asarray(lon, dtype=np.float64),
+            numeric={k: np.asarray(v, dtype=np.float64) for k, v in numeric.items()},
+            text={k: list(v) for k, v in text.items()},
+        )
+        held: list[list[Any]] = [time, lat, lon, *numeric.values(), *text.values()]
+        for values in held:
+            values.clear()
+        return out
+
+    seen_rows = False
     last_time = -math.inf
     previous_tail: set[str] = set()
     previous_name = ""
     for f in files:
-        raw_bytes = f.read_bytes()
-        lines = raw_bytes.decode("utf-8", errors="replace").replace("\r\n", "\n").split("\n")
-        header = [h.strip() for h in next(csv.reader([lines[0] if lines else ""]))]
-        cols: list[tuple[str, bool]] = []
-        for h in header[3:]:
-            name = measured_name(h)
-            kind = mapping[name].kind if name in mapping else "continuous"
-            cols.append((name, kind in ("continuous", "circular")))
-        for name, is_num in cols:
-            if is_num:
-                numeric.setdefault(name, [math.nan] * len(time))
-            else:
-                text.setdefault(name, [None] * len(time))
+        digest = hashlib.sha256()
         rows = 0
         repeats = 0
         tail: list[str] = []
-        for i in range(1, len(lines)):
-            raw = lines[i]
-            if not raw.strip():
-                continue
-            line = i + 1
-            cells = next(csv.reader([raw]))
-
-            def reject(reason: str, line: int = line, name: str = f.name) -> None:
-                trip.quarantined.append({"file": name, "line": line, "reason": reason})
-
-            if len(cells) != len(header):
-                reject(f"expected {len(header)} fields, found {len(cells)}")
-                continue
-            t = _time(cells[0])
-            if t is None:
-                reject(f'time "{cells[0]}" is not a UTC timestamp')
-                continue
-            if t <= last_time:
-                if rows == 0 and raw in previous_tail:
-                    trip.dropped.append({"file": f.name, "line": line})
-                    repeats += 1
+        with f.open("rb") as stream:
+            first = stream.readline()
+            digest.update(first)
+            header = [h.strip() for h in next(csv.reader([_line(first)]))]
+            cols = [(measured_name(h), all_cols[measured_name(h)]) for h in header[3:]]
+            for line, raw_bytes in enumerate(stream, start=2):
+                digest.update(raw_bytes)
+                raw = _line(raw_bytes)
+                if not raw.strip():
                     continue
-                reject(f"time {cells[0]} does not increase")
-                continue
-            try:
-                la, lo = float(cells[1]), float(cells[2])
-            except ValueError:
-                la = lo = math.nan
-            if not (math.isfinite(la) and math.isfinite(lo) and abs(la) <= 90 and abs(lo) <= 180):
-                reject("latitude or longitude is not a valid WGS84 position")
-                continue
-            values: list[float | str | None] = []
-            bad: str | None = None
-            for k, (_name, is_num) in enumerate(cols):
-                cell = cells[k + 3].strip()
-                if not is_num:
-                    values.append(cell or None)
-                elif cell == "":
-                    values.append(math.nan)
-                else:
-                    try:
-                        v = float(cell)
-                        if not math.isfinite(v):
-                            raise ValueError
-                    except ValueError:
-                        bad = bad or f'{header[k + 3]} value "{cell}" is not a number'
-                        v = math.nan
-                    values.append(v)
-            if bad:
-                reject(bad)
-                continue
-            if rows == 0 and time:
-                gap = t - last_time - RECORDER_INTERVAL_SECONDS
-                if gap != 0 or repeats > 0:
-                    trip.boundaries.append(
-                        {
-                            "pack": pack,
-                            "after_file": previous_name,
-                            "before_file": f.name,
-                            "kind": "gap" if gap > 0 else "overlap",
-                            "seconds": gap if gap > 0 else repeats,
-                            "exact_repeats": repeats,
-                        }
-                    )
-            time.append(t)
-            lat.append(la)
-            lon.append(lo)
-            for (name, is_num), value in zip(cols, values, strict=True):
-                if is_num:
-                    numeric[name].append(float(value) if isinstance(value, float) else math.nan)
-                else:
-                    text[name].append(value if isinstance(value, str) else None)
-            for arr in numeric.values():
-                if len(arr) < len(time):
-                    arr.append(math.nan)
-            for tarr in text.values():
-                if len(tarr) < len(time):
-                    tarr.append(None)
-            last_time = t
-            rows += 1
-            tail.append(raw)
-            if len(tail) > REPEAT_WINDOW:
-                tail.pop(0)
+                cells = next(csv.reader([raw]))
+
+                def reject(reason: str, line: int = line, name: str = f.name) -> None:
+                    trip.quarantined.append({"file": name, "line": line, "reason": reason})
+
+                if len(cells) != len(header):
+                    reject(f"expected {len(header)} fields, found {len(cells)}")
+                    continue
+                t = _time(cells[0])
+                if t is None:
+                    reject(f'time "{cells[0]}" is not a UTC timestamp')
+                    continue
+                if t <= last_time:
+                    if rows == 0 and raw in previous_tail:
+                        trip.dropped.append({"file": f.name, "line": line})
+                        repeats += 1
+                        continue
+                    reject(f"time {cells[0]} does not increase")
+                    continue
+                try:
+                    la, lo = float(cells[1]), float(cells[2])
+                except ValueError:
+                    la = lo = math.nan
+                if not (
+                    math.isfinite(la) and math.isfinite(lo) and abs(la) <= 90 and abs(lo) <= 180
+                ):
+                    reject("latitude or longitude is not a valid WGS84 position")
+                    continue
+                values: list[float | str | None] = []
+                bad: str | None = None
+                for k, (_name, is_num) in enumerate(cols):
+                    cell = cells[k + 3].strip()
+                    if not is_num:
+                        values.append(cell or None)
+                    elif cell == "":
+                        values.append(math.nan)
+                    else:
+                        try:
+                            v = float(cell)
+                            if not math.isfinite(v):
+                                raise ValueError
+                        except ValueError:
+                            bad = bad or f'{header[k + 3]} value "{cell}" is not a number'
+                            v = math.nan
+                        values.append(v)
+                if bad:
+                    reject(bad)
+                    continue
+                if rows == 0 and seen_rows:
+                    gap = t - last_time - RECORDER_INTERVAL_SECONDS
+                    if gap != 0 or repeats > 0:
+                        trip.boundaries.append(
+                            {
+                                "pack": pack,
+                                "after_file": previous_name,
+                                "before_file": f.name,
+                                "kind": "gap" if gap > 0 else "overlap",
+                                "seconds": gap if gap > 0 else repeats,
+                                "exact_repeats": repeats,
+                            }
+                        )
+                time.append(t)
+                lat.append(la)
+                lon.append(lo)
+                for (name, is_num), value in zip(cols, values, strict=True):
+                    if is_num:
+                        numeric[name].append(float(value) if isinstance(value, float) else math.nan)
+                    else:
+                        text[name].append(value if isinstance(value, str) else None)
+                for arr in numeric.values():
+                    if len(arr) < len(time):
+                        arr.append(math.nan)
+                for tarr in text.values():
+                    if len(tarr) < len(time):
+                        tarr.append(None)
+                last_time = t
+                seen_rows = True
+                rows += 1
+                tail.append(raw)
+                if len(tail) > REPEAT_WINDOW:
+                    tail.pop(0)
+                if len(time) >= batch_rows:
+                    yield batch()
         previous_tail = set(tail)
         previous_name = f.name
-        info.append({"name": f.name, "hash": hashlib.sha256(raw_bytes).hexdigest(), "rows": rows})
+        info.append({"name": f.name, "hash": digest.hexdigest(), "rows": rows})
+    if time:
+        yield batch()
+
+
+def _join_batches(pack: str, files: list[dict[str, Any]], parts: list[Pack], like: Pack) -> Pack:
     return Pack(
         pack=pack,
-        files=info,
-        time=np.asarray(time, dtype=np.float64),
-        lat=np.asarray(lat, dtype=np.float64),
-        lon=np.asarray(lon, dtype=np.float64),
-        numeric={k: np.asarray(v, dtype=np.float64) for k, v in numeric.items()},
-        text=text,
+        files=files,
+        time=np.concatenate([p.time for p in parts]),
+        lat=np.concatenate([p.lat for p in parts]),
+        lon=np.concatenate([p.lon for p in parts]),
+        numeric={k: np.concatenate([p.numeric[k] for p in parts]) for k in like.numeric},
+        text={k: [x for p in parts for x in p.text[k]] for k in like.text},
     )
+
+
+def parse_pack(
+    pack: str, files: list[Path], mapping: dict[str, MappingEntry], trip: ParsedTrip
+) -> Pack:
+    """The whole pack in memory: for tests and small trips. Builds use ``read_trip``."""
+    info: list[dict[str, Any]] = []
+    cols = _pack_columns(files, mapping)
+    empty = Pack(
+        pack, [], np.zeros(0), np.zeros(0), np.zeros(0),
+        {k: np.zeros(0) for k, num in cols.items() if num},
+        {k: [] for k, num in cols.items() if not num},
+    )  # fmt: skip
+    parts = [empty, *read_pack(pack, files, mapping, trip, info)]
+    return _join_batches(pack, info, parts, empty)
 
 
 def parse_trip(folder: Path, mapping: dict[str, MappingEntry]) -> ParsedTrip:
@@ -272,6 +340,62 @@ def parse_trip(folder: Path, mapping: dict[str, MappingEntry]) -> ParsedTrip:
         trip.packs.append(p)
     trip.total_rows += len(trip.quarantined) + len(trip.dropped)
     return trip
+
+
+def _cut_pack(p: Pack, k: int) -> tuple[Pack, Pack]:
+    """``p`` split into its first ``k`` rows and the rest."""
+
+    def part(a: int, b: int) -> Pack:
+        return Pack(
+            p.pack, [], p.time[a:b], p.lat[a:b], p.lon[a:b],
+            {n: v[a:b] for n, v in p.numeric.items()},
+            {n: v[a:b] for n, v in p.text.items()},
+        )  # fmt: skip
+
+    return part(0, k), part(k, len(p.time))
+
+
+def read_trip(
+    folder: Path,
+    mapping: dict[str, MappingEntry],
+    trip: ParsedTrip,
+    batch_rows: int | None = None,
+) -> Iterator[Readings]:
+    """The trip's readings in time order (then pack), a slice at a time (FR-05): each
+    pack is read in batches and the batches are merged up to the earliest time any pack
+    has still to pass. ``trip.packs`` gets one entry per pack (its files; no rows)."""
+    streams: dict[str, Iterator[Pack]] = {}
+    for pack, files in group_files(trip_files(folder)).items():
+        entry = Pack(pack, [], np.zeros(0), np.zeros(0), np.zeros(0), {}, {})
+        trip.packs.append(entry)
+        streams[pack] = read_pack(pack, files, mapping, trip, entry.files, batch_rows)
+    held: dict[str, Pack] = {}
+    while streams or held:
+        for pack in [p for p in streams if p not in held]:
+            nxt = next(streams[pack], None)
+            if nxt is None:
+                del streams[pack]
+            else:
+                held[pack] = nxt
+        if not held:
+            break
+        horizon = min((float(held[p].time[-1]) for p in streams), default=math.inf)
+        ready: list[Pack] = []
+        for pack in sorted(held):
+            p = held[pack]
+            k = int(np.searchsorted(p.time, horizon, side="right"))
+            head, rest = _cut_pack(p, k)
+            if k:
+                ready.append(head)
+            if len(rest.time):
+                held[pack] = rest
+            else:
+                del held[pack]
+        if ready:
+            out = combine_packs(ready)
+            trip.total_rows += len(out.time)
+            yield out
+    trip.total_rows += len(trip.quarantined) + len(trip.dropped)
 
 
 @dataclass

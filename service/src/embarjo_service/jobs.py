@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from . import datafile
+from .build_worker import scratch_path
 from .core import Core, dataset_key
 from .runner import Runner, SubprocessRunner
 from .timeutil import from_iso, now_iso, to_iso
@@ -124,8 +125,9 @@ class JobEngine:
                         d["status"] = "failed"
             for p in (core.settings.user_data / "datasets").glob("*.next.sqlite*"):
                 p.unlink(missing_ok=True)
-            for p in (core.settings.user_data / "datasets").glob("*.part"):
-                p.unlink(missing_ok=True)
+            for pattern in ("*.part", "*.stage"):
+                for p in (core.settings.user_data / "datasets").glob(pattern):
+                    p.unlink(missing_ok=True)
             core.save()
 
     def get(self, job_id: str) -> Doc | None:
@@ -414,7 +416,6 @@ class JobEngine:
     def install(self, d: Doc, src: Path, result: Doc, fingerprint: str, status: str) -> None:
         core = self.core
         target = core.data_path(d["id"])
-        core.cache.drop(target)
         src.replace(target)
         d.update(result["record"])
         d["format_version"] = datafile.FORMAT_VERSION
@@ -524,7 +525,7 @@ def _line_summary(msg: Doc) -> Doc:
 
 
 def _remove_partial(out: Path) -> None:
-    for p in (out, out.with_suffix(".part")):
+    for p in (out, out.with_suffix(".part"), scratch_path(out)):
         p.unlink(missing_ok=True)
 
 

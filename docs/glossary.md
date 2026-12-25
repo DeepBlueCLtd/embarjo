@@ -11,6 +11,7 @@
 - **Timeline** — the panel that plots parameters against time: one lane per parameter on a shared time axis. The **Scatter plot** plots one parameter against another.
 - **Loaded dataset** — a dataset chosen in the Datasets browser for this session; only loaded datasets are offered in a context's dataset list.
 - **Model** — a scientist's Python source file with a descriptor, registered from the command line and run by the chunked runner at import or rebuild.
+- **Slice** — a run of a trip's rows in time order that a build or an answer handles at one time, so that neither holds the whole trip (decision record 0011). Slices never show in a result. A **chunk** is the slice a model is given: at most 10 000 rows of any one pack, cut by time.
 - **Model document** — a scientist's description of one version of a model (inputs, outputs, constants, method, edge cases, verification cases), complete enough to reimplement and verify the model without its code; template and samples in `docs/models/`.
 - **Run variant** — a model run with a different cold-start setting, stored alongside the default.
 - **Stale** — a dataset built with superseded models, climatology, parameter mapping or dataset format; it stays viewable and is rebuilt only when the analyst chooses (SRD FR-11).

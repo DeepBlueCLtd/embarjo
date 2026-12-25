@@ -9,6 +9,7 @@ Mirrors mock/src/dataset.ts.
 from __future__ import annotations
 
 import math
+import os
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
@@ -26,6 +27,12 @@ RECORDER_INTERVAL_SECONDS = 1
 ROW_LIMIT = 200_000
 #: Exact filtering on overview levels is offered up to this window (FR-34, OQ-05).
 RAW_FILTER_MAX_SECONDS = 31 * 86400
+
+
+def slice_rows(default: int) -> int:
+    """How many rows a build or an answer handles at a time (decision record 0011).
+    ``EMBARJO_SLICE_ROWS`` overrides it, so tests can make small trips span many slices."""
+    return int(os.environ.get("EMBARJO_SLICE_ROWS") or default)
 
 
 def choose_collection(window_seconds: float, packs: int = 1) -> tuple[str, int]:
@@ -213,4 +220,54 @@ def build_pack_level(
             else:
                 merged[key] = np.concatenate([p.columns[name][key] for p in parts])[order]
         out.columns[name] = merged
+    return out
+
+
+def concat_levels(parts: list[Level]) -> Level:
+    """Levels of successive time spans (same seconds and columns) as one level."""
+    first = parts[0]
+    if len(parts) == 1:
+        return first
+    out = Level(
+        first.seconds,
+        np.concatenate([p.start for p in parts]),
+        np.concatenate([p.n for p in parts]),
+        np.concatenate([p.lat for p in parts]),
+        np.concatenate([p.lon for p in parts]),
+        pack=np.concatenate([p.pack for p in parts]),
+    )
+    for name, c in first.columns.items():
+        merged: dict[str, Any] = {"kind": c["kind"]}
+        for key in c:
+            if key == "kind":
+                continue
+            if isinstance(c[key], list):
+                merged[key] = [x for p in parts for x in p.columns[name][key]]
+            else:
+                merged[key] = np.concatenate([p.columns[name][key] for p in parts])
+        out.columns[name] = merged
+    return out
+
+
+def take_level(level: Level, idx: np.ndarray) -> Level:
+    """The buckets at ``idx`` (an index array)."""
+    out = Level(
+        level.seconds,
+        level.start[idx],
+        level.n[idx],
+        level.lat[idx],
+        level.lon[idx],
+        pack=level.pack[idx],
+    )
+    for name, c in level.columns.items():
+        out.columns[name] = {
+            k: (
+                v
+                if k == "kind"
+                else [v[i] for i in idx.tolist()]
+                if isinstance(v, list)
+                else v[idx]
+            )
+            for k, v in c.items()
+        }
     return out

@@ -149,3 +149,49 @@ def test_table_without_packs_is_one_pack() -> None:
     """[FR-05] data without a pack column is treated as one pack."""
     t = Table(np.array([T0, T0 + 1]), np.zeros(2), np.zeros(2), {})
     assert t.packs == ["pack1"]
+
+
+def test_a_run_fed_in_slices_cuts_the_same_chunks() -> None:
+    """[FR-22] [NFR-03] [VV-03] fed a slice at a time, a run cuts the chunks of the whole
+    table and gives the same outputs, for per-pack and multi-pack models."""
+    from embarjo_helper.runner import ModelRun
+
+    seen: list[tuple[float, float, int]] = []
+
+    def record(chunk: Chunk, state: dict[str, Any], ctx: Context) -> Result:
+        seen.append((float(chunk.time[0]), float(chunk.time[-1]), len(chunk)))
+        start = state.get("n", 0)
+        state["n"] = start + len(chunk)
+        return Result(outputs={"out": start + chunk["temperature"]})
+
+    def both(chunk: Chunk, state: dict[str, Any], ctx: Context) -> Result:
+        al = align(chunk)
+        seen.append((float(chunk.time[0]), float(chunk.time[-1]), len(chunk)))
+        total = sum(al[p, "temperature"] for p in al.packs)
+        return Result(outputs={"out": np.asarray(total, dtype=np.float64)})
+
+    table = synthetic_table({"temperature": "continuous"}, rows=95, packs=("a", "b"), pack_offset=7)
+    models = [model("record", record), model("both", both, scope="multi")]
+    whole = run_models(table, models, chunk_rows=10)
+    assert [o.message for o in whole.outcomes] == [None, None]
+    whole_seen, seen[:] = list(seen), []
+    for size in (1, 13, 64, 500):
+        run = ModelRun(models, table.packs, chunk_rows=10)
+        pieces = []
+        for a in range(0, len(table), size):
+            b = min(a + size, len(table))
+            part = Table(
+                table.time[a:b], table.lat[a:b], table.lon[a:b],
+                {k: v[a:b] for k, v in table.columns.items()},
+                table.pack[a:b],  # type: ignore[index]
+            )  # fmt: skip
+            pieces += run.feed(part)
+        pieces += run.close()
+        assert [o.message for o in run.result().outcomes] == [None, None]
+        assert seen == whole_seen
+        seen[:] = []
+        spans = [(a, b) for a, b in chunk_spans(table, 10)]
+        assert [len(p.table) for p in pieces] == [b - a for a, b in spans]
+        for name, want in whole.outputs.items():
+            got = np.concatenate([p.outputs[name] for p in pieces])
+            np.testing.assert_array_equal(got, want)
