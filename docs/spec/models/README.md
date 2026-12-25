@@ -104,6 +104,14 @@ flowchart LR
   equally near, the **earlier** one; where none is within the tolerance, missing values.
   Matching is on time only (packs share a vehicle); nothing is interpolated. One reading
   may match more than one timeline row.
+- **MOD-25 [Required]** Trips of any length. The runner may be given the rows a slice at
+  a time, in time order, so that it never holds the whole trip
+  ([import](../import/README.md), IMP-21). The chunks of MOD-07 and the extra rows of
+  MOD-23 are then exactly those of the whole table: a chunk is run only once its end is
+  known (some pack holds more rows than the chunk size, or the rows have ended) and the
+  rows within the tolerance after it have arrived. Outputs, state, annotations and
+  outcomes are those of a run over the whole table. A failed or skipped model's outputs
+  are left out of what is stored, as in MOD-09.
 
 ## Registration and the registry
 
