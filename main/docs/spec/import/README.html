@@ -225,6 +225,19 @@ read of the climatology EDR collection that the build&#39;s models use
 <a href="../reference-data/README.html">reference data</a>. No unit conversion is applied: the
 climatology is in the parameter&#39;s unit.</li>
 </ul>
+<h2 id="trips-of-any-length">Trips of any length</h2>
+<ul>
+<li id="IMP-21" class="req"><a class="anchor" href="#IMP-21" aria-label="Link to IMP-21">#</a><strong>IMP-21 [Required]</strong> The memory an import needs does not grow with the length of the
+trip: a trip of several months is imported on the same machine as a trip of a day. The
+trip is handled a slice at a time, and no result depends on where the slices fall: the
+accepted rows and their order (IMP-11), quarantine, repeats and boundaries (IMP-06 to
+IMP-08), the chunks given to models (<a href="../models/README.html">models</a>), the climatology
+comparison (IMP-18) and every bucket of every overview level
+(<a href="../levels/README.html">levels</a>) are those of the same trip handled in one piece.
+<strong>[Incidental]</strong> How large a slice is, and that rows wait in a scratch file beside the
+dataset between reading and the models; a build removes its scratch file however it
+ends.</li>
+</ul>
 <h2 id="fixtures">Fixtures</h2>
 <table>
 <thead>
@@ -258,4 +271,4 @@ climatology is in the parameter&#39;s unit.</li>
 <td><code>tripShape(files)</code>: <code>files</code> is a list of <code>{name, text}</code>; <code>result</code> is <code>null</code> or the refusal code (IMP-10)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/20322779baa8802822cdadd288d245329a89ca27/docs/spec/import/README.md"><code>docs/spec/import/README.md</code></a> at <code>2032277</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/6137d936820a03f3e2f01a43d1c5af706507b405/docs/spec/import/README.md"><code>docs/spec/import/README.md</code></a> at <code>6137d93</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

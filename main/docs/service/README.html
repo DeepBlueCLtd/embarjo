@@ -82,6 +82,11 @@ EMBARJO_USER_DATA=/tmp/embarjo-user EMBARJO_DATA_ROOTS=/tmp/embarjo-trips uv run
 <td><code>0</code> skips copying and registering the example models on first start</td>
 <td><code>1</code></td>
 </tr>
+<tr>
+<td><code>EMBARJO_SLICE_ROWS</code></td>
+<td>Rows a build or an answer handles at a time (decision record 0011). For tests, which set it low so a small trip spans many slices; results do not depend on it</td>
+<td>unset (50 000 read, 100 000 stored or answered)</td>
+</tr>
 </tbody></table>
 <h2 id="layout-srcembarjo_service">Layout (<code>src/embarjo_service/</code>)</h2>
 <table>
@@ -121,7 +126,7 @@ EMBARJO_USER_DATA=/tmp/embarjo-user EMBARJO_DATA_ROOTS=/tmp/embarjo-trips uv run
 </tr>
 <tr>
 <td><code>datafile.py</code></td>
-<td>Dataset files: one SQLite file per build, disposable, format-versioned</td>
+<td>Dataset files: one SQLite file per build, disposable, format-versioned; written a slice at a time and read by window, never held whole (decision record 0011)</td>
 </tr>
 <tr>
 <td><code>jobs.py</code></td>
@@ -129,7 +134,7 @@ EMBARJO_USER_DATA=/tmp/embarjo-user EMBARJO_DATA_ROOTS=/tmp/embarjo-trips uv run
 </tr>
 <tr>
 <td><code>build_worker.py</code></td>
-<td>One build in its own process: read, quarantine, one row per pack reading, models, climatology, levels</td>
+<td>One build in its own process, a slice at a time: read, quarantine, one row per pack reading (to a scratch file), then models, climatology and levels written chunk by chunk</td>
 </tr>
 <tr>
 <td><code>ingest.py</code>, <code>levels.py</code>, <code>cql2.py</code>, <code>mapping.py</code></td>
@@ -152,4 +157,4 @@ restart recovery, <code>user.sqlite</code> schema versioning, the guard.</li>
 start the service as above, then
 <code>EMBARJO_SERVICE_URL=http://127.0.0.1:8743 pnpm vitest run --project contracts contracts/tests/service.test.ts</code>.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/20322779baa8802822cdadd288d245329a89ca27/service/README.md"><code>service/README.md</code></a> at <code>2032277</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/6137d936820a03f3e2f01a43d1c5af706507b405/service/README.md"><code>service/README.md</code></a> at <code>6137d93</code></p></main></body></html>

@@ -220,6 +220,12 @@ the browser and are tested under CPython.</li>
 <td>C-06</td>
 </tr>
 <tr>
+<td>Dataset reads</td>
+<td>No dataset is held in memory (decision record 0011): each question opens the dataset file, reads only the rows or buckets of its window a batch at a time (<code>datafile.py</code>), and closes it; row counts come from the one-hour level</td>
+<td>§2.2, §2.3</td>
+<td>NFR-02</td>
+</tr>
+<tr>
 <td>CQL2 evaluation</td>
 <td>Our own evaluator, vectorised with numpy over the rows or buckets in the time window (<code>cql2.py</code>, a port of the mock&#39;s); CQL2-JSON by POST; 400 naming unsupported operators</td>
 <td>§2.2, §5</td>
@@ -278,13 +284,22 @@ the climatology therefore changes nothing on the build side.</p>
 <pre class="mermaid">flowchart LR
   A[&quot;Group &amp; order&lt;br/&gt;file sequences&quot;] --&gt; B[&quot;Check continuity&lt;br/&gt;quarantine rows&quot;]
   B --&gt; C[&quot;One row per&lt;br/&gt;pack reading&quot;]
-  C --&gt; D[&quot;Run active models&lt;br/&gt;time chunks, ≤10 000 rows per pack&lt;br/&gt;per pack or across packs&quot;]
+  C --&gt; S[(&quot;Scratch file&quot;)]
+  S --&gt; D[&quot;Run active models&lt;br/&gt;time chunks, ≤10 000 rows per pack&lt;br/&gt;per pack or across packs&quot;]
   D --&gt; E[&quot;Climatology&lt;br/&gt;comparison&quot;]
   E --&gt; F[&quot;Overview levels&lt;br/&gt;10 s · 1 min · 10 min · 1 h&quot;]
   F --&gt; G[&quot;New dataset version&lt;br/&gt;replace, or await keep/discard&quot;]</pre>
+<p>A build never holds the whole trip (decision record 0011), so its memory does not grow
+with the trip&#39;s length. The first pass (A to C) reads each pack a batch at a time, merges
+the packs in time order and sets the rows aside in a scratch file beside the dataset
+(<code>*.stage</code>, removed when the build ends, however it ends). The second pass (D to G)
+takes the rows back and handles them a chunk at a time: models, climatology comparison
+and overview levels, each chunk written to the new dataset file before the next is read.
+Two passes are needed because the climatology is read once per build over the track&#39;s
+extent, which is known only when every row has been read.</p>
 <p>(FR-04 to FR-06, FR-12, FR-22, AR-05, FR-10.) Decision record 0007: packs are never
-paired at import. Each pack&#39;s readings are stored as their own rows, keyed by pack and
-time; models run per pack (<code>scope: pack</code>) or across packs (<code>scope: multi</code>, matching packs
+paired at import. Each pack&#39;s readings are stored as their own rows, keyed by time and
+pack; models run per pack (<code>scope: pack</code>) or across packs (<code>scope: multi</code>, matching packs
 only through the helper&#39;s <code>align</code>); chunks are cut by time so all packs&#39; rows for a span
 arrive together; overview levels are built per pack. Each build writes a <strong>new</strong> dataset file;
 the previous version stays until the new one is accepted.</p>
@@ -300,7 +315,7 @@ the previous version stays until the new one is accepted.</p>
 </thead>
 <tbody><tr>
 <td><code>datasets/{id}.sqlite</code>, <code>{id}~{variant}.sqlite</code>, <code>{id}.pending.sqlite</code></td>
-<td>One row per pack reading with derived columns, per-pack overview levels, format version (3); one file per version, variant and build awaiting keep/discard</td>
+<td>One row per pack reading with derived columns, per-pack overview levels, both stored in time order so a window is read without the rest, format version (4); one file per version, variant and build awaiting keep/discard</td>
 <td>Disposable; rebuilt, never migrated; an unknown format shows stale</td>
 <td>Builds only</td>
 </tr>
@@ -570,6 +585,9 @@ layout by scope, the Datasets browser in place of a Datasets panel, context colo
 frame.</p>
 <p><strong>Decided</strong> in decision record 0010 (accepted by the owner, 23 December 2026): time gets its own
 panel, the Timeline; the plot becomes a Scatter plot.</p>
+<p><strong>Proposed</strong> in decision record 0011 (awaiting the owner&#39;s sign-off): a build handles a
+trip a slice at a time and the service reads a dataset file by window, so neither holds a
+whole trip; dataset format version 4.</p>
 <p><strong>Proposed</strong> in decision record 0008 (awaiting the owner&#39;s sign-off): the verification
 extension as a vendor section of the contract, off by default; the job runner seam; the
 service and build worker under Pyodide in two interpreters; Pyodide vendored and
@@ -666,6 +684,10 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 <td><code>docs/spikes/import-performance.md</code>, <code>tools/perf/</code></td>
 </tr>
 <tr>
+<td>How a build and the service avoid holding a whole trip (slices, scratch file, reads by window)</td>
+<td><code>docs/decisions/0011-datasets-by-slice-and-window.md</code>, <code>service/src/embarjo_service/datafile.py</code>, <code>service/src/embarjo_service/build_worker.py</code></td>
+</tr>
+<tr>
 <td>Why something was decided</td>
 <td><code>docs/decisions/</code>, then <code>docs/history.md</code></td>
 </tr>
@@ -676,4 +698,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/20322779baa8802822cdadd288d245329a89ca27/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>2032277</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/6137d936820a03f3e2f01a43d1c5af706507b405/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>6137d93</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

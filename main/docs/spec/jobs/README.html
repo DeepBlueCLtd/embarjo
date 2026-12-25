@@ -175,7 +175,11 @@ dataset is not awaiting a choice; others proceed past it.</li>
 reports progress as stages with a percentage and a message: read and check files (≈2),
 store one row per pack reading (≈15), run models (25–70), climatology comparison (≈72), overview levels (≈80),
 write (≈95). The percentages are <strong>[Incidental]</strong>; that progress rises and names the
-stage is required.</li>
+stage is required. A stage may report more than once (reading reports each file it
+finishes, models each chunk); the stages keep this order. Models, the climatology
+comparison and the levels are worked out together, a chunk at a time (IMP-21 in
+<a href="../import/README.html">import</a>), so the last three stages follow the models stage
+closely.</li>
 <li id="JOB-08" class="req"><a class="anchor" href="#JOB-08" aria-label="Link to JOB-08">#</a><strong>JOB-08 [Required]</strong> <code>DELETE /jobs/{id}</code> cancels: an accepted or queued job becomes
 <code>dismissed</code> (&quot;cancelled before it started&quot;); a running one is stopped and becomes
 <code>dismissed</code> with partial files removed. In both cases the previous dataset version is
@@ -263,4 +267,4 @@ and every 0.7 s while a job runs or is queued, and at once after starting a job
 <td><code>httpExchange</code> for process and job requests that need no data</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/20322779baa8802822cdadd288d245329a89ca27/docs/spec/jobs/README.md"><code>docs/spec/jobs/README.md</code></a> at <code>2032277</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/6137d936820a03f3e2f01a43d1c5af706507b405/docs/spec/jobs/README.md"><code>docs/spec/jobs/README.md</code></a> at <code>6137d93</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

@@ -48,6 +48,7 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 <li><strong>Timeline</strong> — the panel that plots parameters against time: one lane per parameter on a shared time axis. The <strong>Scatter plot</strong> plots one parameter against another.</li>
 <li><strong>Loaded dataset</strong> — a dataset chosen in the Datasets browser for this session; only loaded datasets are offered in a context&#39;s dataset list.</li>
 <li><strong>Model</strong> — a scientist&#39;s Python source file with a descriptor, registered from the command line and run by the chunked runner at import or rebuild.</li>
+<li><strong>Slice</strong> — a run of a trip&#39;s rows in time order that a build or an answer handles at one time, so that neither holds the whole trip (decision record 0011). Slices never show in a result. A <strong>chunk</strong> is the slice a model is given: at most 10 000 rows of any one pack, cut by time.</li>
 <li><strong>Model document</strong> — a scientist&#39;s description of one version of a model (inputs, outputs, constants, method, edge cases, verification cases), complete enough to reimplement and verify the model without its code; template and samples in <code>docs/models/</code>.</li>
 <li><strong>Run variant</strong> — a model run with a different cold-start setting, stored alongside the default.</li>
 <li><strong>Stale</strong> — a dataset built with superseded models, climatology, parameter mapping or dataset format; it stays viewable and is rebuilt only when the analyst chooses (SRD FR-11).</li>
@@ -65,4 +66,4 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 <li><strong>Portable app folder</strong> — <code>app-&lt;version&gt;/</code>: the app with its own Python runtime, copied onto a laptop and started with <code>Embarjo.cmd</code>; no installer (OPS-01).</li>
 <li><strong>Data root</strong> — a folder named in the settings file that the import dialog may browse for trips.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/20322779baa8802822cdadd288d245329a89ca27/docs/glossary.md"><code>docs/glossary.md</code></a> at <code>2032277</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/6137d936820a03f3e2f01a43d1c5af706507b405/docs/glossary.md"><code>docs/glossary.md</code></a> at <code>6137d93</code></p></main></body></html>
