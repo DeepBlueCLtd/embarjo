@@ -407,6 +407,7 @@ recorded as an ADR in `docs/decisions/`.
 | The query lab, a standalone blog demonstrator of query-builder designs (D-03) | `client/querylab.html`, `client/src/querylab/`, post in `docs/blog/query-builders.md` |
 | Import, sensor packs, quarantine, overview levels | `service/` build worker |
 | The scientist's model interface | `helper/` (a breaking change is a major version, `CONTRIBUTING.md`) |
+| How a model is documented for reimplementation and verification (D-17) | `docs/models/README.md`; the demo models' cases are run by `helper/tests/test_model_docs.py` |
 | How models and the build read climatology (FR-27) | `helper/src/embarjo_helper/climatology.py`; the collection itself is `service/src/embarjo_service/routes/reference.py` |
 | Packaging, upgrade, rollback | `launcher/`, `tools/release/` |
 | The project site (GitHub Pages) | `tools/site/build-site.mjs`, `.github/workflows/pages.yml` (called from `.github/workflows/ci.yml`) |

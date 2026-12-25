@@ -10,3 +10,7 @@ Try one through the same chunked runner the import uses:
 ```
 uv run embarjo-model test helper/examples/models/front_detector.py --with helper/examples/models/surface_temp.py
 ```
+
+Each demo model (not the two bad ones) has a model document in `docs/models/`, with
+verification cases that `helper/tests/test_model_docs.py` runs against it. Change a model
+and its document together.

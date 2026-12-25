@@ -4,6 +4,9 @@ Models turn a trip's measured data into derived parameters and annotations. They
 a trip is imported or rebuilt, and on a cold start; never during replay or from the
 analyst's browser. This guide covers writing, testing and registering one.
 
+Every model also needs a model document, so that it can be reimplemented and verified:
+see [Documenting a model](models/README.md) for the template, guidance and samples.
+
 ## 1. A model is one Python file
 
 ```python
@@ -138,4 +141,5 @@ fine); and the 12 calendar months once each. The app keeps its own copy in
 
 `helper/examples/models/` holds the demo models: `surface_temp.py`,
 `front_detector.py`, `turn_rate.py`, and two deliberately bad ones, `bad_crash.py` and
-`bad_hang.py`.
+`bad_hang.py`. Each of the first three has a model document in
+`docs/models/`.

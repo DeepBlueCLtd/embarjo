@@ -211,21 +211,26 @@ function rewriteHref(href, srcPath, outPath, docMap) {
 // its pages, its schemas and fixtures as files, a listing for each folder without a
 // README, and the folder as one download.
 const SPEC = 'docs/spec';
-const specFiles = execFileSync('git', ['ls-files', SPEC], { cwd: root })
+// Published the same way: the model documents (D-17), whose verification case files a
+// reimplementer needs as files.
+const MODELS = 'docs/models';
+const WHOLE = [SPEC, MODELS];
+const inWhole = (p) => WHOLE.some((w) => p === w || p.startsWith(w + '/'));
+const specFiles = execFileSync('git', ['ls-files', ...WHOLE], { cwd: root })
   .toString()
   .split('\n')
   .filter(Boolean);
 const specDirs = new Set(
   specFiles.flatMap((f) => {
     const parts = f.split('/').slice(0, -1);
-    return parts.map((_p, i) => parts.slice(0, i + 1).join('/')).filter((d) => d.startsWith(SPEC));
+    return parts.map((_p, i) => parts.slice(0, i + 1).join('/')).filter(inWhole);
   }),
 );
 
 /** The site page for a specification file or folder that is not markdown, or undefined. */
 function specPage(repoPath) {
   const p = repoPath.replace(/\/$/, '');
-  if (!p.startsWith(SPEC)) return undefined;
+  if (!inWhole(p)) return undefined;
   if (specDirs.has(p))
     return docMap.get(`${p}/README.md`) ?? `docs/${p.replace(/^docs\//, '')}/index.html`;
   return specFiles.includes(p) ? `docs/${p.replace(/^docs\//, '')}` : undefined;
@@ -286,6 +291,8 @@ const GROUPS = [
     ['docs/spec/README.md', 'docs/spec/conventions.md', 'docs/spec/glossary.md', /^docs\/spec\//],
   ],
   ['Guides', ['docs/analyst-guide.md', 'docs/scientist-guide.md']],
+  // D-17: how scientists document a model, the template, and the demo models' documents.
+  ['Model documents', ['docs/models/README.md', 'docs/models/template.md', /^docs\/models\//]],
   ['Working on embarjo', ['CONTRIBUTING.md', 'AGENTS.md', 'docs/ai-contributions.md']],
 ];
 
