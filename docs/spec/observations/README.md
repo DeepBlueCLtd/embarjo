@@ -56,7 +56,8 @@ sequenceDiagram
   pack id, then the filter. Every pack is returned; a filter on `pack` (FB rules) keeps
   some. Levels: the buckets (one per pack per bucket start) that overlap the interval,
   that is `start − s < bucket_start ≤ end` (for any `start`, on a whole second or not), ordered by bucket start then pack id, then the
-  filter (bucket or exact mode). Row limits count rows of all packs together.
+  filter (bucket or exact mode; in bucket mode an area filter keeps every bucket,
+  [FB-41](../filter-builder/evaluation.md)). Row limits count rows of all packs together.
 - **OBS-05 [Required]** `x-uuv-number-matched` gives the number of items after the filter
   and before paging. Paging returns items `offset … offset + limit − 1`. With `f=json`, a
   `next` link (the same request with `offset + limit`) is present while more remain.

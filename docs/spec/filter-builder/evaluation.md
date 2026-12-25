@@ -1,6 +1,6 @@
 # Evaluating a filter
 
-Rules FB-30 to FB-39: how the service (and the browser mock, identically) validates a
+Rules FB-30 to FB-41: how the service (and the browser mock, identically) validates a
 filter and decides which rows or buckets it keeps.
 
 ```mermaid
@@ -120,3 +120,27 @@ is kept only when the filter is true. `v` is the parameter's value, `x` a litera
 - **FB-39 [Required]** Responses from overview levels report the filter mode used:
   `bucket` (FB-38) or `exact` (raw rows filtered first, then summarised). Exact filtering
   of a window longer than 31 days is refused with 400.
+
+## Arithmetic and areas
+
+- **FB-40 [Required]** An argument of a comparison or of `between` may be an arithmetic
+  expression: `+`, `-`, `*` or `/` with two arguments, each a number, a parameter or
+  another such expression, so one parameter may be compared with another. On a row the
+  expression is worked out on the row's values; if either argument is null or not a
+  number the result is null, and the comparison is unknown (FB-32). On a bucket the
+  result is the envelope of every value the expression could take over the arguments'
+  envelopes (for `*` and `/`, the least and greatest of the four end-to-end results), so
+  FB-38 holds. Division by zero, and by an envelope that includes zero, is
+  [open](../open-questions.md) (OQ-29).
+- **FB-41 [Required]** `s_intersects(geometry, area)` tests a position against an area
+  given as `{"bbox": [west, south, east, north]}` or a GeoJSON `Polygon`. Coordinates are
+  compared as plain numbers (an area does not wrap across the 180° meridian). A position
+  is in a box when `west ≤ lon ≤ east` and `south ≤ lat ≤ north`; in a polygon when it is
+  inside the first (outer) ring or on its edge and not strictly inside any further ring
+  (a hole); a position on the edge of a hole is in. Any other area is false. On a row
+  the position is the row's; on an annotation, the centroid of ANN-08 (no geometry:
+  false). On a bucket the test is (could, not must, couldFalse): a bucket holds rows at
+  many positions and records only their mean, so an area filter keeps every bucket and
+  never leaves out one that holds a matching row. Exact filtering (LVL-10) gives the
+  buckets of the rows inside the area.
+

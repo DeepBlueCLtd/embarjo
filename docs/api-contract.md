@@ -116,6 +116,9 @@ parameters (built after models run).
 - **Filter semantics:** a predicate on parameter `p` is evaluated against the bucket's
   envelope (continuous: `p_min`…`p_max`; categorical: the values present). A bucket is
   kept if any value in it **could** satisfy the predicate, so results **over-include**.
+  An area (`s_intersects`) keeps every bucket: a bucket stores only its mean position,
+  and its rows may lie anywhere. On rows, the edge of a box or polygon is inside it and
+  a polygon's holes are left out.
   Responses carry `"x-uuv-filter-mode": "bucket"`.
 - **`raw-filter=true` [vendor]:** filter raw rows first, then aggregate. Exact, only for
   windows ≤ 31 days (else 400); an open or absent end of the window is the trip's own

@@ -475,6 +475,74 @@ export function defineContractTests(target: Target): void {
       }
       expect(checked).toBeGreaterThan(0);
     });
+    test('[FR-66] [FR-32] an area filter keeps the rows inside it, leaves out a hole, and loses no bucket', async () => {
+      const raw = await c.getJson(`/collections/observations/items?${q()}&limit=200000`);
+      const at = (raw.features as { geometry: { coordinates: [number, number] } }[]).map(
+        (f) => f.geometry.coordinates,
+      );
+      // A small box round the first 40 positions: a corner of the first buckets only.
+      const lons = at.slice(0, 40).map((p) => p[0]);
+      const lats = at.slice(0, 40).map((p) => p[1]);
+      const [w, e] = [Math.min(...lons), Math.max(...lons)];
+      const [s, n] = [Math.min(...lats), Math.max(...lats)];
+      const inBox = at.filter((p) => p[0] >= w && p[0] <= e && p[1] >= s && p[1] <= n).length;
+      expect(inBox).toBeGreaterThanOrEqual(40);
+      expect(inBox).toBeLessThan(at.length);
+      const area = (shape: object) => ({
+        op: 's_intersects',
+        args: [{ property: 'geometry' }, shape],
+      });
+      const post = (path: string, filter: object) =>
+        c.send('POST', `/collections/${path}&filter-lang=cql2-json`, filter);
+      const matched = async (shape: object) =>
+        Number(
+          (await post(`observations/items?${q()}&limit=1`, area(shape))).headers.get(
+            'x-uuv-number-matched',
+          ),
+        );
+      // The edge of a box is inside it, and the same box as a polygon keeps the same rows.
+      const ring = [
+        [w, s],
+        [e, s],
+        [e, n],
+        [w, n],
+        [w, s],
+      ];
+      expect(await matched({ bbox: [w, s, e, n] })).toBe(inBox);
+      expect(await matched({ type: 'Polygon', coordinates: [ring] })).toBe(inBox);
+      // The whole world with that box cut out of it keeps the rest; the hole's edge is in.
+      const world = [
+        [-180, -90],
+        [180, -90],
+        [180, 90],
+        [-180, 90],
+        [-180, -90],
+      ];
+      const onEdge = at.filter(
+        (p) =>
+          p[0] >= w &&
+          p[0] <= e &&
+          p[1] >= s &&
+          p[1] <= n &&
+          (p[0] === w || p[0] === e || p[1] === s || p[1] === n),
+      ).length;
+      expect(await matched({ type: 'Polygon', coordinates: [world, ring] })).toBe(
+        at.length - inBox + onEdge,
+      );
+      // On a level every bucket holding a row inside the box is returned.
+      const ids = async (extra: string) => {
+        const res = await post(
+          `observations-10m/items?${q()}${extra}`,
+          area({ bbox: [w, s, e, n] }),
+        );
+        expect(res.status).toBe(200);
+        return ((await res.json()).features as { id: string }[]).map((f) => f.id);
+      };
+      const exact = await ids('&raw-filter=true');
+      expect(exact.length).toBeGreaterThan(0);
+      const kept = new Set(await ids(''));
+      expect(exact.filter((id) => !kept.has(id))).toEqual([]);
+    });
     test('[FR-32] [FR-34] bucket filtering over-includes; raw-filter is exact', async () => {
       const filter = { op: '>', args: [{ property: 'temperature' }, 14] };
       const bucket = await c.send(

@@ -237,6 +237,9 @@ export function evaluate(e: Cql2Expression, lookup: Lookup): Truth {
     case 's_intersects': {
       const p = lookup('geometry');
       const g = args[1] as { bbox?: number[]; type?: string; coordinates?: unknown };
+      // A bucket holds rows at many positions and records only their mean, so it could
+      // match any area: it is kept, never left out (FR-66).
+      if (p?.type === 'num') return { could: true, must: false, couldFalse: true };
       if (!p || p.type !== 'set') return F;
       const [x, y] = [...p.values][0]!.split(',').map(Number) as [number, number];
       if (g.bbox) {
@@ -244,8 +247,7 @@ export function evaluate(e: Cql2Expression, lookup: Lookup): Truth {
         const inside = x >= w && x <= e && y >= s && y <= n;
         return inside ? T : F;
       }
-      if (g.type === 'Polygon')
-        return pointInPolygon(x, y, (g.coordinates as number[][][])[0]!) ? T : F;
+      if (g.type === 'Polygon') return pointInPolygon(x, y, g.coordinates as number[][][]) ? T : F;
       return F;
     }
     case 't_intersects':
@@ -282,7 +284,7 @@ export function evaluate(e: Cql2Expression, lookup: Lookup): Truth {
   }
 }
 
-function pointInPolygon(x: number, y: number, ring: number[][]): boolean {
+function inRing(x: number, y: number, ring: number[][]): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [xi, yi] = ring[i] as [number, number];
@@ -290,4 +292,28 @@ function pointInPolygon(x: number, y: number, ring: number[][]): boolean {
     if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
   }
   return inside;
+}
+
+function onRing(x: number, y: number, ring: number[][]): boolean {
+  for (let i = 0; i + 1 < ring.length; i++) {
+    const [xi, yi] = ring[i] as [number, number];
+    const [xj, yj] = ring[i + 1] as [number, number];
+    const cross = (xj - xi) * (y - yi) - (yj - yi) * (x - xi);
+    if (
+      Math.abs(cross) <= 1e-12 &&
+      x >= Math.min(xi, xj) &&
+      x <= Math.max(xi, xj) &&
+      y >= Math.min(yi, yj) &&
+      y <= Math.max(yi, yj)
+    )
+      return true;
+  }
+  return false;
+}
+
+/** Inside the outer ring or on its edge, and not strictly inside a hole. */
+function pointInPolygon(x: number, y: number, rings: number[][][]): boolean {
+  const [outer, ...holes] = rings as [number[][], ...number[][][]];
+  if (!inRing(x, y, outer) && !onRing(x, y, outer)) return false;
+  return holes.every((h) => !inRing(x, y, h) || onRing(x, y, h));
 }
