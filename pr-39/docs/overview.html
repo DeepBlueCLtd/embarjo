@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>embarjo: architecture and approach in brief · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· pr-39</span></b><a href="../../pr-39/">App preview</a><a href="../../pr-39/docs/">Documentation</a><a href="../../pr-39/docs/#blog">Blog</a><a href="../../pr-39/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="embarjo-architecture-and-approach-in-brief">embarjo: architecture and approach in brief</h1>
+<p><em>For a developer new to the project. Source of truth: <code>docs/architecture.md</code>, <code>docs/srd.md</code>, <code>docs/api-contract.md</code> and <code>docs/decisions/</code> in the repo. Summary as of 17 December 2026.</em></p>
+<h2 id="what-it-is">What it is</h2>
+<p>An <strong>offline, single-user desktop analysis app</strong> for recorded UUV sensor data. Scientists load a <strong>trip</strong> (one outing&#39;s recorded data: a sequence of CSV files per sensor pack, two packs today and more expected, every pack carrying the same instruments, 1 Hz, up to ~31.5M rows per pack per year), then replay it, explore it, filter it and compare it with climatology. Scientists can also add their own Python <strong>models</strong> that produce derived parameters and detections, without the supplier in the loop.</p>
+<p>Target: one analyst on a Windows 10 lab laptop, offline, Chrome or Edge. No installer: a portable folder with its own Python runtime.</p>
+<h2 id="the-system-in-one-picture">The system in one picture</h2>
+<p>Three parts on one PC, all on one origin, <code>http://127.0.0.1:8743</code>:</p>
+<pre class="mermaid">flowchart LR
+  Client[&quot;client/ (React + TS)&lt;br/&gt;panels, contexts, replay&quot;] -- &quot;API contract (HTTP)&quot; --&gt; Service[&quot;service/ (FastAPI)&lt;br/&gt;Features + CQL2, jobs&quot;]
+  Client -. &quot;previews and tests&quot; .-&gt; Mock[&quot;mock/ (in-browser)&lt;br/&gt;same contract&quot;]
+  Service --&gt; Worker[&quot;Build worker process&lt;br/&gt;import, rebuild, models&quot;]
+  Worker --&gt; DS[(&quot;datasets/*.sqlite&lt;br/&gt;disposable&quot;)]
+  Service --- User[(&quot;user.sqlite&lt;br/&gt;durable&quot;)]
+  CLI[&quot;helper/ CLI (scientist)&quot;] --&gt; Service</pre>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>client/</code></td>
+<td>The analyst app: dockable panels (plot, map, table, annotations Gantt, filter builder), data layer, enrichment Web Worker, IndexedDB for presets and layouts</td>
+</tr>
+<tr>
+<td><code>service/</code></td>
+<td>Our own OGC-shaped FastAPI service, plus a separate build-worker process</td>
+</tr>
+<tr>
+<td><code>mock/</code></td>
+<td>A second, browser-only implementation of the whole API</td>
+</tr>
+<tr>
+<td><code>contracts/</code></td>
+<td>One contract-test suite run against both mock and service</td>
+</tr>
+<tr>
+<td><code>helper/</code></td>
+<td>The scientists&#39; model library and command-line tool (pure Python, Pyodide-compatible)</td>
+</tr>
+<tr>
+<td><code>synth/</code></td>
+<td>Synthetic trip generator with planted features (all demo and test data is synthetic)</td>
+</tr>
+<tr>
+<td><code>launcher/</code>, <code>tools/</code>, <code>e2e/</code></td>
+<td>Start-up and backups; release, site and requirement matrix; Playwright journeys</td>
+</tr>
+</tbody></table>
+<h2 id="five-ideas-that-shape-everything">Five ideas that shape everything</h2>
+<h3 id="1-one-contract-two-implementations">1. One contract, two implementations</h3>
+<p><code>docs/api-contract.md</code> is the seam. The real service and the mock <strong>both implement all of it</strong>: jobs, queue, cancel, errors, status codes. The client talks to either through one transport interface and cannot tell them apart. The same contract tests run against both (ADR 0003: TypeScript on Vitest, an in-process adapter for the mock and an HTTP adapter for the service).</p>
+<p><em>Why:</em> the mock gives every PR a fully interactive preview on GitHub Pages and fast, browser-free tests. The contract tests are also our OGC conformance evidence. <em>Cost, accepted deliberately (ADR 0002, item 4):</em> the mock is a second implementation that must be kept in step for the whole support term.</p>
+<h3 id="2-mock-first">2. Mock-first</h3>
+<p>The <strong>whole UI is built first against the mock, to production standard</strong>, and the real service follows, held to the same contract (delivery plan D-10). An independent review recommended a thin real-backend slice on Windows first; the owner rejected that (ADR 0002, item 1). The accepted risk is that real-service performance, packaging and Windows behaviour show up later. It is contained by the shared contract tests and by re-running the research spikes against the real service (AR-02). The real service now exists (<code>service/README.md</code>).</p>
+<h3 id="3-our-own-thin-ogc-shaped-service">3. Our own thin OGC-shaped service</h3>
+<p>The API follows OGC API standards (Features + CQL2 filtering, Part 4 transactions for annotations, Processes-style async jobs, EDR for climatology), with a few <strong>[vendor]</strong> extensions. The research spikes showed pygeoapi only worked with our own CQL2 translator, columnar fast path and job layer bolted onto its internals. So we wrote a thin FastAPI service ourselves (ADR 0001). pygeoapi was kept for the climatology EDR collection on probation; its stock provider could not serve our queries, so that collection is our own code over xarray too (ADR 0006, proposed).</p>
+<h3 id="4-derived-data-is-disposable-one-sqlite-file-per-dataset">4. Derived data is disposable: one SQLite file per dataset</h3>
+<p>Each imported trip becomes a <strong>dataset</strong>: one SQLite file (<code>datasets/{id}.sqlite</code>) holding one row per sensor pack reading, model outputs and per-pack overview levels. It is built from the retained source CSVs plus the active models and reference data, and it is <strong>rebuilt, never migrated</strong> (AR-03). Builds write a new file beside the old one: <code>{id}.pending.sqlite</code> while it awaits keep or discard, <code>{id}~{variant}.sqlite</code> for a cold-start run variant.</p>
+<p><em>Why one file per dataset rather than one database:</em></p>
+<ul>
+<li>A rebuild or format change is &quot;write a new file, then swap&quot;. The old version stays usable until the analyst accepts the new one, and a crash mid-build leaves nothing half-migrated.</li>
+<li>Deleting a trip is deleting a file. Variants and pending builds sit side by side without schema gymnastics.</li>
+<li>No migration code for year-scale data: bump the format version and the dataset shows as <strong>stale</strong>, rebuilt only when the analyst chooses (nothing changes silently).</li>
+</ul>
+<p>The only durable store is <strong><code>user.sqlite</code></strong> (catalogue, annotations, tags, model registry, jobs). It is migrated by schema version and backed up by the launcher before upgrades. Annotations are keyed by source-file hashes and time/space bounds, never by row, so they survive rebuilds. Browser-side presets and layouts live in IndexedDB, with export/import as the safeguard.</p>
+<h3 id="5-models-run-only-at-build-time">5. Models run only at build time</h3>
+<p>Import, rebuild and cold start run all active models in <strong>a separate worker process</strong>, in chunks of ~10,000 rows, in dependency order. A bad or hung model cannot take the service down: it is marked failed and the analyst keeps the partial build or discards it. Models never run during replay or from the analyst client. Quick, temporary analysis in the browser is a separate thing: &quot;view-time enrichment&quot; in a Web Worker on the loaded window.</p>
+<h2 id="getting-lots-of-data-into-a-browser">Getting lots of data into a browser</h2>
+<p>The build pipeline: group and order files, quarantine unreadable rows (reported, never silently dropped), keep one row per pack reading (packs are never paired at import), run models (per pack, or across packs aligned by the helper&#39;s <code>align</code> within ±0.5 s), compare with climatology, then build <strong>overview levels</strong>.</p>
+<ul>
+<li><strong>Overview levels at 10 s, 1 min, 10 min and 1 h</strong>, built after models, so derived parameters get them too. Per bucket: min/max/mean for continuous values, circular mean and spread for directions, most common value with counts for categories (AR-05).</li>
+<li><strong>The 200,000-row rule.</strong> The client uses raw rows if the window holds at most 200,000 rows counted across packs (about 55 hours at 1 Hz for one pack, 28 for two), otherwise the finest level whose bucket count across packs is at most 200,000. The limit was set by the &quot;large window into the browser&quot; research spike (Spike 2).</li>
+<li><strong>Filtering on levels</strong> over-includes: a bucket is kept if any value in it <em>could</em> match. An exact mode (<code>raw-filter=true</code>) exists for windows up to about a month (Spike 3 showed exact long filtered views get too slow beyond that; DuckDB was dropped in ADR 0002).</li>
+<li><strong>Apache Arrow (<code>f=arrow</code>)</strong> is the client&#39;s default format, a vendor extension. GeoJSON is still offered, but parsing it is slow above ~50,000 rows, while Arrow IPC is columnar binary that decodes straight into typed arrays for uPlot. There is no ADR for Arrow itself; it is listed as decided in <code>docs/architecture.md</code> §7, and <code>apache-arrow</code> (JS) for decoding is in ADR 0003.</li>
+<li><strong>One query at a time.</strong> The service serialises queries; that is enough for one analyst and avoids Python GIL contention (AR-08).</li>
+</ul>
+<h2 id="working-rules-a-new-developer-will-hit">Working rules a new developer will hit</h2>
+<ul>
+<li><strong>Contract changes are joint changes</strong>: update <code>docs/api-contract.md</code>, the service, the mock and the contract tests together, and bump the contract version.</li>
+<li><strong>Never import <code>mock/</code> internals into <code>client/</code>.</strong> Everything goes through the transport.</li>
+<li><strong>Offline:</strong> no runtime network calls, CDNs or telemetry. No GDAL, no DuckDB. Third-party versions are pinned and hash-locked; uPlot is vendored.</li>
+<li><strong>Local-request guard</strong> (NFR-11) in front of every route: wrong <code>Host</code> gets 421, a foreign <code>Origin</code> on a state change gets 403.</li>
+<li><strong>Times are UTC</strong> in storage and on the wire.</li>
+<li><strong>Tests cite requirement IDs</strong> in their titles, e.g. <code>test(&quot;[FR-06] quarantines unreadable rows&quot;)</code>; a generator builds the requirement-to-test matrix for the release report. Bug fixes are test-first. Every panel needs a tour, or a test fails.</li>
+<li><strong>Interface, stored-format or panel-set changes</strong> go through spec-kit (specify, plan, tasks, implement); everything else is an issue with acceptance tests, then a PR.</li>
+<li><strong>Docs travel with the change.</strong> A PR that changes behaviour carries its documentation; CI (<code>tools/check-spec.mjs</code>) fails it otherwise, unless a commit line says <code>Docs-unaffected: &lt;reason&gt;</code>. Behaviour is also recorded in a clean-room <strong>system specification</strong> (<code>docs/spec/</code>, D-15, ADR 0004 proposed): rules, JSON Schemas and conformance fixtures that CI runs against the client, mock and service. Change a specified behaviour, update its slice.</li>
+<li><strong>Always say &quot;trip&quot;</strong> for one outing&#39;s recorded data. All committed data is synthetic; no customer or personal names (the repo will go public).</li>
+</ul>
+<h2 id="where-to-start-reading">Where to start reading</h2>
+<ol>
+<li><code>AGENTS.md</code>: the rules in one page.</li>
+<li><code>docs/architecture.md</code>: layout, seams, and a &quot;where to look&quot; table.</li>
+<li><code>docs/api-contract.md</code>: the interface everything depends on.</li>
+<li><code>docs/decisions/</code>: why (ADR 0001 backend, 0002 accepted risks, 0003 tool choices, 0004 system specification).</li>
+<li><code>docs/spec/README.md</code>: behaviour, slice by slice, for anyone reimplementing or changing it.</li>
+<li><code>docs/srd.md</code>: requirement IDs (AR-, FR-, NFR-) that tests and PRs cite.</li>
+</ol>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/6abb968f8815bb8cc25ebf3bb0940c235478d706/docs/overview.md"><code>docs/overview.md</code></a> at <code>6abb968</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

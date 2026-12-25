@@ -1,0 +1,371 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "httpExchange",
+  "description": "httpExchange(method, path, headers, body?): send one request to a service holding no datasets. A string body is sent as is; any other body as JSON. expect.response gives the status, optionally the error code, and optionally 'contains', a JSON value the response body must contain.",
+  "cases": [
+    {
+      "id": "HX-01",
+      "rules": [
+        "API-04"
+      ],
+      "status": "required",
+      "title": "Wrong Host is refused",
+      "given": {
+        "method": "GET",
+        "path": "/conformance",
+        "headers": {
+          "host": "localhost:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 421,
+          "code": "MisdirectedRequest"
+        }
+      }
+    },
+    {
+      "id": "HX-02",
+      "rules": [
+        "API-04"
+      ],
+      "status": "required",
+      "title": "Foreign Origin may read",
+      "given": {
+        "method": "GET",
+        "path": "/conformance",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "origin": "http://evil.example"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 200
+        }
+      }
+    },
+    {
+      "id": "HX-03",
+      "rules": [
+        "API-04"
+      ],
+      "status": "required",
+      "title": "Foreign Origin may not change state",
+      "given": {
+        "method": "POST",
+        "path": "/processes/tags-rename/execution",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "origin": "http://evil.example",
+          "content-type": "application/json"
+        },
+        "body": {
+          "inputs": {
+            "from": "a",
+            "to": "b"
+          }
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 403,
+          "code": "ForbiddenOrigin"
+        }
+      }
+    },
+    {
+      "id": "HX-04",
+      "rules": [
+        "API-04"
+      ],
+      "status": "required",
+      "title": "Host is checked before Origin",
+      "given": {
+        "method": "POST",
+        "path": "/processes/tags-rename/execution",
+        "headers": {
+          "host": "example.com",
+          "origin": "http://evil.example"
+        },
+        "body": {
+          "inputs": {}
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 421,
+          "code": "MisdirectedRequest"
+        }
+      }
+    },
+    {
+      "id": "HX-05",
+      "rules": [
+        "API-07",
+        "API-02"
+      ],
+      "status": "required",
+      "title": "Landing page",
+      "given": {
+        "method": "GET",
+        "path": "/",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "accept": "application/json"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "contains": {
+            "x-uuv-api-version": "0.12",
+            "links": [
+              {
+                "rel": "conformance",
+                "href": "/conformance"
+              },
+              {
+                "rel": "data",
+                "href": "/collections"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "HX-06",
+      "rules": [
+        "API-08"
+      ],
+      "status": "required",
+      "title": "Conformance declares advanced comparison",
+      "given": {
+        "method": "GET",
+        "path": "/conformance",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "contains": {
+            "conformsTo": [
+              "http://www.opengis.net/spec/cql2/1.0/conf/advanced-comparison-operators",
+              "http://www.opengis.net/spec/ogcapi-processes-1/1.0/conf/dismiss",
+              "http://www.opengis.net/spec/ogcapi-features-4/1.0/conf/create-replace-delete"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "HX-07",
+      "rules": [
+        "API-10"
+      ],
+      "status": "required",
+      "title": "Collections are listed",
+      "given": {
+        "method": "GET",
+        "path": "/collections",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "contains": {
+            "collections": [
+              {
+                "id": "datasets"
+              },
+              {
+                "id": "observations-1h"
+              },
+              {
+                "id": "annotations"
+              },
+              {
+                "id": "climatology"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "HX-08",
+      "rules": [
+        "API-10",
+        "API-06"
+      ],
+      "status": "required",
+      "title": "Unknown collection",
+      "given": {
+        "method": "GET",
+        "path": "/collections/nope",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "code": "NotFound"
+        }
+      }
+    },
+    {
+      "id": "HX-09",
+      "rules": [
+        "API-06"
+      ],
+      "status": "required",
+      "title": "Unknown path",
+      "given": {
+        "method": "GET",
+        "path": "/nothing/here",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "code": "NotFound"
+        }
+      }
+    },
+    {
+      "id": "HX-10",
+      "rules": [
+        "API-06"
+      ],
+      "status": "required",
+      "title": "Known path, wrong method",
+      "given": {
+        "method": "DELETE",
+        "path": "/conformance",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 405,
+          "code": "MethodNotAllowed"
+        }
+      }
+    },
+    {
+      "id": "HX-11",
+      "rules": [
+        "API-11"
+      ],
+      "status": "required",
+      "title": "Annotation queryables",
+      "given": {
+        "method": "GET",
+        "path": "/collections/annotations/queryables",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "contains": {
+            "type": "object",
+            "properties": {
+              "time_start": {
+                "format": "date-time"
+              },
+              "tags": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "HX-12",
+      "rules": [
+        "API-11"
+      ],
+      "status": "required",
+      "title": "Observation queryables always hold time and geometry",
+      "given": {
+        "method": "GET",
+        "path": "/collections/observations/queryables",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "contains": {
+            "properties": {
+              "time": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "geometry": {
+                "format": "geometry-point"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "HX-13",
+      "rules": [
+        "API-11"
+      ],
+      "status": "required",
+      "title": "Queryables of an unknown dataset",
+      "given": {
+        "method": "GET",
+        "path": "/collections/observations/queryables?dataset=nope",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "code": "NotFound"
+        }
+      }
+    },
+    {
+      "id": "HX-14",
+      "rules": [
+        "API-06"
+      ],
+      "status": "required",
+      "title": "Body that is not JSON",
+      "given": {
+        "method": "POST",
+        "path": "/collections/annotations/items",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        },
+        "body": "{not json"
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidBody"
+        }
+      }
+    }
+  ]
+}
