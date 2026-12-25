@@ -50,4 +50,4 @@ so that port must be free.
 Not run on the real service: the reset demo button (D-12) and the stakeholder walkthrough
 (D-13), which exist only in the mock build.
 
-`EMBARJO_E2E_SKIP_BUILD=1` reuses the client already built in `client/dist`.
+`EMBARJO_E2E_SKIP_BUILD=1` reuses the client build from an earlier run instead of building it again.
