@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Model document template · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-42</span></b><a href="../../../pr-42/">App preview</a><a href="../../../pr-42/docs/">Documentation</a><a href="../../../pr-42/docs/#blog">Blog</a><a href="../../../pr-42/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="model-document-template">Model document template</h1>
+<p>Copy this file, name the copy after the model (for example <code>front_detector.md</code>) and
+replace everything between « and ». Keep every section and its heading: write &quot;None&quot;
+where a section does not apply, so a reader knows it was considered. How to fill each
+section is in <a href="README.html">Documenting a model</a>.</p>
+<p><strong>Model document:</strong> «one line saying what the model works out»</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Name</td>
+<td><code>«model_name»</code></td>
+</tr>
+<tr>
+<td>Version</td>
+<td>«version this document describes»</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>«draft, reviewed, or accepted for reimplementation»</td>
+</tr>
+<tr>
+<td>Scope</td>
+<td>«per pack, or multi-pack»</td>
+</tr>
+<tr>
+<td>Author</td>
+<td>«role, not a personal name»</td>
+</tr>
+<tr>
+<td>Reviewed by</td>
+<td>«role and date, or &quot;not yet reviewed&quot;»</td>
+</tr>
+<tr>
+<td>Original implementation</td>
+<td>«language and where it is kept, or &quot;none: this document is the definition&quot;»</td>
+</tr>
+<tr>
+<td>Verification cases</td>
+<td>«link to the case file»</td>
+</tr>
+</tbody></table>
+<h2 id="1-purpose">1. Purpose</h2>
+<p>«Two to five sentences. What the model tells the analyst, which question it answers, and
+what it is not meant for.»</p>
+<h2 id="2-scientific-basis">2. Scientific basis</h2>
+<p>«Where the method comes from: the physical idea, a published reference, or &quot;empirical,
+tuned on these trips&quot;. Say what was tuned and on what data, without including real data.»</p>
+<h2 id="3-inputs">3. Inputs</h2>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Meaning</th>
+<th>Unit</th>
+<th>Kind</th>
+<th>Expected range</th>
+<th>If missing</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>«input»</code></td>
+<td>«what it is and where it comes from»</td>
+<td>«unit»</td>
+<td>«continuous, circular or categorical»</td>
+<td>«range the method was designed for»</td>
+<td>«what the model does»</td>
+</tr>
+</tbody></table>
+<p>«Also say whether the model uses time, position, the climatology or the mapping&#39;s units.»</p>
+<h2 id="4-outputs">4. Outputs</h2>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Meaning</th>
+<th>Unit</th>
+<th>Kind</th>
+<th>Range</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>«output»</code></td>
+<td>«what the value means to an analyst»</td>
+<td>«unit»</td>
+<td>«kind»</td>
+<td>«possible values»</td>
+<td>«the conditions that give no value»</td>
+</tr>
+</tbody></table>
+<h2 id="5-annotations">5. Annotations</h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Raised when</th>
+<th>Start and end</th>
+<th>Area</th>
+<th>Note text</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>«type»</code></td>
+<td>«the condition»</td>
+<td>«how each time is worked out»</td>
+<td>«how the shape is worked out»</td>
+<td>«the exact wording, with any numbers and their format»</td>
+</tr>
+</tbody></table>
+<h2 id="6-constants">6. Constants</h2>
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Value</th>
+<th>Unit</th>
+<th>Meaning</th>
+<th>Where it comes from</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>«symbol»</td>
+<td>«value»</td>
+<td>«unit»</td>
+<td>«what it controls»</td>
+<td>«reference, or how it was tuned»</td>
+</tr>
+</tbody></table>
+<h2 id="7-method">7. Method</h2>
+<p>«Numbered steps, in the order they happen for each reading, precise enough to code from
+without seeing the original. Give equations in full. Name everything the model remembers
+from earlier readings and its starting value. Add a Mermaid diagram where it replaces
+paragraphs of prose.»</p>
+<ol>
+<li>«first step»</li>
+<li>«second step»</li>
+</ol>
+<p><strong>Remembered between readings:</strong> «each item, and its value before the first reading»</p>
+<h2 id="8-edge-cases">8. Edge cases</h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What the model does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A missing input value</td>
+<td>«...»</td>
+</tr>
+<tr>
+<td>The first readings of a trip</td>
+<td>«...»</td>
+</tr>
+<tr>
+<td>A gap in time</td>
+<td>«...»</td>
+</tr>
+<tr>
+<td>The end of the trip</td>
+<td>«...»</td>
+</tr>
+<tr>
+<td>More than one sensor pack</td>
+<td>«...»</td>
+</tr>
+<tr>
+<td>«anything particular to this model, such as headings passing north»</td>
+<td>«...»</td>
+</tr>
+</tbody></table>
+<h2 id="9-assumptions-and-limits">9. Assumptions and limits</h2>
+<p>«What must be true for the answers to mean anything: sensor types, sampling interval,
+regions, seasons, depth range. Say what happens outside those limits, even if that is
+&quot;gives a number that should not be trusted&quot;.»</p>
+<h2 id="10-numerical-notes">10. Numerical notes</h2>
+<p>«Tolerance a reimplementation must meet for each output and why. Any randomness and its
+seed. Anything sensitive to the order of arithmetic, to rounding or to number precision.»</p>
+<h2 id="11-verification-cases">11. Verification cases</h2>
+<p>«A sentence on where the expected values came from. They must not come from the Python
+reimplementation being verified.»</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>What it shows</th>
+<th>Where the expected values come from</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>«XX-01»</td>
+<td>«one line»</td>
+<td>«hand calculation, the original implementation, or a reference»</td>
+</tr>
+</tbody></table>
+<p>«Show at least one case worked through in full, so a reader can follow the arithmetic.»</p>
+<h2 id="12-acceptance">12. Acceptance</h2>
+<p>«What must be true for a reimplementation to be accepted: every case within tolerance,
+the same answers at any chunk size, and any check by eye the scientist wants on a real
+trip.»</p>
+<h2 id="13-open-questions">13. Open questions</h2>
+<p>«Numbered. Anything undecided, doubtful, or done only because the original did it. &quot;None&quot;
+is a fine answer when it is true.»</p>
+<h2 id="14-change-history">14. Change history</h2>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>What changed</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>«1.0.0»</td>
+<td>«date»</td>
+<td>First documented version</td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e10c8c99ec75c3cb49d8699af00573ad6d7e6943/docs/models/template.md"><code>docs/models/template.md</code></a> at <code>e10c8c9</code></p></main></body></html>

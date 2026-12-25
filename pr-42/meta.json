@@ -1,0 +1,8 @@
+{
+  "target": "pr-42",
+  "pr": 42,
+  "title": "Test stated service rules that had never been run; fix two faults",
+  "sha": "e10c8c99ec75c3cb49d8699af00573ad6d7e6943",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51797286738",
+  "updated": "2026-12-25T14:12:25.390Z"
+}
