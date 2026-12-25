@@ -1,6 +1,16 @@
-import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { addPanel, openTrip, openWithDemo, pickParams, skipTours, watchErrors } from './fixtures';
+import {
+  addPanel,
+  openTrip,
+  openWithDemo,
+  pickParams,
+  skipTours,
+  watchErrors,
+  home,
+  tripFolder,
+  expect,
+  test,
+} from './fixtures';
 
 /** `YYYY-MM-DD HH:MM:SS` in UTC, as the time inputs show it. */
 const utc = (t: number) => new Date(t * 1000).toISOString().slice(0, 19).replace('T', ' ');
@@ -18,7 +28,7 @@ test('an import never takes the screen; the footer flags it and opens its summar
 }) => {
   const errors = watchErrors(page);
   await skipTours(page);
-  await page.goto('./?demo=none');
+  await page.goto(await home(page, 'empty'));
   const footer = page.locator('.status-footer');
   // Always shows version, dataset, window, context, preset and time zone (FR-50).
   for (const part of [
@@ -38,7 +48,7 @@ test('an import never takes the screen; the footer flags it and opens its summar
   const dialog = page.getByTestId('import-dialog');
   // The picker opens on a folder by itself; wait for it before typing a path over it.
   await expect(dialog.getByRole('list', { name: 'Folder contents' })).toBeVisible();
-  await dialog.getByLabel('Folder path').fill('/data/demo-trips/north-atlantic-short');
+  await dialog.getByLabel('Folder path').fill(tripFolder(page, 'north-atlantic-short'));
   await dialog.getByRole('button', { name: 'Go' }).click();
   await dialog.getByTestId('trip-preview').getByRole('button', { name: 'Import' }).click();
   await expect(dialog).toBeHidden();
@@ -310,7 +320,7 @@ test('a client error shows a visible notice the analyst can copy [V-06] [FR-53]'
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await skipTours(page);
-  await page.goto('./?demo=none');
+  await page.goto(await home(page, 'empty'));
   await expect(page.locator('.status-footer')).toBeVisible();
   // An uncaught error from anywhere in the page.
   await page.evaluate(() =>

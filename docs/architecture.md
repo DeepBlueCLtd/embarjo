@@ -362,7 +362,7 @@ Requirements on testing are SRD §8; the strategy is `docs/vv-strategy.md`.
 |---|---|---|
 | Unit | Beside the code in each package | — |
 | Contract tests | `contracts/` | The mock and the real service (both blocking; the real service on Linux in CI, Windows with the off-browser journeys), and the service in two Pyodides inside headless Chromium (`contracts/tests/pyodide.test.ts`, ADR 0008) |
-| Playwright journeys | `e2e/` | The client on the mock; later on the real service |
+| Playwright journeys | `e2e/` | The client on the mock, and the client served by the real service (`e2e/playwright.service.config.ts`, one service per test); the journeys that need the command line, the launcher or the user data folder run on the real service only (`e2e/tests/service/`) |
 | Off-browser journeys | `launcher/tests/` (`EMBARJO_JOURNEYS=1`) | Launcher, the helper CLI and the file system against a real service, on Linux and a Windows runner (V-11) |
 | Model verification | `helper/` and example models | The real chunked runner at several chunk sizes (VV-03) |
 | Performance | `tools/` + CI schedule | Year-sized synthetic trips, read as a trend (V-07, NFR-14) |

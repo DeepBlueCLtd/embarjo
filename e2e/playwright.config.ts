@@ -6,6 +6,8 @@ import { defineConfig } from '@playwright/test';
  */
 export default defineConfig({
   testDir: 'tests',
+  // Journeys that need the real service, the command line or the file system.
+  testIgnore: 'service/**',
   timeout: 120_000,
   expect: { timeout: 30_000 },
   fullyParallel: true,

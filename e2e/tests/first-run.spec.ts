@@ -1,11 +1,19 @@
-import { expect, test } from '@playwright/test';
-import { currentDatasets, openBrowser, openWithDemo, watchErrors } from './fixtures';
+import {
+  currentDatasets,
+  openBrowser,
+  openWithDemo,
+  watchErrors,
+  home,
+  tripFolder,
+  expect,
+  test,
+} from './fixtures';
 
 test('first run: empty catalogue, the app tour leads into loading data [V-06] [FR-40] [FR-01]', async ({
   page,
 }) => {
   const errors = watchErrors(page);
-  await page.goto('./?demo=none');
+  await page.goto(await home(page, 'empty'));
   // The app-wide tour starts automatically the first time (FR-40).
   const card = page.locator('.tour-card');
   await expect(card).toBeVisible();
@@ -29,7 +37,7 @@ test('first run: empty catalogue, the app tour leads into loading data [V-06] [F
   await expect(dialog.getByText('Data folders:')).toBeVisible();
   // The picker opens on a folder by itself; wait for it before typing a path over it.
   await expect(dialog.getByRole('list', { name: 'Folder contents' })).toBeVisible();
-  await dialog.getByLabel('Folder path').fill('/data/demo-trips/north-atlantic-short');
+  await dialog.getByLabel('Folder path').fill(tripFolder(page, 'north-atlantic-short'));
   await dialog.getByRole('button', { name: 'Go' }).click();
   const preview = dialog.getByTestId('trip-preview');
   // A quick look (FR-02): spans and estimated rows; rows are checked by the import.
@@ -56,7 +64,7 @@ test('importing the same file set again offers to open the existing dataset [V-0
   await expect(dialog.getByText('Data folders:')).toBeVisible();
   // The picker opens on a folder by itself; wait for it before typing a path over it.
   await expect(dialog.getByRole('list', { name: 'Folder contents' })).toBeVisible();
-  await dialog.getByLabel('Folder path').fill('/data/demo-trips/far-north');
+  await dialog.getByLabel('Folder path').fill(tripFolder(page, 'far-north'));
   await dialog.getByRole('button', { name: 'Go' }).click();
   await expect(dialog.getByTestId('trip-preview')).toContainText('already imported');
   await dialog.getByRole('button', { name: 'Open existing' }).click();
@@ -69,7 +77,7 @@ test('opens with no panels; a stored layout opens a realistic analysis [V-06] [F
 }) => {
   const errors = watchErrors(page);
   await page.addInitScript(() => localStorage.setItem('embarjo-tours', JSON.stringify(['app'])));
-  await page.goto('./');
+  await page.goto(await home(page));
   const start = page.getByTestId('empty-dock');
   await expect(start).toBeVisible();
   await expect(page.locator('.panel')).toHaveCount(0);

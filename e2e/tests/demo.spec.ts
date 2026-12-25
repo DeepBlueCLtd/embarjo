@@ -1,6 +1,5 @@
 /** In-app dialogs and the preview's reset demo button. All data is SYNTHETIC. */
-import { expect, test } from '@playwright/test';
-import { currentDatasets, openBrowser, openTrip, openWithDemo } from './fixtures';
+import { currentDatasets, openBrowser, openTrip, openWithDemo, expect, test } from './fixtures';
 
 test('[FR-49] saving a query asks for its name in the app, not a browser prompt', async ({
   page,

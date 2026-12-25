@@ -1,5 +1,13 @@
-import { expect, test } from '@playwright/test';
-import { addPanel, openTrip, openWithDemo, pickParams, watchErrors } from './fixtures';
+import {
+  annotateSelection,
+  addPanel,
+  openTrip,
+  openWithDemo,
+  pickParams,
+  watchErrors,
+  expect,
+  test,
+} from './fixtures';
 
 test.beforeEach(async ({ page }) => {
   await openWithDemo(page);
@@ -37,21 +45,7 @@ test('select on the plot, annotate, and export the annotations [V-06] [FR-45] [F
   await openTrip(page, 'mid-latitude, 6 h');
   await addPanel(page, 'Timeline');
   await pickParams(page, 'timeline-params', [/^Temperature/]);
-  const canvas = page.locator('.timeline-panel .u-over');
-  const box = (await canvas.boundingBox())!;
-  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height / 2, { steps: 5 });
-  await page.mouse.up();
-  // Selection actions sit on the frame of every panel on the context.
-  await expect(page.locator('.frame-selection')).toContainText('selected');
-  await page.locator('.frame-selection').getByRole('button', { name: 'Annotate…' }).click();
-  const dialog = page.getByTestId('annotate-dialog');
-  await dialog.getByLabel('Note').fill('Synthetic test note: warm patch');
-  await dialog.getByLabel('Add tag').fill('Eddy');
-  await dialog.getByLabel('Add tag').press('Enter');
-  await dialog.getByRole('button', { name: 'Create annotation' }).click();
-  await expect(dialog).toBeHidden();
+  await annotateSelection(page, 'Synthetic test note: warm patch', 'Eddy');
 
   await addPanel(page, 'Annotations');
   const panel = page.locator('.annotations-panel');

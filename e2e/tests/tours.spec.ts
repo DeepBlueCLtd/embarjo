@@ -1,5 +1,4 @@
-import { expect, test } from '@playwright/test';
-import { addPanel, openTrip, openWithDemo } from './fixtures';
+import { addPanel, openTrip, openWithDemo, expect, test } from './fixtures';
 
 const PANELS = [
   'Timeline',

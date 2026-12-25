@@ -81,8 +81,16 @@ export async function execute<T = unknown>(
 ): Promise<JobOrResult<T>> {
   const res = await send('POST', `/processes/${process}/execution`, { inputs });
   const body = await res.json();
-  return res.status === 201 ? { job: body as JobInfo } : { result: body as T };
+  if (res.status !== 201) return { result: body as T };
+  startedJobs.add((body as JobInfo).jobID);
+  return { job: body as JobInfo };
 }
+
+/**
+ * Jobs this client started and has not yet seen end. The sync loop follows each to its
+ * end, so that a job that fails without changing its dataset is still reported (FR-19).
+ */
+export const startedJobs = new Set<string>();
 
 export async function executeSync<T>(
   process: string,

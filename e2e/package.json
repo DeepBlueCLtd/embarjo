@@ -5,9 +5,11 @@
   "type": "module",
   "scripts": {
     "test": "playwright test --trace off",
+    "test:service": "playwright test --config playwright.service.config.ts --trace off",
     "typecheck": "tsc -p ."
   },
   "devDependencies": {
+    "@embarjo/synth": "workspace:*",
     "@playwright/test": "1.63.0"
   }
 }
