@@ -156,5 +156,7 @@ restart recovery, <code>user.sqlite</code> schema versioning, the guard.</li>
 <li>The shared contract suite runs against the service in CI (<code>contract-service</code> job). Locally:
 start the service as above, then
 <code>EMBARJO_SERVICE_URL=http://127.0.0.1:8743 pnpm vitest run --project contracts contracts/tests/service.test.ts</code>.</li>
+<li>The browser journeys run against the service too (<code>e2e-service</code> job), each test on its
+own service: <code>pnpm --filter @embarjo/e2e test:service</code> (<code>e2e/README.md</code>).</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/5d93d3b91af206d6ba6f0a0e57dcc8bf9ecdaba7/service/README.md"><code>service/README.md</code></a> at <code>5d93d3b</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/f5e21a33bfab36e86422c37757c5b0f6498bc53a/service/README.md"><code>service/README.md</code></a> at <code>f5e21a3</code></p></main></body></html>

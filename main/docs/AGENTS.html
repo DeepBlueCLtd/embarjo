@@ -153,6 +153,11 @@ scientists&#39; model scripts.</li>
 <td></td>
 </tr>
 <tr>
+<td>End-to-end journeys on the real service</td>
+<td><code>pnpm --filter @embarjo/e2e test:service</code> (after <code>uv sync</code>; <code>e2e/README.md</code>)</td>
+<td></td>
+</tr>
+<tr>
 <td>Run the client on the mock</td>
 <td><code>pnpm --filter @embarjo/client dev:mock</code></td>
 <td></td>
@@ -188,8 +193,9 @@ scientists&#39; model scripts.</li>
 <li>Every test cites the SRD requirement IDs it covers. The citation format is set by the
 first PR that builds the requirement-to-test matrix generator; follow it from then on.</li>
 <li>Bug fixes are test-first: a failing test that shows the bug, then the fix.</li>
-<li>Merge gates: lint, format, type checks, unit tests, Playwright journeys, contract tests
-against the mock (and the real service once it exists), tour completeness.</li>
+<li>Merge gates: lint, format, type checks, unit tests, Playwright journeys on the mock and
+on the real service, contract tests against the mock and the real service, tour
+completeness.</li>
 <li>A new or changed panel needs its tour updated; a test fails otherwise (FR-40).</li>
 </ul>
 <h2 id="documentation-duties-in-every-pr">Documentation duties in every PR</h2>
@@ -233,4 +239,4 @@ synthetic and labelled as such. The repository will become public with its full 
 <code>CONTRIBUTING.md</code>. Write the PR description so that reviewer can check each item.</li>
 <li>Report progress as PR comments with preview links.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/5d93d3b91af206d6ba6f0a0e57dcc8bf9ecdaba7/AGENTS.md"><code>AGENTS.md</code></a> at <code>5d93d3b</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/f5e21a33bfab36e86422c37757c5b0f6498bc53a/AGENTS.md"><code>AGENTS.md</code></a> at <code>f5e21a3</code></p></main></body></html>

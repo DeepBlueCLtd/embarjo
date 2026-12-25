@@ -137,6 +137,21 @@ a calculator written by another party, closes that. Not yet covered: model outpu
 run variants, annotations, the climatology lookup itself, arithmetic and spatial filter
 operators, and Arrow answers (the checks read JSON).</p>
 </li>
+<li id="VV-16" class="req"><p><a class="anchor" href="#VV-16" aria-label="Link to VV-16">#</a><strong>VV-16 Journeys on the real service</strong> (SRD V-06, V-11). The Playwright journeys run
+twice: on the client with the mock, and on the client served by the real service, where
+each test starts its own service on a copy of a user data folder in which the three
+synthetic demo trips were imported through that service. The journeys that need more
+than a browser run on the real service only (<code>e2e/tests/service/</code>): registering a model
+from the command line and rebuilding, a changed model blocking a build, a cold-start
+run, deleting and re-importing a trip, cancelling imports, backing up and restoring the
+user data folder with the browser data, and upgrade and rollback through the launcher.
+Every journey on either target fails on a request to any host but <code>127.0.0.1</code> (NFR-04).
+Limits, stated so the evidence is not over-read: a journey shows that the analyst can
+do the task and sees the expected result on screen, not that the numbers are right
+(VV-15 does that); there is one version of the software, so the upgrade journey has
+no data migration to run; the journeys run on Linux in CI, not on Windows or on the
+analysts&#39; laptop.</p>
+</li>
 </ul>
 <h2 id="verification-methods">Verification methods</h2>
 <p>Each requirement is verified by one method. <strong>Test</strong>: an automated test cites it and
@@ -199,4 +214,4 @@ another way, and its result is shown.</p>
 <td>The release workflow builds <code>app-&lt;version&gt;</code> and smoke-tests it</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/5d93d3b91af206d6ba6f0a0e57dcc8bf9ecdaba7/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>5d93d3b</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/f5e21a33bfab36e86422c37757c5b0f6498bc53a/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>f5e21a3</code></p></main></body></html>

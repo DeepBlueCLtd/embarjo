@@ -189,7 +189,13 @@ in the browser. A test fails if a panel has no tour or a step points at nothing.
 <li id="WSP-17" class="req"><a class="anchor" href="#WSP-17" aria-label="Link to WSP-17">#</a><strong>WSP-17 [Required]</strong> The status footer always shows the app version, the first
 context&#39;s dataset label, window, context name, preset name and time zone. It changes
 colour while there are attention items: a dataset newly ready after a first build, a
-failed import, a build awaiting keep or discard (shown until resolved). It opens the
+failed import, a build awaiting keep or discard (shown until resolved), and any job
+this client started that ended as failed. The client follows each job it starts until
+it ends, and reports a failure with the process, the dataset label and the reason the
+backend gave; this is the only sign of a build that is refused before it starts (for
+example a model changed since registration), because such a build leaves its dataset
+unchanged. Where the same failed import is also seen in the catalogue, only the item
+that carries the reason is kept. It opens the
 status panel (server up, running job and progress, queued jobs, recent model failures,
 disk space, missing paths). The catalogue and status are refreshed every 4 s, every
 0.7 s while a job runs or is queued, and soon after starting a job.</li>
@@ -249,4 +255,4 @@ rest. There is one layout only.</li>
 <td><code>nextAnnotation(windowStart, position, starts, direction)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/5d93d3b91af206d6ba6f0a0e57dcc8bf9ecdaba7/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>5d93d3b</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/f5e21a33bfab36e86422c37757c5b0f6498bc53a/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>f5e21a3</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
