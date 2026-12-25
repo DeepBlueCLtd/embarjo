@@ -67,7 +67,11 @@ stateDiagram-v2
   reports progress as stages with a percentage and a message: read and check files (≈2),
   store one row per pack reading (≈15), run models (25–70), climatology comparison (≈72), overview levels (≈80),
   write (≈95). The percentages are **[Incidental]**; that progress rises and names the
-  stage is required.
+  stage is required. A stage may report more than once (reading reports each file it
+  finishes, models each chunk); the stages keep this order. Models, the climatology
+  comparison and the levels are worked out together, a chunk at a time (IMP-21 in
+  [import](../import/README.md)), so the last three stages follow the models stage
+  closely.
 - **JOB-08 [Required]** `DELETE /jobs/{id}` cancels: an accepted or queued job becomes
   `dismissed` ("cancelled before it started"); a running one is stopped and becomes
   `dismissed` with partial files removed. In both cases the previous dataset version is

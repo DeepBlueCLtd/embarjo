@@ -6,6 +6,11 @@ watches them for hangs, FR-25), then one ``result`` or ``error`` line. The datas
 is written beside its final name and renamed only when complete, so a cancelled, failed
 or killed build leaves the previous version intact (FR-09).
 
+A build never holds the whole trip (decision record 0011). An import first reads the trip
+files a slice at a time into a scratch file beside the dataset, learning the track's
+extent; then every job passes its rows, in time order, through the models, the climatology
+comparison and the overview levels a slice at a time, writing each slice as it goes.
+
 Kinds: ``build`` (import or rebuild), ``variant`` (cold start, FR-28) and ``trial``
 (registration trial run, FR-20). Models run only here, never elsewhere (AGENTS.md).
 """
@@ -13,23 +18,26 @@ Kinds: ``build`` (import or rebuild), ``variant`` (cold start, FR-28) and ``tria
 from __future__ import annotations
 
 import json
+import math
 import os
+import pickle
 import shutil
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 
 import numpy as np
 from embarjo_helper.chunk import Chunk, Context, Result
-from embarjo_helper.climatology import BuildClimatology, ClimatologyError
+from embarjo_helper.climatology import BuildClimatology, ClimatologyError, months_of
 from embarjo_helper.loader import Model, load_model
 from embarjo_helper.naming import derived_name
-from embarjo_helper.runner import RunResult, Table, run_models
+from embarjo_helper.runner import CHUNK_ROWS, ModelRun, RunResult, Table, run_models
 
 from . import datafile
-from .datafile import DatasetData, Rows
-from .ingest import combine_packs, parse_trip, trip_files, trip_shape_problem
+from .datafile import Rows
+from .ingest import ParsedTrip, group_files, read_trip, trip_files, trip_shape_problem
 from .mapping import MappingEntry, parse_mapping
 from .timeutil import to_iso
 
@@ -209,6 +217,198 @@ def _outcomes(result: RunResult) -> list[Doc]:
     ]
 
 
+# Slices ------------------------------------------------------------------------------
+
+
+@dataclass
+class Extent:
+    """What a build must know about the whole trip before its second pass."""
+
+    rows: int = 0
+    first: float = math.inf
+    last: float = -math.inf
+    west: float = math.inf
+    south: float = math.inf
+    east: float = -math.inf
+    north: float = -math.inf
+    months: set[int] = field(default_factory=set)
+    #: Per pack: first time, last time, rows.
+    packs: dict[str, list[float]] = field(default_factory=dict)
+
+    def add(self, r: Rows) -> None:
+        if not len(r):
+            return
+        self.rows += len(r)
+        self.first = min(self.first, float(r.time[0]))
+        self.last = max(self.last, float(r.time[-1]))
+        self.west, self.east = (
+            min(self.west, float(r.lon.min())),
+            max(self.east, float(r.lon.max())),
+        )
+        self.south, self.north = (
+            min(self.south, float(r.lat.min())),
+            max(self.north, float(r.lat.max())),
+        )
+        self.months |= {int(m) for m in np.unique(months_of(r.time))}
+        ids = r.pack.astype(str)
+        for p in np.unique(ids):
+            t = r.time[ids == p]
+            got = self.packs.setdefault(str(p), [float(t[0]), float(t[-1]), 0])
+            got[0], got[1], got[2] = (
+                min(got[0], float(t[0])),
+                max(got[1], float(t[-1])),
+                got[2] + len(t),
+            )
+
+    @property
+    def bbox(self) -> list[float] | None:
+        return [self.west, self.south, self.east, self.north] if self.rows else None
+
+    @property
+    def chunks(self) -> int:
+        """About how many chunks the models will be given (for progress)."""
+        most = max((int(v[2]) for v in self.packs.values()), default=0)
+        return max(1, math.ceil(most / CHUNK_ROWS))
+
+    def climatology(self, job: Doc) -> BuildClimatology:
+        """FR-27: climatology through the service's EDR collection, read once for this build."""
+        return BuildClimatology.over(
+            job["edr_url"],
+            self.bbox,
+            sorted(self.months),
+            expect_version=job["climatology_version"],
+        )
+
+
+class Scratch:
+    """Row slices set aside on disk between a build's two passes, then removed."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.out = path.open("wb")
+        self.back: BinaryIO | None = None
+
+    def add(self, r: Rows) -> None:
+        pickle.dump(r, self.out, protocol=pickle.HIGHEST_PROTOCOL)
+
+    def read(self) -> Iterator[Rows]:
+        self.out.close()
+        self.back = self.path.open("rb")
+        while True:
+            try:
+                rows: Rows = pickle.load(self.back)  # our own file, written above
+            except EOFError:
+                return
+            yield rows
+
+    def remove(self) -> None:
+        """Close the file (an open file cannot be removed on Windows), then remove it."""
+        self.out.close()
+        if self.back is not None:
+            self.back.close()
+        self.path.unlink(missing_ok=True)
+
+
+def scratch_path(out: Path) -> Path:
+    return out.with_suffix(".stage")
+
+
+@dataclass
+class Derived:
+    """Climatology comparison columns to add to each slice (FR-12)."""
+
+    #: (parameter, climatology variable, climatology column, anomaly column)
+    columns: list[tuple[str, str, str, str]]
+    source: BuildClimatology
+
+    def add(self, rows: Rows) -> None:
+        for parameter, variable, c_name, a_name in self.columns:
+            try:
+                clim = self.source(variable, rows.lat, rows.lon, rows.time)
+            except ClimatologyError as e:
+                raise BuildFailed(f"climatology unavailable: {e}") from e
+            rows.numeric[c_name] = clim
+            rows.numeric[a_name] = rows.numeric[parameter] - clim
+
+
+def write_slices(
+    out: Path,
+    source: Iterable[Rows],
+    like: Rows,
+    extent: Extent,
+    models: list[Model],
+    units: dict[str, str],
+    clim: BuildClimatology,
+    kinds: dict[str, str],
+    *,
+    derived: Derived | None = None,
+    carried: list[str] | None = None,
+    progress: tuple[int, int],
+    min_free_disk: int,
+) -> tuple[RunResult, datafile.Writer, list[str]]:
+    """The second pass of every build: rows in time order through the models, the
+    climatology comparison and the levels, each chunk written before the next is read.
+    ``like`` names the source's columns; ``carried`` are passed through unseen by models.
+    Returns the run's result, the writer (not yet finished) and the columns to drop."""
+    carried = carried or []
+    lo, span = progress
+
+    def on_progress(model: str, done: int, total: int) -> None:
+        step(lo + round(span * done / max(total, 1)), f"Models: chunk {done} of {total}", "models")
+
+    run = ModelRun(
+        models,
+        sorted(extent.packs),
+        units=units,
+        climatology=clim,
+        on_progress=on_progress,
+        total_chunks=extent.chunks,
+        hidden=carried,
+    )
+    measured_num = [k for k in like.numeric if k not in carried]
+    out_num = [k for k, kind in run.kinds.items() if kind != "categorical"]
+    out_txt = [k for k, kind in run.kinds.items() if kind == "categorical"]
+    extra = [name for c in (derived.columns if derived else []) for name in c[2:]]
+    numeric = [*measured_num, *out_num, *extra, *carried]
+    text = [*like.text, *out_txt]
+    writer = datafile.Writer(out, numeric, text, {**kinds, **run.kinds})
+    try:
+
+        def store(pieces: list[Any]) -> None:
+            for piece in pieces:
+                t = piece.table
+                cols = t.columns
+                rows = Rows(
+                    t.time, t.lat, t.lon,
+                    {
+                        **{k: cols[k] for k in measured_num},
+                        **{k: piece.outputs[k].astype(np.float64) for k in out_num},
+                    },
+                    {**{k: cols[k] for k in like.text}, **{k: piece.outputs[k] for k in out_txt}},
+                    t.pack,
+                )  # fmt: skip
+                if derived:
+                    derived.add(rows)
+                for k in carried:
+                    rows.numeric[k] = cols[k]
+                writer.add(rows)
+                check_disk(out, 0, min_free_disk)
+
+        for part in source:
+            table = Table(part.time, part.lat, part.lon, {**part.numeric, **part.text}, part.pack)
+            store(run.feed(table))
+        store(run.close())
+        result = run.result()
+        for o in result.outcomes:
+            if o.message and o.message.startswith("_Excluded: "):
+                o.message = o.message[len("_Excluded: ") :]
+    except BaseException:
+        writer.abort()
+        raise
+    return result, writer, run.dropped()
+
+
 # Build -------------------------------------------------------------------------------
 
 
@@ -219,13 +419,53 @@ def build(job: Doc) -> Doc:
     mapping, _ = parse_mapping(job["mapping_text"])
     if not folder.is_dir():
         raise BuildFailed(f"no trip files found in {job['folder']}")
-    problem = trip_shape_problem(trip_files(folder))
+    paths = trip_files(folder)
+    problem = trip_shape_problem(paths)
     if problem:
         raise BuildFailed(problem[1])
-    # Quarantined rows never fail the import (OQ-10): they are set aside and listed.
-    parsed = parse_trip(folder, mapping)
-    if not parsed.packs:
+    if not group_files(paths):
         raise BuildFailed(f"no trip files found in {job['folder']}")
+    scratch = Scratch(scratch_path(out))
+    try:
+        return _build(job, out, folder, len(paths), mapping, scratch)
+    finally:
+        scratch.remove()
+
+
+def _build(
+    job: Doc,
+    out: Path,
+    folder: Path,
+    files: int,
+    mapping: dict[str, MappingEntry],
+    scratch: Scratch,
+) -> Doc:
+    # Quarantined rows never fail the import (OQ-10): they are set aside and listed.
+    parsed = ParsedTrip()
+    extent = Extent()
+    like: Rows | None = None
+    read = 0
+    for readings in read_trip(folder, mapping, parsed):
+        rows = Rows(
+            readings.time,
+            readings.lat,
+            readings.lon,
+            dict(readings.numeric),
+            dict(readings.text),
+            readings.pack,
+        )
+        like = like or rows.slice(0, 0)
+        extent.add(rows)
+        scratch.add(rows)
+        check_disk(out, 0, job["min_free_disk"])
+        done = sum(len(p.files) for p in parsed.packs)
+        if done != read:
+            read = done
+            step(
+                2 + round(20 * done / max(files, 1)),
+                f"Reading and checking trip files: {done} of {files}",
+                "read",
+            )
     for p in parsed.packs:
         for f in p.files:
             trace("file", pack=p.pack, name=f["name"], sha256=f["hash"], rows=f["rows"])
@@ -235,51 +475,87 @@ def build(job: Doc) -> Doc:
         dropped_repeats=len(parsed.dropped),
         first=parsed.quarantined[:20],
     )
-    step(15, "Storing one row per pack reading", "packs")
-    readings = combine_packs(parsed.packs)
-    trace("packs", packs=readings.spans, rows=len(readings.time))
-    rows = Rows(
-        readings.time,
-        readings.lat,
-        readings.lon,
-        dict(readings.numeric),
-        dict(readings.text),
-        readings.pack,
-    )
-    check_disk(out, estimate_size(len(rows), len(rows.numeric) + 4), job["min_free_disk"])
+    step(23, "Storing one row per pack reading", "packs")
+    spans = [
+        {
+            "id": p.pack,
+            "time_start": to_iso(extent.packs[p.pack][0]) if p.pack in extent.packs else None,
+            "time_end": to_iso(extent.packs[p.pack][1]) if p.pack in extent.packs else None,
+            "rows": int(extent.packs[p.pack][2]) if p.pack in extent.packs else 0,
+        }
+        for p in parsed.packs
+    ]
+    n = extent.rows
+    trace("packs", packs=spans, rows=n)
+    if like is None:  # no good row in any file: the dataset is built empty, as before
+        like = _no_rows(folder, mapping)
+    check_disk(out, estimate_size(n, len(like.numeric) + 4), job["min_free_disk"])
 
     step(25, "Running models", "models")
     models = load_models(job)
-    clim = reference(job, rows)
-    result = run(rows, models, {k: v.unit for k, v in mapping.items()}, 25, 45, clim)
-    _merge_outputs(rows, result)
-
-    step(72, "Comparing with climatology", "climatology")
-    parameters = describe_parameters(mapping, rows, job["models"], result)
-    add_climatology(mapping, rows, parameters, job["climatology_version"], clim)
-    trace(
-        "climatology",
-        version=job["climatology_version"],
-        url=job["edr_url"],
+    clim = extent.climatology(job)
+    kinds = {
+        **{k: mapping[k].kind if k in mapping else "continuous" for k in like.numeric},
+        **{k: mapping[k].kind if k in mapping else "categorical" for k in like.text},
+    }
+    derived = Derived(
+        [
+            (
+                e.parameter,
+                e.climatology_variable,
+                derived_name("climatology", e.parameter),
+                derived_name("climatology", f"{e.parameter}_anomaly"),
+            )
+            for e in mapping.values()
+            if e.climatology_variable and e.parameter in like.numeric
+        ],
+        clim,
     )
-
-    step(80, "Building overview levels", "levels")
-    kinds = {k: v["kind"] for k, v in parameters.items()}
-    levels = datafile.build_levels(rows, kinds)
-    trace("levels", levels=[{"seconds": lv.seconds, "buckets": len(lv.start)} for lv in levels])
-    step(95, "Writing dataset", "store")
-    check_disk(out, 0, job["min_free_disk"])
-    datafile.write(out, DatasetData(rows, levels, kinds))
-    trace("stored", path=str(out), bytes=out.stat().st_size, rows=len(rows))
-    n = len(rows)
+    result, writer, _dropped = write_slices(
+        out,
+        scratch.read(),
+        like,
+        extent,
+        models,
+        {k: v.unit for k, v in mapping.items()},
+        clim,
+        kinds,
+        derived=derived,
+        progress=(25, 45),
+        min_free_disk=job["min_free_disk"],
+    )
+    try:
+        step(72, "Comparing with climatology", "climatology")
+        parameters = describe_parameters(
+            mapping, list(like.numeric), list(like.text), job["models"], result
+        )
+        climatology_parameters(mapping, derived, parameters, job["climatology_version"])
+        trace(
+            "climatology",
+            version=job["climatology_version"],
+            url=job["edr_url"],
+        )
+        step(80, "Building overview levels", "levels")
+        kinds = {k: v["kind"] for k, v in parameters.items()}
+        step(95, "Writing dataset", "store")
+        check_disk(out, 0, job["min_free_disk"])
+        writer.finish(kinds)
+    except BaseException:
+        writer.abort()
+        raise
+    trace(
+        "levels",
+        levels=[{"seconds": s, "buckets": b} for s, b in writer.buckets.items()],
+    )
+    trace("stored", path=str(out), bytes=out.stat().st_size, rows=n)
     return {
         "record": {
             "files": [{"pack": p.pack, "files": p.files} for p in parsed.packs],
             "quarantined": parsed.quarantined,
             "dropped_repeats": parsed.dropped,
-            "time_start": to_iso(float(rows.time[0])) if n else None,
-            "time_end": to_iso(float(rows.time[-1])) if n else None,
-            "packs": readings.spans,
+            "time_start": to_iso(extent.first) if n else None,
+            "time_end": to_iso(extent.last) if n else None,
+            "packs": spans,
             "models": [
                 {
                     "name": o.name,
@@ -290,7 +566,7 @@ def build(job: Doc) -> Doc:
                 for o in result.outcomes
             ],
             "size_bytes": estimate_size(n, len(parameters)),
-            "bbox": _bbox(rows),
+            "bbox": extent.bbox,
             "parameters": parameters,
         },
         "outcomes": _outcomes(result),
@@ -298,30 +574,30 @@ def build(job: Doc) -> Doc:
     }
 
 
-def _merge_outputs(rows: Rows, result: RunResult) -> None:
-    for name, col in result.outputs.items():
-        if col.dtype == object:
-            rows.text[name] = col
-        else:
-            rows.numeric[name] = col.astype(np.float64)
+def _no_rows(folder: Path, mapping: dict[str, MappingEntry]) -> Rows:
+    """The trip's columns with no rows (every row of every file was set aside)."""
+    from .ingest import _pack_columns
 
-
-def _bbox(rows: Rows) -> list[float] | None:
-    if not len(rows):
-        return None
-    return [
-        float(rows.lon.min()),
-        float(rows.lat.min()),
-        float(rows.lon.max()),
-        float(rows.lat.max()),
-    ]
+    cols: dict[str, bool] = {}
+    for files in group_files(trip_files(folder)).values():
+        cols.update(_pack_columns(files, mapping))
+    return Rows(
+        np.zeros(0), np.zeros(0), np.zeros(0),
+        {k: np.zeros(0) for k in sorted(cols) if cols[k]},
+        {k: np.zeros(0, dtype=object) for k in sorted(cols) if not cols[k]},
+        np.zeros(0, dtype=object),
+    )  # fmt: skip
 
 
 def describe_parameters(
-    mapping: dict[str, MappingEntry], rows: Rows, registry: list[Doc], result: RunResult
+    mapping: dict[str, MappingEntry],
+    numeric: list[str],
+    text: list[str],
+    registry: list[Doc],
+    result: RunResult,
 ) -> dict[str, Doc]:
     params: dict[str, Doc] = {}
-    for name in [*rows.numeric, *rows.text]:
+    for name in [*numeric, *text]:
         m = mapping.get(name)
         if m:
             params[name] = {
@@ -332,7 +608,7 @@ def describe_parameters(
             }
         elif "__" not in name:
             params[name] = {
-                "kind": "categorical" if name in rows.text else "continuous",
+                "kind": "categorical" if name in text else "continuous",
                 "unit": "",
                 "title": name,
                 "group": "measured",
@@ -353,22 +629,12 @@ def describe_parameters(
     return params
 
 
-def add_climatology(
-    mapping: dict[str, MappingEntry],
-    rows: Rows,
-    params: dict[str, Doc],
-    version: str,
-    clim_source: BuildClimatology,
+def climatology_parameters(
+    mapping: dict[str, MappingEntry], derived: Derived, params: dict[str, Doc], version: str
 ) -> None:
-    """FR-12: climatology value and anomaly along the track, from the same EDR read (§2.8)."""
-    for entry in mapping.values():
-        values = rows.numeric.get(entry.parameter)
-        if not entry.climatology_variable or values is None:
-            continue
-        try:
-            clim = clim_source(entry.climatology_variable, rows.lat, rows.lon, rows.time)
-        except ClimatologyError as e:
-            raise BuildFailed(f"climatology unavailable: {e}") from e
+    """FR-12: describe the climatology value and anomaly columns added along the track."""
+    for parameter, _variable, c_name, a_name in derived.columns:
+        entry = mapping[parameter]
         base = {
             "kind": "continuous",
             "unit": entry.unit,
@@ -376,10 +642,6 @@ def add_climatology(
             "model": "climatology",
             "model_version": version,
         }
-        c_name = derived_name("climatology", entry.parameter)
-        a_name = derived_name("climatology", f"{entry.parameter}_anomaly")
-        rows.numeric[c_name] = clim
-        rows.numeric[a_name] = values - clim
         params[c_name] = {**base, "title": f"{entry.display_name}: climatology"}
         params[a_name] = {**base, "title": f"{entry.display_name}: anomaly"}
 
@@ -390,29 +652,41 @@ def add_climatology(
 def variant(job: Doc) -> Doc:
     out = Path(job["out"])
     step(5, "Selecting window", "read")
-    base = datafile.read(Path(job["base"]))
-    t = base.rows.time
-    a = int(np.searchsorted(t, job["start"], side="left"))
-    b = int(np.searchsorted(t, job["end"] + 1e-6, side="left"))
-    full = base.rows.slice(a, b)
-    rows = Rows(
-        full.time, full.lat, full.lon,
-        {k: v for k, v in full.numeric.items() if "__" not in k},
-        {k: v for k, v in full.text.items() if "__" not in k},
-        full.pack,
-    )  # fmt: skip
-    step(20, "Running models from a cold start", "models")
-    result = run(rows, load_models(job), {}, 20, 60, reference(job, rows))
-    _merge_outputs(rows, result)
-    # Climatology comparison is not model output; carry it over from the full run.
-    for k, v in full.numeric.items():
-        if k.startswith("climatology__"):
-            rows.numeric[k] = v
-    step(85, "Building overview levels", "levels")
+    lo, hi = job["start"], job["end"] + 1e-6
     params: dict[str, Doc] = job["params"]
-    kinds = {k: params.get(k, {}).get("kind", "categorical") for k in rows.text}
-    kinds.update({k: params.get(k, {}).get("kind", "continuous") for k in rows.numeric})
-    datafile.write(out, DatasetData(rows, datafile.build_levels(rows, kinds), kinds))
+    with datafile.Reader(Path(job["base"])) as base:
+        extent = Extent()
+        for part in base.rows(lo, hi, [], hi_open=True):
+            extent.add(part)
+        measured = [k for k in [*base.numeric, *base.text] if "__" not in k]
+        # Climatology comparison is not model output; carry it over from the full run.
+        carried = [k for k in base.numeric if k.startswith("climatology__")]
+        like = base.empty_rows([*measured, *carried])
+        step(20, "Running models from a cold start", "models")
+        result, writer, dropped = write_slices(
+            out,
+            base.rows(lo, hi, [*measured, *carried], hi_open=True),
+            like,
+            extent,
+            load_models(job),
+            {},
+            extent.climatology(job),
+            {k: params.get(k, {}).get("kind", "continuous") for k in like.numeric},
+            carried=carried,
+            progress=(20, 60),
+            min_free_disk=job.get("min_free_disk", 0),
+        )
+    try:
+        step(85, "Building overview levels", "levels")
+        kept = [k for k in [*writer.text, *writer.numeric] if k not in dropped]
+        kinds = {
+            k: params.get(k, {}).get("kind", "categorical" if k in writer.text else "continuous")
+            for k in kept
+        }
+        writer.finish(kinds)
+    except BaseException:
+        writer.abort()
+        raise
     return {"outcomes": _outcomes(result), "annotations": _annotations(result)}
 
 

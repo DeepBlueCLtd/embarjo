@@ -129,6 +129,266 @@ def _overlap(table: Table, a: int, b: int, tolerance: float) -> tuple[int, int]:
     return lo, hi
 
 
+@dataclass
+class Piece:
+    """One finished chunk: its rows and every model output for those rows."""
+
+    table: Table
+    outputs: dict[str, Column]
+
+
+def _join(parts: Sequence[Column]) -> Column:
+    out: Column = np.concatenate(parts)
+    return out
+
+
+class ModelRun:
+    """The chunked run, fed a slice of the trip at a time so memory does not grow with
+    the trip. ``feed`` takes the next rows in time order and returns the chunks they
+    complete; ``close`` returns the last chunks; ``result`` runs the ``finish`` hooks and
+    gives outcomes and annotations. Chunks are the ones ``chunk_spans`` cuts from the
+    whole table, whatever the slices: a chunk is cut once a pack holds more than
+    ``chunk_rows`` rows, and run once the rows within the tolerance after it have arrived.
+    A failed or skipped model's outputs stay in the pieces as missing values; the caller
+    drops them using the outcomes.
+    """
+
+    def __init__(
+        self,
+        models: Sequence[Model],
+        pack_ids: Sequence[str],
+        *,
+        units: Mapping[str, str] | None = None,
+        chunk_rows: int = CHUNK_ROWS,
+        climatology: ClimatologyFn | None = None,
+        on_progress: Callable[[str, int, int], None] | None = None,
+        tolerance: float = TOLERANCE,
+        total_chunks: int = 0,
+        hidden: Sequence[str] = (),
+    ) -> None:
+        #: Columns carried through to the pieces but never offered to a model as an input.
+        self.hidden = set(hidden)
+        by_name = {m.descriptor.name: m for m in models}
+        self.order = [by_name[d.name] for d in order_models([m.descriptor for m in models])]
+        self.pack_ids = sorted(pack_ids)
+        self.timeline = self.pack_ids[0] if self.pack_ids else DEFAULT_PACK
+        self.chunk_rows = chunk_rows
+        self.tolerance = tolerance
+        self.on_progress = on_progress
+        self.total = total_chunks
+        self.done = 0
+        self.states: dict[tuple[str, str | None], dict[str, Any]] = {}
+        self.failed: dict[str, str] = {}
+        self.pending: dict[str, list[tuple[Annotation, str | None]]] = {
+            m.descriptor.name: [] for m in self.order
+        }
+        unit_map = dict(units or {})
+        self.kinds: dict[str, str] = {}
+        for m in self.order:
+            for o in m.descriptor.outputs:
+                name = derived_name(m.descriptor.name, o.name)
+                unit_map[name] = o.unit
+                self.kinds[name] = o.kind
+        self.contexts = {
+            m.descriptor.name: Context(
+                seed=m.descriptor.seed, units=unit_map, climatology=climatology
+            )
+            for m in self.order
+        }
+        self.producer = {out: m.descriptor.name for m in self.order for out in m.descriptor.derived}
+        #: Rows not yet run, after the ``start`` rows kept for the next chunk's overlap.
+        self.win: Table | None = None
+        self.outputs: dict[str, Column] = {}
+        self.start = 0
+
+    def feed(self, table: Table) -> list[Piece]:
+        """Add the next rows (time order) and run every chunk they complete."""
+        if len(table):
+            self._append(table)
+        return self._run(final=False)
+
+    def close(self) -> list[Piece]:
+        """Run what is left once the last rows have been fed."""
+        return self._run(final=True)
+
+    def result(self) -> RunResult:
+        """Run the ``finish`` hooks, then give outcomes and annotations (no outputs)."""
+        for m in self.order:
+            d = m.descriptor
+            if d.name in self.failed or m.finish is None:
+                continue
+            keys: list[str | None] = [None] if d.scope == "multi" else list(self.pack_ids)
+            for key in keys:
+                if (d.name, key) not in self.states and keys != [None]:
+                    continue
+                try:
+                    state = self.states.setdefault((d.name, key), {})
+                    emitted = m.finish(state, self.contexts[d.name])
+                    self.pending[d.name].extend((x, key) for x in _declared(d, emitted))
+                except Exception as e:
+                    self.failed[d.name] = f"{type(e).__name__}: {e}"
+                    break
+        result = RunResult()
+        for m in self.order:
+            d = m.descriptor
+            message = self.failed.get(d.name)
+            if message is None:
+                result.outcomes.append(ModelOutcome(d.name, d.version, "ok"))
+                result.annotations += [
+                    ModelAnnotation(d.name, d.version, x, key) for x, key in self.pending[d.name]
+                ]
+            else:
+                outcome = "skipped" if message.startswith("skipped") else "failed"
+                result.outcomes.append(ModelOutcome(d.name, d.version, outcome, message))
+        return result
+
+    def dropped(self) -> list[str]:
+        """Output columns of models that failed or were skipped (so far)."""
+        return [out for m in self.order if m.descriptor.name in self.failed
+                for out in m.descriptor.derived]  # fmt: skip
+
+    def _append(self, table: Table) -> None:
+        assert table.pack is not None
+        n = len(table)
+        if self.win is None:
+            self.win = Table(table.time, table.lat, table.lon, dict(table.columns), table.pack)
+            self.outputs = {k: _empty(kind, n) for k, kind in self.kinds.items()}
+            return
+        w = self.win
+        assert w.pack is not None
+        self.win = Table(
+            _join([w.time, table.time]),
+            _join([w.lat, table.lat]),
+            _join([w.lon, table.lon]),
+            {k: _join([v, table.columns[k]]) for k, v in w.columns.items()},
+            _join([w.pack, table.pack]),
+        )
+        self.outputs = {k: _join([v, _empty(self.kinds[k], n)]) for k, v in self.outputs.items()}
+
+    def _cut(self, final: bool) -> int | None:
+        """The end of the next chunk in the window, or None while it cannot be known."""
+        w = self.win
+        assert w is not None and w.pack is not None
+        a, n = self.start, len(w)
+        packs = w.pack[a:].astype(str)
+        cut = np.inf
+        for p in self.pack_ids:
+            rows = np.flatnonzero(packs == p)
+            if len(rows) > self.chunk_rows:
+                cut = min(cut, float(w.time[a + rows[self.chunk_rows]]))
+        if cut == np.inf:
+            return n if final else None
+        b = int(np.searchsorted(w.time, cut, side="left"))
+        if not final and not w.time[-1] > w.time[b - 1] + self.tolerance:
+            return None  # the rows a multi-pack model sees after the chunk are still to come
+        return b
+
+    def _run(self, final: bool) -> list[Piece]:
+        pieces: list[Piece] = []
+        while self.win is not None and self.start < len(self.win):
+            b = self._cut(final)
+            if b is None:
+                break
+            a = self.start
+            self._chunk(a, b)
+            w = self.win
+            pieces.append(
+                Piece(
+                    Table(
+                        w.time[a:b], w.lat[a:b], w.lon[a:b],
+                        {k: v[a:b] for k, v in w.columns.items()},
+                        w.pack[a:b] if w.pack is not None else None,
+                    ),
+                    {k: v[a:b] for k, v in self.outputs.items()},
+                )
+            )  # fmt: skip
+            # Keep only the rows the next chunk's overlap can reach.
+            lo = int(np.searchsorted(w.time, w.time[b - 1] - self.tolerance, side="left"))
+            self.win = Table(
+                w.time[lo:], w.lat[lo:], w.lon[lo:],
+                {k: v[lo:] for k, v in w.columns.items()},
+                w.pack[lo:] if w.pack is not None else None,
+            )  # fmt: skip
+            self.outputs = {k: v[lo:] for k, v in self.outputs.items()}
+            self.start = b - lo
+        return pieces
+
+    def _source(self, name: str) -> Column | None:
+        assert self.win is not None
+        if name in self.producer:
+            return self.outputs.get(name)
+        return None if name in self.hidden else self.win.columns.get(name)
+
+    def _call(
+        self, d: Descriptor, m: Model, rows: IntArray, core: npt.NDArray[np.bool_], key: str | None
+    ) -> None:
+        table = self.win
+        assert table is not None and table.pack is not None
+        cols: dict[str, Column] = {}
+        for i in d.inputs:
+            src = self._source(i)
+            if src is None:
+                raise _Missing(f"input {i} is not in this dataset")
+            cols[i] = src[rows]
+        chunk = Chunk(
+            time=table.time[rows],
+            lat=table.lat[rows],
+            lon=table.lon[rows],
+            columns=cols,
+            pack=table.pack[rows],
+            core=core,
+            timeline=self.timeline if d.scope == "multi" else key,
+        )
+        state = self.states.setdefault((d.name, key), {})
+        res = m.process(chunk, state, self.contexts[d.name])
+        if d.scope == "multi":
+            targets = rows[core & (table.pack[rows].astype(str) == self.timeline)]
+        else:
+            targets = rows
+        for o in d.outputs:
+            if o.name not in res.outputs:
+                raise ValueError(f"output {o.name} missing from the result")
+            self.outputs[derived_name(d.name, o.name)][targets] = _check_output(
+                o.name, o.kind, res.outputs[o.name], len(targets)
+            )
+        self.pending[d.name].extend((x, key) for x in _declared(d, res.annotations))
+
+    def _chunk(self, a: int, b: int) -> None:
+        table = self.win
+        assert table is not None and table.pack is not None
+        packs = table.pack[a:b].astype(str)
+        self.done += 1
+        for m in self.order:
+            d = m.descriptor
+            if d.name in self.failed:
+                continue
+            blocked = [
+                self.producer[i]
+                for i in d.inputs
+                if i in self.producer and self.producer[i] in self.failed
+            ]
+            if blocked:
+                self.failed[d.name] = f"skipped: needs {blocked[0]}, which failed"
+                continue
+            try:
+                if d.scope == "multi":
+                    lo, hi = _overlap(table, a, b, self.tolerance)
+                    rows = np.arange(lo, hi, dtype=np.int64)
+                    self._call(d, m, rows, (rows >= a) & (rows < b), None)
+                else:
+                    span = np.arange(a, b, dtype=np.int64)
+                    for p in self.pack_ids:
+                        rows = span[packs == p]
+                        if len(rows):
+                            self._call(d, m, rows, np.ones(len(rows), dtype=bool), p)
+            except _Missing as e:
+                self.failed[d.name] = str(e)
+            except Exception as e:  # a model may raise anything; it fails alone (FR-25)
+                self.failed[d.name] = f"{type(e).__name__}: {e}"
+            if self.on_progress:
+                self.on_progress(d.name, self.done, max(self.total, self.done))
+
+
 def run_models(
     table: Table,
     models: Sequence[Model],
@@ -140,118 +400,23 @@ def run_models(
     tolerance: float = TOLERANCE,
 ) -> RunResult:
     """Run ``models`` over ``table`` and return derived columns, annotations and outcomes."""
-    by_name = {m.descriptor.name: m for m in models}
-    order = [by_name[d.name] for d in order_models([m.descriptor for m in models])]
-    n = len(table)
-    assert table.pack is not None
-    packs = table.pack.astype(str)
-    pack_ids = table.packs
-    timeline = pack_ids[0] if pack_ids else DEFAULT_PACK
-    result = RunResult()
-    states: dict[tuple[str, str | None], dict[str, Any]] = {}
-    failed: dict[str, str] = {}
-    pending: dict[str, list[tuple[Annotation, str | None]]] = {m.descriptor.name: [] for m in order}
-    unit_map = dict(units or {})
-    for m in order:
-        for o in m.descriptor.outputs:
-            unit_map[derived_name(m.descriptor.name, o.name)] = o.unit
-    contexts = {
-        m.descriptor.name: Context(seed=m.descriptor.seed, units=unit_map, climatology=climatology)
-        for m in order
-    }
-    for m in order:
-        for o in m.descriptor.outputs:
-            result.outputs[derived_name(m.descriptor.name, o.name)] = _empty(o.kind, n)
-    producer = {out: m.descriptor.name for m in order for out in m.descriptor.derived}
-    spans = list(chunk_spans(table, chunk_rows))
-    total = max(1, len(spans))
-
-    def source(name: str) -> Column | None:
-        return result.outputs.get(name) if name in producer else table.columns.get(name)
-
-    def call(
-        d: Descriptor, m: Model, rows: IntArray, core: npt.NDArray[np.bool_], key: str | None
-    ) -> None:
-        cols: dict[str, Column] = {}
-        for i in d.inputs:
-            src = source(i)
-            if src is None:
-                raise _Missing(f"input {i} is not in this dataset")
-            cols[i] = src[rows]
-        chunk = Chunk(
-            time=table.time[rows],
-            lat=table.lat[rows],
-            lon=table.lon[rows],
-            columns=cols,
-            pack=table.pack[rows] if table.pack is not None else None,
-            core=core,
-            timeline=timeline if d.scope == "multi" else key,
-        )
-        state = states.setdefault((d.name, key), {})
-        res = m.process(chunk, state, contexts[d.name])
-        targets = rows[core & (packs[rows] == timeline)] if d.scope == "multi" else rows
-        for o in d.outputs:
-            if o.name not in res.outputs:
-                raise ValueError(f"output {o.name} missing from the result")
-            result.outputs[derived_name(d.name, o.name)][targets] = _check_output(
-                o.name, o.kind, res.outputs[o.name], len(targets)
-            )
-        pending[d.name].extend((x, key) for x in _declared(d, res.annotations))
-
-    for ci, (a, b) in enumerate(spans):
-        for m in order:
-            d = m.descriptor
-            if d.name in failed:
-                continue
-            blocked = [producer[i] for i in d.inputs if i in producer and producer[i] in failed]
-            if blocked:
-                failed[d.name] = f"skipped: needs {blocked[0]}, which failed"
-                continue
-            try:
-                if d.scope == "multi":
-                    lo, hi = _overlap(table, a, b, tolerance)
-                    rows = np.arange(lo, hi, dtype=np.int64)
-                    call(d, m, rows, (rows >= a) & (rows < b), None)
-                else:
-                    span = np.arange(a, b, dtype=np.int64)
-                    for p in pack_ids:
-                        rows = span[packs[a:b] == p]
-                        if len(rows):
-                            call(d, m, rows, np.ones(len(rows), dtype=bool), p)
-            except _Missing as e:
-                failed[d.name] = str(e)
-            except Exception as e:  # a model may raise anything; it fails alone (FR-25)
-                failed[d.name] = f"{type(e).__name__}: {e}"
-            if on_progress:
-                on_progress(d.name, ci + 1, total)
-    for m in order:
-        d = m.descriptor
-        if d.name in failed or m.finish is None:
-            continue
-        keys = [None] if d.scope == "multi" else pack_ids
-        for key in keys:
-            if (d.name, key) not in states and keys != [None]:
-                continue
-            try:
-                state = states.setdefault((d.name, key), {})
-                emitted = m.finish(state, contexts[d.name])
-                pending[d.name].extend((x, key) for x in _declared(d, emitted))
-            except Exception as e:
-                failed[d.name] = f"{type(e).__name__}: {e}"
-                break
-    for m in order:
-        d = m.descriptor
-        message = failed.get(d.name)
-        if message is None:
-            result.outcomes.append(ModelOutcome(d.name, d.version, "ok"))
-            result.annotations += [
-                ModelAnnotation(d.name, d.version, x, key) for x, key in pending[d.name]
-            ]
-        else:
-            outcome = "skipped" if message.startswith("skipped") else "failed"
-            result.outcomes.append(ModelOutcome(d.name, d.version, outcome, message))
-            for out in d.derived:
-                del result.outputs[out]
+    run = ModelRun(
+        models,
+        table.packs,
+        units=units,
+        chunk_rows=chunk_rows,
+        climatology=climatology,
+        on_progress=on_progress,
+        tolerance=tolerance,
+        total_chunks=max(1, sum(1 for _ in chunk_spans(table, chunk_rows))),
+    )
+    pieces = [*run.feed(table), *run.close()]
+    result = run.result()
+    gone = set(run.dropped())
+    for name, kind in run.kinds.items():
+        if name not in gone:
+            parts = [p.outputs[name] for p in pieces]
+            result.outputs[name] = _join(parts) if parts else _empty(kind, 0)
     return result
 
 

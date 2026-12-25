@@ -183,6 +183,19 @@ flowchart TD
   [reference data](../reference-data/README.md). No unit conversion is applied: the
   climatology is in the parameter's unit.
 
+## Trips of any length
+
+- **IMP-21 [Required]** The memory an import needs does not grow with the length of the
+  trip: a trip of several months is imported on the same machine as a trip of a day. The
+  trip is handled a slice at a time, and no result depends on where the slices fall: the
+  accepted rows and their order (IMP-11), quarantine, repeats and boundaries (IMP-06 to
+  IMP-08), the chunks given to models ([models](../models/README.md)), the climatology
+  comparison (IMP-18) and every bucket of every overview level
+  ([levels](../levels/README.md)) are those of the same trip handled in one piece.
+  **[Incidental]** How large a slice is, and that rows wait in a scratch file beside the
+  dataset between reading and the models; a build removes its scratch file however it
+  ends.
+
 ## Fixtures
 
 | File | Operation |

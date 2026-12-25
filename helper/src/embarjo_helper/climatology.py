@@ -252,6 +252,29 @@ class BuildClimatology:
                 base_url, track_bbox(lat, lon), months, get=get, expect_version=expect_version
             )
 
+        self._start(load)
+
+    @classmethod
+    def over(
+        cls,
+        base_url: str,
+        bbox: Sequence[float] | None,
+        months: Sequence[int],
+        *,
+        get: Fetch = http_get,
+        expect_version: str | None = None,
+    ) -> BuildClimatology:
+        """For a build that does not hold its whole track: the track's bounding box and
+        the calendar months it covers are given instead of every position and time."""
+        self = cls.__new__(cls)
+        self._start(
+            lambda: fetch_climatology(
+                base_url, bbox, sorted(months), get=get, expect_version=expect_version
+            )
+        )
+        return self
+
+    def _start(self, load: Callable[[], EdrClimatology]) -> None:
         self._load = load
         self._grid: EdrClimatology | None = None
         self._error: ClimatologyError | None = None

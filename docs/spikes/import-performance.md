@@ -1,7 +1,8 @@
 # Spike: import performance on the real service at 1, 3 and 8 months
 
-**Status:** Findings, 25 December 2026. A research spike: measurements and lessons, no
-change to the product. All data was synthetic. The times come from a cloud container,
+**Status:** Findings, 25 December 2026; the memory limit it found was fixed the same day
+(see *After the fix*). A research spike: measurements and lessons, no change to the
+product. All data was synthetic. The times come from a cloud container,
 not the reference laptop (NFR-01 is not set yet), so read them for how cost grows with
 trip length, not as what an analyst will see.
 
@@ -13,6 +14,43 @@ import (NFR-03) would need about 60 GB as the code stands. Separately, the **fir
 question after import takes 48 s for a one-month trip** and leaves the service holding
 5.3 GB, because the service loads a whole dataset file to answer anything about it. That
 is ten times the 5 s of NFR-02 and grows with trip length.
+
+## After the fix
+
+The two lessons at the head of the list below were built the same day (decision record
+0011, `docs/decisions/0011-datasets-by-slice-and-window.md`): a build handles a trip a
+slice at a time and the service reads a dataset file by window. The same trips, the same
+machine and the same scripts, one run each, on dataset format version 4:
+
+| | 1 month | 3 months | 8 months |
+|---|---|---|---|
+| Outcome | Imported | **Imported** | **Imported** |
+| Time | 82 s | 254 s | 729 s |
+| Reading and checking trip files (first pass) | 41 s | 114 s | 319 s |
+| Models, climatology, levels and writing (second pass) | 40 s | 139 s | 405 s |
+| Build worker peak memory | 0.18 GB | 0.23 GB | 0.25 GB |
+| Dataset file | 1.02 GB | 3.05 GB | 8.11 GB |
+| First question about the dataset | 0.02 s | 0.04 s | 0.07 s |
+| Service memory after the first question | 0.10 GB | 0.10 GB | 0.13 GB |
+
+Time now grows in step with the rows (about 17.6 s per million); a year of two packs
+would take about 18 minutes on this machine. *An estimate.* Questions against the
+eight-month dataset, each asked once:
+
+| Question | Time |
+|---|---|
+| One-hour level, whole trip (11 520 buckets) | 0.4 s |
+| Raw rows, a 27-hour window (194 402 rows, every parameter) | 1.0 s |
+| 10-minute level, whole trip, bucket filter | 1.2 s |
+| 10-second level, 10 days, bucket filter (172 800 buckets read) | 3.4 s |
+| One-minute level, 31 days, exact filter (5.4 million rows read) | 10.5 s |
+| Raw rows of the whole trip with a filter (41 million rows read; the client never asks this) | 79 s |
+
+Still open from the lessons below: making the stages cheaper (3), which is what the
+10 s for exact filtering and the reading pass now wait on, and a warning before a trip
+that will not fit on the disk covers the scratch file (4, now a matter of disk, not
+memory). The rest of this report is the spike as first written, describing the code
+before the fix.
 
 ## What was measured
 

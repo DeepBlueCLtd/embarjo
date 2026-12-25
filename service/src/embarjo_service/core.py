@@ -103,7 +103,6 @@ class Core:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
         self.lock = threading.RLock()
-        self.cache = datafile.Cache()
         self.listeners: list[Callable[[Doc], None]] = []
         self.trace = Trace(settings.verification)
         self.listeners.append(self._trace_job)
@@ -319,17 +318,18 @@ class Core:
             return base / f"{dataset}~{variant}.sqlite"
         return base / f"{dataset}.sqlite"
 
-    def data(self, dataset: str, variant: str | None = None) -> datafile.DatasetData | None:
+    def reader(self, dataset: str, variant: str | None = None) -> datafile.Reader | None:
+        """The dataset file, open for reading; the caller closes it. Nothing is loaded
+        until a window is asked for (decision record 0011)."""
         p = self.data_path(dataset, variant)
         if not p.is_file():
             return None
         try:
-            return self.cache.get(p)
-        except (datafile.FormatMismatch, sqlite3.DatabaseError):
+            return datafile.Reader(p)
+        except (datafile.FormatMismatch, sqlite3.DatabaseError, KeyError):
             return None  # unknown format: the dataset shows stale and offers a rebuild
 
     def drop_data(self, path: Path) -> None:
-        self.cache.drop(path)
         path.unlink(missing_ok=True)
 
     def free_disk(self) -> int:

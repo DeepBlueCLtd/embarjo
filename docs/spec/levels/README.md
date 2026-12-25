@@ -73,6 +73,11 @@ flowchart LR
 - **LVL-10 [Required]** Exact filtering on a level (`raw-filter=true`) filters raw rows
   first and then summarises the kept rows with LVL-02 to LVL-06; it is offered for windows
   of at most 31 days. Longer windows filter the buckets (FB-38) and say so (FB-22).
+- **LVL-11 [Required]** Levels may be built as the rows arrive, a slice at a time
+  ([import](../import/README.md), IMP-21), and exact filtering (LVL-10) likewise. Every
+  bucket is still built from all of its rows, so each bucket of each level is that of
+  LVL-02 to LVL-06 applied to the whole trip. **[Incidental]** Rows are held back until
+  the one-hour bucket they fall in is complete, which completes the shorter buckets too.
 
 ## Fixtures
 

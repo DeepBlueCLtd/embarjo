@@ -154,8 +154,21 @@ def import_folder(c: TestClient, folder: Path) -> dict[str, Any]:
     return props
 
 
-@pytest.fixture(scope="module")
-def subject(tmp_path_factory: pytest.TempPathFactory, edr_url: str) -> Iterator[Subject]:
+@pytest.fixture(scope="module", params=[None, "613"], ids=["whole", "sliced"])
+def subject(
+    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory, edr_url: str
+) -> Iterator[Subject]:
+    """The awkward trip imported twice: in one piece, and 613 rows at a time, so that the
+    build and every answer cross many slices (decision record 0011)."""
+    with pytest.MonkeyPatch.context() as patch:
+        if request.param:
+            patch.setenv("EMBARJO_SLICE_ROWS", request.param)
+        else:
+            patch.delenv("EMBARJO_SLICE_ROWS", raising=False)
+        yield from _subject(tmp_path_factory, edr_url)
+
+
+def _subject(tmp_path_factory: pytest.TempPathFactory, edr_url: str) -> Iterator[Subject]:
     root = tmp_path_factory.mktemp("independent")
     write_awkward_trip(root / "trips" / "awkward")
     settings = Settings(

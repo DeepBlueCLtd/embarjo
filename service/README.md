@@ -22,6 +22,7 @@ Settings come from the environment (the launcher sets them):
 | `EMBARJO_HANG_SECONDS` | FR-25 hang limit [proposed] | `120` |
 | `EMBARJO_VERIFICATION` | `1` serves the trace events and read-only inspect routes (FR-58, contract §9). For verification with synthetic data only: never on a service that holds real data and can be reached from a network | `0` |
 | `EMBARJO_SEED_MODELS` | `0` skips copying and registering the example models on first start | `1` |
+| `EMBARJO_SLICE_ROWS` | Rows a build or an answer handles at a time (decision record 0011). For tests, which set it low so a small trip spans many slices; results do not depend on it | unset (50 000 read, 100 000 stored or answered) |
 
 ## Layout (`src/embarjo_service/`)
 
@@ -34,9 +35,9 @@ Settings come from the environment (the launcher sets them):
 | `hosted.py`, `hosted_worker.py` | The service and the build worker for a host without sockets, threads or processes (the browser build, `verify/`); no browser imports, tested under CPython |
 | `core.py` | Durable state, build fingerprint (stale check), orphan check, dataset file paths |
 | `store.py` | `user.sqlite`: JSON documents, migrated by schema version, never rebuilt |
-| `datafile.py` | Dataset files: one SQLite file per build, disposable, format-versioned |
+| `datafile.py` | Dataset files: one SQLite file per build, disposable, format-versioned; written a slice at a time and read by window, never held whole (decision record 0011) |
 | `jobs.py` | One build at a time, queue, cancel, keep/discard, hang restart, crash recovery |
-| `build_worker.py` | One build in its own process: read, quarantine, one row per pack reading, models, climatology, levels |
+| `build_worker.py` | One build in its own process, a slice at a time: read, quarantine, one row per pack reading (to a scratch file), then models, climatology and levels written chunk by chunk |
 | `ingest.py`, `levels.py`, `cql2.py`, `mapping.py` | Ports of the mock's trip reading, overview levels, CQL2 evaluation and mapping rules |
 | `climatology.py`, `arrow.py` | Climatology fields (synthetic, or an installed NetCDF read with xarray) and their validation; Arrow IPC writer |
 

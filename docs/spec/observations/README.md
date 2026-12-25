@@ -63,6 +63,12 @@ sequenceDiagram
 - **OBS-06 [Required]** A variant query reads that variant's stored rows and levels,
   which cover only the variant's window; derived parameters are the variant's, measured
   ones and the climatology comparison are the full run's.
+- **OBS-11 [Required]** A query is answered from the rows or buckets of its window: its
+  cost does not grow with the part of the trip outside the window, and the first query
+  about a dataset costs no more than a later one. Nothing of a dataset is held between
+  queries. The rows of a window need not be held together either: the filter, the count
+  of OBS-05 and the page are worked out a batch at a time, and the answer is that of the
+  window handled in one piece.
 
 ## Formats
 

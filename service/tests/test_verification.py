@@ -100,7 +100,12 @@ def test_import_is_traced_end_to_end(verifying: TestClient, trips: Path) -> None
     assert pipe[0]["line"]["models"] == ["surface_temp", "front_detector"]
     lines = [e["line"] for e in pipe[1:]]
     assert {"beat", "phase"} <= set().union(*(set(line) for line in lines))
-    assert [line["stage"] for line in lines if "stage" in line][:2] == ["read", "packs"]
+    stages = [line["stage"] for line in lines if "stage" in line]
+    # A stage may report progress more than once; the stages come in the contract's order.
+    assert list(dict.fromkeys(stages)) == [
+        "read", "packs", "models", "climatology", "levels", "store"
+    ]  # fmt: skip
+    assert stages == sorted(stages, key=list(dict.fromkeys(stages)).index)
     assert "outcomes" in lines[-1]["result"] and "record" not in lines[-1]["result"]
     worker = [e for e in got if e["source"] == "worker"]
     kinds = [e["kind"] for e in worker]

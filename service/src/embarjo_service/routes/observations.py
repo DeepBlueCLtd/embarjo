@@ -15,9 +15,16 @@ from starlette.responses import Response
 from ..arrow import Column, arrow_response
 from ..core import Core
 from ..cql2 import Env, Evaluator, NullEnv, NumEnv, SetEnv, validate
-from ..datafile import DatasetData, Rows
+from ..datafile import Reader, Rows, build_level_from, concat_rows
 from ..errors import ApiError
-from ..levels import LEVELS, RAW_FILTER_MAX_SECONDS, ROW_LIMIT, Level, build_pack_level
+from ..levels import (
+    LEVELS,
+    RAW_FILTER_MAX_SECONDS,
+    ROW_LIMIT,
+    Level,
+    concat_levels,
+    take_level,
+)
 from ..timeutil import to_iso
 from ..web import Routes, json_response, read_json
 
@@ -117,16 +124,34 @@ async def parse_query(core: Core, collection: str, req: Request) -> Query:
     )
 
 
-def load_data(core: Core, q: Query) -> tuple[DatasetData, list[str]]:
+def load_data(core: Core, q: Query) -> tuple[Reader, list[str]]:
+    """The dataset file, open for reading (the caller closes it), and its parameters."""
     with core.lock:
         record = core.datasets[q.dataset]
         if q.variant and not any(v["id"] == q.variant for v in record["variants"]):
             raise ApiError(404, "NotFound", f"variant {q.variant} not found in dataset {q.dataset}")
         params = list(record["parameters"])
-        data = core.data(q.dataset, q.variant)
-    if data is None:
+        reader = core.reader(q.dataset, q.variant)
+    if reader is None:
         raise ApiError(409, "NotBuilt", f"dataset {q.dataset} has no built version yet")
-    return data, params
+    return reader, params
+
+
+def filter_properties(expr: Any) -> set[str]:
+    """Every property a filter names."""
+    if isinstance(expr, dict):
+        if len(expr) == 1 and isinstance(expr.get("property"), str):
+            return {expr["property"]}
+        return set().union(*(filter_properties(v) for v in expr.values()))
+    if isinstance(expr, list):
+        return set().union(*(filter_properties(v) for v in expr))
+    return set()
+
+
+def page_of(matched: int, found: int, q: Query) -> tuple[int, int]:
+    """Which of a batch's ``found`` matches fall on the page asked for, given the
+    ``matched`` before the batch: a half-open range into the batch's matches."""
+    return max(q.offset - matched, 0), min(q.offset + q.limit - matched, found)
 
 
 def _sets(arr: np.ndarray) -> list[frozenset[str]]:
@@ -195,21 +220,62 @@ def _null(x: float) -> float | None:
     return None if np.isnan(x) else float(x)
 
 
-def raw_response(q: Query, data: DatasetData, params: list[str], req: Request) -> Response:
-    r = data.rows
-    a = int(np.searchsorted(r.time, q.datetime[0], side="left"))
-    b = int(np.searchsorted(r.time, q.datetime[1], side="right"))
-    idx = np.arange(a, b)
-    if q.filter is not None and len(idx):
-        sub = r.slice(a, b)
-        idx = idx[Evaluator(len(sub), row_lookup(sub)).evaluate(q.filter).could]
-    matched = len(idx)
-    idx = idx[q.offset : q.offset + q.limit]
+def _matching_rows(q: Query, reader: Reader, names: list[str]) -> tuple[Rows, int]:
+    """The page of rows that satisfy the filter and how many rows do, reading the window a
+    batch at a time. Once the page is full only the filter's own columns are read."""
+    assert q.filter is not None
+    lo, hi = q.datetime
+    needs = sorted(filter_properties(q.filter))
+    parts: list[Rows] = []
+    matched = 0
+    skip = 0  # rows at the time `lo` that an earlier scan has already counted
+    wanted: list[str] | None = [*names, *needs]
+    while True:
+        full = False
+        last = lo
+        for rows in reader.rows(lo, hi, wanted if wanted is not None else needs):
+            fresh = rows.slice(skip, len(rows)) if skip else rows
+            skip = 0
+            if not len(fresh):
+                continue
+            idx = np.flatnonzero(Evaluator(len(fresh), row_lookup(fresh)).evaluate(q.filter).could)
+            a, b = page_of(matched, len(idx), q)
+            if wanted is not None and b > a:
+                parts.append(_only(fresh.take(idx[a:b]), names))
+            matched += len(idx)
+            last = float(rows.time[-1])
+            if wanted is not None and matched >= q.offset + q.limit:
+                full, skip = True, int(np.count_nonzero(rows.time == last))
+                break
+        if not full:
+            break
+        lo, wanted = last, None
+    return (concat_rows(parts) if parts else reader.empty_rows(names)), matched
+
+
+def _only(rows: Rows, names: list[str]) -> Rows:
+    keep = set(names)
+    return Rows(
+        rows.time, rows.lat, rows.lon,
+        {k: v for k, v in rows.numeric.items() if k in keep},
+        {k: v for k, v in rows.text.items() if k in keep},
+        rows.pack,
+    )  # fmt: skip
+
+
+def raw_response(q: Query, reader: Reader, params: list[str], req: Request) -> Response:
     names = [
         n
         for n in (q.properties or params)
-        if n not in ("time", "geometry", "pack") and (n in r.numeric or n in r.text)
+        if n not in ("time", "geometry", "pack") and (n in reader.numeric or n in reader.text)
     ]
+    if q.filter is None:
+        matched = reader.count_rows(*q.datetime)
+        parts = list(reader.rows(*q.datetime, names, limit=q.limit, offset=q.offset))
+        r = concat_rows(parts) if parts else reader.empty_rows(names)
+    else:
+        r, matched = _matching_rows(q, reader, names)
+    idx = np.arange(len(r))
     headers = {"x-uuv-number-matched": str(matched)}
     if q.format == "arrow":
         cols: list[Column] = [
@@ -259,47 +325,63 @@ def _js_number(x: float) -> str:
     return str(int(f)) if f.is_integer() else repr(f)
 
 
-def level_response(q: Query, data: DatasetData, collection: str, req: Request) -> Response:
+def _exact_level(q: Query, reader: Reader, seconds: int, names: list[str]) -> Level:
+    """contract §2.3: filter raw rows first, then aggregate; only for short windows. The
+    rows are read and filtered a batch at a time, and only what the level keeps is held."""
+    assert q.filter is not None
+    span = reader.span()
+    # An open end is the trip's own end, so the window is never longer than the trip.
+    lo = max(q.datetime[0], span[0]) if span else 0.0
+    hi = min(q.datetime[1], span[1]) if span else 0.0
+    if not hi - lo <= RAW_FILTER_MAX_SECONDS:
+        raise ApiError(
+            400,
+            "WindowTooLong",
+            f"raw-filter is only offered for windows up to {RAW_FILTER_MAX_SECONDS // 86400} days",
+        )
+    expr = q.filter
+    wanted = [*names, *sorted(filter_properties(expr))]
+
+    def kept() -> Any:
+        for rows in reader.rows(*q.datetime, wanted):
+            keep = Evaluator(len(rows), row_lookup(rows)).evaluate(expr).could
+            yield _only(rows.take(keep), names)
+
+    kinds = {k: reader.kinds[k] for k in names}
+    return build_level_from(kept(), kinds, seconds, reader.empty_rows(names))
+
+
+def level_response(q: Query, reader: Reader, collection: str, req: Request) -> Response:
     seconds = next(s for s, n in LEVELS if n == collection)
-    level = next(lv for lv in data.levels if lv.seconds == seconds)
+    names = [n for n in (q.properties or list(reader.kinds)) if n in reader.kinds]
+    # Buckets that overlap the window: start - s < bucket start <= end, whole seconds or not.
+    after, hi = q.datetime[0] - seconds, q.datetime[1]
     mode = "bucket"
     if q.filter is not None and q.raw_filter:
-        # contract §2.3: filter raw rows first, then aggregate; only for short windows.
-        # An open end is the trip's own end, so the window is never longer than the trip.
-        r = data.rows
-        lo = max(q.datetime[0], float(r.time[0])) if len(r) else 0.0
-        hi = min(q.datetime[1], float(r.time[-1])) if len(r) else 0.0
-        if not hi - lo <= RAW_FILTER_MAX_SECONDS:
-            raise ApiError(
-                400,
-                "WindowTooLong",
-                f"raw-filter is only offered for windows up to "
-                f"{RAW_FILTER_MAX_SECONDS // 86400} days",
-            )
-        a = int(np.searchsorted(r.time, q.datetime[0], side="left"))
-        b = int(np.searchsorted(r.time, q.datetime[1], side="right"))
-        sub = r.slice(a, b)
-        keep: np.ndarray = (
-            Evaluator(len(sub), row_lookup(sub)).evaluate(q.filter).could
-            if len(sub)
-            else np.zeros(0, dtype=bool)
-        )
-        kept = sub.take(keep)
-        kinds = {k: c["kind"] for k, c in level.columns.items()}
-        level = build_pack_level(
-            kept.time, kept.pack, kept.lat, kept.lon, kept.numeric, kept.text, kinds, seconds
-        )
+        whole = _exact_level(q, reader, seconds, names)
         mode = "exact"
-    # Buckets that overlap the window: start - s < bucket start <= end, whole seconds or not.
-    a = int(np.searchsorted(level.start, q.datetime[0] - seconds, side="right"))
-    b = int(np.searchsorted(level.start, q.datetime[1], side="right"))
-    idx = np.arange(a, b)
-    if mode == "bucket" and q.filter is not None and len(idx):
-        sub_level = _slice_level(level, a, b)
-        idx = idx[Evaluator(len(idx), bucket_lookup(sub_level)).evaluate(q.filter).could]
-    matched = len(idx)
-    idx = idx[q.offset : q.offset + q.limit]
-    names = [n for n in (q.properties or list(level.columns)) if n in level.columns]
+        a = int(np.searchsorted(whole.start, after, side="right"))
+        b = int(np.searchsorted(whole.start, hi, side="right"))
+        matched = b - a
+        level = take_level(whole, np.arange(a, b)[q.offset : q.offset + q.limit])
+    elif q.filter is not None:
+        wanted = [*names, *sorted(filter_properties(q.filter))]
+        parts: list[Level] = []
+        matched = 0
+        for batch in reader.level(seconds, after, hi, wanted):
+            found = np.flatnonzero(
+                Evaluator(len(batch.start), bucket_lookup(batch)).evaluate(q.filter).could
+            )
+            a, b = page_of(matched, len(found), q)
+            if b > a:
+                parts.append(take_level(batch, found[a:b]))
+            matched += len(found)
+        level = concat_levels(parts) if parts else reader.empty_level(seconds, wanted)
+    else:
+        matched = reader.count_buckets(seconds, after, hi)
+        parts = list(reader.level(seconds, after, hi, names, limit=q.limit, offset=q.offset))
+        level = concat_levels(parts) if parts else reader.empty_level(seconds, names)
+    idx = np.arange(len(level.start))
     headers = {"x-uuv-filter-mode": mode, "x-uuv-number-matched": str(matched)}
     if q.format == "arrow":
         cols: list[Column] = [
@@ -368,20 +450,6 @@ def _counts_json(c: dict[str, int]) -> str:
     return json.dumps(c, separators=(",", ":"), ensure_ascii=False)
 
 
-def _slice_level(level: Level, a: int, b: int) -> Level:
-    out = Level(
-        level.seconds,
-        level.start[a:b],
-        level.n[a:b],
-        level.lat[a:b],
-        level.lon[a:b],
-        pack=level.pack[a:b],
-    )
-    for name, c in level.columns.items():
-        out.columns[name] = {k: (v if k == "kind" else v[a:b]) for k, v in c.items()}
-    return out
-
-
 OBSERVATION_COLLECTIONS = ["observations", *(name for _, name in LEVELS)]
 
 
@@ -390,10 +458,11 @@ def register(r: Routes, core: Core) -> None:
 
         async def handler(req: Request, collection: str = collection) -> Response:
             q = await parse_query(core, collection, req)
-            data, params = load_data(core, q)
-            if collection == "observations":
-                return raw_response(q, data, params, req)
-            return level_response(q, data, collection, req)
+            reader, params = load_data(core, q)
+            with reader:
+                if collection == "observations":
+                    return raw_response(q, reader, params, req)
+                return level_response(q, reader, collection, req)
 
         r.add("GET", f"/collections/{collection}/items", handler)
         r.add("POST", f"/collections/{collection}/items", handler)
