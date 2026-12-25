@@ -695,8 +695,7 @@ so; each is a gap offered for the owner to accept, change or strike.
   an `Origin` (the command-line tool) are accepted. Accepted residual risk: no
   authentication.
 - **NFR-12 Pinned dependencies.** Third-party versions are pinned and hash-locked
-  (uPlot vendored); regression tests guard each pinned dependency's
-  known failures.
+  (uPlot vendored).
 - **NFR-13 Runtime lifetime.** The embedded Python runtime is upgraded within the support
   contract term [N years, to be set] (Python 3.14 Windows binaries end around Oct 2027).
 - **NFR-14 Performance as a tracked risk.** Until reference hardware is available,
