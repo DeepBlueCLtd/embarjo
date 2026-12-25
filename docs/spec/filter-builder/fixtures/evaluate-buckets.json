@@ -1,7 +1,7 @@
 {
   "$schema": "../../fixture.schema.json",
   "operation": "evaluateBuckets",
-  "description": "evaluateBuckets(columns, buckets, filter): indices of the overview buckets kept (a bucket is kept when the filter could hold for some value in it). Each bucket maps a parameter to {min, max}, {values}, or null. expect.kept is the index list.",
+  "description": "evaluateBuckets(columns, buckets, filter): indices of the overview buckets kept (a bucket is kept when the filter could hold for some value in it). Each bucket maps a parameter to {min, max}, {values}, or null (no row has a value); \"gaps\": true beside them says some rows of the bucket have no value. expect.kept is the index list.",
   "cases": [
     {
       "id": "EB-01",
@@ -857,6 +857,188 @@
         ]
       },
       "note": "OQ-01 decided: an empty bucket is unknown."
+    },
+    {
+      "id": "EB-13",
+      "rules": [
+        "FB-38"
+      ],
+      "status": "required",
+      "title": "isNull keeps a bucket in which some rows have no value",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "label": "text"
+        },
+        "buckets": [
+          {
+            "depth": {
+              "min": 10,
+              "max": 30,
+              "gaps": true
+            },
+            "label": {
+              "values": [
+                "calm"
+              ]
+            }
+          },
+          {
+            "depth": {
+              "min": 35,
+              "max": 50
+            },
+            "label": {
+              "values": [
+                "rough"
+              ],
+              "gaps": true
+            }
+          },
+          {
+            "depth": null,
+            "label": null
+          }
+        ],
+        "filter": {
+          "op": "isNull",
+          "args": [
+            {
+              "property": "depth"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "kept": [
+          0,
+          2
+        ]
+      },
+      "note": "Bucket 0 has depths from 10 to 30 and some rows without one."
+    },
+    {
+      "id": "EB-14",
+      "rules": [
+        "FB-38"
+      ],
+      "status": "required",
+      "title": "not isNull keeps every bucket in which some row has a value",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "label": "text"
+        },
+        "buckets": [
+          {
+            "depth": {
+              "min": 10,
+              "max": 30,
+              "gaps": true
+            },
+            "label": {
+              "values": [
+                "calm"
+              ]
+            }
+          },
+          {
+            "depth": {
+              "min": 35,
+              "max": 50
+            },
+            "label": {
+              "values": [
+                "rough"
+              ],
+              "gaps": true
+            }
+          },
+          {
+            "depth": null,
+            "label": null
+          }
+        ],
+        "filter": {
+          "op": "not",
+          "args": [
+            {
+              "op": "isNull",
+              "args": [
+                {
+                  "property": "label"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "kept": [
+          0,
+          1
+        ]
+      },
+      "note": "Bucket 1 has rows with and without a label, so both isNull and its opposite could hold there."
+    },
+    {
+      "id": "EB-15",
+      "rules": [
+        "FB-38"
+      ],
+      "status": "required",
+      "title": "Gaps do not change other comparisons",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "label": "text"
+        },
+        "buckets": [
+          {
+            "depth": {
+              "min": 10,
+              "max": 30,
+              "gaps": true
+            },
+            "label": {
+              "values": [
+                "calm"
+              ]
+            }
+          },
+          {
+            "depth": {
+              "min": 35,
+              "max": 50
+            },
+            "label": {
+              "values": [
+                "rough"
+              ],
+              "gaps": true
+            }
+          },
+          {
+            "depth": null,
+            "label": null
+          }
+        ],
+        "filter": {
+          "op": ">",
+          "args": [
+            {
+              "property": "depth"
+            },
+            30
+          ]
+        }
+      },
+      "expect": {
+        "kept": [
+          1
+        ]
+      },
+      "note": "Rows without a depth make the comparison unknown for those rows only."
     }
   ]
 }

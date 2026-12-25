@@ -165,14 +165,20 @@ function bucketLookup(level: Level, g: number) {
     if (name === 'geometry') return pos(level.lon[g]!, level.lat[g]!);
     const c = level.columns[name];
     if (!c) return undefined;
+    const n = level.n[g]!;
     if (c.kind === 'continuous')
       return Number.isNaN(c.min[g]!)
         ? { type: 'null' }
-        : { type: 'num', lo: c.min[g]!, hi: c.max[g]! };
+        : { type: 'num', lo: c.min[g]!, hi: c.max[g]!, gaps: c.values[g]! < n };
     if (c.kind === 'circular')
-      return Number.isNaN(c.cmean[g]!) ? { type: 'null' } : { type: 'num', lo: 0, hi: 360 };
+      return Number.isNaN(c.cmean[g]!)
+        ? { type: 'null' }
+        : { type: 'num', lo: 0, hi: 360, gaps: c.values[g]! < n };
+    const counted = Object.values(c.counts[g]!).reduce((a, b) => a + b, 0);
     const keys = Object.keys(c.counts[g]!);
-    return keys.length ? { type: 'set', values: new Set(keys) } : { type: 'null' };
+    return keys.length
+      ? { type: 'set', values: new Set(keys), gaps: counted < n }
+      : { type: 'null' };
   };
 }
 

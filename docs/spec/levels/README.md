@@ -42,7 +42,10 @@ flowchart LR
   | circular (degrees) | `{name}_cmean`, `{name}_cspread` | circular mean and spread (LVL-05) |
   | categorical or text | `{name}_mode`, `{name}_counts` | most common value and a map value → count (LVL-06) |
 
-  A numeric parameter without a kind is continuous.
+  A numeric parameter without a kind is continuous. Each bucket also keeps, per
+  parameter, how many of its rows have a value (for a categorical parameter, the sum of
+  its counts). It is not part of any response; filtering uses it to tell a bucket in which
+  some rows have no value (FB-38).
 - **LVL-05 [Required]** Circular statistics over the finite values `d₁…dₙ` in degrees:
   `S = Σ sin dᵢ`, `C = Σ cos dᵢ`, `R = √(S² + C²) / n`. Mean = `atan2(S, C)` in degrees,
   rounded to 6 decimals and brought into `[0, 360)`; spread = `1 − R`, rounded to 6

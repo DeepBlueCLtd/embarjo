@@ -34,12 +34,16 @@ Num = npt.NDArray[np.float64]
 class NumEnv:
     lo: Num
     hi: Num
+    #: Buckets only: true where some row of the bucket has no value (``isNull`` could hold).
+    gaps: Bool | None = None
 
 
 @dataclass
 class SetEnv:
     #: One set of values per row or bucket.
     values: list[frozenset[str]]
+    #: Buckets only: true where some row of the bucket has no value.
+    gaps: Bool | None = None
 
 
 @dataclass
@@ -266,11 +270,16 @@ class Evaluator:
             v = self.operand(args[0])
             if isinstance(v, NullEnv):
                 return self.true()
-            if isinstance(v, NumEnv):
-                return known_truth(np.isnan(v.lo), np.isnan(v.lo))
-            if isinstance(v, SetEnv):
-                m = np.array([not s for s in v.values], dtype=bool)
-                return known_truth(m, m)
+            if isinstance(v, NumEnv | SetEnv):
+                if isinstance(v, NumEnv):
+                    empty = np.isnan(v.lo)
+                else:
+                    empty = np.array([not s for s in v.values], dtype=bool)
+                if v.gaps is None:
+                    return known_truth(empty, empty)
+                # A bucket with some rows that have a value and some that do not: missing
+                # could hold, and could fail. With no value at all it must hold.
+                return Truth(empty | v.gaps, empty, ~empty)
             return self.false()
         if op == "like":
             v = self.operand(args[0])

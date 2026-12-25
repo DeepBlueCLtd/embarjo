@@ -17,8 +17,15 @@ export interface ColumnSet {
 }
 
 export type LevelColumn =
-  | { kind: 'continuous'; min: Float64Array; max: Float64Array; mean: Float64Array }
-  | { kind: 'circular'; cmean: Float64Array; cspread: Float64Array }
+  /** `values`: how many rows of the bucket have a value, so a filter can tell some do not. */
+  | {
+      kind: 'continuous';
+      min: Float64Array;
+      max: Float64Array;
+      mean: Float64Array;
+      values: Int32Array;
+    }
+  | { kind: 'circular'; cmean: Float64Array; cspread: Float64Array; values: Int32Array }
   | { kind: 'categorical'; mode: (string | null)[]; counts: Record<string, number>[] };
 
 export interface Level {
@@ -106,11 +113,22 @@ export function buildLevel(
     if (c.kind === 'continuous') {
       const pick = (key: 'min' | 'max' | 'mean') =>
         Float64Array.from(at((col) => (col as typeof c)[key]));
-      out.columns[name] = { kind: c.kind, min: pick('min'), max: pick('max'), mean: pick('mean') };
+      out.columns[name] = {
+        kind: c.kind,
+        min: pick('min'),
+        max: pick('max'),
+        mean: pick('mean'),
+        values: Int32Array.from(at((col) => (col as typeof c).values)),
+      };
     } else if (c.kind === 'circular') {
       const pick = (key: 'cmean' | 'cspread') =>
         Float64Array.from(at((col) => (col as typeof c)[key]));
-      out.columns[name] = { kind: c.kind, cmean: pick('cmean'), cspread: pick('cspread') };
+      out.columns[name] = {
+        kind: c.kind,
+        cmean: pick('cmean'),
+        cspread: pick('cspread'),
+        values: Int32Array.from(at((col) => (col as typeof c).values)),
+      };
     } else {
       out.columns[name] = {
         kind: c.kind,
@@ -157,16 +175,19 @@ function buildPackLevel(
     if (kinds[name] === 'circular') {
       const cmean = new Float64Array(m);
       const cspread = new Float64Array(m);
+      const values = new Int32Array(m);
       groups.forEach(([a, b], g) => {
         const s = circularStats(Array.from(arr.subarray(a, b)));
         cmean[g] = s.cmean ?? NaN;
         cspread[g] = s.cspread ?? NaN;
+        for (let i = a; i < b; i++) if (Number.isFinite(arr[i]!)) values[g]!++;
       });
-      level.columns[name] = { kind: 'circular', cmean, cspread };
+      level.columns[name] = { kind: 'circular', cmean, cspread, values };
     } else {
       const min = new Float64Array(m);
       const max = new Float64Array(m);
       const avg = new Float64Array(m);
+      const values = new Int32Array(m);
       groups.forEach(([a, b], g) => {
         let lo = Infinity;
         let hi = -Infinity;
@@ -183,8 +204,9 @@ function buildPackLevel(
         min[g] = k ? lo : NaN;
         max[g] = k ? hi : NaN;
         avg[g] = k ? sum / k : NaN;
+        values[g] = k;
       });
-      level.columns[name] = { kind: 'continuous', min, max, mean: avg };
+      level.columns[name] = { kind: 'continuous', min, max, mean: avg, values };
     }
   }
   for (const [name, arr] of Object.entries(rows.text)) {

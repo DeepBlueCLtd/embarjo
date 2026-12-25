@@ -427,7 +427,7 @@ export function defineContractTests(target: Target): void {
         expect(p).toHaveProperty(k);
       }
     });
-    test('[AR-05] a level window in the last second of a bucket returns that bucket', async () => {
+    test('[FR-62] [AR-05] a level window in the last second of a bucket returns that bucket', async () => {
       // No bucket starts inside the window and it is not on whole seconds.
       const bucket = Math.floor(Date.parse(dataset.time_start) / 600_000) * 600_000;
       const start = bucket + 599_250;
@@ -438,7 +438,7 @@ export function defineContractTests(target: Target): void {
       expect(body.numberMatched).toBeGreaterThan(0);
       expect(body.numberMatched).toBeLessThanOrEqual(dataset.packs.length);
     });
-    test('[FR-34] exact filtering with no window, or an open one, covers the whole trip', async () => {
+    test('[FR-74] [FR-34] exact filtering with no window, or an open one, covers the whole trip', async () => {
       const filter = { op: '>', args: [{ property: 'temperature' }, -100] };
       for (const window of ['', '&datetime=../..', `&datetime=${dataset.time_start}/..`]) {
         const res = await c.send(
@@ -449,6 +449,31 @@ export function defineContractTests(target: Target): void {
         expect(res.status).toBe(200);
         expect(res.headers.get('x-uuv-filter-mode')).toBe('exact');
       }
+    });
+    test('[FR-66] [FR-32] a level filtered by "value is missing" keeps every bucket holding such a row', async () => {
+      const queryables = await c.getJson(
+        `/collections/observations/queryables?dataset=${dataset.id}`,
+      );
+      let checked = 0;
+      for (const name of Object.keys(queryables.properties)) {
+        const filter = { op: 'isNull', args: [{ property: name }] };
+        const ids = async (extra: string) => {
+          const res = await c.send(
+            'POST',
+            `/collections/observations-10m/items?${q()}&filter-lang=cql2-json${extra}`,
+            filter,
+          );
+          expect(res.status).toBe(200);
+          return ((await res.json()).features as { id: string }[]).map((f) => f.id);
+        };
+        // Exact filtering names the buckets that really hold a row with no value.
+        const exact = await ids('&raw-filter=true');
+        if (exact.length === 0) continue;
+        const kept = new Set(await ids(''));
+        expect(exact.filter((id) => !kept.has(id))).toEqual([]);
+        checked++;
+      }
+      expect(checked).toBeGreaterThan(0);
     });
     test('[FR-32] [FR-34] bucket filtering over-includes; raw-filter is exact', async () => {
       const filter = { op: '>', args: [{ property: 'temperature' }, 14] };

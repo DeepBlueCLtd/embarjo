@@ -592,8 +592,8 @@ strike it. None is settled until its mark is removed.
   minimum-to-maximum range could hold a matching value; a circular parameter's bucket is
   always kept when it has a value; a categorical parameter's bucket is tested against
   the values present in it. Bucket filtering may over-include but **never leaves out a
-  bucket that holds a matching row**. (Not met today for "value is missing", which drops
-  buckets where only some rows lack the value.)
+  bucket that holds a matching row**. This holds for "value is missing" too: a
+  bucket is kept when any of its rows lacks the value.
 - **FR-67 Climatology lookup and anomaly.** **[proposed]** The climatology value for a row is that
   of the grid cell whose centre is nearest the row's position, for the calendar month of
   the row's UTC time, with no interpolation in space or time. The anomaly is the
@@ -631,7 +631,7 @@ strike it. None is settled until its mark is removed.
   window is at least [60 s] long.
 - **FR-74 Measuring the exact-filter limit.** **[proposed]** The 31 days of FR-34 are measured from
   the window's start to its end; a window with an open end is measured to the end of the
-  trip. (Today's behaviour for an open end has not been checked.)
+  trip.
 
 ### 5.14 Checks and housekeeping not yet discussed
 

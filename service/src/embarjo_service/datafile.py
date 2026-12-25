@@ -21,7 +21,9 @@ import numpy as np
 
 from .levels import LEVELS, Level, build_pack_level
 
-FORMAT_VERSION = "2"  # 2: one row per sensor pack reading (decision record 0007)
+# 2: one row per sensor pack reading (decision record 0007).
+# 3: each bucket records how many rows have a value, per numeric parameter (OQ-28).
+FORMAT_VERSION = "3"
 
 
 @dataclass
@@ -133,6 +135,8 @@ def write(path: Path, data: DatasetData) -> None:
                     for k in keys:
                         lcols.append(f"{name}_{k}")
                         larrays.append(_nullable(c[k]))
+                    lcols.append(f"{name}_values")
+                    larrays.append(c["values"].tolist())
             con.execute(f"CREATE TABLE lvl_{lv.seconds} ({', '.join(q(c) for c in lcols)})")
             if larrays[0]:
                 con.executemany(
@@ -209,6 +213,7 @@ def read(path: Path) -> DatasetData:
                         "kind": kind,
                         "cmean": f64(lc[f"{name}_cmean"]),
                         "cspread": f64(lc[f"{name}_cspread"]),
+                        "values": np.array(lc[f"{name}_values"], dtype=np.int64),
                     }
                 elif f"{name}_mean" in lc:
                     lv.columns[name] = {
@@ -216,6 +221,7 @@ def read(path: Path) -> DatasetData:
                         "min": f64(lc[f"{name}_min"]),
                         "max": f64(lc[f"{name}_max"]),
                         "mean": f64(lc[f"{name}_mean"]),
+                        "values": np.array(lc[f"{name}_values"], dtype=np.int64),
                     }
             levels.append(lv)
         anns = [json.loads(b) for (b,) in con.execute("SELECT body FROM model_annotations")]

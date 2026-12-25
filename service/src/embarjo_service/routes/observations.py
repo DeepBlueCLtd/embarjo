@@ -169,11 +169,16 @@ def bucket_lookup(level: Level) -> Any:
         if c is None:
             return NullEnv() if name == "geometry" else None
         if c["kind"] == "continuous":
-            return NumEnv(c["min"], c["max"])
+            return NumEnv(c["min"], c["max"], c["values"] < level.n)
         if c["kind"] == "circular":
             missing = np.isnan(c["cmean"])
-            return NumEnv(np.where(missing, np.nan, 0.0), np.where(missing, np.nan, 360.0))
-        return SetEnv([frozenset(x.keys()) for x in c["counts"]])
+            return NumEnv(
+                np.where(missing, np.nan, 0.0),
+                np.where(missing, np.nan, 360.0),
+                c["values"] < level.n,
+            )
+        counted = np.array([sum(x.values()) for x in c["counts"]], dtype=np.int64)
+        return SetEnv([frozenset(x.keys()) for x in c["counts"]], counted < level.n)
 
     return lookup
 
