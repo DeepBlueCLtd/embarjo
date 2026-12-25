@@ -48,6 +48,9 @@ FR-59 to FR-61; FR-02, FR-11, FR-15, FR-19, FR-20, FR-22, FR-30, FR-32, FR-34, F
 FR-37, FR-46; AR-01, C-03, C-08 and NFR-12 brought in line with decision record 0006),
 awaiting sign-off. The same day, at the owner&#39;s choice, every other gap found was added
 as a requirement marked [proposed] (sections 5.13 and 5.14, NFR-15, V-13, V-14).
+25 December 2026: the owner answered each of those in turn. Confirmed: FR-62 to FR-66,
+FR-68, FR-70, FR-71, FR-78, V-13, V-14. Withdrawn: FR-79, NFR-15. The rest stay
+[proposed], each saying who or what it waits for; the 31 days of FR-34 are reopened.
 Pre-contract.
 <strong>Owner:</strong> project tech lead.
 <strong>Related documents:</strong> API contract <code>docs/api-contract.md</code> (v0.13);
@@ -672,26 +675,27 @@ verification with synthetic data: <strong>it is never enabled on a backend that 
 data and can be reached from a network.</strong></li>
 </ul>
 <h3 id="513-definitions-of-correct-answers">5.13 Definitions of correct answers</h3>
-<p>Every requirement in this section is <strong>[proposed]</strong>: it states today&#39;s behaviour, taken from the
-system specification, so that the owner, the scientists or the customer can confirm or
-strike it. None is settled until its mark is removed.</p>
+<p>Each requirement in this section states today&#39;s behaviour, taken from the system
+specification. The owner went through them on 25 December 2026: those without a mark
+are confirmed; those still marked <strong>[proposed]</strong> say who or what they wait for and are
+not settled until the mark is removed.</p>
 <ul>
-<li id="FR-62" class="req"><a class="anchor" href="#FR-62" aria-label="Link to FR-62">#</a><strong>FR-62 Window bounds.</strong> <strong>[proposed]</strong> A time window includes both its start instant and its end
+<li id="FR-62" class="req"><a class="anchor" href="#FR-62" aria-label="Link to FR-62">#</a><strong>FR-62 Window bounds.</strong> A time window includes both its start instant and its end
 instant. On an overview level a window selects every bucket that overlaps it, so a
 window lying inside one bucket selects that bucket.</li>
-<li id="FR-63" class="req"><a class="anchor" href="#FR-63" aria-label="Link to FR-63">#</a><strong>FR-63 Overview buckets.</strong> <strong>[proposed]</strong> Buckets are aligned to the epoch (a bucket starts at a
+<li id="FR-63" class="req"><a class="anchor" href="#FR-63" aria-label="Link to FR-63">#</a><strong>FR-63 Overview buckets.</strong> Buckets are aligned to the epoch (a bucket starts at a
 whole multiple of its length since 1970-01-01T00:00:00Z). Each bucket holds its row
 count. Missing values are ignored in its statistics; a bucket with no value for a
 parameter has missing statistics for it.</li>
-<li id="FR-64" class="req"><a class="anchor" href="#FR-64" aria-label="Link to FR-64">#</a><strong>FR-64 Bucket position.</strong> <strong>[proposed]</strong> A bucket&#39;s position is the arithmetic mean of its
+<li id="FR-64" class="req"><a class="anchor" href="#FR-64" aria-label="Link to FR-64">#</a><strong>FR-64 Bucket position.</strong> A bucket&#39;s position is the arithmetic mean of its
 latitudes and the circular mean of its longitudes, so a track across ±180° does not
 average to 0°.</li>
-<li id="FR-65" class="req"><a class="anchor" href="#FR-65" aria-label="Link to FR-65">#</a><strong>FR-65 Circular and categorical statistics.</strong> <strong>[proposed]</strong> For directions d in degrees, with
+<li id="FR-65" class="req"><a class="anchor" href="#FR-65" aria-label="Link to FR-65">#</a><strong>FR-65 Circular and categorical statistics.</strong> For directions d in degrees, with
 S = Σ sin d, C = Σ cos d and R = √(S² + C²) / n: the mean is atan2(S, C) brought into
 [0, 360) and the spread is 1 − R, both rounded to 6 decimals. The most common value of
 a categorical parameter ignores missing and empty values; a tie goes to the value that
 sorts first in plain character order.</li>
-<li id="FR-66" class="req"><a class="anchor" href="#FR-66" aria-label="Link to FR-66">#</a><strong>FR-66 Bucket filtering.</strong> <strong>[proposed]</strong> On an overview level a filter keeps a bucket when its
+<li id="FR-66" class="req"><a class="anchor" href="#FR-66" aria-label="Link to FR-66">#</a><strong>FR-66 Bucket filtering.</strong> On an overview level a filter keeps a bucket when its
 minimum-to-maximum range could hold a matching value; a circular parameter&#39;s bucket is
 always kept when it has a value; a categorical parameter&#39;s bucket is tested against
 the values present in it. Bucket filtering may over-include but <strong>never leaves out a
@@ -700,20 +704,22 @@ bucket is kept when any of its rows lacks the value.</li>
 <li id="FR-67" class="req"><a class="anchor" href="#FR-67" aria-label="Link to FR-67">#</a><strong>FR-67 Climatology lookup and anomaly.</strong> <strong>[proposed]</strong> The climatology value for a row is that
 of the grid cell whose centre is nearest the row&#39;s position, for the calendar month of
 the row&#39;s UTC time, with no interpolation in space or time. The anomaly is the
-measured value minus the climatology value. Only surface monthly means are used.</li>
-<li id="FR-68" class="req"><a class="anchor" href="#FR-68" aria-label="Link to FR-68">#</a><strong>FR-68 Gaps.</strong> <strong>[proposed]</strong> At a file boundary, any step other than exactly the recorder
+measured value minus the climatology value. Only surface monthly means are used.
+<em>For the scientists to confirm (owner, 25 December 2026).</em></li>
+<li id="FR-68" class="req"><a class="anchor" href="#FR-68" aria-label="Link to FR-68">#</a><strong>FR-68 Gaps.</strong> At a file boundary, any step other than exactly the recorder
 interval (1 s) is reported as a gap (longer) or an overlap (shorter). In panels and
 enrichments, a step longer than 1.5 times the median step starts a new contiguous run
 (FR-32, FR-44).</li>
-<li id="FR-69" class="req"><a class="anchor" href="#FR-69" aria-label="Link to FR-69">#</a><strong>FR-69 Trip file layout.</strong> <strong>[proposed]</strong> Trip files are UTF-8 text with LF or CRLF line ends
+<li id="FR-69" class="req"><a class="anchor" href="#FR-69" aria-label="Link to FR-69">#</a><strong>FR-69 Trip file layout.</strong> <strong>[proposed]</strong> <em>A working assumption until real files arrive, for the
+customer to confirm (owner, 25 December 2026).</em> Trip files are UTF-8 text with LF or CRLF line ends
 and one header line. Columns are taken by position: time, latitude, longitude, then
 one column per parameter. Time is an ISO 8601 UTC timestamp ending in <code>Z</code>
 (<code>YYYY-MM-DDTHH:MM:SS</code>, optional fraction); any other form quarantines the row (FR-06),
 as does a latitude beyond ±90 or a longitude beyond ±180. An empty measurement is a
 missing value, never 0. To be replaced by the real layout when it is known (§9).</li>
-<li id="FR-70" class="req"><a class="anchor" href="#FR-70" aria-label="Link to FR-70">#</a><strong>FR-70 Resolution of last resort.</strong> <strong>[proposed]</strong> If even the 1 h overview level holds more
+<li id="FR-70" class="req"><a class="anchor" href="#FR-70" aria-label="Link to FR-70">#</a><strong>FR-70 Resolution of last resort.</strong> If even the 1 h overview level holds more
 than 200 000 buckets for a window (AR-05), the 1 h level is used all the same.</li>
-<li id="FR-71" class="req"><a class="anchor" href="#FR-71" aria-label="Link to FR-71">#</a><strong>FR-71 Alignment details.</strong> <strong>[proposed]</strong> In <code>align</code> (FR-23) a reading exactly at the tolerance
+<li id="FR-71" class="req"><a class="anchor" href="#FR-71" aria-label="Link to FR-71">#</a><strong>FR-71 Alignment details.</strong> In <code>align</code> (FR-23) a reading exactly at the tolerance
 counts as within it, and one reading may be matched to more than one row of the
 timeline pack.</li>
 <li id="FR-72" class="req"><a class="anchor" href="#FR-72" aria-label="Link to FR-72">#</a><strong>FR-72 Enrichment definitions.</strong> <strong>[proposed]</strong> For the enrichments of FR-43:<ul>
@@ -728,42 +734,57 @@ run.</li>
 <li>Regression: ordinary least squares of y on x, with slope, intercept and R².</li>
 <li>Correlation matrix: Pearson, over the rows where both parameters are present.</li>
 <li>k-means: each parameter standardised; saved centroids if present, otherwise
-k-means++ with a fixed seed; at most 100 iterations; [k = 3 by default].</li>
+k-means++ with a fixed seed; at most 100 iterations; [k = 3 by default].
+<em>All of this is for the scientists to confirm (owner, 25 December 2026).</em></li>
 </ul>
 </li>
 <li id="FR-73" class="req"><a class="anchor" href="#FR-73" aria-label="Link to FR-73">#</a><strong>FR-73 Size limits.</strong> <strong>[proposed]</strong> A climatology holds at most [20 000 000] values across its
 served variables; one climatology query returns at most [500 000] cells; a context&#39;s
-window is at least [60 s] long.</li>
+window is at least [60 s] long.
+<em>To review once real data and
+the lab hardware are available (owner, 25 December 2026).</em></li>
 <li id="FR-74" class="req"><a class="anchor" href="#FR-74" aria-label="Link to FR-74">#</a><strong>FR-74 Measuring the exact-filter limit.</strong> <strong>[proposed]</strong> The 31 days of FR-34 are measured from
 the window&#39;s start to its end; a window with an open end is measured to the end of the
-trip.</li>
+trip.
+<em>Stays proposed while the 31 days
+themselves are reopened (FR-34, section 9).</em></li>
 </ul>
 <h3 id="514-checks-and-housekeeping-not-yet-discussed">5.14 Checks and housekeeping not yet discussed</h3>
-<p>Every requirement in this section is <strong>[proposed]</strong>. None describes built behaviour unless it says
-so; each is a gap offered for the owner to accept, change or strike.</p>
+<p>None of these describes built behaviour unless it says so. The owner went through them
+on 25 December 2026: FR-78 is confirmed, FR-79 is withdrawn, and those still marked
+<strong>[proposed]</strong> say what they wait for.</p>
 <ul>
 <li id="FR-75" class="req"><a class="anchor" href="#FR-75" aria-label="Link to FR-75">#</a><strong>FR-75 Checking the clock assumption.</strong> <strong>[proposed]</strong> CON-03 assumes the packs&#39; clocks do not
 drift. The import summary reports when the offset between two packs&#39; readings changes
 over the trip by more than the alignment tolerance, so a broken assumption is seen.
-Nothing is corrected.</li>
+Nothing is corrected.
+<em>Waits for real data to show whether the clocks drift (owner, 25 December
+2026).</em></li>
 <li id="FR-76" class="req"><a class="anchor" href="#FR-76" aria-label="Link to FR-76">#</a><strong>FR-76 Implausible positions.</strong> <strong>[proposed]</strong> A position that implies a speed above [limit to
 be set] from the previous reading is reported in the import summary. The row is kept:
-only unreadable or out-of-range positions are quarantined (FR-69).</li>
+only unreadable or out-of-range positions are quarantined (FR-69).
+<em>Waits for real data (owner, 25 December
+2026).</em></li>
 <li id="FR-77" class="req"><a class="anchor" href="#FR-77" aria-label="Link to FR-77">#</a><strong>FR-77 Annotation content.</strong> <strong>[proposed]</strong> An annotation holds: id, the dataset&#39;s source file
 hashes, time start and end (UTC) or none, an area or none, note, tags, source (manual
 or model), model name and version, pack (FR-47, §9), created and modified times. The
 CSV and GeoJSON exports (FR-56) carry all of these; the CSV gives the area both as its
-bounding box and whole, as well-known text (owner&#39;s choice). (Built so.)</li>
-<li id="FR-78" class="req"><a class="anchor" href="#FR-78" aria-label="Link to FR-78">#</a><strong>FR-78 Local time.</strong> <strong>[proposed]</strong> &quot;Local time&quot; (FR-37) is the time zone of the PC, with the
-offset in force at each instant shown, so a day with a clock change shows both offsets.</li>
-<li id="FR-79" class="req"><a class="anchor" href="#FR-79" aria-label="Link to FR-79">#</a><strong>FR-79 Results leaving the lab.</strong> <strong>[proposed]</strong> Saved images and annotation exports are written
-only where the analyst chooses and are never sent anywhere by the app. They hold
-positions and times from real trips; how they are handled outside the lab is for the
-lab&#39;s own rules, and the analyst guide says so.</li>
+bounding box and whole, as well-known text (owner&#39;s choice, 25 December 2026). Built
+so. <em>Still waits for the analysts to say what an export needs (owner, 25 December
+2026).</em></li>
+<li id="FR-78" class="req"><a class="anchor" href="#FR-78" aria-label="Link to FR-78">#</a><strong>FR-78 Local time.</strong> &quot;Local time&quot; (FR-37) is the time zone of the PC, with the
+offset in force at each instant shown, so a day with a clock change shows both offsets.
+(Not yet built: today local times are shown without their offset.)</li>
+<li><em>Withdrawn:</em> <strong>FR-79</strong> (25 December 2026, owner). It was proposed and never
+confirmed: a statement on saved images and exports leaving the lab. CON-08 and the
+offline rule stand as they are.</li>
 <li id="FR-80" class="req"><a class="anchor" href="#FR-80" aria-label="Link to FR-80">#</a><strong>FR-80 Housekeeping.</strong> <strong>[proposed]</strong> There is no limit on the number of datasets. The Datasets
 browser shows total disk use and free space. Deleting a dataset frees its file at
 once. Removing the app means deleting the app folder and, if wanted, the user data
-folder; nothing else is left on the PC.</li>
+folder; nothing else is left on the PC.
+<em>Waits until the lab PC&#39;s disk and typical dataset sizes are known (owner, 25 December
+2026). Built today: each dataset shows its size and deleting frees its file; total disk
+use and free space are not shown.</em></li>
 </ul>
 <hr>
 <h2 id="6-non-functional-requirements">6. Non-functional requirements</h2>
@@ -804,10 +825,9 @@ contract term [N years, to be set] (Python 3.14 Windows binaries end around Oct 
 <li id="NFR-14" class="req"><a class="anchor" href="#NFR-14" aria-label="Link to NFR-14">#</a><strong>NFR-14 Performance as a tracked risk.</strong> Until reference hardware is available,
 NFR-02 and NFR-03 are tracked using performance-test trends; they become release gates
 once it is.</li>
-<li id="NFR-15" class="req"><a class="anchor" href="#NFR-15" aria-label="Link to NFR-15">#</a><strong>NFR-15 Faster than the legacy display.</strong> <strong>[proposed]</strong> Each of the three repeated analyst tasks
-(CON-02) is timed with analysts on the legacy display and on this app; the app is no
-slower on any, and faster by [margin to be set] on at least [two]. The tasks are still
-to be defined (§9).</li>
+<li><em>Withdrawn:</em> <strong>NFR-15</strong> (25 December 2026, owner). It was proposed and never
+confirmed: a timed comparison with the legacy display. Speed is judged by NFR-02 and
+NFR-03.</li>
 </ul>
 <hr>
 <h2 id="7-operational-requirements">7. Operational requirements</h2>
@@ -870,10 +890,13 @@ on Linux and Windows.</li>
 hash, listing every current requirement with its verification method and links to the
 evidence that its tests passed in that build, and flagging any requirement verified by
 test with no test or a failing or skipped test; plus a <strong>software bill of materials</strong> and a <strong>licence scan</strong> of all dependencies.</li>
-<li id="V-13" class="req"><a class="anchor" href="#V-13" aria-label="Link to V-13">#</a><strong>V-13 Independent expected answers.</strong> <strong>[proposed]</strong> Numeric answers (stored rows, overview
+<li id="V-13" class="req"><a class="anchor" href="#V-13" aria-label="Link to V-13">#</a><strong>V-13 Independent expected answers.</strong> Numeric answers (stored rows, overview
 levels, filters, climatology comparison, alignment, enrichments) are verified against
-expected values worked out independently of the implementation, not recorded from it.</li>
-<li id="V-14" class="req"><a class="anchor" href="#V-14" aria-label="Link to V-14">#</a><strong>V-14 Example model reference results.</strong> <strong>[proposed]</strong> Each example model shipped with the
+expected values worked out independently of the implementation, not recorded from it.
+Not yet covered this way (<code>docs/vv-strategy.md</code>, VV-15): model outputs other than the
+example models&#39; cases (V-14), climatology lookup, annotations, and arithmetic and
+spatial filter operations.</li>
+<li id="V-14" class="req"><a class="anchor" href="#V-14" aria-label="Link to V-14">#</a><strong>V-14 Example model reference results.</strong> Each example model shipped with the
 scientist guide has stated reference inputs, expected outputs and tolerances, and a
 test that checks them (<code>docs/vv-strategy.md</code>, VV-02 to VV-04).</li>
 </ul>
@@ -892,9 +915,19 @@ whether a filter may ever compare packs (today a filter tests one row, so it can
 <li>Climatology depth: the owner expects analysts to ask for horizontal slices through the
 ocean on the map, but a climatology with depth levels is refused today (surface monthly
 means only). To settle with the scientists&#39; file.</li>
-<li>Sections 5.13 and 5.14, NFR-15, V-13 and V-14 are wholly [proposed]: each is to be
-confirmed, changed or struck by the owner, the scientists (FR-64, FR-65, FR-67, FR-72)
-or the customer (FR-69).</li>
+<li>Still [proposed] after the owner&#39;s review of 25 December 2026: for the scientists,
+FR-67 and FR-72; for the customer once real files arrive, FR-69; for real data and
+hardware, FR-73, FR-75, FR-76 and FR-80; for the analysts, FR-77.</li>
+<li><strong>The 31 days of FR-34 are reopened</strong> (owner, 25 December 2026): a single trip is
+expected to be several months long, so an exact filter cannot cover a whole trip.
+FR-74 stays proposed until this is settled. Built today: only the part of the window
+inside the trip is measured, and exactly 31 days is allowed.
+Until the owner decides, 31 days stays the working limit and FR-34 is unchanged.
+Measured on synthetic data, an 8-month dataset with two packs
+(<code>docs/spikes/import-performance.md</code>; decision record 0011): exact filtering over 31
+days took 10.5 s, against the 5 s of NFR-02, and a filter over the raw rows of the
+whole trip took 78 s. So the limit as it stands already misses NFR-02 on a
+long trip, and lifting it would miss by more.</li>
 <li>FR-50 names one dataset, window and context in the status footer; with several
 contexts the app shows the first. To decide which is right.</li>
 <li>Whether the three repeated tasks can all be expressed as presets: walkthrough with
@@ -913,4 +946,4 @@ sandboxing of scientist models (scientists are trusted); GDAL; DuckDB; segment s
 observation data; IE11 and Edge Legacy; CSV upload or drag-and-drop import; a
 diagnostics-bundle button; capturing browser errors into server logs; analysts editing
 model annotations; automatic backups.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c23c961f5721165abb0f7d77fc4635464138aeec/docs/srd.md"><code>docs/srd.md</code></a> at <code>c23c961</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/f66adb6759eeabdf1185f78beedf9b643e9676c5/docs/srd.md"><code>docs/srd.md</code></a> at <code>f66adb6</code></p></main></body></html>
