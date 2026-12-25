@@ -415,6 +415,7 @@ recorded as an ADR in `docs/decisions/`.
 | How a build worker is started and read | `service/src/embarjo_service/runner.py` (PC), `service/src/embarjo_service/hosted.py` (browser) |
 | The service in the browser, its page, the Pyodide version | `verify/README.md`, `tools/pyodide/lock.json` |
 | What the two-Pyodide spike measured on real devices (timings, memory, isolation lessons) | `docs/spikes/pyodide-two-interpreters.md` |
+| How import time and memory grow with trip length (1, 3 and 8 months on the real service), and the scripts that measure it | `docs/spikes/import-performance.md`, `tools/perf/` |
 | Why something was decided | `docs/decisions/`, then `docs/history.md` |
 | A term | `docs/glossary.md` |
 
