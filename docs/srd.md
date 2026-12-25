@@ -823,6 +823,12 @@ the requirements on testing:
   expected to be several months long, so an exact filter cannot cover a whole trip.
   FR-74 stays proposed until this is settled. Built today: only the part of the window
   inside the trip is measured, and exactly 31 days is allowed.
+  Until the owner decides, 31 days stays the working limit and FR-34 is unchanged.
+  Measured on synthetic data, an 8-month dataset with two packs
+  (`docs/spikes/import-performance.md`; decision record 0011): exact filtering over 31
+  days took 10.5 s, against the 5 s of NFR-02, and a filter over the raw rows of the
+  whole trip took 78 s. So the limit as it stands already misses NFR-02 on a
+  long trip, and lifting it would miss by more.
 - FR-50 names one dataset, window and context in the status footer; with several
   contexts the app shows the first. To decide which is right.
 - Whether the three repeated tasks can all be expressed as presets: walkthrough with
