@@ -39,6 +39,8 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 <p>Models turn a trip&#39;s measured data into derived parameters and annotations. They run when
 a trip is imported or rebuilt, and on a cold start; never during replay or from the
 analyst&#39;s browser. This guide covers writing, testing and registering one.</p>
+<p>Every model also needs a model document, so that it can be reimplemented and verified:
+see <a href="models/README.html">Documenting a model</a> for the template, guidance and samples.</p>
 <h2 id="1-a-model-is-one-python-file">1. A model is one Python file</h2>
 <pre><code>import numpy as np
 from embarjo_helper import Chunk, Context, Result
@@ -140,5 +142,6 @@ fine); and the 12 calendar months once each. The app keeps its own copy in
 <h2 id="examples">Examples</h2>
 <p><code>helper/examples/models/</code> holds the demo models: <code>surface_temp.py</code>,
 <code>front_detector.py</code>, <code>turn_rate.py</code>, and two deliberately bad ones, <code>bad_crash.py</code> and
-<code>bad_hang.py</code>.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e708c7daa03c5ddb4fc6bffd0835db31f0c47a86/docs/scientist-guide.md"><code>docs/scientist-guide.md</code></a> at <code>e708c7d</code></p></main></body></html>
+<code>bad_hang.py</code>. Each of the first three has a model document in
+<code>docs/models/</code>.</p>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/69336ce1f2af899818be32479e04d64a906d44e1/docs/scientist-guide.md"><code>docs/scientist-guide.md</code></a> at <code>69336ce</code></p></main></body></html>

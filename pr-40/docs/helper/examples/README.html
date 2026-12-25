@@ -42,4 +42,7 @@ derived parameters and annotations. <code>bad_crash.py</code> and <code>bad_hang
 to show that a failing model fails alone (FR-25, V-05).</p>
 <p>Try one through the same chunked runner the import uses:</p>
 <pre><code>uv run embarjo-model test helper/examples/models/front_detector.py --with helper/examples/models/surface_temp.py</code></pre>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e708c7daa03c5ddb4fc6bffd0835db31f0c47a86/helper/examples/README.md"><code>helper/examples/README.md</code></a> at <code>e708c7d</code></p></main></body></html>
+<p>Each demo model (not the two bad ones) has a model document in <code>docs/models/</code>, with
+verification cases that <code>helper/tests/test_model_docs.py</code> runs against it. Change a model
+and its document together.</p>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/69336ce1f2af899818be32479e04d64a906d44e1/helper/examples/README.md"><code>helper/examples/README.md</code></a> at <code>69336ce</code></p></main></body></html>

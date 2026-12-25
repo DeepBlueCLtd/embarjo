@@ -76,8 +76,9 @@ is ten times the 5 s of NFR-02 and grows with trip length.</p>
 <td>The real service on a fresh user data folder, driven over HTTP through <code>trip-import</code>; stage times from the job&#39;s progress messages, memory from the operating system, sampled four times a second. One run per size, not repeated</td>
 </tr>
 </tbody></table>
-<p>Assumptions to challenge: that months arrive as <strong>one trip</strong> (many short trips would
-behave like the small cases, one after another), and two packs.</p>
+<p>The owner confirmed on 25 December 2026 that a single real trip is likely to hold
+<strong>several months</strong> of data, so the one-trip cases here are the real ones and the memory
+limit blocks real use. Two packs remains an assumption.</p>
 <h2 id="results">Results</h2>
 <table>
 <thead>
@@ -256,4 +257,4 @@ uv run python tools/perf/time_import.py /tmp/perf/trips/m1 /tmp/perf/work-m1</co
 <p>The first writes a synthetic trip (about 15 MB per pack per day); the second starts the
 service on a fresh user data folder under the work folder, imports the trip and prints
 the timings as JSON. Limit memory first (<code>ulimit -v 13000000</code>) for anything over a month.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e708c7daa03c5ddb4fc6bffd0835db31f0c47a86/docs/spikes/import-performance.md"><code>docs/spikes/import-performance.md</code></a> at <code>e708c7d</code></p></main><script src="../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/69336ce1f2af899818be32479e04d64a906d44e1/docs/spikes/import-performance.md"><code>docs/spikes/import-performance.md</code></a> at <code>69336ce</code></p></main><script src="../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

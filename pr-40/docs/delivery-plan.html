@@ -153,6 +153,16 @@ iPad layout; (4) add a model and rebuild, and the hung model; (5) the analyst qu
 All five steps are built (2 to 5 in one pull request, at the owner&#39;s request).
 Added afterwards at the owner&#39;s request (20 December 2026): a fifth process, layouts
 and favourites, showing what the client keeps in the browser&#39;s database.</li>
+<li id="D-17" class="req"><a class="anchor" href="#D-17" aria-label="Link to D-17">#</a><strong>D-17 Model documents</strong> (owner&#39;s direction, 25 December 2026): scientists document
+each model so that it can be reimplemented in Python and verified from the document
+alone. <code>docs/models/README.md</code> is the how-to guide, <code>docs/models/template.md</code> the
+template, and each demo model has a document there with verification cases in
+<code>docs/models/cases/</code>, whose expected values are worked out by hand and not recorded
+from the model. All are published on the project site. Acceptance: a test fails if a
+demo model has no document, if a document departs from the template or disagrees with
+the model&#39;s descriptor, or if the model&#39;s answers differ from a documented case.
+Not yet decided: where documents for scientists&#39; own models are kept, and whether
+registration requires one.</li>
 </ul>
 <h2 id="4-packaging-and-release">4. Packaging and release</h2>
 <ul>
@@ -1083,4 +1093,4 @@ citations as <code>[FR-01]</code>-style tags in test titles; generator location 
 <li><strong>Mock-first and the service.</strong> Starting the service before M2 would revisit decision
 0002 item 1. <strong>Taken:</strong> D-10 kept.</li>
 </ol>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e708c7daa03c5ddb4fc6bffd0835db31f0c47a86/docs/delivery-plan.md"><code>docs/delivery-plan.md</code></a> at <code>e708c7d</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/69336ce1f2af899818be32479e04d64a906d44e1/docs/delivery-plan.md"><code>docs/delivery-plan.md</code></a> at <code>69336ce</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

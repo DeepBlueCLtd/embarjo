@@ -2,7 +2,7 @@
   "target": "pr-40",
   "pr": 40,
   "title": "Measure import time and memory at 1, 3 and 8 months",
-  "sha": "e708c7daa03c5ddb4fc6bffd0835db31f0c47a86",
-  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51755639527",
-  "updated": "2026-12-25T08:37:05.711Z"
+  "sha": "69336ce1f2af899818be32479e04d64a906d44e1",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51784301904",
+  "updated": "2026-12-25T12:26:24.031Z"
 }
