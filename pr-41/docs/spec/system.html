@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The system · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-41</span></b><a href="../../../pr-41/">App preview</a><a href="../../../pr-41/docs/">Documentation</a><a href="../../../pr-41/docs/#blog">Blog</a><a href="../../../pr-41/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="the-system">The system</h1>
+<p>embarjo is an offline, single-user desktop application for analysing recorded trips. A
+browser client talks to a local service over HTTP; the service reads trip data that an
+import step has prepared. Nothing reaches the network beyond the local machine.</p>
+<pre class="mermaid">flowchart LR
+  user([Analyst]) --&gt; client
+  subgraph client [Browser client]
+    panels[Panels: plot, map, table, …]
+    fb[Filter Builder]:::spec
+    dl[Data layer]
+  end
+  subgraph service [Local service, 127.0.0.1 only]
+    api[OGC-style HTTP API]
+    eval[Filter evaluation]:::spec
+    store[(Prepared trip data and overview levels)]
+    jobs[Job queue and build worker]
+    models[Model runner]
+  end
+  cli[Command-line tool] -- registry, mapping, climatology --&gt; api
+  jobs --&gt; models --&gt; store
+  fb -- filter chips --&gt; dl
+  panels -- needs --&gt; dl
+  dl -- one query at a time --&gt; api
+  api --&gt; eval --&gt; store
+  classDef spec fill:#dff3e4,stroke:#2e7d4f</pre>
+<p>Every part is specified; the green ones were the pilot. The <a href="README.html">index</a> lists the
+slices. The HTTP API follows OGC API – Features (with Part 3
+filtering in CQL2-JSON) for data, and OGC API – Processes for long-running jobs. A
+browser-only mock implements the same API so the client can run without the service; it
+must behave identically.</p>
+<h2 id="cross-cutting-rules">Cross-cutting rules</h2>
+<ul>
+<li id="SYS-01" class="req"><a class="anchor" href="#SYS-01" aria-label="Link to SYS-01">#</a><strong>SYS-01 [Required]</strong> Times are UTC in storage and on the wire.</li>
+<li id="SYS-02" class="req"><a class="anchor" href="#SYS-02" aria-label="Link to SYS-02">#</a><strong>SYS-02 [Required]</strong> The client sends one data query at a time and talks to the service
+only through the HTTP API.</li>
+<li id="SYS-03" class="req"><a class="anchor" href="#SYS-03" aria-label="Link to SYS-03">#</a><strong>SYS-03 [Required]</strong> The service answers only requests addressed to the local machine.</li>
+<li id="SYS-04" class="req"><a class="anchor" href="#SYS-04" aria-label="Link to SYS-04">#</a><strong>SYS-04 [Required]</strong> Errors are JSON with an HTTP status and a short <code>code</code> (such as
+<code>InvalidFilter</code>) and a human <code>description</code>.</li>
+<li id="SYS-05" class="req"><a class="anchor" href="#SYS-05" aria-label="Link to SYS-05">#</a><strong>SYS-05 [Required]</strong> Nothing is silently changed: data that cannot be used is reported,
+not patched.</li>
+<li id="SYS-06" class="req"><a class="anchor" href="#SYS-06" aria-label="Link to SYS-06">#</a><strong>SYS-06 [Required]</strong> The service can be started with an optional
+<a href="verification/README.html">verification extension</a>: trace events and read-only inspect
+routes. It is off by default and no other part of the system depends on it.</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4141b4dfcb567fc5e4d6342f55fb757e7db5193a/docs/spec/system.md"><code>docs/spec/system.md</code></a> at <code>4141b4d</code></p></main><script src="../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

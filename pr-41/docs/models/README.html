@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Documenting a model · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-41</span></b><a href="../../../pr-41/">App preview</a><a href="../../../pr-41/docs/">Documentation</a><a href="../../../pr-41/docs/#blog">Blog</a><a href="../../../pr-41/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="documenting-a-model">Documenting a model</h1>
+<p>Every model needs a <strong>model document</strong>: a description of what the model works out, written
+so that two things can be done from the document alone.</p>
+<ul>
+<li><strong>Reimplementation.</strong> Someone who has never seen your code, or an AI model, writes the
+model in Python for embarjo.</li>
+<li><strong>Verification.</strong> Someone checks that the Python model gives the right answers, using
+cases whose expected results you supplied.</li>
+</ul>
+<p>This page explains how to write one. Writing and registering the Python model itself is
+covered in the <a href="../scientist-guide.html">scientist guide</a>.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="template.html">Template</a></td>
+<td>Copy this to start a model document</td>
+</tr>
+<tr>
+<td><a href="surface_temp.html">Surface-equivalent temperature</a></td>
+<td>Sample: one equation, nothing remembered</td>
+</tr>
+<tr>
+<td><a href="turn_rate.html">Turn rate</a></td>
+<td>Sample: remembers the previous reading; a text output</td>
+</tr>
+<tr>
+<td><a href="front_detector.html">Front detector</a></td>
+<td>Sample: a time window, and annotations</td>
+</tr>
+<tr>
+<td><a href="cases/index.html">Verification case files</a></td>
+<td>The samples&#39; cases, in the form the tests read</td>
+</tr>
+</tbody></table>
+<p>The three samples document embarjo&#39;s demo models. Those models are placeholders tuned to
+SYNTHETIC demo trips and make no scientific claim; they are here to show the level of
+detail expected.</p>
+<h2 id="how-the-document-is-used">How the document is used</h2>
+<pre class="mermaid">flowchart LR
+  S[&quot;Scientist's original model&quot;] --&gt; D[&quot;Model document&quot;]
+  S --&gt; C[&quot;Verification cases&lt;br/&gt;(inputs and expected results)&quot;]
+  D --&gt; P[&quot;Python model for embarjo&quot;]
+  C --&gt; T[&quot;Automated check&quot;]
+  P --&gt; T
+  T --&gt; A{&quot;Every case within&lt;br/&gt;tolerance?&quot;}
+  A -- yes --&gt; R[&quot;Scientist reviews, model is registered&quot;]
+  A -- no --&gt; Q[&quot;Fix the model, or correct the document&quot;]
+  Q --&gt; D</pre>
+<p>The expected results come from you, not from the Python model. If they were produced by
+running the reimplementation they would only show that it agrees with itself.</p>
+<h2 id="before-you-start">Before you start</h2>
+<p>You need, for the model as it stands today:</p>
+<ol>
+<li>Its name and a version number. The document describes exactly one version.</li>
+<li>The list of what it reads and what it produces, with units.</li>
+<li>Every constant in it, with its value.</li>
+<li>A handful of small input sets for which you know the right answers.</li>
+</ol>
+<h2 id="filling-in-the-template">Filling in the template</h2>
+<p>Keep every section. Write &quot;None&quot; where one does not apply.</p>
+<p><strong>Header.</strong> The name follows the model naming rule: lower case letters, digits and single
+underscores. Give roles, not personal names; the repository will be public. Under
+&quot;Original implementation&quot; say what the model was first written in and where that is kept.</p>
+<p><strong>1. Purpose and 2. Scientific basis.</strong> Write for an analyst and for a future scientist.
+If the method is empirical, say so and say what it was tuned on. Never include real data.</p>
+<p><strong>3. Inputs.</strong> Use embarjo&#39;s parameter names. A measured parameter has the same name in
+every sensor pack (for example <code>temperature</code>). Another model&#39;s output is written
+<code>{model}__{output}</code> (for example <code>surface_temp__temperature</code>). For each input say what
+the model does when the value is missing. In embarjo a missing value is never filled in,
+so the usual answer is &quot;the outputs for that reading are missing&quot;.</p>
+<p><strong>4. Outputs.</strong> One value per reading. The kind is <code>continuous</code>, <code>circular</code> (degrees) or
+<code>categorical</code> (text); for categorical outputs list every possible value. Units must be
+ones the mapping knows.</p>
+<p><strong>5. Annotations.</strong> Only for models that mark features such as fronts. Be exact about how
+the start time, end time and area are worked out, and give the note&#39;s wording.</p>
+<p><strong>6. Constants.</strong> Every number in the method belongs here with a unit and a reason, even
+&quot;chosen by eye&quot;. A reimplementer must not have to guess whether 80 is metres or decibars.</p>
+<p><strong>7. Method.</strong> This is the section the reimplementation is written from. Write numbered
+steps for what happens to each reading, in order. Keep these rules of embarjo&#39;s runner in
+mind, because a method that breaks them cannot be reimplemented as written:</p>
+<ul>
+<li>Readings arrive in time order, in blocks called chunks. A model sees the past and the
+present, never the future. A method that needs later readings (a centred average, a
+smoothing pass over the whole trip) must be restated using past readings only, or
+raised as an open question.</li>
+<li>Anything carried from one reading to the next must be named, with its starting value.
+Results must not depend on where the chunks happen to split.</li>
+<li>The recorder interval is one reading a second today. Work from each reading&#39;s time,
+not from a count of readings, so that gaps and a faster recorder are handled.</li>
+<li>A per-pack model runs separately for each sensor pack. A multi-pack model lines packs
+up with the alignment function (nearest reading within 0.5 s; nothing is interpolated).
+Never write a pack&#39;s id into a method.</li>
+<li>Times are UTC.</li>
+</ul>
+<p>Say &quot;greater than&quot; or &quot;greater than or equal to&quot;, never &quot;exceeds about&quot;. Say which way
+differences are taken (new minus old). For angles, say how wrapping is handled.</p>
+<p><strong>8. Edge cases.</strong> Go through every row of the table. Most errors in a reimplementation
+are found here, not in the main method.</p>
+<p><strong>9. Assumptions and limits.</strong> What must be true for the answers to mean anything.</p>
+<p><strong>10. Numerical notes.</strong> Give a tolerance for each numeric output: how far a
+reimplementation may differ and still be accepted. Text outputs must match exactly.</p>
+<p><strong>11. Verification cases.</strong> See the next section.</p>
+<p><strong>12. Acceptance.</strong> The conditions under which you will accept the reimplementation.</p>
+<p><strong>13. Open questions.</strong> Anything undecided, or done only because the original code did
+it. Recording a doubt is far more useful than hiding it: the reimplementer will copy the
+behaviour exactly, doubtful or not.</p>
+<p><strong>14. Change history.</strong> A changed method means a new version and a new line here.</p>
+<h2 id="writing-verification-cases">Writing verification cases</h2>
+<p>A case is a small table of input readings and the results expected for each one.</p>
+<ul>
+<li><strong>Small.</strong> Five to fifty readings is usual. Choose round numbers so the arithmetic can
+be followed by hand.</li>
+<li><strong>One point each.</strong> One case for the ordinary situation, then one for each row of the
+edge-case table: a missing value, the first readings, a gap, the end of the trip,
+values exactly at a threshold, and two packs if the model is per pack.</li>
+<li><strong>Independent.</strong> Expected values come from a hand calculation, your original
+implementation or a published reference. Say which, for each case.</li>
+<li><strong>Synthetic.</strong> Never use real trip data in a case.</li>
+<li><strong>Numbered.</strong> Give each case a short id with two letters for the model, such as FD-01.
+Ids are permanent.</li>
+</ul>
+<p>List the cases in section 11 of the document, and put the numbers in a case file so they
+can be run automatically. A case file is JSON:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>model</code>, <code>version</code></td>
+<td>The model and version the cases belong to</td>
+</tr>
+<tr>
+<td><code>t0</code></td>
+<td>The UTC time that <code>time</code> values are counted from</td>
+</tr>
+<tr>
+<td><code>cases[].id</code>, <code>title</code>, <code>origin</code></td>
+<td>The case&#39;s id, what it shows, and where its expected values came from</td>
+</tr>
+<tr>
+<td><code>cases[].rows</code></td>
+<td>The input readings as columns: <code>time</code> (seconds after <code>t0</code>), <code>lat</code>, <code>lon</code>, optionally <code>pack</code>, and one column per input. <code>null</code> is a missing value</td>
+</tr>
+<tr>
+<td><code>cases[].expect.outputs</code></td>
+<td>One column per output, one value per reading</td>
+</tr>
+<tr>
+<td><code>cases[].expect.tolerance</code></td>
+<td>The allowed difference for each numeric output</td>
+</tr>
+<tr>
+<td><code>cases[].expect.annotations</code></td>
+<td>The annotations expected, each with <code>type</code>, <code>time_start</code> and <code>time_end</code> (seconds after <code>t0</code>), <code>note</code> and <code>bbox</code> (west, south, east, north)</td>
+</tr>
+</tbody></table>
+<p>A spreadsheet or CSV table is a fine way to prepare a case; whoever reimplements the
+model can turn it into this form. The sample case files are the ones linked at the top
+of this page.</p>
+<h2 id="checking-a-model-against-its-document">Checking a model against its document</h2>
+<p>The demo models are checked against their documents on every change:</p>
+<pre><code>uv run pytest helper/tests/test_model_docs.py</code></pre>
+<p>This fails if a demo model has no document, if a document does not follow the template,
+if the document and the model disagree about name, version, inputs or outputs, or if any
+case gives a result outside its tolerance. Every case is run twice, once with the chunks
+split every three readings, so a model that depends on chunk boundaries is caught.</p>
+<h2 id="checklist-before-review">Checklist before review</h2>
+<ul>
+<li><input disabled="" type="checkbox"> Every section of the template is present; none is blank.</li>
+<li><input disabled="" type="checkbox"> Every constant has a value, a unit and a source.</li>
+<li><input disabled="" type="checkbox"> The method uses only past and present readings.</li>
+<li><input disabled="" type="checkbox"> Everything remembered between readings is named, with a starting value.</li>
+<li><input disabled="" type="checkbox"> Every row of the edge-case table is answered, and has a case.</li>
+<li><input disabled="" type="checkbox"> Each numeric output has a tolerance.</li>
+<li><input disabled="" type="checkbox"> Expected values did not come from the Python reimplementation.</li>
+<li><input disabled="" type="checkbox"> No real data, and no customer, programme or personal names.</li>
+<li><input disabled="" type="checkbox"> Someone other than the author has read it and could explain the method back.</li>
+</ul>
+<h2 id="not-yet-decided">Not yet decided</h2>
+<ul>
+<li>Where the documents for scientists&#39; own models will be kept (with the model scripts,
+or in this folder), and whether registering a model should require one.</li>
+<li>Whether a scientist&#39;s sign-off of the document is recorded in the model registry.</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4141b4dfcb567fc5e4d6342f55fb757e7db5193a/docs/models/README.md"><code>docs/models/README.md</code></a> at <code>4141b4d</code></p></main><script src="../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

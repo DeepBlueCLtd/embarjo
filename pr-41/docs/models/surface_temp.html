@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Surface-equivalent temperature · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-41</span></b><a href="../../../pr-41/">App preview</a><a href="../../../pr-41/docs/">Documentation</a><a href="../../../pr-41/docs/#blog">Blog</a><a href="../../../pr-41/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="surface-equivalent-temperature">Surface-equivalent temperature</h1>
+<p>A sample model document, following the <a href="template.html">template</a>. The model is a demo
+placeholder tuned to SYNTHETIC trips; it makes no scientific claim.</p>
+<p><strong>Model document:</strong> removes the demo trips&#39; depth effect from measured temperature.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Name</td>
+<td><code>surface_temp</code></td>
+</tr>
+<tr>
+<td>Version</td>
+<td>1.0.0</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>draft (sample)</td>
+</tr>
+<tr>
+<td>Scope</td>
+<td>per pack</td>
+</tr>
+<tr>
+<td>Author</td>
+<td>embarjo development team</td>
+</tr>
+<tr>
+<td>Reviewed by</td>
+<td>not yet reviewed</td>
+</tr>
+<tr>
+<td>Original implementation</td>
+<td>none: this document is the definition</td>
+</tr>
+<tr>
+<td>Verification cases</td>
+<td><a href="cases/surface_temp.json">cases/surface_temp.json</a></td>
+</tr>
+</tbody></table>
+<h2 id="1-purpose">1. Purpose</h2>
+<p>The vehicle changes depth during a trip, and water is colder at depth, so measured
+temperature rises and falls with the dive profile. This model estimates the temperature
+the vehicle would have measured at the surface at the same place, so that changes along
+the track can be compared without the dive profile showing through. Its output feeds the
+<a href="front_detector.html">front detector</a>. It is not an oceanographic correction and must not
+be used on real data.</p>
+<h2 id="2-scientific-basis">2. Scientific basis</h2>
+<p>Empirical. The synthetic demo trips are generated with a thermocline that cools the
+water by up to 3 °C, approaching that limit exponentially with depth over a scale of
+80 m. The model adds the same amount back. The constants were taken from the demo data
+generator, not fitted to measurements.</p>
+<h2 id="3-inputs">3. Inputs</h2>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Meaning</th>
+<th>Unit</th>
+<th>Kind</th>
+<th>Expected range</th>
+<th>If missing</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>temperature</code></td>
+<td>Measured water temperature at the vehicle</td>
+<td>°C</td>
+<td>continuous</td>
+<td>−2 to 35</td>
+<td>The output for that reading is missing</td>
+</tr>
+<tr>
+<td><code>pressure</code></td>
+<td>Measured water pressure at the vehicle, zero at the surface</td>
+<td>dbar</td>
+<td>continuous</td>
+<td>0 to 1000</td>
+<td>The output for that reading is missing</td>
+</tr>
+</tbody></table>
+<p>Time, position, climatology and the mapping&#39;s units are not used.</p>
+<h2 id="4-outputs">4. Outputs</h2>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Meaning</th>
+<th>Unit</th>
+<th>Kind</th>
+<th>Range</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>temperature</code></td>
+<td>Estimated temperature at the surface above the vehicle</td>
+<td>°C</td>
+<td>continuous</td>
+<td>Measured temperature plus 0 to 3</td>
+<td>Either input is missing</td>
+</tr>
+</tbody></table>
+<p>Other models read this output as <code>surface_temp__temperature</code>.</p>
+<h2 id="5-annotations">5. Annotations</h2>
+<p>None.</p>
+<h2 id="6-constants">6. Constants</h2>
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Value</th>
+<th>Unit</th>
+<th>Meaning</th>
+<th>Where it comes from</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td>3</td>
+<td>°C</td>
+<td>Greatest cooling at depth</td>
+<td>Demo data generator</td>
+</tr>
+<tr>
+<td>k</td>
+<td>1.0094</td>
+<td>dbar per m</td>
+<td>Pressure rise per metre of depth</td>
+<td>Approximate value for sea water</td>
+</tr>
+<tr>
+<td>H</td>
+<td>80</td>
+<td>m</td>
+<td>Depth scale of the thermocline</td>
+<td>Demo data generator</td>
+</tr>
+</tbody></table>
+<h2 id="7-method">7. Method</h2>
+<p>For each reading, with measured temperature T and pressure p:</p>
+<ol>
+<li>Depth in metres: z = p / k.</li>
+<li>Surface-equivalent temperature: S = T + A × (1 − exp(−z / H)).</li>
+<li>The output <code>temperature</code> is S.</li>
+</ol>
+<p><strong>Remembered between readings:</strong> nothing. Each reading is treated on its own.</p>
+<h2 id="8-edge-cases">8. Edge cases</h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What the model does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A missing input value</td>
+<td>The output is missing. Nothing is filled in</td>
+</tr>
+<tr>
+<td>The first readings of a trip</td>
+<td>No special treatment</td>
+</tr>
+<tr>
+<td>A gap in time</td>
+<td>No effect</td>
+</tr>
+<tr>
+<td>The end of the trip</td>
+<td>No special treatment</td>
+</tr>
+<tr>
+<td>More than one sensor pack</td>
+<td>Each pack&#39;s readings are treated on their own</td>
+</tr>
+<tr>
+<td>Negative pressure (sensor above the surface, or offset)</td>
+<td>Not clamped: the equation is applied as it stands, giving a value below the measured temperature</td>
+</tr>
+</tbody></table>
+<h2 id="9-assumptions-and-limits">9. Assumptions and limits</h2>
+<p>Valid only for the synthetic demo trips, whose thermocline has exactly this shape. On
+any other data the output is a number with no physical meaning. Pressure is assumed to
+be gauge pressure in decibars.</p>
+<h2 id="10-numerical-notes">10. Numerical notes</h2>
+<p>A reimplementation must agree to within 0.000001 °C on every reading. No randomness.
+Double-precision arithmetic is assumed; the result does not depend on the order of
+readings.</p>
+<h2 id="11-verification-cases">11. Verification cases</h2>
+<p>Expected values were worked out by hand from the equation in section 7, not taken from
+the model.</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>What it shows</th>
+<th>Where the expected values come from</th>
+</tr>
+</thead>
+<tbody><tr id="ST-01" class="req">
+<td>ST-01</td>
+<td>Pressures from the surface to deep water</td>
+<td>Hand calculation</td>
+</tr>
+<tr id="ST-02" class="req">
+<td>ST-02</td>
+<td>A missing input gives a missing output</td>
+<td>By definition (section 8)</td>
+</tr>
+<tr id="ST-03" class="req">
+<td>ST-03</td>
+<td>Negative pressure is not clamped</td>
+<td>Hand calculation</td>
+</tr>
+</tbody></table>
+<p>Worked example, from ST-01: T = 10 °C and p = 80.752 dbar. Depth z = 80.752 / 1.0094 =
+80 m. S = 10 + 3 × (1 − exp(−80 / 80)) = 10 + 3 × 0.632121 = 11.896362 °C.</p>
+<h2 id="12-acceptance">12. Acceptance</h2>
+<p>Every case within tolerance, with the same answers whatever the chunk size.</p>
+<h2 id="13-open-questions">13. Open questions</h2>
+<ol>
+<li>Should negative pressure be treated as the surface (z = 0) rather than extrapolated?</li>
+<li>The model is only meaningful for the demo data. It is to be replaced, not corrected,
+when the scientists supply a real method.</li>
+</ol>
+<h2 id="14-change-history">14. Change history</h2>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>What changed</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1.0.0</td>
+<td>25 December 2026</td>
+<td>First documented version</td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4141b4dfcb567fc5e4d6342f55fb757e7db5193a/docs/models/surface_temp.md"><code>docs/models/surface_temp.md</code></a> at <code>4141b4d</code></p></main></body></html>

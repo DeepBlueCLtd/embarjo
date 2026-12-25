@@ -1,0 +1,109 @@
+{
+  "model": "turn_rate",
+  "version": "1.0.0",
+  "note": "SYNTHETIC values, chosen so the expected results can be worked out by hand.",
+  "t0": "2026-01-01T00:00:00Z",
+  "cases": [
+    {
+      "id": "TR-01",
+      "title": "Steady, slow and fast turns at one reading a second",
+      "origin": "Hand calculation",
+      "rows": {
+        "time": [0, 1, 2, 3, 4],
+        "lat": [50.0, 50.00001, 50.00002, 50.00003, 50.00004],
+        "lon": [-10.0, -9.99999, -9.99998, -9.99997, -9.99996],
+        "heading": [90, 90, 90.01, 90.03, 95]
+      },
+      "expect": {
+        "outputs": {
+          "rate": [null, 0, 0.01, 0.02, 4.97],
+          "manoeuvre": [null, "straight", "straight", "turning", "turning"]
+        },
+        "tolerance": {
+          "rate": 1e-09
+        }
+      }
+    },
+    {
+      "id": "TR-02",
+      "title": "Turns through north take the short way round",
+      "origin": "Hand calculation",
+      "rows": {
+        "time": [0, 1, 2, 3, 4],
+        "lat": [50.0, 50.00001, 50.00002, 50.00003, 50.00004],
+        "lon": [-10.0, -9.99999, -9.99998, -9.99997, -9.99996],
+        "heading": [350, 10, 350, 0, 180]
+      },
+      "expect": {
+        "outputs": {
+          "rate": [null, 20, -20, 10, -180],
+          "manoeuvre": [null, "turning", "turning", "turning", "turning"]
+        },
+        "tolerance": {
+          "rate": 1e-09
+        }
+      }
+    },
+    {
+      "id": "TR-03",
+      "title": "A missing heading and a gap in time",
+      "origin": "Hand calculation",
+      "rows": {
+        "time": [0, 1, 2, 12],
+        "lat": [50.0, 50.00001, 50.00002, 50.00012],
+        "lon": [-10.0, -9.99999, -9.99998, -9.99988],
+        "heading": [100, null, 104, 114]
+      },
+      "expect": {
+        "outputs": {
+          "rate": [null, null, 2, 1],
+          "manoeuvre": [null, null, "turning", "turning"]
+        },
+        "tolerance": {
+          "rate": 1e-09
+        }
+      }
+    },
+    {
+      "id": "TR-04",
+      "title": "Readings less than a second apart are treated as one second apart",
+      "origin": "Hand calculation",
+      "rows": {
+        "time": [0, 0.5],
+        "lat": [50.0, 50.000005],
+        "lon": [-10.0, -9.999995],
+        "heading": [10, 11]
+      },
+      "expect": {
+        "outputs": {
+          "rate": [null, 1],
+          "manoeuvre": [null, "turning"]
+        },
+        "tolerance": {
+          "rate": 1e-09
+        }
+      }
+    },
+    {
+      "id": "TR-05",
+      "title": "Each sensor pack is treated on its own",
+      "origin": "Hand calculation",
+      "rows": {
+        "time": [0, 0, 1, 1],
+        "pack": ["a", "b", "a", "b"],
+        "lat": [50.0, 50.0, 50.00001, 50.00001],
+        "lon": [-10.0, -10.0, -9.99999, -9.99999],
+        "heading": [10, 200, 12, 190]
+      },
+      "expect": {
+        "outputs": {
+          "rate": [null, null, 2, -10],
+          "manoeuvre": [null, null, "turning", "turning"]
+        },
+        "tolerance": {
+          "rate": 1e-09
+        }
+      }
+    }
+  ]
+}
