@@ -91,7 +91,7 @@ stateDiagram-v2
   the estimated size falls below the minimum (2 GB, proposed) at the start of writing or
   at the end (message names disk space, partial files removed); a needed model's code
   changed since registration (FR-19); a rebuild finds source files missing or changed
-  (FR-07); the worker stops unexpectedly.
+  (FR-07; the message names each such file); the worker stops unexpectedly.
 - **JOB-11 [Required]** A model that reports no progress for the hang limit (120 s,
   proposed) is *hung*: the worker is killed and the build restarts without it, the model
   recorded as failed with "made no progress … (hung)". A model that raises an error fails

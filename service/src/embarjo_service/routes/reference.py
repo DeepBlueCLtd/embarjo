@@ -85,6 +85,10 @@ def parameter_defs(f: Field, names: list[str]) -> dict[str, Any]:
     }
 
 
+#: FR-73 [proposed]: the most cells one climatology query returns.
+MAX_CELLS = 500_000
+
+
 def parse_point(coords: str | None) -> tuple[float, float]:
     m = _POINT.match(coords or "")
     if not m:
@@ -104,7 +108,7 @@ def parse_polygon_bbox(coords: str | None) -> list[float]:
 
 def grid(f: Field, bbox: list[float], names: list[str], ms: list[int]) -> dict[str, Any]:
     xs, ys = f.cells(bbox)
-    if len(xs) * len(ys) * len(ms) > 500_000:
+    if len(xs) * len(ys) * len(ms) > MAX_CELLS:
         raise ApiError(400, "TooLarge", "request covers too many cells")
     mm, yy, xx = np.meshgrid(np.array(ms, dtype=np.float64), ys, xs, indexing="ij")
     ranges = {

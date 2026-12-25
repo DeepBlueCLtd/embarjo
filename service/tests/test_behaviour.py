@@ -1,0 +1,537 @@
+"""Stated rules of the service that no other test runs: one test for each rule, each
+written so that it fails if the rule is broken (V&V strategy, VV-08).
+
+Every trip, model and climatology here is SYNTHETIC.
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import socket
+from pathlib import Path
+from typing import Any
+
+import pytest
+from embarjo_service.app import create_app
+from embarjo_service.core import Core
+from embarjo_service.settings import Settings
+from fastapi.testclient import TestClient
+
+from .conftest import ORIGIN, free_port, serve, write_trip
+from .test_service import CRASH_NOW, add_model, execute, import_trip, models_of, wait
+
+GB = 1_000_000_000
+
+
+def props(c: TestClient, dataset: str) -> dict[str, Any]:
+    out: dict[str, Any] = c.get(f"/collections/datasets/items/{dataset}").json()["properties"]
+    return out
+
+
+def rebuild(c: TestClient, dataset: str) -> dict[str, Any]:
+    r = execute(c, "dataset-rebuild", {"dataset": dataset})
+    assert r.status_code == 201, r.text
+    return wait(c, r.headers["location"])
+
+
+def core_of(c: TestClient) -> Core:
+    core: Core = c.app.state.core  # type: ignore[attr-defined]
+    return core
+
+
+# FR-19: a changed model blocks builds ---------------------------------------------------
+
+
+def test_a_changed_model_blocks_builds_until_it_is_registered_again(
+    client: TestClient, settings: Settings, trips: Path
+) -> None:
+    """[FR-19] while a registered model's code no longer matches its hash, a build that
+    needs it fails without starting, with the stated message; the dataset is untouched;
+    putting the code back lets the build run."""
+    d = import_trip(client, trips)
+    script = settings.user_data / "models" / "surface_temp.py"
+    original = script.read_text(encoding="utf-8")
+    script.write_text(original + "\n# edited after registration\n", encoding="utf-8")
+
+    job = rebuild(client, d["id"])
+    assert job["status"] == "failed"
+    assert job["message"] == "model surface_temp changed since registration; re-register or revert"
+    after = props(client, d["id"])
+    assert after["status"] == "ready"
+    assert after["models"] == d["models"]
+    assert not list((settings.user_data / "datasets").glob("*.next.sqlite*"))
+
+    script.write_text(original, encoding="utf-8")
+    assert rebuild(client, d["id"])["status"] == "successful"
+
+
+def test_a_changed_module_the_model_imports_blocks_builds_too(
+    client: TestClient, settings: Settings, trips: Path
+) -> None:
+    """[FR-19] the code hash covers every local module the script imports, so editing one
+    blocks the build as editing the script does."""
+    d = import_trip(client, trips)
+    models = settings.user_data / "models"
+    (models / "shared_part.py").write_text("OFFSET = 0.0\n", encoding="utf-8")
+    add_model(
+        core_of(client),
+        settings,
+        "uses_part",
+        CRASH_NOW.replace("crash_now", "uses_part").replace(
+            "import numpy as np", "import numpy as np\nimport shared_part"
+        ),
+    )
+    (models / "shared_part.py").write_text("OFFSET = 1.0\n", encoding="utf-8")
+    job = rebuild(client, d["id"])
+    assert job["status"] == "failed"
+    assert job["message"] == "model uses_part changed since registration; re-register or revert"
+
+
+# FR-02, FR-09: disk space ---------------------------------------------------------------
+
+
+def test_preview_warns_when_the_import_would_leave_less_than_the_minimum(
+    client: TestClient, trips: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """[FR-02] the warning is on when free space after the import would be below 2 GB, and
+    off when it would be at or above it."""
+    folder = {"folder": str(trips / "synthetic-a")}
+    monkeypatch.setenv("EMBARJO_FREE_DISK", str(100 * GB))
+    roomy = execute(client, "trip-preview", folder).json()
+    assert roomy["low_disk_warning"] is False
+    size = roomy["estimated_size_bytes"]
+    assert size > 0
+    monkeypatch.setenv("EMBARJO_FREE_DISK", str(2 * GB + size))
+    assert execute(client, "trip-preview", folder).json()["low_disk_warning"] is False
+    monkeypatch.setenv("EMBARJO_FREE_DISK", str(2 * GB + size - 1))
+    tight = execute(client, "trip-preview", folder).json()
+    assert tight["low_disk_warning"] is True
+    assert tight["free_disk_bytes"] == 2 * GB + size - 1
+
+
+def test_an_import_fails_cleanly_when_free_space_is_too_low(
+    client: TestClient, settings: Settings, trips: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """[FR-09] a first import with too little free space fails with a message saying so,
+    leaves no partial file, and is flagged as failed in the catalogue."""
+    monkeypatch.setenv("EMBARJO_FREE_DISK", str(GB))
+    r = execute(client, "trip-import", {"folder": str(trips / "synthetic-a"), "label": "A"})
+    job = wait(client, r.headers["location"])
+    assert job["status"] == "failed"
+    assert "free disk space fell below 2 GB" in job["message"]
+    assert props(client, job["dataset"])["status"] == "failed"
+    assert [p.name for p in (settings.user_data / "datasets").iterdir()] == []
+
+
+def test_a_rebuild_that_runs_out_of_space_leaves_the_previous_version(
+    client: TestClient, settings: Settings, trips: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """[FR-09] during a rebuild both versions are on disk; when space runs out the job
+    fails, its partial file is removed and the previous version stays as it was."""
+    d = import_trip(client, trips)
+    file = settings.user_data / "datasets" / f"{d['id']}.sqlite"
+    before = file.read_bytes()
+    monkeypatch.setenv("EMBARJO_FREE_DISK", str(GB))
+    job = rebuild(client, d["id"])
+    assert job["status"] == "failed"
+    assert "free disk space fell below 2 GB" in job["message"]
+    assert [p.name for p in (settings.user_data / "datasets").iterdir()] == [file.name]
+    assert file.read_bytes() == before
+    assert props(client, d["id"])["status"] == "ready"
+
+
+# FR-07: source files --------------------------------------------------------------------
+
+
+def test_a_changed_source_file_refuses_the_rebuild_and_is_named(
+    client: TestClient, settings: Settings, trips: Path
+) -> None:
+    """[FR-07] a source file that is present but changed refuses the rebuild with a message
+    naming that file; the dataset stays viewable as it was."""
+    d = import_trip(client, trips)
+    target = trips / "synthetic-a" / "PACK2_0001.csv"
+    lines = target.read_text(encoding="utf-8").splitlines()
+    lines[5] = lines[5].replace(",41.4,", ",41.5,")
+    target.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    r = execute(client, "dataset-rebuild", {"dataset": d["id"]})
+    message = r.json()["description"] if r.status_code != 201 else rebuild_message(client, r)
+    assert "PACK2_0001.csv" in message
+    assert "PACK1_0001.csv" not in message
+    after = props(client, d["id"])
+    assert after["status"] == "ready"
+    assert after["sources_present"] is False
+    rows = client.get(f"/collections/observations/items?dataset={d['id']}&limit=1").json()
+    assert rows["numberMatched"] == 2400
+    assert not list((settings.user_data / "datasets").glob("*.next.sqlite*"))
+
+
+def rebuild_message(c: TestClient, r: Any) -> str:
+    job = wait(c, r.headers["location"])
+    assert job["status"] == "failed"
+    return str(job["message"])
+
+
+def test_each_build_brings_the_source_flag_up_to_date(client: TestClient, trips: Path) -> None:
+    """[FR-07] a missing file refuses the rebuild by name and marks the dataset; once the
+    file is back, the next build finds the sources present and unchanged and says so."""
+    d = import_trip(client, trips)
+    assert d["sources_present"] is True
+    gone = trips / "synthetic-a" / "PACK1_0002.csv"
+    text = gone.read_text(encoding="utf-8")
+    gone.unlink()
+    r = execute(client, "dataset-rebuild", {"dataset": d["id"]})
+    assert r.status_code == 409
+    assert r.json()["description"].endswith("missing or changed: PACK1_0002.csv")
+    assert props(client, d["id"])["sources_present"] is False
+
+    gone.write_text(text, encoding="utf-8")
+    assert rebuild(client, d["id"])["status"] == "successful"
+    assert props(client, d["id"])["sources_present"] is True
+
+
+# FR-10: partial builds ------------------------------------------------------------------
+
+
+def partial(client: TestClient, settings: Settings, trips: Path) -> dict[str, Any]:
+    d = import_trip(client, trips)
+    add_model(core_of(client), settings, "crash_now", CRASH_NOW)
+    job = rebuild(client, d["id"])
+    assert "crash_now (failed)" in job["message"]
+    assert props(client, d["id"])["pending_resolution"] is True
+    return d
+
+
+def test_a_build_awaiting_a_choice_survives_a_restart(settings: Settings, trips: Path) -> None:
+    """[FR-10] a build waiting for keep or discard is still offered after the service
+    restarts, and keeping it then installs it as a partial build."""
+    with TestClient(create_app(settings), base_url=ORIGIN) as c:
+        d = partial(c, settings, trips)
+    with TestClient(create_app(settings), base_url=ORIGIN) as c:
+        assert props(c, d["id"])["pending_resolution"] is True
+        r = execute(c, "build-resolve", {"dataset": d["id"], "choice": "keep"})
+        assert r.status_code == 200, r.text
+        after = props(c, d["id"])
+        assert after["status"] == "partial"
+        assert after["pending_resolution"] is False
+        assert models_of(after)["crash_now"] == "failed"
+        assert models_of(after)["surface_temp"] == "ok"
+
+
+def test_a_queued_build_of_the_same_dataset_waits_for_the_choice(
+    client: TestClient, settings: Settings, trips: Path
+) -> None:
+    """[FR-10] while a build awaits keep or discard, another build of that dataset stays
+    queued, a build of a different dataset runs, and the choice releases the queue."""
+    d = partial(client, settings, trips)
+    waiting = execute(client, "dataset-rebuild", {"dataset": d["id"]}).headers["location"]
+    write_trip(trips / "synthetic-b", rows=600)
+    other = execute(client, "trip-import", {"folder": str(trips / "synthetic-b"), "label": "B"})
+    assert wait(client, other.headers["location"])["status"] == "successful"
+    assert client.get(waiting).json()["status"] == "queued"
+
+    execute(client, "build-resolve", {"dataset": d["id"], "choice": "discard"})
+    assert wait(client, waiting)["status"] == "successful"
+
+
+def test_discarding_a_first_import_deletes_the_dataset(
+    client: TestClient, settings: Settings, trips: Path
+) -> None:
+    """[FR-10] for a first import, discard deletes the dataset and its file; for a rebuild,
+    discard leaves the previous version."""
+    add_model(core_of(client), settings, "crash_now", CRASH_NOW)
+    r = execute(client, "trip-import", {"folder": str(trips / "synthetic-a"), "label": "A"})
+    job = wait(client, r.headers["location"])
+    did = job["dataset"]
+    assert props(client, did)["pending_resolution"] is True
+    out = execute(client, "build-resolve", {"dataset": did, "choice": "discard"}).json()
+    assert out["status"] == "discarded"
+    assert client.get(f"/collections/datasets/items/{did}").status_code == 404
+    assert [p.name for p in (settings.user_data / "datasets").iterdir()] == []
+
+
+def test_discarding_a_rebuild_leaves_the_previous_version(
+    client: TestClient, settings: Settings, trips: Path
+) -> None:
+    """[FR-10] discard after a rebuild: the previous version stays, unchanged."""
+    d = partial(client, settings, trips)
+    file = settings.user_data / "datasets" / f"{d['id']}.sqlite"
+    before = file.read_bytes()
+    execute(client, "build-resolve", {"dataset": d["id"], "choice": "discard"})
+    after = props(client, d["id"])
+    assert after["status"] == "ready"
+    assert after["models"] == d["models"]
+    assert file.read_bytes() == before
+    assert [p.name for p in (settings.user_data / "datasets").iterdir()] == [file.name]
+
+
+# FR-11, FR-17: what makes a dataset stale -----------------------------------------------
+
+NEEDS_NOTHING_HERE = CRASH_NOW.replace("crash_now", "needs_oxygen").replace(
+    '"inputs": ["temperature"]', '"inputs": ["oxygen"]'
+)
+
+
+def test_each_cause_of_stale_and_only_the_datasets_it_affects(
+    client: TestClient, settings: Settings, trips: Path
+) -> None:
+    """[FR-11] [FR-17] a dataset goes stale when a model it was built with is disabled, when
+    a model whose inputs it holds becomes active, and when the mapping changes; a model
+    whose inputs it lacks leaves it current. Nothing is rebuilt by any of these."""
+    d = import_trip(client, trips)
+    file = settings.user_data / "datasets" / f"{d['id']}.sqlite"
+    built = file.read_bytes()
+
+    def stale() -> bool:
+        return bool(props(client, d["id"])["stale"])
+
+    assert stale() is False
+    add_model(core_of(client), settings, "needs_oxygen", NEEDS_NOTHING_HERE)
+    assert stale() is False  # the trip has no oxygen column, so the model cannot affect it
+
+    assert execute(client, "model-disable", {"name": "front_detector"}).status_code == 200
+    assert stale() is True
+    assert execute(client, "model-enable", {"name": "front_detector"}).status_code == 200
+    assert stale() is False
+
+    mapping = core_of(client).mapping_doc["text"]
+    edited = mapping.replace("Temperature", "Sea temperature", 1)
+    assert edited != mapping
+    r = execute(client, "mapping-update", {"mapping": edited})
+    assert r.json()["ok"] is True, r.text
+    assert stale() is True
+    assert execute(client, "mapping-update", {"mapping": mapping}).json()["ok"] is True
+    assert stale() is False
+
+    assert file.read_bytes() == built  # stale datasets are flagged, never rebuilt silently
+
+
+def test_a_dataset_in_an_older_format_is_stale(
+    client: TestClient, trips: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """[FR-11] a dataset built with a superseded dataset format is stale."""
+    d = import_trip(client, trips)
+    from embarjo_service import datafile
+
+    monkeypatch.setattr(datafile, "FORMAT_VERSION", str(datafile.FORMAT_VERSION) + "-next")
+    assert props(client, d["id"])["stale"] is True
+
+
+# NFR-09: local binding ------------------------------------------------------------------
+
+
+def other_addresses() -> list[str]:
+    """This machine's IPv4 addresses other than loopback (none on an isolated host)."""
+    found: set[str] = set()
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            found.add(str(info[4][0]))
+    except OSError:
+        pass
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect(("192.0.2.1", 9))  # no packet is sent; this only picks a route
+            found.add(str(s.getsockname()[0]))
+        except OSError:
+            pass
+    return sorted(a for a in found if not a.startswith("127.") and a != "0.0.0.0")
+
+
+def test_the_service_listens_on_loopback_only(tmp_path: Path) -> None:
+    """[NFR-09] started with its defaults, the service is bound to 127.0.0.1 on the fixed
+    port 8743 and cannot be reached on the machine's other addresses."""
+    defaults = Settings(user_data=tmp_path / "u")
+    assert (defaults.host, defaults.port, defaults.origin) == (
+        "127.0.0.1",
+        8743,
+        "http://127.0.0.1:8743",
+    )
+    s = Settings(user_data=tmp_path / "user", port=free_port(), seed_models=False)
+    with serve(s, start_jobs=False):
+        with socket.create_connection(("127.0.0.1", s.port), timeout=2):
+            pass
+        for address in other_addresses():
+            with pytest.raises(OSError):
+                socket.create_connection((address, s.port), timeout=1).close()
+
+
+def test_the_port_comes_from_the_fixed_default_and_the_host_cannot_be_set(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """[NFR-09] no setting moves the service off 127.0.0.1."""
+    monkeypatch.setenv("EMBARJO_USER_DATA", str(tmp_path))
+    monkeypatch.setenv("EMBARJO_HOST", "0.0.0.0")
+    monkeypatch.delenv("EMBARJO_PORT", raising=False)
+    s = Settings.from_env()
+    assert (s.host, s.port) == ("127.0.0.1", 8743)
+
+
+# FR-56, FR-77: annotation export --------------------------------------------------------
+
+AREA = {
+    "type": "Polygon",
+    "coordinates": [[[-17, 48], [-16, 48], [-16.5, 49.5], [-17, 49], [-17, 48]]],
+}
+
+
+def test_annotation_exports_carry_every_field(client: TestClient, trips: Path) -> None:
+    """[FR-56] [FR-77] the CSV and GeoJSON exports hold every annotation of the dataset,
+    manual and model, each with its id, source file hashes, times, area, note, tags,
+    source, model name and version, pack, and created and modified times."""
+    d = import_trip(client, trips)
+    key = [f["hash"] for s in d["files"] for f in s["files"]]
+    made = client.post(
+        "/collections/annotations/items",
+        json={
+            "type": "Feature",
+            "geometry": AREA,
+            "properties": {
+                "dataset_key": key,
+                "time_start": d["time_start"],
+                "time_end": d["time_end"],
+                "note": 'a note, with a comma and a "quote"\nand a second line',
+                "tags": ["Eddy", "check"],
+            },
+        },
+    )
+    assert made.status_code == 201, made.text
+    manual_id = made.json()["id"]
+
+    url = f"/collections/annotations/items?dataset={d['id']}"
+    features = client.get(url + "&limit=1000").json()["features"]
+    by_id = {f["id"]: f for f in features}
+    assert {f["properties"]["source"] for f in features} == {"manual", "model"}
+
+    wanted = {
+        "id", "dataset_key", "time_start", "time_end", "note", "tags", "source",
+        "model", "model_version", "pack", "created", "modified",
+    }  # fmt: skip
+    for f in features:
+        assert wanted <= set(f["properties"]), sorted(wanted - set(f["properties"]))
+    manual = by_id[manual_id]
+    assert manual["geometry"] == AREA
+    assert manual["properties"]["note"].endswith("and a second line")
+    model = next(f for f in features if f["properties"]["source"] == "model")
+    assert model["properties"]["model"] and model["properties"]["model_version"]
+
+    text = client.get(url + "&f=csv").text
+    rows = list(csv.DictReader(io.StringIO(text)))
+    assert {r["id"] for r in rows} == set(by_id)
+    for r in rows:
+        p = by_id[r["id"]]["properties"]
+        assert r["source"] == p["source"]
+        assert r["model"] == (p["model"] or "")
+        assert r["model_version"] == (p["model_version"] or "")
+        assert r["time_start"] == (p["time_start"] or "")
+        assert r["time_end"] == (p["time_end"] or "")
+        assert r["note"] == p["note"]
+        assert r["tags"].split(";") == p["tags"] or (r["tags"] == "" and p["tags"] == [])
+        assert r["dataset_key"].split(";") == p["dataset_key"]
+        assert (r["created"], r["modified"]) == (p["created"], p["modified"])
+    row = next(r for r in rows if r["id"] == manual_id)
+    assert [float(row[k]) for k in ("bbox_west", "bbox_south", "bbox_east", "bbox_north")] == [
+        -17.0,
+        48.0,
+        -16.0,
+        49.5,
+    ]
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="FR-77 [proposed] says the CSV carries the pack and the area; today it has no "
+    "pack column and only the area's bounding box. For the owner: change the CSV or FR-77.",
+)
+def test_the_csv_export_carries_the_pack_and_the_area(client: TestClient, trips: Path) -> None:
+    """[FR-77] the CSV export names each annotation's pack and holds its area, not only the
+    box around it."""
+    d = import_trip(client, trips)
+    text = client.get(f"/collections/annotations/items?dataset={d['id']}&f=csv").text
+    header = next(csv.reader(io.StringIO(text)))
+    assert "pack" in header
+    assert any(c in header for c in ("geometry", "area", "wkt"))
+
+
+# FR-73: size limits ---------------------------------------------------------------------
+
+
+def test_a_climatology_query_returns_at_most_the_stated_number_of_cells(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """[FR-73] a climatology query for exactly the most cells allowed is answered, and one
+    for a single cell more is refused."""
+    from embarjo_service.routes import reference
+
+    url = "/collections/climatology/cube?bbox=-20,45,-10,52&parameter-name=temperature"
+    full = client.get(url)
+    assert full.status_code == 200, full.text
+    cells = 1
+    for n in full.json()["ranges"]["temperature"]["shape"]:
+        cells *= n
+    assert cells > 12
+    monkeypatch.setattr(reference, "MAX_CELLS", cells)
+    assert client.get(url).status_code == 200
+    monkeypatch.setattr(reference, "MAX_CELLS", cells - 1)
+    refused = client.get(url)
+    assert (refused.status_code, refused.json()["code"]) == (400, "TooLarge")
+
+
+def test_a_climatology_holds_at_most_the_stated_number_of_values(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """[FR-73] a climatology with exactly the most values allowed is installed, and one
+    value more is rejected with the reason, leaving the previous climatology in force."""
+    from embarjo_service import climatology
+
+    from .test_climatology_install import write_nc
+
+    nc = write_nc(tmp_path / "limit.nc")  # 12 months on a 3 by 3 grid: 108 values
+    monkeypatch.setattr(climatology, "MAX_VALUES", 107)
+    before = core_of(client).climatology["version"]
+    body = execute(client, "climatology-install", {"path": str(nc)}).json()
+    assert body["ok"] is False
+    assert any("108 values is more than the 107 allowed" in r for r in body["reasons"])
+    assert core_of(client).climatology["version"] == before
+    monkeypatch.setattr(climatology, "MAX_VALUES", 108)
+    assert execute(client, "climatology-install", {"path": str(nc)}).json()["ok"] is True
+
+
+def test_the_shipped_limits_are_the_stated_ones() -> None:
+    """[FR-73] the limits in force are 20 000 000 climatology values and 500 000 cells in
+    one query."""
+    from embarjo_service import climatology
+    from embarjo_service.routes import reference
+
+    assert climatology.MAX_VALUES == 20_000_000
+    assert reference.MAX_CELLS == 500_000
+
+
+# FR-80: housekeeping --------------------------------------------------------------------
+
+
+def test_deleting_a_dataset_frees_its_file_at_once(
+    client: TestClient, settings: Settings, trips: Path
+) -> None:
+    """[FR-80] the catalogue's size for a dataset is its file's size on disk, and deleting
+    the dataset removes the file, and every variant's file, straight away."""
+    d = import_trip(client, trips)
+    folder = settings.user_data / "datasets"
+    file = folder / f"{d['id']}.sqlite"
+    assert d["size_bytes"] == file.stat().st_size > 0
+    r = execute(
+        client,
+        "cold-start-run",
+        {
+            "dataset": d["id"],
+            "label": "from the middle",
+            "start_time": "2026-03-02T06:10:00Z",
+            "window": ["2026-03-02T06:10:00Z", "2026-03-02T06:15:00Z"],
+        },
+    )
+    assert wait(client, r.headers["location"])["status"] == "successful"
+    assert len(list(folder.iterdir())) == 2
+
+    out = execute(client, "dataset-delete", {"dataset": d["id"]})
+    assert out.status_code == 200, out.text
+    assert list(folder.iterdir()) == []
