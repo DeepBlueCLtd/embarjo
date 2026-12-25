@@ -2,7 +2,7 @@
   "target": "pr-43",
   "pr": 43,
   "title": "Run the browser journeys on the real service (V-06) and add the seven that need it",
-  "sha": "84bf777a1ba9b028ed6fb9acc275a455a4602357",
-  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51799326037",
-  "updated": "2026-12-25T14:29:29.864Z"
+  "sha": "12c4294f8a9c9d8de3719f5a26749c77e9e019a5",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51799584371",
+  "updated": "2026-12-25T14:30:59.190Z"
 }
