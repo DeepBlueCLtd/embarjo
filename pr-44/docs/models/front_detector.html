@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Front detector · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-44</span></b><a href="../../../pr-44/">App preview</a><a href="../../../pr-44/docs/">Documentation</a><a href="../../../pr-44/docs/#blog">Blog</a><a href="../../../pr-44/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="front-detector">Front detector</h1>
+<p>A sample model document, following the <a href="template.html">template</a>. The model is a demo
+placeholder tuned to SYNTHETIC trips; it makes no scientific claim.</p>
+<p><strong>Model document:</strong> marks stretches of a trip where surface-equivalent temperature changed
+quickly, as candidate fronts.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Name</td>
+<td><code>front_detector</code></td>
+</tr>
+<tr>
+<td>Version</td>
+<td>1.0.0</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>draft (sample)</td>
+</tr>
+<tr>
+<td>Scope</td>
+<td>per pack</td>
+</tr>
+<tr>
+<td>Author</td>
+<td>embarjo development team</td>
+</tr>
+<tr>
+<td>Reviewed by</td>
+<td>not yet reviewed</td>
+</tr>
+<tr>
+<td>Original implementation</td>
+<td>none: this document is the definition</td>
+</tr>
+<tr>
+<td>Verification cases</td>
+<td><a href="cases/front_detector.json">cases/front_detector.json</a></td>
+</tr>
+</tbody></table>
+<h2 id="1-purpose">1. Purpose</h2>
+<p>Points the analyst at places where the vehicle crossed from one water mass into another.
+It produces a rate of temperature change for every reading, and an annotation of type
+<code>front</code> covering each stretch where the change over the last five minutes was large. The
+annotations are prompts for the analyst to look, not confirmed fronts.</p>
+<h2 id="2-scientific-basis">2. Scientific basis</h2>
+<p>Empirical. A front shows as a sharp change of temperature along the track. Working on
+<a href="surface_temp.html">surface-equivalent temperature</a> keeps the vehicle&#39;s own changes of
+depth from being mistaken for fronts. The window, threshold and merging time were chosen
+by eye so that the fronts planted in the synthetic demo trips are found.</p>
+<h2 id="3-inputs">3. Inputs</h2>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Meaning</th>
+<th>Unit</th>
+<th>Kind</th>
+<th>Expected range</th>
+<th>If missing</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>surface_temp__temperature</code></td>
+<td>Surface-equivalent temperature, the output of the <code>surface_temp</code> model</td>
+<td>°C</td>
+<td>continuous</td>
+<td>−2 to 38</td>
+<td>The output for that reading is missing and the reading is ignored entirely</td>
+</tr>
+</tbody></table>
+<p>Each reading&#39;s time and position (latitude and longitude) are used. Climatology and the
+mapping&#39;s units are not.</p>
+<h2 id="4-outputs">4. Outputs</h2>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Meaning</th>
+<th>Unit</th>
+<th>Kind</th>
+<th>Range</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>gradient</code></td>
+<td>Rate of change of temperature with time, between the oldest reading in the window and this one. Positive means warming</td>
+<td>°C/min</td>
+<td>continuous</td>
+<td>Any</td>
+<td>The input is missing, or the window holds no earlier reading</td>
+</tr>
+</tbody></table>
+<p>Despite its name this is a change over time, not over distance.</p>
+<h2 id="5-annotations">5. Annotations</h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Raised when</th>
+<th>Start and end</th>
+<th>Area</th>
+<th>Note text</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>front</code></td>
+<td>The size of the temperature change across the window is greater than the threshold (section 7)</td>
+<td>Start: 150 s before the first reading that met the condition. End: 150 s before the last one that did</td>
+<td>The smallest latitude and longitude rectangle holding the positions of the readings that met the condition, as a closed polygon</td>
+<td>&quot;Front: surface-equivalent temperature changed by X °C over 300 s&quot;, where X is the peak change, signed, to two decimal places</td>
+</tr>
+</tbody></table>
+<h2 id="6-constants">6. Constants</h2>
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Value</th>
+<th>Unit</th>
+<th>Meaning</th>
+<th>Where it comes from</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>W</td>
+<td>300</td>
+<td>s</td>
+<td>Length of the window of past readings</td>
+<td>Chosen by eye on the demo trips</td>
+</tr>
+<tr>
+<td>C</td>
+<td>0.6</td>
+<td>°C</td>
+<td>A change across the window greater than this marks a front</td>
+<td>Chosen by eye on the demo trips</td>
+</tr>
+<tr>
+<td>G</td>
+<td>120</td>
+<td>s</td>
+<td>Two fronts closer together than this are reported as one</td>
+<td>Chosen by eye on the demo trips</td>
+</tr>
+<tr>
+<td>Δt_min</td>
+<td>1</td>
+<td>s</td>
+<td>The shortest time span the rate is divided by</td>
+<td>Recorder interval</td>
+</tr>
+</tbody></table>
+<h2 id="7-method">7. Method</h2>
+<p>The model keeps a window of recent readings (time and temperature), oldest first, and at
+most one open front. For each reading, with time t, temperature v and its position:</p>
+<ol>
+<li>If v is missing, <code>gradient</code> is missing and nothing else happens for this reading.</li>
+<li>Remove from the window every reading whose time is earlier than t − W. A reading
+exactly W old is kept.</li>
+<li>If the window is empty, the change d is 0 and <code>gradient</code> is missing. Otherwise take
+the oldest reading left in the window, with time t₀ and temperature v₀:
+d = v − v₀, and <code>gradient</code> = d / Δt × 60, where Δt is t − t₀, or Δt_min if larger.</li>
+<li>Add this reading to the end of the window.</li>
+<li>If the size of d is greater than C, the reading is part of a front. Let
+c = t − W / 2.<ul>
+<li>If no front is open, open one with start c, peak d and no positions.</li>
+<li>Set the open front&#39;s end to c, and add this reading&#39;s position to it.</li>
+<li>If the size of d is greater than the size of the front&#39;s peak, the peak becomes d.</li>
+</ul>
+</li>
+<li>Otherwise, if a front is open and (t − W / 2) − end is greater than G, close the
+front: raise the annotation described in section 5, and no front is open.</li>
+<li>At the end of the trip, a front still open is closed in the same way.</li>
+</ol>
+<pre class="mermaid">stateDiagram-v2
+  [*] --&gt; NoFront
+  NoFront --&gt; Open: change greater than C
+  Open --&gt; Open: change greater than C (extend end, add position)
+  Open --&gt; NoFront: quiet for more than G (raise annotation)
+  Open --&gt; [*]: end of trip (raise annotation)</pre>
+<p><strong>Remembered between readings:</strong> the window (empty at first), and the open front if any
+(none at first) with its start, end, peak and positions.</p>
+<h2 id="8-edge-cases">8. Edge cases</h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What the model does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A missing input value</td>
+<td><code>gradient</code> is missing. The reading does not enter the window and cannot open, extend or close a front</td>
+</tr>
+<tr>
+<td>The first readings of a trip</td>
+<td>The first reading has no <code>gradient</code>. Until 300 s have passed the window is shorter than W, so the change is measured over less than 300 s</td>
+</tr>
+<tr>
+<td>A front in the first 150 s</td>
+<td>Its start is earlier than the first reading of the trip, because times are set 150 s back</td>
+</tr>
+<tr>
+<td>A gap in time longer than W</td>
+<td>The window empties: the first reading after the gap has no <code>gradient</code> and cannot be part of a front</td>
+</tr>
+<tr>
+<td>The end of the trip</td>
+<td>An open front is closed and reported</td>
+</tr>
+<tr>
+<td>More than one sensor pack</td>
+<td>Each pack has its own window and open front, and its annotations carry that pack</td>
+</tr>
+<tr>
+<td>A change exactly equal to C</td>
+<td>Not a front: the change must be greater</td>
+</tr>
+<tr>
+<td>A front seen at a single reading</td>
+<td>Start equals end, and the area is a rectangle of zero size</td>
+</tr>
+<tr>
+<td>Warming then cooling within G</td>
+<td>One front; the peak is whichever change was larger in size, with its sign. Of two equal in size, the earlier</td>
+</tr>
+</tbody></table>
+<h2 id="9-assumptions-and-limits">9. Assumptions and limits</h2>
+<p>Tuned to the synthetic demo trips only. Assumes readings about a second apart and a
+vehicle moving steadily, so that a change over time stands for a change over distance; a
+vehicle holding position in water that is warming would be reported as a front. The area
+is a plain rectangle in latitude and longitude and is wrong for a track crossing the
+180° meridian.</p>
+<h2 id="10-numerical-notes">10. Numerical notes</h2>
+<p><code>gradient</code> must agree to within 0.000000001 °C/min. Annotation times must agree to
+within 0.000001 s, rectangle corners to within 0.000000001°, and note text exactly. No
+randomness. Because the test is a strict comparison with 0.6, verification cases avoid
+changes exactly at the threshold, where rounding could tip the result.</p>
+<h2 id="11-verification-cases">11. Verification cases</h2>
+<p>Expected values were worked out by hand from section 7, not taken from the model. All
+cases use one reading every 30 s to keep them short; the method works from times, so the
+spacing does not matter.</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>What it shows</th>
+<th>Where the expected values come from</th>
+</tr>
+</thead>
+<tbody><tr id="FD-01" class="req">
+<td>FD-01</td>
+<td>A 2 °C step is reported as one front</td>
+<td>Hand calculation</td>
+</tr>
+<tr id="FD-02" class="req">
+<td>FD-02</td>
+<td>A front still open when the trip ends is closed at the end</td>
+<td>Hand calculation</td>
+</tr>
+<tr id="FD-03" class="req">
+<td>FD-03</td>
+<td>A change that does not exceed 0.6 °C is not a front</td>
+<td>Hand calculation</td>
+</tr>
+<tr id="FD-04" class="req">
+<td>FD-04</td>
+<td>A missing reading, and a front in the first 150 s</td>
+<td>Hand calculation</td>
+</tr>
+</tbody></table>
+<p>Worked example, FD-01. Temperature is 10 °C until 570 s and 12 °C from 600 s on.</p>
+<table>
+<thead>
+<tr>
+<th>Time (s)</th>
+<th>Oldest reading in the window</th>
+<th>d (°C)</th>
+<th><code>gradient</code> (°C/min)</th>
+<th>Front</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0</td>
+<td>none</td>
+<td>0</td>
+<td>missing</td>
+<td></td>
+</tr>
+<tr>
+<td>30 to 570</td>
+<td>10 °C</td>
+<td>0</td>
+<td>0</td>
+<td></td>
+</tr>
+<tr>
+<td>600</td>
+<td>300 s, 10 °C</td>
+<td>2</td>
+<td>2 / 300 × 60 = 0.4</td>
+<td>Opens: start = end = 600 − 150 = 450</td>
+</tr>
+<tr>
+<td>630 to 870</td>
+<td>330 s to 570 s, 10 °C</td>
+<td>2</td>
+<td>0.4</td>
+<td>End moves on to 870 − 150 = 720</td>
+</tr>
+<tr>
+<td>900</td>
+<td>600 s, 12 °C</td>
+<td>0</td>
+<td>0</td>
+<td>750 − 720 = 30, not greater than 120: stays open</td>
+</tr>
+<tr>
+<td>990</td>
+<td>690 s, 12 °C</td>
+<td>0</td>
+<td>0</td>
+<td>840 − 720 = 120, not greater than 120: stays open</td>
+</tr>
+<tr>
+<td>1020</td>
+<td>720 s, 12 °C</td>
+<td>0</td>
+<td>0</td>
+<td>870 − 720 = 150: closed</td>
+</tr>
+</tbody></table>
+<p>One annotation: start 450 s, end 720 s, peak 2.00 °C, and a rectangle around the
+positions of the readings from 600 s to 870 s.</p>
+<h2 id="12-acceptance">12. Acceptance</h2>
+<p>Every case within tolerance, with the same answers whatever the chunk size, and the
+front planted in the synthetic test data found as a single annotation.</p>
+<h2 id="13-open-questions">13. Open questions</h2>
+<ol>
+<li>The annotation&#39;s times are set back 150 s but its area uses the positions where the
+change was detected, so time span and area describe slightly different stretches of
+track. Which is intended?</li>
+<li>A front&#39;s start can fall before the first reading of the trip (case FD-04). Should it
+be held at the trip&#39;s start?</li>
+<li>The note always says &quot;over 300 s&quot;, even when the window was shorter.</li>
+<li>A missing reading cannot close an open front, so a long run of missing values delays
+the report. Should time passing be enough?</li>
+<li>The threshold is on change over the window, not on <code>gradient</code>, so the same output
+value can be inside or outside a front depending on how full the window is.</li>
+</ol>
+<h2 id="14-change-history">14. Change history</h2>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>What changed</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1.0.0</td>
+<td>25 December 2026</td>
+<td>First documented version</td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c2e1925b23a42b7cef61a06d2590f23d03f85e98/docs/models/front_detector.md"><code>docs/models/front_detector.md</code></a> at <code>c2e1925</code></p></main><script src="../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

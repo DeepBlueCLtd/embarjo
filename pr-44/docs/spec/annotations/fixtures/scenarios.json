@@ -1,0 +1,2445 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "httpScenario",
+  "description": "Annotation and tag flows over the HTTP API (httpScenario, conventions.md).",
+  "cases": [
+    {
+      "id": "AS-01",
+      "rules": [
+        "ANN-01",
+        "ANN-02",
+        "ANN-03"
+      ],
+      "status": "required",
+      "title": "A manual annotation is created with a time range",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "front"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            },
+            "save": {
+              "a1": "id"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/annotations/items/{a1}"
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 201,
+            "contains": {
+              "type": "Feature",
+              "geometry": null,
+              "properties": {
+                "source": "manual",
+                "orphaned": false,
+                "note": "eddy edge",
+                "tags": [
+                  "front"
+                ],
+                "model": null,
+                "variant": null,
+                "time_start": "2026-03-02T06:00:02Z",
+                "time_end": "2026-03-02T06:00:05Z"
+              }
+            }
+          },
+          {
+            "status": 200,
+            "contains": {
+              "id": "{a1}",
+              "properties": {
+                "dataset_key": [
+                  "{h1}"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-02",
+      "rules": [
+        "ANN-04"
+      ],
+      "status": "required",
+      "title": "An area alone is enough",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": {
+                  "type": "Point",
+                  "coordinates": [
+                    -16.2,
+                    48.5
+                  ]
+                },
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "front"
+                  ]
+                }
+              }
+            },
+            "save": {
+              "a1": "id"
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 201,
+            "contains": {
+              "geometry": {
+                "type": "Point"
+              },
+              "properties": {
+                "time_start": null,
+                "time_end": null
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-03",
+      "rules": [
+        "ANN-04"
+      ],
+      "status": "required",
+      "title": "Neither a time range nor an area",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "front"
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 400,
+            "code": "InvalidAnnotation"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-04",
+      "rules": [
+        "ANN-04"
+      ],
+      "status": "required",
+      "title": "The end before the start",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "front"
+                  ],
+                  "time_start": "2026-03-02T06:00:05Z",
+                  "time_end": "2026-03-02T06:00:02Z"
+                }
+              }
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 400,
+            "code": "InvalidAnnotation"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-05",
+      "rules": [
+        "ANN-04"
+      ],
+      "status": "required",
+      "title": "A start without an end",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "",
+                  "tags": [],
+                  "time_start": "2026-03-02T06:00:02Z"
+                }
+              }
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 400,
+            "code": "InvalidAnnotation"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-06",
+      "rules": [
+        "ANN-04"
+      ],
+      "status": "required",
+      "title": "A blank tag",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "front",
+                    " "
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 400,
+            "code": "InvalidAnnotation"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-07",
+      "rules": [
+        "ANN-04"
+      ],
+      "status": "required",
+      "title": "A dataset key that no dataset holds",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "nope"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "front"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 400,
+            "code": "InvalidAnnotation"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-08",
+      "rules": [
+        "ANN-04"
+      ],
+      "status": "required",
+      "title": "No dataset key",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [],
+                  "note": "eddy edge",
+                  "tags": [
+                    "front"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 400,
+            "code": "InvalidAnnotation"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-09",
+      "rules": [
+        "ANN-05"
+      ],
+      "status": "required",
+      "title": "Tags reuse an existing spelling, ignoring case, and repeats collapse",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "Front"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            },
+            "save": {
+              "a1": "id"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "FRONT",
+                    "eddy",
+                    "Eddy",
+                    " front "
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            },
+            "save": {
+              "a2": "id"
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 201,
+            "contains": {
+              "properties": {
+                "tags": [
+                  "Front"
+                ]
+              }
+            }
+          },
+          {
+            "status": 201,
+            "contains": {
+              "properties": {
+                "tags": [
+                  "Front",
+                  "eddy"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-10",
+      "rules": [
+        "ANN-06"
+      ],
+      "status": "required",
+      "title": "Replacing and deleting a manual annotation",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "front"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            },
+            "save": {
+              "a1": "id"
+            }
+          },
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/collections/annotations/items/{a1}",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "changed",
+                  "tags": [
+                    "eddy"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            }
+          },
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/collections/annotations/items/{a1}"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/annotations/items/{a1}"
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 201
+          },
+          {
+            "status": 200,
+            "contains": {
+              "id": "{a1}",
+              "properties": {
+                "note": "changed",
+                "tags": [
+                  "eddy"
+                ]
+              }
+            }
+          },
+          {
+            "status": 204
+          },
+          {
+            "status": 404,
+            "code": "NotFound"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-11",
+      "rules": [
+        "ANN-06"
+      ],
+      "status": "required",
+      "title": "Replacing with an invalid body changes nothing",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "front"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            },
+            "save": {
+              "a1": "id"
+            }
+          },
+          {
+            "request": {
+              "method": "PUT",
+              "path": "/collections/annotations/items/{a1}",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "front"
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/annotations/items/{a1}"
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 201
+          },
+          {
+            "status": 400,
+            "code": "InvalidAnnotation"
+          },
+          {
+            "status": 200,
+            "contains": {
+              "properties": {
+                "note": "eddy edge"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-12",
+      "rules": [
+        "ANN-08"
+      ],
+      "status": "required",
+      "title": "Listing is ordered by start time, and filtered by dataset",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "late",
+                  "tags": [
+                    "front"
+                  ],
+                  "time_start": "2026-03-02T06:00:10Z",
+                  "time_end": "2026-03-02T06:00:12Z"
+                }
+              }
+            },
+            "save": {
+              "late": "id"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "early",
+                  "tags": [
+                    "front"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            },
+            "save": {
+              "early": "id"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/annotations/items?dataset={ds}"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/annotations/items?dataset=ds-nope"
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 201
+          },
+          {
+            "status": 201
+          },
+          {
+            "status": 200,
+            "contains": {
+              "numberMatched": 2,
+              "features": [
+                {
+                  "id": "{early}"
+                },
+                {
+                  "id": "{late}"
+                }
+              ]
+            }
+          },
+          {
+            "status": 404,
+            "code": "NotFound"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-13",
+      "rules": [
+        "ANN-08"
+      ],
+      "status": "required",
+      "title": "A CQL2 filter matches an annotation holding the tag",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "Front"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            },
+            "save": {
+              "a1": "id"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "eddy"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            },
+            "save": {
+              "a2": "id"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items?filter-lang=cql2-json",
+              "body": {
+                "op": "=",
+                "args": [
+                  {
+                    "property": "tags"
+                  },
+                  "front"
+                ]
+              }
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 201
+          },
+          {
+            "status": 201
+          },
+          {
+            "status": 200,
+            "contains": {
+              "numberMatched": 1,
+              "features": [
+                {
+                  "id": "{a1}"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-14",
+      "rules": [
+        "ANN-09"
+      ],
+      "status": "required",
+      "title": "CSV export has one row per annotation, with a bounding box",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": {
+                  "type": "Polygon",
+                  "coordinates": [
+                    [
+                      [
+                        -16.3,
+                        48.4
+                      ],
+                      [
+                        -16.1,
+                        48.4
+                      ],
+                      [
+                        -16.1,
+                        48.6
+                      ],
+                      [
+                        -16.3,
+                        48.4
+                      ]
+                    ]
+                  ]
+                },
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "csv row",
+                  "tags": [
+                    "front"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            },
+            "save": {
+              "a1": "id"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/annotations/items?f=csv"
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 201
+          },
+          {
+            "status": 200,
+            "text": [
+              "id,source,model,model_version,time_start,time_end,bbox_west,bbox_south,bbox_east,bbox_north,tags,note,dataset_key,created,modified\n",
+              ",manual,,,2026-03-02T06:00:02Z,2026-03-02T06:00:05Z,-16.3,48.4,-16.1,48.6,front,csv row,"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-15",
+      "rules": [
+        "ANN-09"
+      ],
+      "status": "required",
+      "title": "An unknown export format",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "trips": {},
+        "steps": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/annotations/items?f=xml"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 400,
+            "code": "InvalidParameter"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-16",
+      "rules": [
+        "ANN-10"
+      ],
+      "status": "required",
+      "title": "The tag vocabulary counts uses, ordered ignoring case",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "front",
+                    "Zeta"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            },
+            "save": {
+              "a1": "id"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "alpha",
+                    "FRONT"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            },
+            "save": {
+              "a2": "id"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/tags/items"
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 201
+          },
+          {
+            "status": 201
+          },
+          {
+            "status": 200,
+            "contains": {
+              "numberMatched": 3,
+              "features": [
+                {
+                  "id": "alpha",
+                  "geometry": null,
+                  "properties": {
+                    "tag": "alpha",
+                    "usage_count": 1
+                  }
+                },
+                {
+                  "id": "front",
+                  "properties": {
+                    "usage_count": 2
+                  }
+                },
+                {
+                  "id": "Zeta",
+                  "properties": {
+                    "usage_count": 1
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-17",
+      "rules": [
+        "ANN-11"
+      ],
+      "status": "required",
+      "title": "Renaming a tag, ignoring case, keeps other tags first",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "front",
+                    "eddy"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            },
+            "save": {
+              "a1": "id"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/tags-rename/execution",
+              "body": {
+                "inputs": {
+                  "from": "EDDY",
+                  "to": "Eddy core"
+                }
+              }
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/annotations/items/{a1}"
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 201
+          },
+          {
+            "status": 200,
+            "contains": {
+              "counts": {
+                "front": 1,
+                "Eddy core": 1
+              }
+            }
+          },
+          {
+            "status": 200,
+            "contains": {
+              "properties": {
+                "tags": [
+                  "front",
+                  "Eddy core"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-18",
+      "rules": [
+        "ANN-11"
+      ],
+      "status": "required",
+      "title": "Merging tags into one that an annotation already has",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "front",
+                    "edge",
+                    "eddy"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            },
+            "save": {
+              "a1": "id"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/tags-merge/execution",
+              "body": {
+                "inputs": {
+                  "from": [
+                    "edge",
+                    "eddy"
+                  ],
+                  "to": "front"
+                }
+              }
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/annotations/items/{a1}"
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 201
+          },
+          {
+            "status": 200,
+            "contains": {
+              "counts": {
+                "front": 1
+              }
+            }
+          },
+          {
+            "status": 200,
+            "contains": {
+              "properties": {
+                "tags": [
+                  "front"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-19",
+      "rules": [
+        "ANN-11"
+      ],
+      "status": "required",
+      "title": "Renaming to another case of an existing tag uses the existing spelling",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "front"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            },
+            "save": {
+              "a1": "id"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "edge"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            },
+            "save": {
+              "a2": "id"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/tags-rename/execution",
+              "body": {
+                "inputs": {
+                  "from": "edge",
+                  "to": "FRONT"
+                }
+              }
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/tags/items"
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 201
+          },
+          {
+            "status": 201
+          },
+          {
+            "status": 200,
+            "contains": {
+              "counts": {
+                "front": 2
+              }
+            }
+          },
+          {
+            "status": 200,
+            "contains": {
+              "numberMatched": 1
+            }
+          }
+        ]
+      },
+      "note": "OQ-20 decided."
+    },
+    {
+      "id": "AS-20",
+      "rules": [
+        "ANN-11"
+      ],
+      "status": "required",
+      "title": "A merge needs a list",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "trips": {},
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/tags-merge/execution",
+              "body": {
+                "inputs": {
+                  "from": "edge",
+                  "to": "front"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 400,
+            "code": "InvalidInput"
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-21",
+      "rules": [
+        "ANN-03",
+        "CAT-07"
+      ],
+      "status": "required",
+      "title": "Orphaned annotations can be listed on their own",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "steps": [
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/trip-import/execution",
+              "headers": {
+                "prefer": "respond-async"
+              },
+              "body": {
+                "inputs": {
+                  "folder": "{trips}/t1",
+                  "label": "Trip one"
+                }
+              }
+            },
+            "wait": true,
+            "save": {
+              "ds": "dataset"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/datasets/items/{ds}"
+            },
+            "save": {
+              "h1": "properties.files.0.files.0.hash"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/collections/annotations/items",
+              "body": {
+                "type": "Feature",
+                "geometry": null,
+                "properties": {
+                  "dataset_key": [
+                    "{h1}"
+                  ],
+                  "note": "eddy edge",
+                  "tags": [
+                    "front"
+                  ],
+                  "time_start": "2026-03-02T06:00:02Z",
+                  "time_end": "2026-03-02T06:00:05Z"
+                }
+              }
+            },
+            "save": {
+              "a1": "id"
+            }
+          },
+          {
+            "request": {
+              "method": "POST",
+              "path": "/processes/dataset-delete/execution",
+              "body": {
+                "inputs": {
+                  "dataset": "{ds}"
+                }
+              }
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/annotations/items?orphaned=true"
+            }
+          },
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/annotations/items?dataset={ds}"
+            }
+          }
+        ],
+        "trips": {
+          "t1": [
+            {
+              "name": "PACK1_0001.csv",
+              "text": "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode\n2026-03-02T06:00:00Z,48.5000,-16.2000,13.0,41.4,10.1,250,1.5,20.0,survey\n2026-03-02T06:00:01Z,48.5001,-16.2001,13.1,41.4,10.1,251,1.5,20.0,survey\n2026-03-02T06:00:02Z,48.5002,-16.2002,13.2,41.4,10.1,252,1.5,20.0,survey\n2026-03-02T06:00:03Z,48.5003,-16.2003,13.3,41.4,10.1,253,1.5,20.0,survey\n2026-03-02T06:00:04Z,48.5004,-16.2004,13.4,41.4,10.1,254,1.5,20.0,survey\n2026-03-02T06:00:05Z,48.5005,-16.2005,13.5,41.4,10.1,255,1.5,20.0,survey\n2026-03-02T06:00:06Z,48.5006,-16.2006,13.6,41.4,10.1,256,1.5,20.0,survey\n2026-03-02T06:00:07Z,48.5007,-16.2007,13.7,41.4,10.1,257,1.5,20.0,survey\n2026-03-02T06:00:08Z,48.5008,-16.2008,13.8,41.4,10.1,258,1.5,20.0,survey\n2026-03-02T06:00:09Z,48.5009,-16.2009,13.9,41.4,10.1,259,1.5,20.0,survey\n2026-03-02T06:00:10Z,48.5010,-16.2010,14.0,41.4,10.1,260,1.5,20.0,transit\n2026-03-02T06:00:11Z,48.5011,-16.2011,14.1,41.4,10.1,261,1.5,20.0,transit\n2026-03-02T06:00:12Z,48.5012,-16.2012,14.2,41.4,10.1,262,1.5,20.0,transit\n2026-03-02T06:00:13Z,48.5013,-16.2013,14.3,41.4,10.1,263,1.5,20.0,transit\n2026-03-02T06:00:14Z,48.5014,-16.2014,14.4,41.4,10.1,264,1.5,20.0,transit\n2026-03-02T06:00:15Z,48.5015,-16.2015,14.5,41.4,10.1,265,1.5,20.0,transit\n2026-03-02T06:00:16Z,48.5016,-16.2016,14.6,41.4,10.1,266,1.5,20.0,transit\n2026-03-02T06:00:17Z,48.5017,-16.2017,14.7,41.4,10.1,267,1.5,20.0,transit\n2026-03-02T06:00:18Z,48.5018,-16.2018,14.8,41.4,10.1,268,1.5,20.0,transit\n2026-03-02T06:00:19Z,48.5019,-16.2019,14.9,41.4,10.1,269,1.5,20.0,transit\n"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 200,
+            "contains": {
+              "status": "successful"
+            }
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 201
+          },
+          {
+            "status": 200
+          },
+          {
+            "status": 200,
+            "contains": {
+              "numberMatched": 1,
+              "features": [
+                {
+                  "id": "{a1}",
+                  "properties": {
+                    "orphaned": true
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "status": 200,
+            "contains": {
+              "numberMatched": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "AS-22",
+      "rules": [
+        "ANN-06"
+      ],
+      "status": "required",
+      "title": "Unknown annotation",
+      "given": {
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json",
+          "origin": "http://127.0.0.1:8743"
+        },
+        "trips": {},
+        "steps": [
+          {
+            "request": {
+              "method": "GET",
+              "path": "/collections/annotations/items/ann-nope"
+            }
+          },
+          {
+            "request": {
+              "method": "DELETE",
+              "path": "/collections/annotations/items/ann-nope"
+            }
+          }
+        ]
+      },
+      "expect": {
+        "responses": [
+          {
+            "status": 404,
+            "code": "NotFound"
+          },
+          {
+            "status": 404,
+            "code": "NotFound"
+          }
+        ]
+      }
+    }
+  ]
+}

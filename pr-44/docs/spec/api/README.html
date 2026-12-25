@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HTTP API basics · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· pr-44</span></b><a href="../../../../pr-44/">App preview</a><a href="../../../../pr-44/docs/">Documentation</a><a href="../../../../pr-44/docs/#blog">Blog</a><a href="../../../../pr-44/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="http-api-basics">HTTP API basics</h1>
+<p>The client and the command-line tool reach the service only through an HTTP API shaped
+after OGC API standards. This slice covers what every request shares: the address, the
+guard, errors, the resources that describe the API, and the parameter naming rule. Other
+slices specify each collection and process.</p>
+<p>Traces to AR-01, AR-08, AR-09, NFR-09, NFR-11 and the API contract §1, §3, §5.</p>
+<pre class="mermaid">flowchart LR
+  R[Request] --&gt; H{Host is 127.0.0.1:8743?}
+  H -- no --&gt; E421[421 MisdirectedRequest]
+  H -- yes --&gt; M{GET or HEAD?}
+  M -- yes --&gt; Route
+  M -- no --&gt; O{Origin header?}
+  O -- absent --&gt; Route
+  O -- &quot;http://127.0.0.1:8743&quot; --&gt; Route
+  O -- other --&gt; E403[403 ForbiddenOrigin]
+  Route{Path known?} -- no --&gt; E404[404 NotFound]
+  Route -- &quot;yes, method not&quot; --&gt; E405[405 MethodNotAllowed]
+  Route -- yes --&gt; Handler</pre>
+<h2 id="address-and-versions">Address and versions</h2>
+<ul>
+<li id="API-01" class="req"><a class="anchor" href="#API-01" aria-label="Link to API-01">#</a><strong>API-01 [Required]</strong> The service listens on <code>127.0.0.1</code> port <code>8743</code> only, and its
+origin is <code>http://127.0.0.1:8743</code>. If the port is taken, see the operations slice.</li>
+<li id="API-02" class="req"><a class="anchor" href="#API-02" aria-label="Link to API-02">#</a><strong>API-02 [Required]</strong> The API version is <code>0.12</code>. The landing page reports it as
+<code>x-uuv-api-version</code>. A change to any behaviour in this specification that a client can
+see bumps the version.</li>
+<li id="API-03" class="req"><a class="anchor" href="#API-03" aria-label="Link to API-03">#</a><strong>API-03 [Required]</strong> Responses are JSON (<code>application/json</code>) unless a format parameter
+asks otherwise (<code>f=arrow</code>, <code>f=csv</code>). Times are UTC, written as ISO 8601 with a <code>Z</code>
+suffix and no fractional seconds when whole (<code>2026-03-02T06:00:00Z</code>).</li>
+</ul>
+<h2 id="the-local-request-guard">The local-request guard</h2>
+<ul>
+<li id="API-04" class="req"><a class="anchor" href="#API-04" aria-label="Link to API-04">#</a><strong>API-04 [Required]</strong> In front of every route, in this order:<ol>
+<li>The <code>Host</code> header is not exactly <code>127.0.0.1:8743</code> → <strong>421</strong> <code>MisdirectedRequest</code>.</li>
+<li>The method is not <code>GET</code> or <code>HEAD</code>, an <code>Origin</code> header is present, and it is not
+exactly <code>http://127.0.0.1:8743</code> → <strong>403</strong> <code>ForbiddenOrigin</code>.</li>
+<li>Otherwise the request proceeds. A request without <code>Origin</code> (the command-line tool)
+may change state.</li>
+</ol>
+</li>
+<li id="API-05" class="req"><a class="anchor" href="#API-05" aria-label="Link to API-05">#</a><strong>API-05 [Incidental]</strong> A browser asking for <code>/</code> with <code>Accept</code> including <code>text/html</code> is
+redirected (302) to the bundled client at <code>/app/</code> when one is installed.</li>
+</ul>
+<h2 id="errors">Errors</h2>
+<ul>
+<li id="API-06" class="req"><p><a class="anchor" href="#API-06" aria-label="Link to API-06">#</a><strong>API-06 [Required]</strong> Every error is <code>{&quot;code&quot;: &lt;string&gt;, &quot;description&quot;: &lt;string&gt;}</code> with
+an HTTP status. The codes, and the status each comes with:</p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Codes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>400</td>
+<td><code>InvalidBody</code> (not JSON), <code>MissingParameter</code>, <code>InvalidParameter</code>, <code>InvalidInput</code> (process inputs), <code>InvalidFilter</code>, <code>UnsupportedOperator</code>, <code>UnknownProperty</code>, <code>UnsupportedFilterLanguage</code>, <code>WindowTooLong</code>, <code>InvalidAnnotation</code>, <code>TooLarge</code>, <code>NotATripFolder</code>, <code>NotSync</code> (an async-only process called synchronously, or the reverse)</td>
+</tr>
+<tr>
+<td>403</td>
+<td><code>ForbiddenOrigin</code>, <code>ModelAnnotation</code>, <code>NotReadable</code> (a folder the service cannot read), <code>CommandLineOnly</code></td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>NotFound</code> (unknown path, collection, item or dataset), <code>NoSuchProcess</code>, <code>NoSuchJob</code>, <code>ResultNotReady</code></td>
+</tr>
+<tr>
+<td>405</td>
+<td><code>MethodNotAllowed</code> (known path, other method)</td>
+</tr>
+<tr>
+<td>409</td>
+<td><code>Busy</code>, <code>NotBuilt</code> (dataset has no built version yet), <code>NoCurrentVersion</code>, <code>AlreadyImported</code>, <code>SourcesMissing</code>, <code>NothingPending</code></td>
+</tr>
+<tr>
+<td>421</td>
+<td><code>MisdirectedRequest</code></td>
+</tr>
+<tr>
+<td>500</td>
+<td><code>InternalError</code></td>
+</tr>
+</tbody></table>
+<p>The <code>description</code> wording is <strong>[Incidental]</strong>; it names the offending value where there
+is one (an operator, a property, a file).</p>
+</li>
+</ul>
+<h2 id="describing-the-api">Describing the API</h2>
+<ul>
+<li id="API-07" class="req"><p><a class="anchor" href="#API-07" aria-label="Link to API-07">#</a><strong>API-07 [Required]</strong> <code>GET /</code> returns <code>title</code>, <code>description</code>, <code>x-uuv-api-version</code>,
+<code>x-uuv-verification</code> (see the <a href="../verification/README.html">verification extension</a>) and
+<code>links</code> with relations <code>self</code>, <code>conformance</code>, <code>data</code> (to <code>/collections</code>),
+<code>service-desc</code> (to <code>/openapi</code>) and the OGC processes relation (to <code>/processes</code>).</p>
+</li>
+<li id="API-08" class="req"><p><a class="anchor" href="#API-08" aria-label="Link to API-08">#</a><strong>API-08 [Required]</strong> <code>GET /conformance</code> returns <code>{&quot;conformsTo&quot;: [...]}</code> with exactly
+these classes (prefix <code>http://www.opengis.net/spec/</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Standard</th>
+<th>Classes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>ogcapi-features-1/1.0/conf/</code></td>
+<td><code>core</code>, <code>geojson</code></td>
+</tr>
+<tr>
+<td><code>ogcapi-features-3/1.0/conf/</code></td>
+<td><code>queryables</code>, <code>filter</code></td>
+</tr>
+<tr>
+<td><code>ogcapi-features-4/1.0/conf/</code></td>
+<td><code>create-replace-delete</code></td>
+</tr>
+<tr>
+<td><code>cql2/1.0/conf/</code></td>
+<td><code>basic-cql2</code>, <code>advanced-comparison-operators</code>, <code>basic-spatial-functions</code>, <code>basic-spatial-functions-plus</code>, <code>property-property</code>, <code>arithmetic</code>, <code>temporal-functions</code>, <code>cql2-json</code>, <code>cql2-text</code></td>
+</tr>
+<tr>
+<td><code>ogcapi-edr-1/1.0/conf/</code></td>
+<td><code>core</code>, <code>covjson</code></td>
+</tr>
+<tr>
+<td><code>ogcapi-processes-1/1.0/conf/</code></td>
+<td><code>core</code>, <code>json</code>, <code>job-list</code>, <code>dismiss</code>, <code>async-execute</code></td>
+</tr>
+</tbody></table>
+<p>Temporal functions apply to annotations only; CQL2 text is for debugging only.</p>
+</li>
+<li id="API-09" class="req"><p><a class="anchor" href="#API-09" aria-label="Link to API-09">#</a><strong>API-09 [Incidental]</strong> <code>GET /openapi</code> returns a minimal OpenAPI 3 document listing
+the paths.</p>
+</li>
+<li id="API-10" class="req"><p><a class="anchor" href="#API-10" aria-label="Link to API-10">#</a><strong>API-10 [Required]</strong> <code>GET /collections</code> lists these collections, each with <code>id</code>,
+<code>title</code>, <code>itemType: &quot;feature&quot;</code> (except <code>climatology</code>) and links <code>self</code> and <code>items</code>
+(except <code>climatology</code>): <code>datasets</code>, <code>observations</code>, <code>observations-10s</code>,
+<code>observations-1m</code>, <code>observations-10m</code>, <code>observations-1h</code>, <code>annotations</code>, <code>tags</code>,
+<code>models</code>, <code>ne-coastline</code>, <code>ne-land</code>, <code>climatology</code>. <code>GET /collections/{id}</code> returns one,
+or 404.</p>
+</li>
+</ul>
+<h2 id="queryables-and-parameter-names">Queryables and parameter names</h2>
+<ul>
+<li id="API-11" class="req"><a class="anchor" href="#API-11" aria-label="Link to API-11">#</a><strong>API-11 [Required]</strong> <code>GET /collections/{id}/queryables[?dataset=…]</code> returns a JSON
+Schema object whose <code>properties</code> name every filterable property:<ul>
+<li>For observation collections: <code>time</code> (<code>type: string</code>, <code>format: date-time</code>),
+<code>geometry</code> (<code>format: geometry-point</code>), <code>pack</code> (<code>type: string</code>, title &quot;Sensor pack&quot;,
+<code>enum</code> listing the pack ids in id order), then every parameter of the named dataset
+(or of all datasets that are not deleted), each with <code>type</code> (<code>number</code> for continuous
+and circular kinds, <code>string</code> for categorical and text), <code>title</code>, <code>x-uuv-unit</code>,
+<code>x-uuv-kind</code>, <code>x-uuv-group</code> (<code>measured</code> or <code>derived</code>), and <code>x-uuv-model</code> and
+<code>x-uuv-model-version</code> for derived parameters. An
+unknown dataset is 404.</li>
+<li>For <code>annotations</code>: <code>time_start</code>, <code>time_end</code>, <code>note</code>, <code>tags</code>, <code>source</code>, <code>model</code>,
+<code>geometry</code>.</li>
+<li>For other known collections: no properties. Unknown collection: 404.</li>
+</ul>
+</li>
+<li id="API-12" class="req"><a class="anchor" href="#API-12" aria-label="Link to API-12">#</a><strong>API-12 [Required]</strong> Parameter names follow one rule (<code>normaliseName</code>): lower-case the
+text; transliterate letters to plain ASCII (Unicode compatibility decomposition, NFKD,
+then drop every combining mark, then <code>ß</code>→<code>ss</code>, <code>æ</code>→<code>ae</code>, <code>œ</code>→<code>oe</code>, <code>ø</code>→<code>o</code>, <code>đ</code> and
+<code>ð</code>→<code>d</code>, <code>þ</code>→<code>th</code>, <code>ł</code>→<code>l</code>, dotless <code>ı</code>→<code>i</code>); replace every run of characters other
+than <code>a</code>–<code>z</code> and <code>0</code>–<code>9</code> by one <code>_</code>; then remove leading and trailing <code>_</code>. A measured parameter is
+<code>normaliseName(column)</code>, the same for every sensor pack; a derived one is
+<code>normaliseName(model) + &quot;__&quot; + normaliseName(output)</code>. Names come from this rule only;
+display names, units and kinds come from the parameter mapping, never from the name.
+So <code>Température</code> → <code>temperature</code> and <code>Straße</code> → <code>strasse</code>. Two columns of one file that
+get the same name are refused at import (IMP-10).</li>
+<li id="API-13" class="req"><a class="anchor" href="#API-13" aria-label="Link to API-13">#</a><strong>API-13 [Required]</strong> The service handles one data query at a time (AR-08); the client
+sends one at a time.</li>
+</ul>
+<h2 id="mock">Mock</h2>
+<ul>
+<li id="API-14" class="req"><a class="anchor" href="#API-14" aria-label="Link to API-14">#</a><strong>API-14 [Required]</strong> A browser-only mock implements this whole API over synthetic
+trips, in-process, with identical behaviour (statuses, codes, headers, job
+lifecycle). Because a browser drops a script-set <code>Origin</code>, the mock also treats a
+header <code>x-mock-origin</code> as the origin <strong>[Incidental]</strong>.</li>
+</ul>
+<h2 id="fixtures">Fixtures</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Operation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="fixtures/names.json">names.json</a></td>
+<td><code>parameterName(kind, owner, raw)</code>: <code>kind</code> is <code>normalise</code>, <code>measured</code> or <code>derived</code></td>
+</tr>
+<tr>
+<td><a href="fixtures/http.json">http.json</a></td>
+<td><code>httpExchange(method, path, headers, body?)</code> on a service with no datasets. <code>expect.response</code> holds <code>status</code>, and optionally <code>code</code> (the error code) and <code>contains</code> (a JSON value the body must contain: every key of an object, every item of a list, recursively)</td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c2e1925b23a42b7cef61a06d2590f23d03f85e98/docs/spec/api/README.md"><code>docs/spec/api/README.md</code></a> at <code>c2e1925</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
