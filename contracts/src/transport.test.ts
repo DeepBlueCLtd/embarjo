@@ -8,7 +8,7 @@ import { httpTransport } from './transport';
 
 afterEach(() => vi.unstubAllGlobals());
 
-test('[NFR-08] [NFR-09] httpTransport sends a POST body as bytes, not a stream', async () => {
+test('[NFR-08] httpTransport sends a POST body as bytes, not a stream', async () => {
   const seen: { input: unknown; init: RequestInit | undefined }[] = [];
   vi.stubGlobal('fetch', async (input: unknown, init?: RequestInit) => {
     seen.push({ input, init });
@@ -31,7 +31,7 @@ test('[NFR-08] [NFR-09] httpTransport sends a POST body as bytes, not a stream',
   expect(new Headers(init?.headers).get('content-type')).toBe('application/json');
 });
 
-test('[NFR-08] [NFR-09] httpTransport sends a GET without a body, to the given base', async () => {
+test('[NFR-08] httpTransport sends a GET without a body, to the given base', async () => {
   let init: RequestInit | undefined;
   let input: unknown;
   vi.stubGlobal('fetch', async (i: unknown, x?: RequestInit) => {
