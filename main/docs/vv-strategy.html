@@ -77,7 +77,10 @@ planted features in the demo data.</p>
 <li id="VV-08" class="req"><p><a class="anchor" href="#VV-08" aria-label="Link to VV-08">#</a><strong>VV-08 Traceability.</strong> Each test is tagged with the requirement IDs it covers. CI
 <strong>generates</strong> the requirement-to-test matrix on every build and flags any requirement
 verified by test (see &quot;Verification methods&quot; below) with no test. The matrix is never
-maintained by hand.</p>
+maintained by hand. A test cites a requirement only when it <strong>would fail if that
+requirement were broken</strong>; a test of something the requirement merely relies on (a data
+format, an address, a route that exists) does not cite it. A requirement left with no
+test by this rule shows as such in the release report, which is the true position.</p>
 </li>
 <li id="VV-09" class="req"><p><a class="anchor" href="#VV-09" aria-label="Link to VV-09">#</a><strong>VV-09 Bug fixes are test-first:</strong> write a test that shows the bug, fix it, and see
 the test pass. Routine development tests do not need to be seen failing first.</p>
@@ -196,4 +199,4 @@ another way, and its result is shown.</p>
 <td>The release workflow builds <code>app-&lt;version&gt;</code> and smoke-tests it</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/457070f94fead355b4a6ea325d528d6e58c3534d/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>457070f</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/20322779baa8802822cdadd288d245329a89ca27/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>2032277</code></p></main></body></html>
