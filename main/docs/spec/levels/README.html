@@ -93,7 +93,10 @@ no value has missing statistics):</p>
 <td>most common value and a map value → count (LVL-06)</td>
 </tr>
 </tbody></table>
-<p>A numeric parameter without a kind is continuous.</p>
+<p>A numeric parameter without a kind is continuous. Each bucket also keeps, per
+parameter, how many of its rows have a value (for a categorical parameter, the sum of
+its counts). It is not part of any response; filtering uses it to tell a bucket in which
+some rows have no value (FB-38).</p>
 </li>
 <li id="LVL-05" class="req"><p><a class="anchor" href="#LVL-05" aria-label="Link to LVL-05">#</a><strong>LVL-05 [Required]</strong> Circular statistics over the finite values <code>d₁…dₙ</code> in degrees:
 <code>S = Σ sin dᵢ</code>, <code>C = Σ cos dᵢ</code>, <code>R = √(S² + C²) / n</code>. Mean = <code>atan2(S, C)</code> in degrees,
@@ -155,4 +158,4 @@ of at most 31 days. Longer windows filter the buckets (FB-38) and say so (FB-22)
 <td><code>buildLevel(seconds, rows, kinds)</code>: <code>rows</code> holds <code>time</code>, <code>lat</code>, <code>lon</code>, optionally <code>pack</code>, and named parameter columns (<code>null</code> for missing); <code>result</code> is the list of buckets, each with <code>start</code>, <code>n</code>, <code>lat</code>, <code>lon</code>, <code>pack</code> (when given) and per parameter its statistics</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c36ff3af6b264023dc3bd3e409f8dc40dc5903b6/docs/spec/levels/README.md"><code>docs/spec/levels/README.md</code></a> at <code>c36ff3a</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3139788c61f436f4cf1e3aba3b030a1e45819b06/docs/spec/levels/README.md"><code>docs/spec/levels/README.md</code></a> at <code>3139788</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

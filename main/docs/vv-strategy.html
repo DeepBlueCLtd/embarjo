@@ -77,7 +77,10 @@ planted features in the demo data.</p>
 <li id="VV-08" class="req"><p><a class="anchor" href="#VV-08" aria-label="Link to VV-08">#</a><strong>VV-08 Traceability.</strong> Each test is tagged with the requirement IDs it covers. CI
 <strong>generates</strong> the requirement-to-test matrix on every build and flags any requirement
 verified by test (see &quot;Verification methods&quot; below) with no test. The matrix is never
-maintained by hand.</p>
+maintained by hand. A test cites a requirement only when it <strong>would fail if that
+requirement were broken</strong>; a test of something the requirement merely relies on (a data
+format, an address, a route that exists) does not cite it. A requirement left with no
+test by this rule shows as such in the release report, which is the true position.</p>
 </li>
 <li id="VV-09" class="req"><p><a class="anchor" href="#VV-09" aria-label="Link to VV-09">#</a><strong>VV-09 Bug fixes are test-first:</strong> write a test that shows the bug, fix it, and see
 the test pass. Routine development tests do not need to be seen failing first.</p>
@@ -114,7 +117,7 @@ service. It verifies the system&#39;s logic on Pyodide&#39;s library versions, n
 on Windows; the page says so (decision record 0008). Built in steps: the backend and a
 page that proves it on a device first, then the tour and inspectors.</p>
 </li>
-<li id="VV-15" class="req"><p><a class="anchor" href="#VV-15" aria-label="Link to VV-15">#</a><strong>VV-15 Independent answers.</strong> The service&#39;s numeric answers are checked against
+<li id="VV-15" class="req"><p><a class="anchor" href="#VV-15" aria-label="Link to VV-15">#</a><strong>VV-15 Independent answers</strong> (SRD V-13). The service&#39;s numeric answers are checked against
 expected values that do not come from the service. A second calculator
 (<code>service/tests/oracle.py</code>) reads a synthetic trip&#39;s CSV files and works each answer out
 by brute force, from the system specification alone, using only the standard library;
@@ -196,4 +199,4 @@ another way, and its result is shown.</p>
 <td>The release workflow builds <code>app-&lt;version&gt;</code> and smoke-tests it</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c36ff3af6b264023dc3bd3e409f8dc40dc5903b6/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>c36ff3a</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3139788c61f436f4cf1e3aba3b030a1e45819b06/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>3139788</code></p></main></body></html>

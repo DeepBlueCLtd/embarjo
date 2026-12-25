@@ -129,6 +129,10 @@ marked <code>open</code> until they are settled.</p>
 <td><strong>OQ-12</strong>, <strong>OQ-22</strong></td>
 <td>Unit conversion is dropped: the <code>unit_conversion</code> column leaves the mapping, the requirements, the spec and the code. No unit differences are expected between sensors and climatology (2026-12-17).</td>
 </tr>
+<tr>
+<td><strong>OQ-28</strong></td>
+<td>On an overview level, &quot;value is missing&quot; (<code>isNull</code>) keeps every bucket that holds at least one row without a value, so bucket filtering never leaves out a matching row. Each bucket records how many of its rows have a value, per parameter (FB-38, LVL-04) (2026-12-24).</td>
+</tr>
 </tbody></table>
 <h2 id="open">Open</h2>
 <table>
@@ -169,12 +173,6 @@ marked <code>open</code> until they are settled.</p>
 <td>May a filter ever compare packs (for example pack 1 warmer than pack 2)?</td>
 <td>No: a filter tests one row, and a row is one pack&#39;s reading (FB-31). Comparing packs needs a multi-pack model&#39;s output.</td>
 <td>A filter over aligned packs, which would need a new query shape.</td>
-</tr>
-<tr>
-<td><strong>OQ-28</strong></td>
-<td>On an overview level, which buckets does &quot;value is missing&quot; (<code>isNull</code>) keep?</td>
-<td>Only buckets in which <strong>no</strong> row has a value (FB-38), so a bucket holding some rows with a value and some without is dropped: bucket filtering under-includes for <code>isNull</code>, against the promise that it only ever over-includes. Exact filtering is right.</td>
-<td>Keep every bucket that holds at least one row without a value (needs a per-bucket count of values, which <code>n</code> and the stored statistics do not give for numeric parameters).</td>
 </tr>
 </tbody></table>
 <h2 id="as-asked">As asked</h2>
@@ -410,4 +408,4 @@ marked <code>open</code> until they are settled.</p>
 <td>Accept both in the service too (recommended), or refuse both.</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c36ff3af6b264023dc3bd3e409f8dc40dc5903b6/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>c36ff3a</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3139788c61f436f4cf1e3aba3b030a1e45819b06/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>3139788</code></p></main></body></html>

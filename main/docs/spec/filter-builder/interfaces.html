@@ -98,7 +98,8 @@ or <code>error: &lt;code&gt;</code>. <code>allowTemporal</code> is false unless 
 <h3 id="evaluatebucketscolumns-buckets-filter--gt-listltintegergt"><code>evaluateBuckets(columns, buckets, filter) -&gt; List&lt;integer&gt;</code></h3>
 <ul>
 <li>Each bucket maps a parameter to <code>{min, max}</code> (numbers), <code>{values: [...]}</code> (text), or
-<code>null</code>. Returns the indices of kept buckets (FB-38).</li>
+<code>null</code>; <code>gaps: true</code> beside the first two says some rows of the bucket have no value.
+Returns the indices of kept buckets (FB-38).</li>
 <li>Fixtures: <a href="fixtures/evaluate-buckets.json">evaluate-buckets.json</a>, <code>expect</code> is <code>kept</code>.</li>
 </ul>
 <h2 id="http">HTTP</h2>
@@ -131,4 +132,4 @@ or <code>error: &lt;code&gt;</code>. <code>allowTemporal</code> is false unless 
 <td>JSON Schema <code>properties</code>, one per parameter (<code>queryable.schema.json</code>)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c36ff3af6b264023dc3bd3e409f8dc40dc5903b6/docs/spec/filter-builder/interfaces.md"><code>docs/spec/filter-builder/interfaces.md</code></a> at <code>c36ff3a</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3139788c61f436f4cf1e3aba3b030a1e45819b06/docs/spec/filter-builder/interfaces.md"><code>docs/spec/filter-builder/interfaces.md</code></a> at <code>3139788</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

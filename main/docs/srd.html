@@ -695,8 +695,8 @@ sorts first in plain character order.</li>
 minimum-to-maximum range could hold a matching value; a circular parameter&#39;s bucket is
 always kept when it has a value; a categorical parameter&#39;s bucket is tested against
 the values present in it. Bucket filtering may over-include but <strong>never leaves out a
-bucket that holds a matching row</strong>. (Not met today for &quot;value is missing&quot;, which drops
-buckets where only some rows lack the value.)</li>
+bucket that holds a matching row</strong>. This holds for &quot;value is missing&quot; too: a
+bucket is kept when any of its rows lacks the value.</li>
 <li id="FR-67" class="req"><a class="anchor" href="#FR-67" aria-label="Link to FR-67">#</a><strong>FR-67 Climatology lookup and anomaly.</strong> <strong>[proposed]</strong> The climatology value for a row is that
 of the grid cell whose centre is nearest the row&#39;s position, for the calendar month of
 the row&#39;s UTC time, with no interpolation in space or time. The anomaly is the
@@ -736,7 +736,7 @@ served variables; one climatology query returns at most [500 000] cells; a conte
 window is at least [60 s] long.</li>
 <li id="FR-74" class="req"><a class="anchor" href="#FR-74" aria-label="Link to FR-74">#</a><strong>FR-74 Measuring the exact-filter limit.</strong> <strong>[proposed]</strong> The 31 days of FR-34 are measured from
 the window&#39;s start to its end; a window with an open end is measured to the end of the
-trip. (Today&#39;s behaviour for an open end has not been checked.)</li>
+trip.</li>
 </ul>
 <h3 id="514-checks-and-housekeeping-not-yet-discussed">5.14 Checks and housekeeping not yet discussed</h3>
 <p>Every requirement in this section is <strong>[proposed]</strong>. None describes built behaviour unless it says
@@ -913,4 +913,4 @@ sandboxing of scientist models (scientists are trusted); GDAL; DuckDB; segment s
 observation data; IE11 and Edge Legacy; CSV upload or drag-and-drop import; a
 diagnostics-bundle button; capturing browser errors into server logs; analysts editing
 model annotations; automatic backups.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c36ff3af6b264023dc3bd3e409f8dc40dc5903b6/docs/srd.md"><code>docs/srd.md</code></a> at <code>c36ff3a</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3139788c61f436f4cf1e3aba3b030a1e45819b06/docs/srd.md"><code>docs/srd.md</code></a> at <code>3139788</code></p></main></body></html>

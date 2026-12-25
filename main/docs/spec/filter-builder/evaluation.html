@@ -160,7 +160,7 @@ literal <code>x</code>:</p>
 could if <code>S ≠ {x}</code>, must if <code>x ∉ S</code>; <code>like</code> could if some member matches, must if every
 member does; <code>in(list)</code> could if <code>S</code> meets the list&#39;s strings, must if <code>S</code> is inside
 them. On a numeric envelope, <code>in</code> is the <code>or</code> of <code>=</code> with each item. <code>between</code> combines
-<code>&gt;=</code> and <code>&lt;=</code> with <em>and</em> below. <code>isNull</code> is true exactly when the envelope is null; every
+<code>&gt;=</code> and <code>&lt;=</code> with <em>and</em> below. <code>isNull</code> is true when the envelope is null (and see below for a bucket in which only some rows have no value); every
 other predicate on a null (or empty) envelope is unknown. Logic:</p>
 <table>
 <thead>
@@ -190,9 +190,12 @@ other predicate on a null (or empty) envelope is unknown. Logic:</p>
 <td><code>p.could</code></td>
 </tr>
 </tbody></table>
-<p>A bucket with some rows that have a value and some that do not has a non-null envelope,
-so <code>isNull</code> drops it although rows in it match: see open question
-<a href="../open-questions.html">OQ-28</a>.</p>
+<p>A bucket&#39;s envelope also says whether <strong>some</strong> of its rows have no value (it holds
+fewer values than rows). On such a bucket <code>isNull</code> is (could, not must, couldFalse):
+the bucket is kept by <code>isNull</code> and by <code>not isNull</code> alike. On a bucket with no value at
+all <code>isNull</code> is true; on a bucket where every row has a value it is false. Missing rows
+change no other predicate. So bucket filtering never leaves out a bucket that holds a
+matching row.</p>
 <p><strong>Worked example.</strong> Bucket depth <code>[10, 30]</code>, label <code>{calm, rough}</code>; filter
 <code>depth &gt; 25 and label = &quot;calm&quot;</code>. <code>depth &gt; 25</code>: could (30 &gt; 25), not must. <code>label = &quot;calm&quot;</code>: could, not must. <code>and</code>: could → <strong>kept</strong>, though no single row may match both.</p>
 </li>
@@ -201,4 +204,4 @@ so <code>isNull</code> drops it although rows in it match: see open question
 of a window longer than 31 days is refused with 400.</p>
 </li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c36ff3af6b264023dc3bd3e409f8dc40dc5903b6/docs/spec/filter-builder/evaluation.md"><code>docs/spec/filter-builder/evaluation.md</code></a> at <code>c36ff3a</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3139788c61f436f4cf1e3aba3b030a1e45819b06/docs/spec/filter-builder/evaluation.md"><code>docs/spec/filter-builder/evaluation.md</code></a> at <code>3139788</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
