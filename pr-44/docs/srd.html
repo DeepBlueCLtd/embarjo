@@ -921,7 +921,13 @@ hardware, FR-73, FR-75, FR-76 and FR-80; for the analysts, FR-77.</li>
 <li><strong>The 31 days of FR-34 are reopened</strong> (owner, 25 December 2026): a single trip is
 expected to be several months long, so an exact filter cannot cover a whole trip.
 FR-74 stays proposed until this is settled. Built today: only the part of the window
-inside the trip is measured, and exactly 31 days is allowed.</li>
+inside the trip is measured, and exactly 31 days is allowed.
+Until the owner decides, 31 days stays the working limit and FR-34 is unchanged.
+Measured on synthetic data, an 8-month dataset with two packs
+(<code>docs/spikes/import-performance.md</code>; decision record 0011): exact filtering over 31
+days took 10.5 s, against the 5 s of NFR-02, and a filter over the raw rows of the
+whole trip took 78 s. So the limit as it stands already misses NFR-02 on a
+long trip, and lifting it would miss by more.</li>
 <li>FR-50 names one dataset, window and context in the status footer; with several
 contexts the app shows the first. To decide which is right.</li>
 <li>Whether the three repeated tasks can all be expressed as presets: walkthrough with
@@ -940,4 +946,4 @@ sandboxing of scientist models (scientists are trusted); GDAL; DuckDB; segment s
 observation data; IE11 and Edge Legacy; CSV upload or drag-and-drop import; a
 diagnostics-bundle button; capturing browser errors into server logs; analysts editing
 model annotations; automatic backups.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/c2e1925b23a42b7cef61a06d2590f23d03f85e98/docs/srd.md"><code>docs/srd.md</code></a> at <code>c2e1925</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b7ba5efd8e5d43d3cb32b78ac49bfe0f91c83fd4/docs/srd.md"><code>docs/srd.md</code></a> at <code>b7ba5ef</code></p></main></body></html>
