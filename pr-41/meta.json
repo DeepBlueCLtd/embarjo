@@ -2,7 +2,7 @@
   "target": "pr-41",
   "pr": 41,
   "title": "Import long trips a slice at a time and read datasets by window",
-  "sha": "323000dc7e5fb6dedfe6e480ffa77ca60202a19b",
-  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51798323528",
-  "updated": "2026-12-25T14:23:38.022Z"
+  "sha": "95d40c029f195a1724cb985ba58429178d4710c6",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51798578122",
+  "updated": "2026-12-25T14:24:21.373Z"
 }

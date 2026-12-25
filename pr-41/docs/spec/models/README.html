@@ -137,6 +137,14 @@ of that pack&#39;s reading nearest in time within the tolerance; when two readin
 equally near, the <strong>earlier</strong> one; where none is within the tolerance, missing values.
 Matching is on time only (packs share a vehicle); nothing is interpolated. One reading
 may match more than one timeline row.</li>
+<li id="MOD-25" class="req"><a class="anchor" href="#MOD-25" aria-label="Link to MOD-25">#</a><strong>MOD-25 [Required]</strong> Trips of any length. The runner may be given the rows a slice at
+a time, in time order, so that it never holds the whole trip
+(<a href="../import/README.html">import</a>, IMP-21). The chunks of MOD-07 and the extra rows of
+MOD-23 are then exactly those of the whole table: a chunk is run only once its end is
+known (some pack holds more rows than the chunk size, or the rows have ended) and the
+rows within the tolerance after it have arrived. Outputs, state, annotations and
+outcomes are those of a run over the whole table. A failed or skipped model&#39;s outputs
+are left out of what is stored, as in MOD-09.</li>
 </ul>
 <h2 id="registration-and-the-registry">Registration and the registry</h2>
 <ul>
@@ -268,4 +276,4 @@ used.</li>
 in chunk number <code>atChunk</code>, counting from 1, otherwise outputs zeros), <code>annotate</code> (outputs
 zeros and emits one annotation of type <code>type</code> per chunk), <code>packSum</code> (a multi-pack model:
 for each timeline row, the sum of every pack&#39;s aligned <code>input</code>, missing values skipped).</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/323000dc7e5fb6dedfe6e480ffa77ca60202a19b/docs/spec/models/README.md"><code>docs/spec/models/README.md</code></a> at <code>323000d</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/95d40c029f195a1724cb985ba58429178d4710c6/docs/spec/models/README.md"><code>docs/spec/models/README.md</code></a> at <code>95d40c0</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

@@ -128,6 +128,11 @@ y-axis range when the resolution changes.</li>
 <li id="LVL-10" class="req"><a class="anchor" href="#LVL-10" aria-label="Link to LVL-10">#</a><strong>LVL-10 [Required]</strong> Exact filtering on a level (<code>raw-filter=true</code>) filters raw rows
 first and then summarises the kept rows with LVL-02 to LVL-06; it is offered for windows
 of at most 31 days. Longer windows filter the buckets (FB-38) and say so (FB-22).</li>
+<li id="LVL-11" class="req"><a class="anchor" href="#LVL-11" aria-label="Link to LVL-11">#</a><strong>LVL-11 [Required]</strong> Levels may be built as the rows arrive, a slice at a time
+(<a href="../import/README.html">import</a>, IMP-21), and exact filtering (LVL-10) likewise. Every
+bucket is still built from all of its rows, so each bucket of each level is that of
+LVL-02 to LVL-06 applied to the whole trip. <strong>[Incidental]</strong> Rows are held back until
+the one-hour bucket they fall in is complete, which completes the shorter buckets too.</li>
 </ul>
 <h2 id="fixtures">Fixtures</h2>
 <table>
@@ -158,4 +163,4 @@ of at most 31 days. Longer windows filter the buckets (FB-38) and say so (FB-22)
 <td><code>buildLevel(seconds, rows, kinds)</code>: <code>rows</code> holds <code>time</code>, <code>lat</code>, <code>lon</code>, optionally <code>pack</code>, and named parameter columns (<code>null</code> for missing); <code>result</code> is the list of buckets, each with <code>start</code>, <code>n</code>, <code>lat</code>, <code>lon</code>, <code>pack</code> (when given) and per parameter its statistics</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/323000dc7e5fb6dedfe6e480ffa77ca60202a19b/docs/spec/levels/README.md"><code>docs/spec/levels/README.md</code></a> at <code>323000d</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/95d40c029f195a1724cb985ba58429178d4710c6/docs/spec/levels/README.md"><code>docs/spec/levels/README.md</code></a> at <code>95d40c0</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
