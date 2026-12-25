@@ -67,7 +67,9 @@ time order), <code>quarantined</code> and <code>dropped_repeats</code> (IMP-06, 
 <code>time_end</code> (the span of all packs together), <code>packs</code> (<code>{id, time_start, time_end, rows}</code> per pack in id order, IMP-13), <code>status</code>, <code>stale</code>, <code>job</code>, <code>build_kind</code>, <code>pending_resolution</code>, <code>models</code>
 (<code>{name, version, code_hash, outcome}</code> per model of the last build), <code>variants</code>,
 <code>format_version</code>, <code>climatology_version</code>, <code>mapping_version</code>, <code>size_bytes</code>. The
-catalogue never shows anything else.</li>
+catalogue never shows anything else. <code>size_bytes</code> is the disk space the dataset&#39;s
+stored version takes, measured when a build is installed; a backend that keeps no file
+on disk gives its estimate.</li>
 <li id="CAT-03" class="req"><a class="anchor" href="#CAT-03" aria-label="Link to CAT-03">#</a><strong>CAT-03 [Required]</strong> <code>status</code> is one of <code>building</code> (first build not yet complete),
 <code>ready</code>, <code>partial</code> (kept with model failures, JOB-09), <code>failed</code> (the first build
 failed) and <code>deleted_annotations_retained</code>. While a rebuild runs, <code>status</code> stays that
@@ -139,4 +141,4 @@ answering <code>{dataset, variants}</code>; an unknown variant → 404 <code>Not
 <td><code>isStale(builtWith, parameters, active, current)</code>: whether a built dataset is stale (MOD-17)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/6137d936820a03f3e2f01a43d1c5af706507b405/docs/spec/catalogue/README.md"><code>docs/spec/catalogue/README.md</code></a> at <code>6137d93</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/5d93d3b91af206d6ba6f0a0e57dcc8bf9ecdaba7/docs/spec/catalogue/README.md"><code>docs/spec/catalogue/README.md</code></a> at <code>5d93d3b</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
