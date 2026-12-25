@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0009. One screen layout, organised by scope · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-40</span></b><a href="../../../pr-40/">App preview</a><a href="../../../pr-40/docs/">Documentation</a><a href="../../../pr-40/docs/#blog">Blog</a><a href="../../../pr-40/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="0009-one-screen-layout-organised-by-scope">0009. One screen layout, organised by scope</h1>
+<p><strong>Status:</strong> Accepted by the owner, 22 December 2026. The owner chose the approach, tried
+it as an opt-in prototype, asked for it to become the default and accepted this record
+the same day.
+<strong>Decides:</strong> how the analyst&#39;s screen is organised (SRD FR-13, FR-29, FR-30, FR-32, FR-33,
+FR-35), and where choosing data lives.</p>
+<h2 id="context">Context</h2>
+<p>The app had every capability it needed, but the screen did not show how they belong
+together. It works at four scopes (app, session, context, panel), and the layout showed
+none of them: one context&#39;s dataset, filters, window and summary sat in four different
+places; each context added a full-width time bar; every panel repeated several rows of
+controls; the catalogue of datasets was a panel among the analysis panels. Measured at
+1600 × 900 with two contexts, more than half of the height was controls.</p>
+<p>Three approaches were compared: <strong>scoped rails</strong> (keep the dock, give each scope one
+edge), <strong>task workspaces</strong> (a fixed screen per task) and a <strong>timeline spine</strong> (everything
+stacked on one time axis). The owner chose scoped rails, with the trips page from the
+second and stacked tracks from the third as a panel type.</p>
+<h2 id="decision">Decision</h2>
+<pre class="mermaid">flowchart TB
+  top[&quot;Top bar: app and session&lt;br/&gt;layout, undo, add panel, annotations, status, menu&quot;]
+  subgraph middle[&quot; &quot;]
+    direction LR
+    rail[&quot;Contexts rail&lt;br/&gt;Load data, then one card per context:&lt;br/&gt;dataset, run, window, filters, range sliders&quot;]
+    dock[&quot;Dock of panels&lt;br/&gt;each framed in its context's colour&quot;]
+  end
+  strip[&quot;Time strip: one lane per context, replay once&quot;]
+  footer[&quot;Status footer&quot;]
+  top --&gt; middle --&gt; strip --&gt; footer</pre>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th>Where it lives</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>App (theme, time zone, help, export, reset)</td>
+<td>One menu at the right of the top bar</td>
+</tr>
+<tr>
+<td>Session (layout, undo, add panel, annotations, status)</td>
+<td>The top bar</td>
+</tr>
+<tr>
+<td>Context (dataset, run, window, filters, sliders)</td>
+<td>One card in the rail at the left</td>
+</tr>
+<tr>
+<td>Time and replay</td>
+<td>One strip along the bottom: a lane per context, replay once</td>
+</tr>
+<tr>
+<td>Panel</td>
+<td>Its frame: a one-row header, settings folded behind <strong>Settings</strong></td>
+</tr>
+<tr>
+<td>Choosing data</td>
+<td>The <strong>Datasets browser</strong>, opened with <strong>Load data</strong> at the top of the rail</td>
+</tr>
+</tbody></table>
+<p>Rules that go with it:</p>
+<ol>
+<li><strong>Context colour is a frame, never data.</strong> A panel is framed in its context&#39;s colour.
+Lines, points and tracks are never coloured by context, so that colour inside a panel
+stays free for a third dimension (packs, a colour scale). Pack colours were changed so
+that none is a context colour.</li>
+<li><strong>Choosing data is separate from analysing it.</strong> There is no Datasets panel. The
+Datasets browser lists every dataset the backend reports, each with two states: loaded
+or not loaded for this session, and its build state. Only loaded datasets are offered
+in a context&#39;s dataset list. The loaded list is part of the saved view. Importing a new
+trip and managing datasets (rebuild, relabel, delete, cold start) happen there.</li>
+<li><strong>Selection actions sit on the frame</strong> of every panel of the context, not in one
+panel&#39;s toolbar.</li>
+<li><strong>Tools are not settings.</strong> Folding a panel&#39;s settings never hides a tool (the map&#39;s
+Draw area).</li>
+<li><strong>There is one layout.</strong> The earlier layout and the switch between the two are removed,
+so there is one set of tours, journeys and documents to keep true.</li>
+</ol>
+<p>A <strong>Track stack</strong> panel type is added: several parameters on one shared time axis
+(renamed <strong>Timeline</strong> by decision record 0010).</p>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>No contract change: the browser reads the existing catalogue. The saved view gains an
+optional <code>loaded</code> list; older saved views and presets still open (a dataset a context
+shows counts as loaded).</li>
+<li>A saved view or user preset that held a Datasets panel opens without it.</li>
+<li>The rail takes about 290 px of width (it narrows to a strip); two contexts no longer
+cost a second time bar. A narrowed rail hides the filter chips.</li>
+<li>The status footer still repeats the first context&#39;s dataset and window (FR-50 is
+unchanged). With several contexts that is partial; left for a later decision.</li>
+<li>The track stack&#39;s &quot;data present&quot; lane is drawn from gaps in the returned rows, so it
+cannot tell rows a filter excluded from rows never recorded.</li>
+<li>The layout has been reviewed by the owner on the mock with synthetic trips, not yet by
+analysts; the shipped presets remain provisional until the analyst walkthrough.</li>
+</ul>
+<h2 id="alternatives-not-taken">Alternatives not taken</h2>
+<ul>
+<li><strong>Task workspaces:</strong> clearer for the three repeated tasks, but fixes what a screen can
+hold; presets already give task screens without removing the dock.</li>
+<li><strong>Timeline spine:</strong> strongest for time-ordered work, weak for scatter and statistics;
+kept as the Track stack panel.</li>
+<li><strong>Keeping both layouts behind a switch:</strong> doubles the tours, journeys and documents.</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e708c7daa03c5ddb4fc6bffd0835db31f0c47a86/docs/decisions/0009-screen-layout.md"><code>docs/decisions/0009-screen-layout.md</code></a> at <code>e708c7d</code></p></main><script src="../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

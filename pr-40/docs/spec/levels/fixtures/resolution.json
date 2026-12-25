@@ -1,0 +1,192 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "chooseResolution",
+  "description": "chooseResolution(windowSeconds, packs): the collection a window uses when packs packs are requested (default 1); rows and buckets are counted across packs. expect.result is its id.",
+  "cases": [
+    {
+      "id": "RS-01",
+      "rules": [
+        "LVL-08"
+      ],
+      "status": "required",
+      "title": "Window of 3600 s",
+      "given": {
+        "windowSeconds": 3600
+      },
+      "expect": {
+        "result": "observations"
+      }
+    },
+    {
+      "id": "RS-02",
+      "rules": [
+        "LVL-08"
+      ],
+      "status": "required",
+      "title": "Window of 200000 s",
+      "given": {
+        "windowSeconds": 200000
+      },
+      "expect": {
+        "result": "observations"
+      }
+    },
+    {
+      "id": "RS-03",
+      "rules": [
+        "LVL-08"
+      ],
+      "status": "required",
+      "title": "Window of 200001 s",
+      "given": {
+        "windowSeconds": 200001
+      },
+      "expect": {
+        "result": "observations-10s"
+      }
+    },
+    {
+      "id": "RS-04",
+      "rules": [
+        "LVL-08"
+      ],
+      "status": "required",
+      "title": "Window of 2000000 s",
+      "given": {
+        "windowSeconds": 2000000
+      },
+      "expect": {
+        "result": "observations-10s"
+      }
+    },
+    {
+      "id": "RS-05",
+      "rules": [
+        "LVL-08"
+      ],
+      "status": "required",
+      "title": "Window of 2000001 s",
+      "given": {
+        "windowSeconds": 2000001
+      },
+      "expect": {
+        "result": "observations-1m"
+      }
+    },
+    {
+      "id": "RS-06",
+      "rules": [
+        "LVL-08"
+      ],
+      "status": "required",
+      "title": "Window of 12000000 s",
+      "given": {
+        "windowSeconds": 12000000
+      },
+      "expect": {
+        "result": "observations-1m"
+      }
+    },
+    {
+      "id": "RS-07",
+      "rules": [
+        "LVL-08"
+      ],
+      "status": "required",
+      "title": "Window of 12000001 s",
+      "given": {
+        "windowSeconds": 12000001
+      },
+      "expect": {
+        "result": "observations-10m"
+      }
+    },
+    {
+      "id": "RS-08",
+      "rules": [
+        "LVL-08"
+      ],
+      "status": "required",
+      "title": "Window of 31536000 s",
+      "given": {
+        "windowSeconds": 31536000
+      },
+      "expect": {
+        "result": "observations-10m"
+      }
+    },
+    {
+      "id": "RS-09",
+      "rules": [
+        "LVL-08"
+      ],
+      "status": "required",
+      "title": "Window of 120000001 s",
+      "given": {
+        "windowSeconds": 120000001
+      },
+      "expect": {
+        "result": "observations-1h"
+      }
+    },
+    {
+      "id": "RS-10",
+      "rules": [
+        "LVL-08"
+      ],
+      "status": "required",
+      "title": "Window of 10000000000 s",
+      "given": {
+        "windowSeconds": 10000000000
+      },
+      "expect": {
+        "result": "observations-1h"
+      }
+    },
+    {
+      "id": "RS-11",
+      "rules": [
+        "LVL-08"
+      ],
+      "status": "required",
+      "title": "Two packs: raw rows while both packs fit the row limit",
+      "given": {
+        "windowSeconds": 100000,
+        "packs": 2
+      },
+      "expect": {
+        "result": "observations"
+      }
+    },
+    {
+      "id": "RS-12",
+      "rules": [
+        "LVL-08"
+      ],
+      "status": "required",
+      "title": "Two packs: just over the raw limit uses the 10 s level",
+      "given": {
+        "windowSeconds": 100001,
+        "packs": 2
+      },
+      "expect": {
+        "result": "observations-10s"
+      }
+    },
+    {
+      "id": "RS-13",
+      "rules": [
+        "LVL-08"
+      ],
+      "status": "required",
+      "title": "Three packs: a window that one pack shows raw needs the 10 s level",
+      "given": {
+        "windowSeconds": 100000,
+        "packs": 3
+      },
+      "expect": {
+        "result": "observations-10s"
+      }
+    }
+  ]
+}
