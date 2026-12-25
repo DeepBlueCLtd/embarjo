@@ -40,6 +40,8 @@ export interface MockBackend {
     /** A trip folder with explicit files; returns its path. */
     addTripFiles(folder: string, files: { name: string; text: string }[]): string;
     removeSourceFile(folder: string, name: string): void;
+    /** FR-07: a source file is still there but its content has changed. */
+    changeSourceFile(folder: string, name: string): void;
     setFreeDisk(bytes: number): void;
   };
 }
@@ -99,6 +101,7 @@ export async function createMock(opts: Partial<MockOptions> = {}): Promise<MockB
       addTrip: (spec) => core.vfs.addTrip(spec),
       addTripFiles: (folder, files) => core.vfs.addFiles(folder, files),
       removeSourceFile: (folder, name) => core.vfs.removeFile(folder, name),
+      changeSourceFile: (folder, name) => core.vfs.changeFile(folder, name),
       setFreeDisk: (bytes) => {
         core.freeDiskBytes = bytes;
       },

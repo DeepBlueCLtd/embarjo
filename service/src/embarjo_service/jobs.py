@@ -379,10 +379,13 @@ class JobEngine:
         core = self.core
         record = result["record"]
         ids = {f["hash"] for s in record["files"] for f in s["files"]}
-        if d["files"] and not all(f["hash"] in ids for s in d["files"] for f in s["files"]):
+        changed = [f["name"] for s in d["files"] for f in s["files"] if f["hash"] not in ids]
+        if changed:
             d["sources_present"] = False
             _remove_partial(out)
-            raise BuildFailed("rebuild refused: source files changed since import (hash mismatch)")
+            raise BuildFailed(
+                f"rebuild refused: source files missing or changed: {', '.join(changed)}"
+            )
         outcomes = result["outcomes"]
         for f in [o for o in outcomes if o["outcome"] == "failed"]:
             core.failures.insert(
@@ -424,6 +427,8 @@ class JobEngine:
         d["pending_resolution"] = False
         d["sources_present"] = True
         d["built_with"] = fingerprint
+        # Disk usage is the file as written, not the estimate made before the build (FR-13).
+        d["size_bytes"] = target.stat().st_size
         # Variants are removed when their dataset is rebuilt (FR-28).
         for v in d["variants"]:
             core.drop_data(core.data_path(d["id"], v["id"]))

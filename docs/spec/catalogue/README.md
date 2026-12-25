@@ -38,7 +38,9 @@ stateDiagram-v2
   rows}` per pack in id order, IMP-13), `status`, `stale`, `job`, `build_kind`, `pending_resolution`, `models`
   (`{name, version, code_hash, outcome}` per model of the last build), `variants`,
   `format_version`, `climatology_version`, `mapping_version`, `size_bytes`. The
-  catalogue never shows anything else.
+  catalogue never shows anything else. `size_bytes` is the disk space the dataset's
+  stored version takes, measured when a build is installed; a backend that keeps no file
+  on disk gives its estimate.
 - **CAT-03 [Required]** `status` is one of `building` (first build not yet complete),
   `ready`, `partial` (kept with model failures, JOB-09), `failed` (the first build
   failed) and `deleted_annotations_retained`. While a rebuild runs, `status` stays that

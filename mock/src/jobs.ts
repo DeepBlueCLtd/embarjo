@@ -202,11 +202,15 @@ export class JobEngine {
   ): Promise<void> {
     const core = this.core;
     const ids = new Set(out.record.files!.flatMap((s) => s.files.map((f) => f.hash)));
-    const sameFiles =
-      d.files.length === 0 || d.files.flatMap((s) => s.files).every((f) => ids.has(f.hash));
-    if (!sameFiles) {
+    const changed = d.files
+      .flatMap((s) => s.files)
+      .filter((f) => !ids.has(f.hash))
+      .map((f) => f.name);
+    if (changed.length) {
       d.sources_present = false;
-      throw new BuildFailed('rebuild refused: source files changed since import (hash mismatch)');
+      throw new BuildFailed(
+        `rebuild refused: source files missing or changed: ${changed.join(', ')}`,
+      );
     }
     const failures = out.run.outcomes.filter((o) => o.outcome !== 'ok');
     for (const f of out.run.outcomes.filter((o) => o.outcome === 'failed')) {
