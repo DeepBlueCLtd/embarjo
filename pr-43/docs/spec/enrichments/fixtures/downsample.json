@@ -1,0 +1,76 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "downsample",
+  "description": "Even-stride down-sampling to a point budget (ENR-01).",
+  "cases": [
+    {
+      "id": "DN-01",
+      "rules": [
+        "ENR-01"
+      ],
+      "status": "required",
+      "title": "Within budget: every row",
+      "given": {
+        "total": 4,
+        "budget": 10
+      },
+      "expect": {
+        "result": {
+          "idx": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "n": 4,
+          "total": 4
+        }
+      }
+    },
+    {
+      "id": "DN-02",
+      "rules": [
+        "ENR-01"
+      ],
+      "status": "required",
+      "title": "Over budget: even stride, rounded down",
+      "given": {
+        "total": 10,
+        "budget": 4
+      },
+      "expect": {
+        "result": {
+          "idx": [
+            0,
+            2,
+            5,
+            7
+          ],
+          "n": 4,
+          "total": 10
+        }
+      }
+    },
+    {
+      "id": "DN-03",
+      "rules": [
+        "ENR-01"
+      ],
+      "status": "required",
+      "title": "Budget of one",
+      "given": {
+        "total": 7,
+        "budget": 1
+      },
+      "expect": {
+        "result": {
+          "idx": [
+            0
+          ],
+          "n": 1,
+          "total": 7
+        }
+      }
+    }
+  ]
+}
