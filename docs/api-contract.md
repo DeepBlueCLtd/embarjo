@@ -1,4 +1,4 @@
-# UUV Display Retrofit — API contract (draft v0.12)
+# UUV Display Retrofit — API contract (draft v0.13)
 
 **Status:** Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
@@ -9,7 +9,7 @@ our own implementation too.** The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to `docs/srd.md` v1.1.
 **Base URL:** `http://127.0.0.1:8743/` (fixed origin). All responses JSON unless stated.
-**API version:** reported in the landing page as `x-uuv-api-version: 0.12`.
+**API version:** reported in the landing page as `x-uuv-api-version: 0.13`.
 
 Items marked **[vendor]** are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked **[verify]** are details to confirm in the
@@ -141,7 +141,13 @@ parameters (built after models run).
 
 - `POST /collections/annotations/items`, `PUT …/items/{id}`, `DELETE …/items/{id}`:
   manual annotations only; model annotations return 403.
-- Formats: `f=json` (GeoJSON export), `f=csv` (one row per annotation, bbox columns).
+- Formats: `f=json` (GeoJSON export), `f=csv` (one row per annotation). The CSV columns
+  are `id, source, model, model_version, pack, time_start, time_end, bbox_west,
+  bbox_south, bbox_east, bbox_north, geometry_wkt, tags, note, dataset_key, created,
+  modified`. `geometry_wkt` is the whole area as well-known text (`POLYGON ((lon lat,
+  …))`, `POINT (lon lat)`, `LINESTRING (lon lat, …)`), empty when there is none; the
+  `bbox_` columns are the box around it. Numbers are written in their shortest form,
+  without an exponent and without a decimal point when whole (FR-77).
 - Filters: CQL2 incl. temporal functions on `time_start`/`time_end`.
 
 ### 2.5 `tags` — tag vocabulary
@@ -438,3 +444,8 @@ path → 404 `NoSuchFile` (checked in that order).
 A backend serves the files it has. The mock holds trip files and the mapping file as
 text and no SQLite or NetCDF file, so there `sql` and `netcdf` can answer only
 `NoSuchFile`, `NotSqlite` or `NotNetcdf`.
+
+- **v0.13** (25 December 2026, owner's decision): the annotation CSV export gains two
+  columns, `pack` after `model_version` and `geometry_wkt` after `bbox_north`, so that it
+  carries everything the GeoJSON export does (FR-77). Bounding-box numbers are written
+  without a decimal point when whole (`48`, not `48.0`), the same on every backend.

@@ -14,7 +14,7 @@ awaiting sign-off. The same day, at the owner's choice, every other gap found wa
 as a requirement marked [proposed] (sections 5.13 and 5.14, NFR-15, V-13, V-14).
 Pre-contract.
 **Owner:** project tech lead.
-**Related documents:** API contract `docs/api-contract.md` (v0.12);
+**Related documents:** API contract `docs/api-contract.md` (v0.13);
 decision records `docs/decisions/`; delivery plan `docs/delivery-plan.md`;
 verification and validation strategy `docs/vv-strategy.md`; `CONTRIBUTING.md`.
 Pre-1.0 history is summarised in `docs/history.md`; after that, see the git log.
@@ -648,7 +648,8 @@ so; each is a gap offered for the owner to accept, change or strike.
 - **FR-77 Annotation content.** **[proposed]** An annotation holds: id, the dataset's source file
   hashes, time start and end (UTC) or none, an area or none, note, tags, source (manual
   or model), model name and version, pack (FR-47, §9), created and modified times. The
-  CSV and GeoJSON exports (FR-56) carry all of these. (Built so today.)
+  CSV and GeoJSON exports (FR-56) carry all of these; the CSV gives the area both as its
+  bounding box and whole, as well-known text (owner's choice). (Built so.)
 - **FR-78 Local time.** **[proposed]** "Local time" (FR-37) is the time zone of the PC, with the
   offset in force at each instant shown, so a day with a clock change shows both offsets.
 - **FR-79 Results leaving the lab.** **[proposed]** Saved images and annotation exports are written

@@ -438,19 +438,58 @@ def test_annotation_exports_carry_every_field(client: TestClient, trips: Path) -
     ]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="FR-77 [proposed] says the CSV carries the pack and the area; today it has no "
-    "pack column and only the area's bounding box. For the owner: change the CSV or FR-77.",
-)
 def test_the_csv_export_carries_the_pack_and_the_area(client: TestClient, trips: Path) -> None:
-    """[FR-77] the CSV export names each annotation's pack and holds its area, not only the
-    box around it."""
+    """[FR-77] the CSV export names each annotation's pack and holds its whole area as
+    well-known text, beside the box around it; whole numbers carry no decimal point."""
     d = import_trip(client, trips)
-    text = client.get(f"/collections/annotations/items?dataset={d['id']}&f=csv").text
-    header = next(csv.reader(io.StringIO(text)))
-    assert "pack" in header
-    assert any(c in header for c in ("geometry", "area", "wkt"))
+    key = [f["hash"] for s in d["files"] for f in s["files"]]
+    made = client.post(
+        "/collections/annotations/items",
+        json={
+            "type": "Feature",
+            "geometry": AREA,
+            "properties": {"dataset_key": key, "note": "", "tags": []},
+        },
+    )
+    assert made.status_code == 201, made.text
+    url = f"/collections/annotations/items?dataset={d['id']}"
+    features = {f["id"]: f for f in client.get(url + "&limit=1000").json()["features"]}
+    rows = {r["id"]: r for r in csv.DictReader(io.StringIO(client.get(url + "&f=csv").text))}
+    assert set(rows) == set(features)
+    for aid, r in rows.items():
+        assert r["pack"] == (features[aid]["properties"]["pack"] or "")
+    assert {r["pack"] for r in rows.values()} >= {"", "pack1", "pack2"}
+    manual = rows[made.json()["id"]]
+    assert manual["geometry_wkt"] == "POLYGON ((-17 48, -16 48, -16.5 49.5, -17 49, -17 48))"
+    assert [manual[k] for k in ("bbox_west", "bbox_south", "bbox_east", "bbox_north")] == [
+        "-17",
+        "48",
+        "-16",
+        "49.5",
+    ]
+
+
+def test_csv_numbers_and_shapes_are_written_one_way() -> None:
+    """[FR-77] numbers in the CSV are the shortest text that reads back the same, with no
+    exponent and no decimal point when whole; points, lines and polygons with holes are
+    all written out."""
+    from embarjo_service.routes.catalogue import csv_number, wkt
+
+    cases = {48.0: "48", -16.5: "-16.5", 0.00001: "0.00001", 1e-7: "0.0000001", -0.0: "0"}
+    cases |= {0.1 + 0.2: "0.30000000000000004", 180: "180", -179.999999: "-179.999999"}
+    for value, text in cases.items():
+        assert csv_number(value) == text
+        assert float(text) == value
+    assert csv_number(None) == ""
+    assert wkt(None) == ""
+    assert wkt({"type": "Point", "coordinates": [-16.2, 48]}) == "POINT (-16.2 48)"
+    line = {"type": "LineString", "coordinates": [[0, 0], [1.5, 2]]}
+    assert wkt(line) == "LINESTRING (0 0, 1.5 2)"
+    holed = {
+        "type": "Polygon",
+        "coordinates": [[[0, 0], [4, 0], [4, 4], [0, 0]], [[1, 1], [2, 1], [2, 2], [1, 1]]],
+    }
+    assert wkt(holed) == "POLYGON ((0 0, 4 0, 4 4, 0 0), (1 1, 2 1, 2 2, 1 1))"
 
 
 # FR-73: size limits ---------------------------------------------------------------------

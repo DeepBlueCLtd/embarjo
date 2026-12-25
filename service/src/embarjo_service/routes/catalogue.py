@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
+from decimal import Decimal
 from typing import Any
 
 import numpy as np
@@ -21,8 +22,8 @@ Doc = dict[str, Any]
 
 ANNOTATION_QUERYABLES = {"time_start", "time_end", "note", "tags", "source", "model", "geometry"}
 CSV_HEADER = [
-    "id", "source", "model", "model_version", "time_start", "time_end",
-    "bbox_west", "bbox_south", "bbox_east", "bbox_north",
+    "id", "source", "model", "model_version", "pack", "time_start", "time_end",
+    "bbox_west", "bbox_south", "bbox_east", "bbox_north", "geometry_wkt",
     "tags", "note", "dataset_key", "created", "modified",
 ]  # fmt: skip
 HIDDEN = {"bbox", "parameters", "built_with", "created"}
@@ -91,6 +92,39 @@ def bbox(g: Doc | None) -> list[float | None]:
     return [min(xs), min(ys), max(xs), max(ys)]
 
 
+def csv_number(v: float | None) -> str:
+    """A number as the contract writes it in CSV: the shortest text that reads back as the
+    same number, a whole number without a decimal point, never an exponent."""
+    if v is None:
+        return ""
+    d = Decimal(repr(float(v)))
+    text = format(d, "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return "0" if text in ("-0", "") else text
+
+
+def wkt(g: Doc | None) -> str:
+    """The geometry as well-known text (contract §2.4), every ring and point kept."""
+    if not g:
+        return ""
+
+    def point(p: list[float]) -> str:
+        return f"{csv_number(p[0])} {csv_number(p[1])}"
+
+    def line(pts: list[list[float]]) -> str:
+        return "(" + ", ".join(point(p) for p in pts) + ")"
+
+    kind, c = g["type"], g["coordinates"]
+    if kind == "Point":
+        return f"POINT ({point(c)})"
+    if kind == "LineString":
+        return f"LINESTRING {line(c)}"
+    if kind == "Polygon":
+        return "POLYGON (" + ", ".join(line(ring) for ring in c) + ")"
+    return ""
+
+
 def annotations_csv(rows: list[Doc]) -> str:
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
@@ -100,8 +134,10 @@ def annotations_csv(rows: list[Doc]) -> str:
             [
                 "" if v is None else v
                 for v in [
-                    a["id"], a["source"], a["model"], a["model_version"],
-                    a["time_start"], a["time_end"], *bbox(a.get("geometry")),
+                    a["id"], a["source"], a["model"], a["model_version"], a.get("pack"),
+                    a["time_start"], a["time_end"],
+                    *(csv_number(v) for v in bbox(a.get("geometry"))),
+                    wkt(a.get("geometry")),
                     ";".join(a["tags"]), a["note"], ";".join(a["dataset_key"]),
                     a["created"], a["modified"],
                 ]

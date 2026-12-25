@@ -117,18 +117,43 @@ function bbox(g: Geometry | null): [number, number, number, number] | [null, nul
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
+/** A number as the contract writes it in CSV: shortest form, no exponent, no "-0". */
+export function csvNumber(v: number | null): string {
+  if (v === null) return '';
+  if (v === 0) return '0';
+  const s = String(v);
+  if (!/e/i.test(s)) return s;
+  // Small magnitudes print with an exponent in JavaScript; write the digits out.
+  const [mantissa, exp] = s.split('e') as [string, string];
+  const digits = mantissa.replace('-', '').replace('.', '');
+  const zeros = -Number(exp) - 1;
+  return Number(exp) < 0 ? `${v < 0 ? '-' : ''}0.${'0'.repeat(zeros)}${digits}` : s;
+}
+
+/** The geometry as well-known text (contract §2.4), every ring and point kept. */
+export function wkt(g: Geometry | null): string {
+  if (!g) return '';
+  const point = (p: number[]) => `${csvNumber(p[0]!)} ${csvNumber(p[1]!)}`;
+  const line = (pts: number[][]) => `(${pts.map(point).join(', ')})`;
+  if (g.type === 'Point') return `POINT (${point(g.coordinates)})`;
+  if (g.type === 'LineString') return `LINESTRING ${line(g.coordinates)}`;
+  return `POLYGON (${g.coordinates.map(line).join(', ')})`;
+}
+
 export function annotationsCsv(rows: AnnotationRecord[]): string {
   const header = [
     'id',
     'source',
     'model',
     'model_version',
+    'pack',
     'time_start',
     'time_end',
     'bbox_west',
     'bbox_south',
     'bbox_east',
     'bbox_north',
+    'geometry_wkt',
     'tags',
     'note',
     'dataset_key',
@@ -141,9 +166,11 @@ export function annotationsCsv(rows: AnnotationRecord[]): string {
       a.source,
       a.model,
       a.model_version,
+      a.pack,
       a.time_start,
       a.time_end,
-      ...bbox(a.geometry),
+      ...bbox(a.geometry).map(csvNumber),
+      wkt(a.geometry),
       a.tags.join(';'),
       a.note,
       a.dataset_key.join(';'),

@@ -79,10 +79,15 @@ flowchart LR
     compared ignoring case), `source`, `model` and `geometry` (the centroid of the
     geometry's points), evaluated as in the [filter builder](../filter-builder/README.md).
 - **ANN-09 [Required]** `f=json` (default) is GeoJSON; `f=csv` is UTF-8 CSV with the
-  header `id,source,model,model_version,time_start,time_end,bbox_west,bbox_south,
-  bbox_east,bbox_north,tags,note,dataset_key,created,modified` and one row per annotation,
-  line ends `\n`, empty cells for nulls, tags and key joined with `;`, and the bounding box
-  of the geometry's points. Any other `f` → 400 `InvalidParameter`.
+  header `id,source,model,model_version,pack,time_start,time_end,bbox_west,bbox_south,
+  bbox_east,bbox_north,geometry_wkt,tags,note,dataset_key,created,modified` and one row
+  per annotation, line ends `\n`, empty cells for nulls, tags and key joined with `;`,
+  the bounding box of the geometry's points, and the whole geometry as well-known text:
+  `POINT (x y)`, `LINESTRING (x y, x y)` or `POLYGON ((x y, x y, …), (…))` with every
+  ring, one space after each comma and before each opening bracket. A number is written
+  in its shortest form that reads back as the same number, with no exponent and, when
+  whole, no decimal point (`48`, `-16.5`, `0.00001`). A cell holding a comma, a quote or
+  a line end is quoted, with quotes doubled. Any other `f` → 400 `InvalidParameter`.
 
 ## The tag vocabulary
 
