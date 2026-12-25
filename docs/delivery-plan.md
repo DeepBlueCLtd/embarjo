@@ -117,6 +117,16 @@ follow the SRD's ID rules.
   All five steps are built (2 to 5 in one pull request, at the owner's request).
   Added afterwards at the owner's request (20 December 2026): a fifth process, layouts
   and favourites, showing what the client keeps in the browser's database.
+- **D-17 Model documents** (owner's direction, 25 December 2026): scientists document
+  each model so that it can be reimplemented in Python and verified from the document
+  alone. `docs/models/README.md` is the how-to guide, `docs/models/template.md` the
+  template, and each demo model has a document there with verification cases in
+  `docs/models/cases/`, whose expected values are worked out by hand and not recorded
+  from the model. All are published on the project site. Acceptance: a test fails if a
+  demo model has no document, if a document departs from the template or disagrees with
+  the model's descriptor, or if the model's answers differ from a documented case.
+  Not yet decided: where documents for scientists' own models are kept, and whether
+  registration requires one.
 
 ## 4. Packaging and release
 
