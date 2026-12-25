@@ -13,7 +13,7 @@ export default tseslint.config(
       'verify/public/bundle/**',
       '**/.venv/**',
       'reports/**',
-      'test-results/**',
+      '**/test-results/**',
       'playwright-report/**',
       'service/**',
       'helper/**',

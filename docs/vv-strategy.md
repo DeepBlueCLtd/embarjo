@@ -96,6 +96,21 @@ features.
   run variants, annotations, the climatology lookup itself, arithmetic and spatial filter
   operators, and Arrow answers (the checks read JSON).
 
+- **VV-16 Journeys on the real service** (SRD V-06, V-11). The Playwright journeys run
+  twice: on the client with the mock, and on the client served by the real service, where
+  each test starts its own service on a copy of a user data folder in which the three
+  synthetic demo trips were imported through that service. The journeys that need more
+  than a browser run on the real service only (`e2e/tests/service/`): registering a model
+  from the command line and rebuilding, a changed model blocking a build, a cold-start
+  run, deleting and re-importing a trip, cancelling imports, backing up and restoring the
+  user data folder with the browser data, and upgrade and rollback through the launcher.
+  Every journey on either target fails on a request to any host but `127.0.0.1` (NFR-04).
+  Limits, stated so the evidence is not over-read: a journey shows that the analyst can
+  do the task and sees the expected result on screen, not that the numbers are right
+  (VV-15 does that); there is one version of the software, so the upgrade journey has
+  no data migration to run; the journeys run on Linux in CI, not on Windows or on the
+  analysts' laptop.
+
 ## Verification methods
 
 Each requirement is verified by one method. **Test**: an automated test cites it and

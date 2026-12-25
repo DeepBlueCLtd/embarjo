@@ -4,8 +4,7 @@
  * between them. On the mock every build stage is live. All data is SYNTHETIC.
  */
 import type { Page } from '@playwright/test';
-import { expect, test } from '@playwright/test';
-import { openWithDemo, watchErrors } from './fixtures';
+import { openWithDemo, watchErrors, expect, test } from './fixtures';
 
 /** Press Next until the scenario ends; returns each step's title and active components. */
 async function walk(page: Page, scenario: string) {
