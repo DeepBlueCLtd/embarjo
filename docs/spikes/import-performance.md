@@ -24,8 +24,9 @@ is ten times the 5 s of NFR-02 and grows with trip length.
 | Models | The two seeded demo models (surface temperature, front detector) and the synthetic climatology |
 | How | The real service on a fresh user data folder, driven over HTTP through `trip-import`; stage times from the job's progress messages, memory from the operating system, sampled four times a second. One run per size, not repeated |
 
-Assumptions to challenge: that months arrive as **one trip** (many short trips would
-behave like the small cases, one after another), and two packs.
+The owner confirmed on 25 December 2026 that a single real trip is likely to hold
+**several months** of data, so the one-trip cases here are the real ones and the memory
+limit blocks real use. Two packs remains an assumption.
 
 ## Results
 
