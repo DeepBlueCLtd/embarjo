@@ -62,7 +62,7 @@ def test_errors_use_ogc_shape(client: TestClient) -> None:
 
 
 def test_import_and_arrow(client: TestClient, trips: Path) -> None:
-    """[FR-05] [NFR-02] [FR-12] an import stores one row per pack reading, adds
+    """[FR-05] [FR-12] an import stores one row per pack reading, adds
     climatology and serves Arrow with a pack column."""
     d = import_trip(client, trips)
     assert d["status"] == "ready"
