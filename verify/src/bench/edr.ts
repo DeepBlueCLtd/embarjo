@@ -45,7 +45,17 @@ export interface Inputs {
   parameters: string[];
   /** Calendar months 1 to 12, first and last; null leaves the time out (all months). */
   months: [number, number] | null;
+  /** The distance of a radius query, and its unit. */
+  within: number;
+  units: Unit;
 }
+
+/** The units of distance the service takes, in metres. */
+export const UNITS = { km: 1000, m: 1, nmi: 1852 } as const;
+export type Unit = keyof typeof UNITS;
+
+/** The types the service answers; the others are sent to show its refusal. */
+export const ANSWERED: QueryType[] = ['position', 'radius', 'area', 'cube', 'trajectory'];
 
 export const COLLECTION = '/collections/climatology';
 
@@ -64,16 +74,17 @@ export function bboxOf(box: [LonLat, LonLat]): [number, number, number, number] 
 
 /**
  * The request for the inputs, written as a reader would type it (not percent-encoded).
- * The three answered types use exactly the parameters the contract gives them; the
- * others use the parameters the standard gives them, so that the service's refusal is of
- * a well-formed request.
+ * The answered types use exactly the parameters the contract gives them; the others use
+ * the parameters the standard gives them, so that the service's refusal is of a
+ * well-formed request. A path is sent without times, so it is given one month: the first
+ * month chosen, or January.
  */
 export function requestPath(i: Inputs): string {
   const q: string[] = [];
   const line = () => `LINESTRING(${i.shape.map(pair).join(',')})`;
   if (i.type === 'position') q.push(`coords=POINT(${pair(i.point)})`);
   if (i.type === 'radius')
-    q.push(`coords=POINT(${pair(i.point)})`, 'within=100', 'within-units=km');
+    q.push(`coords=POINT(${pair(i.point)})`, `within=${num(i.within)}`, `within-units=${i.units}`);
   if (i.type === 'area') {
     const ring = i.shape.length ? [...i.shape, i.shape[0]!] : [];
     q.push(`coords=POLYGON((${ring.map(pair).join(',')}))`);
@@ -90,7 +101,8 @@ export function requestPath(i: Inputs): string {
     );
   if (INPUT_OF[i.type] !== 'none') {
     if (i.parameters.length) q.push(`parameter-name=${i.parameters.join(',')}`);
-    if (i.months) {
+    if (i.type === 'trajectory') q.push(`datetime=${monthTime(i.months?.[0] ?? 1)}`);
+    else if (i.months) {
       const [a, b] = i.months;
       q.push(`datetime=${a === b ? monthTime(a) : `${monthTime(a)}/${monthTime(b)}`}`);
     }
@@ -100,15 +112,23 @@ export function requestPath(i: Inputs): string {
 
 /** A CoverageJSON answer as the page draws it. */
 export interface Coverage {
-  kind: 'PointSeries' | 'Grid';
+  kind: 'PointSeries' | 'Grid' | 'MultiPointSeries' | 'Trajectory';
+  /** Axes of a grid or a point series; empty for the two kinds that list places. */
   xs: number[];
   ys: number[];
-  /** The times of the answer and the calendar month of each. */
+  /** The places of a MultiPointSeries or a Trajectory, in the answer's order. */
+  points: LonLat[];
+  /** A Trajectory's time at each place. */
+  pointTimes: string[];
+  /** The times of the answer and the calendar month of each (none for a Trajectory). */
   times: string[];
   months: number[];
   /** Parameter name to its unit and title. */
   parameters: Record<string, { unit: string; title: string }>;
-  /** Parameter name to values in t, y, x order (a point series has one y and one x). */
+  /**
+   * Parameter name to values: t, y, x order for a grid or a point series; t, place for a
+   * MultiPointSeries; place for a Trajectory.
+   */
   values: Record<string, (number | null)[]>;
 }
 
@@ -116,7 +136,7 @@ interface Doc {
   type?: unknown;
   domain?: {
     domainType?: unknown;
-    axes?: Record<string, { values?: unknown[] } | undefined>;
+    axes?: Record<string, { values?: unknown[]; coordinates?: string[] } | undefined>;
   };
   parameters?: Record<string, { unit?: { symbol?: string }; description?: { en?: string } }>;
   ranges?: Record<string, { shape?: number[]; values?: (number | null)[] }>;
@@ -127,12 +147,32 @@ export function readCoverage(doc: unknown): Coverage | string {
   const d = doc as Doc;
   if (d?.type !== 'Coverage' || !d.domain?.axes) return 'the reply is not a CoverageJSON Coverage';
   const kind = d.domain.domainType;
-  if (kind !== 'PointSeries' && kind !== 'Grid') return `domain type ${String(kind)} is not drawn`;
+  if (
+    kind !== 'PointSeries' &&
+    kind !== 'Grid' &&
+    kind !== 'MultiPointSeries' &&
+    kind !== 'Trajectory'
+  )
+    return `domain type ${String(kind)} is not drawn`;
   const axis = (n: string) => d.domain!.axes![n]?.values ?? [];
   const xs = axis('x') as number[];
   const ys = axis('y') as number[];
   const times = axis('t') as string[];
-  const cells = xs.length * ys.length * times.length;
+  const listed = kind === 'MultiPointSeries' || kind === 'Trajectory';
+  const order = d.domain.axes.composite?.coordinates ?? [];
+  const tuples = (listed ? axis('composite') : []) as unknown[][];
+  const want = kind === 'Trajectory' ? ['t', 'x', 'y'] : ['x', 'y'];
+  if (listed && order.join() !== want.join())
+    return `the places are tuples of ${order.join(', ') || 'nothing'}, not ${want.join(', ')}`;
+  const at = kind === 'Trajectory' ? 1 : 0;
+  const points = tuples.map((v) => [v[at], v[at + 1]] as LonLat);
+  const pointTimes = kind === 'Trajectory' ? tuples.map((v) => String(v[0])) : [];
+  const cells =
+    kind === 'Trajectory'
+      ? points.length
+      : kind === 'MultiPointSeries'
+        ? points.length * times.length
+        : xs.length * ys.length * times.length;
   const values: Coverage['values'] = {};
   const parameters: Coverage['parameters'] = {};
   for (const [name, range] of Object.entries(d.ranges ?? {})) {
@@ -146,6 +186,8 @@ export function readCoverage(doc: unknown): Coverage | string {
     kind,
     xs,
     ys,
+    points,
+    pointTimes,
     times,
     months: times.map((t) => Number(t.slice(5, 7))),
     parameters,
@@ -155,6 +197,79 @@ export function readCoverage(doc: unknown): Coverage | string {
 
 export const valueAt = (c: Coverage, name: string, t: number, y: number, x: number) =>
   c.values[name]?.[(t * c.ys.length + y) * c.xs.length + x] ?? null;
+
+/** A listed place's value: for a MultiPointSeries at a time index, for a Trajectory its own. */
+export const valueAtPoint = (c: Coverage, name: string, t: number, i: number) =>
+  c.values[name]?.[(c.kind === 'Trajectory' ? 0 : t * c.points.length) + i] ?? null;
+
+/** The UTC calendar month of a time such as 2026-08-01T00:00:00Z. */
+export const monthOf = (time: string) => Number(time.slice(5, 7));
+
+const RADIUS_M = 6_371_008.8;
+const rad = (d: number) => (d * Math.PI) / 180;
+const deg = (r: number) => (r * 180) / Math.PI;
+
+/** The page's own great-circle distance between two places, in metres. */
+export function distance(a: LonLat, b: LonLat): number {
+  const h =
+    Math.sin(rad(b[1] - a[1]) / 2) ** 2 +
+    Math.cos(rad(a[1])) * Math.cos(rad(b[1])) * Math.sin(rad(b[0] - a[0]) / 2) ** 2;
+  return 2 * RADIUS_M * Math.asin(Math.sqrt(Math.min(1, h)));
+}
+
+/** The places a distance from a place, all the way round, for drawing the circle. */
+export function circle(centre: LonLat, metres: number, steps = 72): LonLat[] {
+  const d = metres / RADIUS_M;
+  const [lon, lat] = [rad(centre[0]), rad(centre[1])];
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const bearing = (i / steps) * 2 * Math.PI;
+    const y = Math.asin(
+      Math.sin(lat) * Math.cos(d) + Math.cos(lat) * Math.sin(d) * Math.cos(bearing),
+    );
+    const x =
+      lon +
+      Math.atan2(
+        Math.sin(bearing) * Math.sin(d) * Math.cos(lat),
+        Math.cos(d) - Math.sin(lat) * Math.sin(y),
+      );
+    return [deg(x), deg(y)] as LonLat;
+  });
+}
+
+/**
+ * The box that holds a circle, as west, south, east, north; null when the circle holds a
+ * pole or crosses the 180° meridian, where no one box does.
+ */
+export function circleBox(centre: LonLat, metres: number): [number, number, number, number] | null {
+  const reach = deg(metres / RADIUS_M);
+  if (Math.abs(centre[1]) + reach >= 90) return null;
+  const turn = deg(Math.asin(Math.sin(metres / RADIUS_M) / Math.cos(rad(centre[1]))));
+  if (centre[0] - turn < -180 || centre[0] + turn > 180) return null;
+  return [centre[0] - turn, centre[1] - reach, centre[0] + turn, centre[1] + reach];
+}
+
+/**
+ * The cells of a grid answer whose centre the page's own arithmetic puts within a
+ * distance of a place, as `x y` keys to their values over the answer's months.
+ */
+export function gridWithin(
+  c: Coverage,
+  name: string,
+  centre: LonLat,
+  metres: number,
+): Map<string, (number | null)[]> {
+  const out = new Map<string, (number | null)[]>();
+  c.ys.forEach((y, yi) =>
+    c.xs.forEach((x, xi) => {
+      if (distance(centre, [x, y]) <= metres)
+        out.set(
+          `${x} ${y}`,
+          c.times.map((_, t) => valueAt(c, name, t, yi, xi)),
+        );
+    }),
+  );
+  return out;
+}
 
 /** Half a cell along an axis of centres: half the spacing, or the other axis's, or 0.5°. */
 export function halfCell(axis: number[], other: number[] = []): number {

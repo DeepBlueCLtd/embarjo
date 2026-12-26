@@ -120,9 +120,11 @@ service's reply, and the answer drawn. It is laid out for a phone first.
 | Query type | The service | What the bench shows |
 |---|---|---|
 | position | answers | The months at the place as a small chart for each parameter. The bench then asks `cube` for the same spot, outlines the cell that answer names and says whether the two answers hold the same values |
-| cube | answers | The returned cells coloured by value, for the parameter and month chosen; step through the months; switch the tap to "reads a cell" for one cell's values |
+| radius | answers | The cells within the distance, coloured by value, with the circle drawn by the page's own arithmetic. The bench then asks `cube` for the box around the circle, works out for itself which of those cells are within the distance, and says whether the two agree |
 | area | answers | As cube, with the shape drawn over it. The service answers the box around the shape, so the bench counts the returned cells that lie wholly off the shape |
-| radius, trajectory, corridor, locations, items, instances | does not offer | A well-formed request of that type and the service's own refusal |
+| cube | answers | The returned cells coloured by value, for the parameter and month chosen; step through the months; switch the tap to "reads a cell" for one cell's values |
+| trajectory | answers | Each point of the path coloured by its value, and a table of each point's time, month, place and values. The bench then asks `position` at each point for its month and says whether every value agrees. A tapped path is sent without times, for one month; a path with a time at each point can be typed in the request box |
+| corridor, locations, items, instances | does not offer | A well-formed request of that type and the service's own refusal |
 
 - The request box can be edited by hand and sent, to try anything: a malformed box, an
   unknown parameter, months that run over the year end.

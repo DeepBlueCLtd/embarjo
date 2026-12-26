@@ -1,6 +1,7 @@
 /** Basemap collections (contract §2.7) and the climatology EDR collection (§2.8). */
 import COASTLINE from '@embarjo/contracts/reference/ne-coastline.geojson?raw';
 import LAND from '@embarjo/contracts/reference/ne-land.geojson?raw';
+import { toIso } from '@embarjo/contracts';
 import type { MockCore } from '../core';
 import { CLIMATOLOGY_VARIABLES, climatologyValue } from '../climatology';
 import type { Router } from '../http';
@@ -69,6 +70,69 @@ function parsePolygonBbox(coords: string | null): [number, number, number, numbe
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
+const NUMBER = /^-?\d+(\.\d+)?$/;
+/** Mean radius of the Earth, in metres: distances are great circles on this sphere. */
+const EARTH_RADIUS_M = 6_371_008.8;
+const UNITS: Record<string, number> = { km: 1000, m: 1, nmi: 1852 };
+/** Latest time a path's point may carry (2100-01-01), in epoch seconds. */
+const MAX_PATH_TIME = 4_102_444_800;
+const MAX_CELLS = 500_000;
+
+/** The distance of a radius query, in metres. */
+function parseWithin(within: string | null, units: string | null): number {
+  if (!within || !NUMBER.test(within) || Number(within) <= 0)
+    throw new HttpError(400, 'InvalidParameter', 'within must be a number above zero');
+  const metres = UNITS[units ?? ''];
+  if (metres === undefined)
+    throw new HttpError(400, 'InvalidParameter', 'within-units must be km, m or nmi');
+  return Number(within) * metres;
+}
+
+/** A path's points, and whether each carries a time. */
+function parseLine(coords: string | null): { timed: boolean; points: number[][] } {
+  const m = /^LINESTRING\s*(M?)\s*\((.+)\)$/i.exec(coords ?? '');
+  const bad = new HttpError(
+    400,
+    'InvalidParameter',
+    'coords must be LINESTRING(lon lat, ...) or LINESTRINGM(lon lat seconds, ...), two points or more',
+  );
+  if (!m) throw bad;
+  const timed = m[1] !== '';
+  const points = m[2]!.split(',').map((part) => {
+    const words = part.trim().split(/\s+/);
+    if (words.length !== (timed ? 3 : 2) || !words.every((w) => NUMBER.test(w))) throw bad;
+    return words.map(Number);
+  });
+  if (points.length < 2) throw bad;
+  if (timed && points.some((p) => !(p[2]! >= 0 && p[2]! <= MAX_PATH_TIME)))
+    throw new HttpError(400, 'InvalidParameter', "a point's time must lie between 1970 and 2100");
+  return { timed, points };
+}
+
+/**
+ * Centres (south to north, then west to east) of the 1° cells whose centre is at most
+ * `metres` from the place, along a great circle.
+ */
+function cellsWithin(x: number, y: number, metres: number): [number, number][] {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const reach = (metres / EARTH_RADIUS_M) * (180 / Math.PI);
+  const out: [number, number][] = [];
+  const lat1 = rad(y);
+  for (
+    let cy = Math.max(-89.5, Math.floor(y - reach) + 0.5);
+    cy <= 90 && cy <= y + reach + 0.5;
+    cy++
+  )
+    for (let cx = -179.5; cx < 180; cx++) {
+      const lat2 = rad(cy);
+      const a =
+        Math.sin((lat2 - lat1) / 2) ** 2 +
+        Math.cos(lat1) * Math.cos(lat2) * Math.sin(rad(cx - x) / 2) ** 2;
+      if (2 * EARTH_RADIUS_M * Math.asin(Math.sqrt(Math.min(1, a))) <= metres) out.push([cx, cy]);
+    }
+  return out;
+}
+
 function grid(bbox: [number, number, number, number], names: string[], ms: number[]) {
   const xs: number[] = [];
   const ys: number[] = [];
@@ -131,7 +195,7 @@ export function registerReference(router: Router, core: MockCore): void {
         },
       },
       'x-uuv-climatology-version': core.state.climatology.version,
-      data_queries: { position: {}, area: {}, cube: {} },
+      data_queries: { position: {}, radius: {}, area: {}, cube: {}, trajectory: {} },
       parameter_names: parameterDefs(Object.keys(CLIMATOLOGY_VARIABLES)),
       output_formats: ['CoverageJSON'],
       links: [{ href: '/collections/climatology', rel: 'self' }],
@@ -159,6 +223,99 @@ export function registerReference(router: Router, core: MockCore): void {
             axisNames: ['t'],
             shape: [ms.length],
             values: ms.map((m) => climatologyValue(n, y, x, m)),
+          },
+        ]),
+      ),
+    });
+  });
+  router.add('GET', '/collections/climatology/radius', (_r, _p, url) => {
+    const q = url.searchParams;
+    const [x, y] = parsePoint(q.get('coords'));
+    const metres = parseWithin(q.get('within'), q.get('within-units'));
+    const names = params(url);
+    const ms = months(q.get('datetime'));
+    const cells = cellsWithin(x, y, metres);
+    if (cells.length * ms.length > MAX_CELLS)
+      throw new HttpError(400, 'TooLarge', 'request covers too many cells');
+    return json({
+      type: 'Coverage',
+      domain: {
+        type: 'Domain',
+        domainType: 'MultiPointSeries',
+        axes: {
+          t: { values: ms.map(monthTime) },
+          composite: { dataType: 'tuple', coordinates: ['x', 'y'], values: cells },
+        },
+        referencing: [],
+      },
+      parameters: parameterDefs(names),
+      ranges: Object.fromEntries(
+        names.map((n) => [
+          n,
+          {
+            type: 'NdArray',
+            dataType: 'float',
+            axisNames: ['t', 'composite'],
+            shape: [ms.length, cells.length],
+            values: ms.flatMap((m) => cells.map(([cx, cy]) => climatologyValue(n, cy, cx, m))),
+          },
+        ]),
+      ),
+    });
+  });
+  router.add('GET', '/collections/climatology/trajectory', (_r, _p, url) => {
+    const q = url.searchParams;
+    const { timed, points } = parseLine(q.get('coords'));
+    const when = q.get('datetime');
+    let ms: number[];
+    let times: string[];
+    if (timed) {
+      if (when)
+        throw new HttpError(
+          400,
+          'InvalidParameter',
+          'datetime is not used when each point has a time',
+        );
+      times = points.map((p) => toIso(p[2]!));
+      ms = points.map((p) => new Date(Math.floor(p[2]!) * 1000).getUTCMonth() + 1);
+    } else {
+      if (!when || when.includes('/'))
+        throw new HttpError(
+          400,
+          'InvalidParameter',
+          'a path without times needs datetime as one time',
+        );
+      const month = months(when)[0]!;
+      ms = points.map(() => month);
+      times = ms.map(monthTime);
+    }
+    const names = params(url);
+    if (points.length > MAX_CELLS)
+      throw new HttpError(400, 'TooLarge', 'request covers too many cells');
+    return json({
+      type: 'Coverage',
+      domain: {
+        type: 'Domain',
+        domainType: 'Trajectory',
+        axes: {
+          composite: {
+            dataType: 'tuple',
+            coordinates: ['t', 'x', 'y'],
+            values: points.map((p, i) => [times[i], p[0], p[1]]),
+          },
+        },
+        referencing: [],
+      },
+      parameters: parameterDefs(names),
+      ranges: Object.fromEntries(
+        names.map((n) => [
+          n,
+          {
+            type: 'NdArray',
+            dataType: 'float',
+            axisNames: ['composite'],
+            shape: [points.length],
+            values: points.map((p, i) => climatologyValue(n, p[1]!, p[0]!, ms[i]!)),
           },
         ]),
       ),

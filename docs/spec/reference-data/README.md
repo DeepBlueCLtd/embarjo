@@ -66,7 +66,7 @@ The default mapping, for the synthetic demo sensor packs (every pack carries the
 - **REF-07 [Required]** `GET /collections/climatology` describes an OGC API EDR
   collection: `id`, `title`, the whole globe as its extent, the 12 month times
   (`2000-MM-15T00:00:00Z`) as its temporal values, `x-uuv-climatology-version`,
-  `data_queries` `position`, `area` and `cube`, `parameter_names` (each with its unit
+  `data_queries` `position`, `radius`, `area`, `cube` and `trajectory`, in that order, `parameter_names` (each with its unit
   symbol and title) and `output_formats: ["CoverageJSON"]`.
 - **REF-08 [Required]** Queries answer CoverageJSON with one range per requested
   parameter (`parameter-name`, comma-separated; default all; unknown → 400
@@ -77,8 +77,50 @@ The default mapping, for the synthetic demo sensor packs (every pack carries the
   - `cube?bbox=west,south,east,north`: a `Grid` whose `x` values run from ⌊west⌋ + 0.5 in
     steps of 1 while at most east + 0.5, and `y` likewise from south to north; range
     axes `t`, `y`, `x`, values in that order.
+  - `radius` and `trajectory`: REF-18 and REF-19.
   Malformed `coords` or `bbox` → 400 `InvalidParameter`; more than 500 000 cells
   (columns × rows × months) → 400 `TooLarge`.
+- **REF-18 [Required]** `radius?coords=POINT(lon lat)&within=d&within-units=u` answers
+  the cells whose centre is at most the distance d from the place. `within` is a plain
+  decimal number above zero; `within-units` is `km` (1000 m), `m` or `nmi` (1852 m);
+  anything else, or either missing → 400 `InvalidParameter`. Distance is along a great
+  circle on a sphere of radius 6 371 008.8 m:
+
+  ```text
+  a = sin²((φ2 − φ1) / 2) + cos φ1 · cos φ2 · sin²((λ2 − λ1) / 2)
+  distance = 2 · 6 371 008.8 · asin(√min(1, a))
+  ```
+
+  A cell is taken when distance ≤ d. Every cell of the grid is a candidate, so a radius
+  may cross the 180° meridian or hold a pole. The answer is a `MultiPointSeries`: axis `t`
+  (the months, REF-09) and axis `composite` (`dataType: "tuple"`,
+  `coordinates: ["x", "y"]`, one `[x, y]` cell centre per cell, south to north and within
+  a row west to east); range axes `t`, `composite`, values in that order. No cell is an
+  empty answer (shape `[months, 0]`), not an error. More than 500 000 values
+  (cells × months) → 400 `TooLarge`. On the synthetic field the cells are the 1° cells
+  with centres from −179.5 to 179.5 and −89.5 to 89.5.
+
+  ```mermaid
+  flowchart LR
+    P["place, distance"] --> C{"each cell centre:<br/>great-circle distance ≤ d?"}
+    C -- yes --> K["kept, in row order"]
+    C -- no --> D["left out"]
+    K --> V["value per month, per cell"]
+  ```
+- **REF-19 [Required]** `trajectory` answers one value per point of a path, in the order
+  given, each the value at that point as for `position` (the cell holding it; never a
+  value worked out between points). Two forms, two points or more, every number a plain
+  decimal:
+  - `coords=LINESTRINGM(lon lat s, …)`: each point carries its time s in seconds since
+    1970-01-01T00:00:00Z, from 0 to 4 102 444 800; the point takes the UTC calendar month
+    of ⌊s⌋. `datetime` must be absent.
+  - `coords=LINESTRING(lon lat, …)`: `datetime` must be one time (not an interval, not
+    absent); every point takes its month.
+
+  Anything else → 400 `InvalidParameter`. The answer is a `Trajectory`: axis `composite`
+  (`dataType: "tuple"`, `coordinates: ["t", "x", "y"]`), one `[t, x, y]` per point with x
+  and y as given and t the point's own time (UTC, to the millisecond when not whole) or,
+  for an untimed path, the month's time (`2000-MM-15T00:00:00Z`); range axis `composite`.
 - **REF-09 [Required]** `datetime` selects months: absent, all 12; one time, its month;
   an interval `a/b`, the months from a's to b's, wrapping past December, at most 12; an
   open start (`..` or empty) is January and an open end December. A value that is not a

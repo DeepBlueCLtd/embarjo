@@ -48,8 +48,14 @@
       }
       button,
       select,
+      input,
       textarea {
         font: inherit;
+      }
+      #within {
+        width: 6.5rem;
+        min-height: 2.5rem;
+        padding: 0 0.4rem;
       }
       button {
         min-height: 2.5rem;
@@ -236,6 +242,22 @@
           <button id="undo" hidden>Undo point</button>
           <button id="clear" hidden>Clear shape</button>
         </div>
+        <div class="row" id="within-row" hidden>
+          <span class="muted">Within</span>
+          <input
+            id="within"
+            type="number"
+            min="0"
+            step="any"
+            inputmode="decimal"
+            aria-label="Distance"
+          />
+          <select id="units" aria-label="Unit of distance">
+            <option value="km">km</option>
+            <option value="nmi">nautical miles</option>
+            <option value="m">m</option>
+          </select>
+        </div>
         <div class="row">
           <span class="muted">A tap on the map</span>
           <button id="mode-set" aria-pressed="true">sets the input</button>
@@ -325,13 +347,13 @@
       </tr>
       <tr>
         <td>radius</td>
-        <td>Values within a distance of a place</td>
-        <td>Not offered</td>
+        <td>Values of the cells within a distance of a place</td>
+        <td>Answers</td>
       </tr>
       <tr>
         <td>trajectory</td>
-        <td>Values along a path</td>
-        <td>Not offered</td>
+        <td>The value at each point of a path</td>
+        <td>Answers</td>
       </tr>
       <tr>
         <td>corridor</td>

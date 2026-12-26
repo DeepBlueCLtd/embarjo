@@ -23,7 +23,7 @@ design that FR-13, FR-29, FR-30, FR-32, FR-33 and FR-35 had fixed moved to
 Awaiting sign-off.
 Pre-contract.
 **Owner:** project tech lead.
-**Related documents:** API contract `docs/api-contract.md` (v0.13);
+**Related documents:** API contract `docs/api-contract.md` (v0.14);
 decision records `docs/decisions/`; delivery plan `docs/delivery-plan.md`;
 verification and validation strategy `docs/vv-strategy.md`; design notes
 `docs/design-notes.md` (how the screen meets the requirements); `CONTRIBUTING.md`.

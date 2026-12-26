@@ -1,7 +1,8 @@
 /**
  * The EDR query bench, end to end, in headless Chromium on a phone-sized touch screen
- * (VV-14): each query type the service answers is asked of the real service and its
- * answer described; a type it does not offer shows the service's refusal; the synthetic
+ * (VV-14): each of the five query types the service answers is asked of the real service
+ * and its answer described and cross-checked; a type it does not offer shows the
+ * service's refusal; the synthetic
  * NetCDF file is installed and a place outside its grid has no value.
  *
  * Runs when EMBARJO_PYODIDE_DIST names a built verification page (verify/dist).
@@ -15,7 +16,7 @@ const dist = process.env.EMBARJO_PYODIDE_DIST;
 
 describe('EDR query bench in the browser', () => {
   test.skipIf(!dist)(
-    '[VV-14] [FR-12] [FR-16] position, area and cube asked of the real service from a phone-sized page',
+    '[VV-14] [FR-12] [FR-16] position, radius, area, cube and trajectory asked of the real service from a phone-sized page',
     async () => {
       const site = await serve(resolve(dist!));
       // The sandbox's proxy must not stand between Chromium and the loopback server.
@@ -94,8 +95,45 @@ describe('EDR query bench in the browser', () => {
         a = await answered();
         expect(a.summary).toContain('4 months (Nov, Dec, Jan, Feb)');
 
-        // A type the service does not offer: its own refusal.
+        // Radius: the cells within the distance, agreeing with the page's own sum over a cube.
+        await page.selectOption('#from', '');
+        a = await answered();
+        await page.tap('[data-type=radius]');
+        a = await answered();
+        expect(a.status).toBe('200');
+        expect(a.request).toContain('/radius?coords=POINT(');
+        expect(a.request).toContain('&within=300&within-units=km');
+        expect(a.summary).toMatch(/^\d+ cells within the distance, × 12 months/);
+        expect(a.notes).toContain('has the same cells and the same values');
+        await page.selectOption('#units', 'nmi');
+        a = await answered();
+        expect(a.request).toContain('&within=300&within-units=nmi');
+        expect(a.notes).toContain('has the same cells and the same values');
+
+        // Trajectory: one value per point, agreeing with a position query at each.
         await page.tap('[data-type=trajectory]');
+        a = await answered();
+        expect(a.status).toBe('200');
+        expect(a.request).toBe(
+          '/collections/climatology/trajectory?coords=LINESTRING(-32 47,-10 50,-18 62)&datetime=2000-01-15T00:00:00Z',
+        );
+        expect(a.summary).toContain('A path of 3 points');
+        expect(a.notes).toContain('every value is the same');
+        expect(await page.locator('[data-testid=series] tr').count()).toBe(4);
+        // Each point with its own time, typed by hand: August, then February.
+        await page.fill(
+          '[data-testid=request]',
+          '/collections/climatology/trajectory?coords=LINESTRINGM(-16.2 48.5 1785542400,-15.1 49.2 1802260800)&parameter-name=temperature',
+        );
+        await page.tap('#send');
+        a = await answered();
+        expect(await page.innerText('[data-testid=series]')).toMatch(
+          /Aug[\s\S]*15\.646[\s\S]*Feb[\s\S]*10\.36/,
+        );
+        expect(a.notes).toContain('every value is the same');
+
+        // A type the service does not offer: its own refusal.
+        await page.tap('[data-type=corridor]');
         a = await answered();
         expect(a.status).toBe('404');
         expect(a.summary).toContain('NotFound');

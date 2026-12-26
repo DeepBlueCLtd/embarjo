@@ -77,7 +77,7 @@ features.
   page that proves it on a device first, then the tour and inspectors. A second page, the
   **query bench**, is for checking answers by eye: the reader sets a query's inputs on a
   map and sees the request, the reply and the answer drawn. It starts with the EDR query
-  types of the climatology collection (position, area, cube), and sends the types the
+  types of the climatology collection (position, radius, area, cube, trajectory), and sends the types the
   service does not offer so that its refusal can be seen.
 
 - **VV-15 Independent answers** (SRD V-13). The service's numeric answers are checked against

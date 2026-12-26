@@ -6,7 +6,11 @@ import { describe, expect, test } from 'vitest';
 import {
   cellAt,
   cellsOffShape,
+  circle,
+  circleBox,
   colour,
+  distance,
+  gridWithin,
   extent,
   halfCell,
   inside,
@@ -15,6 +19,7 @@ import {
   requestPath,
   sameValues,
   valueAt,
+  valueAtPoint,
   type Inputs,
 } from './edr';
 
@@ -32,6 +37,8 @@ const inputs: Inputs = {
   ],
   parameters: [],
   months: null,
+  within: 120,
+  units: 'km',
 };
 const base = '/collections/climatology';
 
@@ -52,7 +59,7 @@ const grid = {
 };
 
 describe('the requests the bench writes', () => {
-  test('[VV-14] [FR-12] the three answered types use the contract\u2019s parameters', () => {
+  test('[VV-14] [FR-12] the answered types use the contract\u2019s parameters', () => {
     expect(requestPath(inputs)).toBe(`${base}/position?coords=POINT(-20.3 55.4)`);
     expect(requestPath({ ...inputs, type: 'cube' })).toBe(`${base}/cube?bbox=-30,48,-12,60`);
     expect(requestPath({ ...inputs, type: 'area' })).toBe(
@@ -69,14 +76,25 @@ describe('the requests the bench writes', () => {
     );
   });
 
-  test('[VV-14] the types the service does not offer are still well-formed requests', () => {
+  test('[VV-14] a radius carries its distance and unit; a path is given one month', () => {
     expect(requestPath({ ...inputs, type: 'radius' })).toBe(
-      `${base}/radius?coords=POINT(-20.3 55.4)&within=100&within-units=km`,
+      `${base}/radius?coords=POINT(-20.3 55.4)&within=120&within-units=km`,
+    );
+    expect(requestPath({ ...inputs, type: 'radius', within: 60.5, units: 'nmi' })).toContain(
+      'within=60.5&within-units=nmi',
     );
     expect(requestPath({ ...inputs, type: 'trajectory' })).toBe(
-      `${base}/trajectory?coords=LINESTRING(-32 47,-10 50,-18 62)`,
+      `${base}/trajectory?coords=LINESTRING(-32 47,-10 50,-18 62)&datetime=2000-01-15T00:00:00Z`,
     );
-    expect(requestPath({ ...inputs, type: 'corridor' })).toContain('corridor-width=100');
+    expect(requestPath({ ...inputs, type: 'trajectory', months: [6, 9] })).toContain(
+      'datetime=2000-06-15T00:00:00Z',
+    );
+  });
+
+  test('[VV-14] the types the service does not offer are still well-formed requests', () => {
+    expect(requestPath({ ...inputs, type: 'corridor' })).toContain(
+      'coords=LINESTRING(-32 47,-10 50,-18 62)&corridor-width=100',
+    );
     expect(requestPath({ ...inputs, type: 'locations', months: [1, 2] })).toBe(`${base}/locations`);
   });
 });
@@ -102,6 +120,79 @@ describe('reading an answer', () => {
     expect(readCoverage({ ...grid, ranges: { temperature: { values: [1, 2] } } })).toContain(
       '2 values for 12 cells',
     );
+  });
+
+  test('[VV-14] the two kinds that list places are read in the answer\u2019s order', () => {
+    const radius = readCoverage({
+      type: 'Coverage',
+      domain: {
+        domainType: 'MultiPointSeries',
+        axes: {
+          t: { values: ['2000-08-15T00:00:00Z', '2000-09-15T00:00:00Z'] },
+          composite: {
+            coordinates: ['x', 'y'],
+            values: [
+              [0.5, -0.5],
+              [0.5, 0.5],
+            ],
+          },
+        },
+      },
+      ranges: { salinity: { values: [1, 2, 3, 4] } },
+    });
+    if (typeof radius === 'string') throw new Error(radius);
+    expect(radius.points).toEqual([
+      [0.5, -0.5],
+      [0.5, 0.5],
+    ]);
+    expect(valueAtPoint(radius, 'salinity', 1, 0)).toBe(3);
+    const path = readCoverage({
+      type: 'Coverage',
+      domain: {
+        domainType: 'Trajectory',
+        axes: {
+          composite: {
+            coordinates: ['t', 'x', 'y'],
+            values: [
+              ['2026-08-01T00:00:00Z', -16.2, 48.5],
+              ['2027-02-10T12:00:00Z', -15.1, 49.2],
+            ],
+          },
+        },
+      },
+      ranges: { temperature: { values: [15.646, null] } },
+    });
+    if (typeof path === 'string') throw new Error(path);
+    expect(path.points[1]).toEqual([-15.1, 49.2]);
+    expect(path.pointTimes).toEqual(['2026-08-01T00:00:00Z', '2027-02-10T12:00:00Z']);
+    expect(valueAtPoint(path, 'temperature', 0, 0)).toBe(15.646);
+    expect(nullCount(path)).toBe(1);
+    expect(
+      readCoverage({
+        type: 'Coverage',
+        domain: { domainType: 'Trajectory', axes: { composite: { coordinates: ['x', 'y'] } } },
+      }),
+    ).toContain('not t, x, y');
+  });
+
+  test('[VV-14] the page\u2019s own distances: a degree of latitude, a circle and its box', () => {
+    // One degree of latitude on the sphere of radius 6 371 008.8 m is 111.195 km.
+    expect(distance([0.5, 0.5], [0.5, 1.5])).toBeCloseTo(111_195.08, 1);
+    expect(distance([179.9, 0], [-179.9, 0])).toBeCloseTo(22_239.02, 1);
+    for (const p of circle([-20, 55], 300_000))
+      expect(distance([-20, 55], p)).toBeCloseTo(300_000, 3);
+    const box = circleBox([0, 0], 111_195.08)!;
+    expect(box[1]).toBeCloseTo(-1, 5);
+    expect(box[2]).toBeCloseTo(1, 5);
+    expect(circleBox([179.9, 0], 120_000)).toBeNull();
+    expect(circleBox([0, 89.5], 120_000)).toBeNull();
+    const c = readCoverage(grid);
+    if (typeof c === 'string') throw new Error(c);
+    // Of the six cells, only the one holding the place and its neighbour to the east.
+    expect([...gridWithin(c, 'temperature', [0.9, 10.5], 80_000)]).toEqual([
+      ['0.5 10.5', [1, 7]],
+      ['1.5 10.5', [2, 8]],
+    ]);
   });
 
   test('[VV-14] half a cell comes from the spacing, the other axis, then one degree', () => {

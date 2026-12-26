@@ -7,38 +7,47 @@ import { ORIGIN } from '@embarjo/contracts';
 import { startHost, type VerifyHost } from '../host';
 import { ensureIsolated } from '../isolation';
 import {
+  ANSWERED,
   bboxOf,
   cellAt,
   cellsOffShape,
+  circle,
+  circleBox,
   COLLECTION,
   colour,
   extent,
+  gridWithin,
   halfCell,
   INPUT_OF,
   MONTH_NAMES,
+  monthOf,
   nullCount,
   num,
   QUERY_TYPES,
   readCoverage,
   requestPath,
   sameValues,
+  UNITS,
   valueAt,
+  valueAtPoint,
   type Coverage,
   type Inputs,
   type LonLat,
   type QueryType,
+  type Unit,
 } from './edr';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const say = (text: string) => (el('state').textContent = text);
-const ANSWERED: QueryType[] = ['position', 'area', 'cube'];
 
 const HINTS: Record<QueryType, string> = {
   position: 'Tap the map to choose a place. The request is sent at each tap.',
-  radius: 'Tap the map to choose a place. The service does not offer this type.',
+  radius:
+    'Tap the map to choose a place, and set the distance below the map. The circle looks wider than tall away from the equator, because the map draws a degree of longitude as wide as one of latitude.',
   area: 'Tap the map to add the corners of a shape, three or more.',
   cube: 'Tap two opposite corners of a box.',
-  trajectory: 'Tap the map to add points of a path. The service does not offer this type.',
+  trajectory:
+    'Tap the map to add points of a path. It is asked for one month: the first month chosen, or January. To give each point its own time, type LINESTRINGM(lon lat seconds, …) in the request.',
   corridor: 'Tap the map to add points of a path. The service does not offer this type.',
   locations: 'No inputs. The service does not offer this type.',
   items: 'No inputs. The service does not offer this type.',
@@ -59,6 +68,8 @@ const inputs: Inputs = {
   ],
   parameters: [],
   months: null,
+  within: 300,
+  units: 'km',
 };
 
 interface Reply {
@@ -78,6 +89,7 @@ let coverage: Coverage | null = null;
 /** The shape or box the drawn answer was asked for, and the cell a check found. */
 let found: { x: number; y: number; hx: number; hy: number } | null = null;
 let picked: { x: number; y: number } | null = null;
+let pickedPoint: number | null = null;
 let boxTaps = 0;
 let tapReads = false;
 let traceSince = 0;
@@ -174,6 +186,7 @@ async function send(): Promise<void> {
   coverage = null;
   found = null;
   picked = null;
+  pickedPoint = null;
 
   if (!ok) {
     const problem = reply.doc as { code?: string; description?: string } | null;
@@ -192,6 +205,8 @@ async function send(): Promise<void> {
       coverage = c;
       describe(c, type, shape);
       if (c.kind === 'PointSeries') await crossCheck(c, path, mine);
+      if (c.kind === 'MultiPointSeries') await radiusCheck(c, path, mine);
+      if (c.kind === 'Trajectory') await pathCheck(c, path, mine);
     }
   }
   if (mine !== sends) return;
@@ -209,6 +224,16 @@ function describe(c: Coverage, type: QueryType | undefined, shape: LonLat[]): vo
       `A series at one place: ${c.times.length} month${c.times.length === 1 ? '' : 's'} ` +
       `(${months}) of ${names.join(' and ')}.`;
     drawSeries(c);
+  } else if (c.kind === 'MultiPointSeries') {
+    el('summary').textContent =
+      `${c.points.length} cell${c.points.length === 1 ? '' : 's'} within the distance, ` +
+      `× ${c.times.length} month${c.times.length === 1 ? '' : 's'} (${months}), ` +
+      `for ${names.join(' and ')}.`;
+    if (c.points.length === 0) note('see', 'No cell centre of the grid is within the distance.');
+  } else if (c.kind === 'Trajectory') {
+    el('summary').textContent =
+      `A path of ${c.points.length} points, one value each, for ${names.join(' and ')}.`;
+    pathTable(c);
   } else {
     const cells = c.xs.length * c.ys.length;
     el('summary').textContent =
@@ -278,6 +303,109 @@ async function crossCheck(c: Coverage, path: string, mine: number): Promise<void
   );
 }
 
+/** The words of a request's query, as the reader wrote them. */
+const asked = (path: string) =>
+  new URLSearchParams((path.split('?')[1] ?? '').replace(/\+/g, '%2B'));
+const kept = (path: string, ...keys: string[]) =>
+  [...asked(path)].filter(([k]) => keys.includes(k)).map(([k, v]) => `${k}=${v}`);
+
+/**
+ * A second question about a radius answer: the cube query for the box around the circle,
+ * from which the page takes the cells its own arithmetic puts within the distance. The
+ * two must be the same cells with the same values.
+ */
+async function radiusCheck(c: Coverage, path: string, mine: number): Promise<void> {
+  const q = asked(path);
+  const at = /^POINT\s*\(\s*(\S+)\s+(\S+)\s*\)$/i.exec(q.get('coords') ?? '');
+  const metres = Number(q.get('within')) * (UNITS[q.get('within-units') as Unit] ?? NaN);
+  if (!at || !Number.isFinite(metres)) return;
+  const centre: LonLat = [Number(at[1]), Number(at[2])];
+  const box = circleBox(centre, metres);
+  if (!box)
+    return note(
+      'see',
+      'Not checked against a cube: the circle holds a pole or crosses the 180° meridian, so no one box holds it.',
+    );
+  const cubePath = `${COLLECTION}/cube?${[`bbox=${box.map(num).join(',')}`, ...kept(path, 'parameter-name', 'datetime')].join('&')}`;
+  const reply = await get(cubePath);
+  if (mine !== sends) return;
+  const cube = readCoverage(reply.doc);
+  if (typeof cube === 'string')
+    return note(
+      'see',
+      `Not checked against a cube: the box around the circle was refused (${reply.status}).`,
+    );
+  let same = true;
+  let count = 0;
+  for (const name of Object.keys(c.values)) {
+    const mineIn = gridWithin(cube, name, centre, metres);
+    count = mineIn.size;
+    if (mineIn.size !== c.points.length) same = false;
+    c.points.forEach(([x, y], i) => {
+      const values = mineIn.get(`${x} ${y}`);
+      if (!values || values.some((v, t) => v !== valueAtPoint(c, name, t, i))) same = false;
+    });
+  }
+  note(
+    same ? 'good' : 'bad',
+    `Checked with ${cubePath}: by the page's own distance sum, ${count} of that box's cells ` +
+      `have their centre within the distance; the radius answer ` +
+      (same ? 'has the same cells and the same values.' : 'DIFFERS.'),
+  );
+}
+
+/** A second question about a path answer: the position query at each point, for its month. */
+async function pathCheck(c: Coverage, path: string, mine: number): Promise<void> {
+  const limit = 24;
+  if (c.points.length > limit)
+    return note('see', `Not checked point by point: the path has more than ${limit} points.`);
+  let same = true;
+  for (const [i, [x, y]] of c.points.entries()) {
+    const query = [
+      `coords=POINT(${num(x)} ${num(y)})`,
+      ...kept(path, 'parameter-name'),
+      `datetime=${c.pointTimes[i]}`,
+    ];
+    const point = readCoverage((await get(`${COLLECTION}/position?${query.join('&')}`)).doc);
+    if (mine !== sends) return;
+    if (typeof point === 'string') same = false;
+    else
+      for (const name of Object.keys(c.values))
+        if (point.values[name]?.[0] !== valueAtPoint(c, name, 0, i)) same = false;
+  }
+  note(
+    same ? 'good' : 'bad',
+    `Checked with a position query at each of the ${c.points.length} points, for its month: ` +
+      (same ? 'every value is the same.' : 'the values DIFFER.'),
+  );
+}
+
+/** A path answer as a table: each point's time, month, place and values. */
+function pathTable(c: Coverage): void {
+  const names = Object.keys(c.values);
+  const table = document.createElement('table');
+  const row = (cells: string[], tag: 'th' | 'td') => {
+    const tr = document.createElement('tr');
+    for (const text of cells)
+      tr.append(Object.assign(document.createElement(tag), { textContent: text }));
+    table.append(tr);
+  };
+  row(['Point', 'Time', 'Month', 'Place', ...names], 'th');
+  c.points.forEach(([x, y], i) =>
+    row(
+      [
+        String(i + 1),
+        c.pointTimes[i]!,
+        MONTH_NAMES[monthOf(c.pointTimes[i]!) - 1] ?? '',
+        `${num(x)}, ${num(y)}`,
+        ...names.map((n) => String(valueAtPoint(c, n, 0, i))),
+      ],
+      'td',
+    ),
+  );
+  el('series').append(table);
+}
+
 // The answer drawn -----------------------------------------------------------------------
 
 /** A position answer: one small chart of months for each parameter, values labelled. */
@@ -320,9 +448,14 @@ function drawSeries(c: Coverage): void {
 }
 
 function setDrawControls(): void {
-  const grid = coverage?.kind === 'Grid' && coverage.xs.length * coverage.ys.length > 0;
+  const grid =
+    coverage !== null &&
+    (coverage.kind === 'Grid'
+      ? coverage.xs.length * coverage.ys.length > 0
+      : coverage.points.length > 0);
   el('draw').hidden = !grid;
   if (!grid || !coverage) return;
+  for (const id of ['prev', 'show-month', 'next']) el(id).hidden = coverage.months.length === 0;
   const fill = (select: HTMLSelectElement, options: [string, string][]) => {
     const before = select.value;
     select.replaceChildren(
@@ -400,6 +533,32 @@ function draw(): void {
     }
   }
 
+  // A radius answer's cells, each a square about its centre.
+  const drawn = el<HTMLSelectElement>('show-param').value;
+  const month = Number(el<HTMLSelectElement>('show-month').value) || 0;
+  if (c && c.kind !== 'Grid' && c.points.length) {
+    const range = extent(c, drawn);
+    const unit = c.parameters[drawn]?.unit ?? '';
+    const suffix = unit && unit !== '1' ? ` ${unit}` : '';
+    el('lo').textContent = range ? `${range[0]}${suffix}` : 'no values';
+    el('hi').textContent = range ? `${range[1]}${suffix}` : '';
+  }
+  if (c?.kind === 'MultiPointSeries') {
+    const range = extent(c, drawn);
+    const [hx, hy] = pointHalves(c);
+    c.points.forEach(([x, y], i) => {
+      const v = valueAtPoint(c, drawn, month, i);
+      g.fillStyle = v === null || !range ? '#b8c2cc' : colour(v, range);
+      const [l, top, cw, ch] = rect(x, y, hx, hy);
+      g.fillRect(l, top, cw + 0.5, ch + 0.5);
+      if (i === pickedPoint) {
+        g.strokeStyle = '#1b2733';
+        g.lineWidth = 2;
+        g.strokeRect(l, top, cw, ch);
+      }
+    });
+  }
+
   // Graticule, with labels.
   const span = w * view.degPerPx;
   const step = [1, 2, 5, 10, 20, 30, 60].find((s) => span / s <= 8) ?? 60;
@@ -467,6 +626,17 @@ function draw(): void {
     g.arc(x, y, 4, 0, Math.PI * 2);
     g.fill();
   };
+  if (inputs.type === 'radius') {
+    // The circle, by the page's own arithmetic; broken where it crosses the 180° meridian.
+    const ring = circle(inputs.point, inputs.within * UNITS[inputs.units]);
+    g.beginPath();
+    ring.forEach(([lon, lat], i) => {
+      const [x, y] = px(lon, lat);
+      if (i && Math.abs(lon - ring[i - 1]![0]) < 180) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    });
+    g.stroke();
+  }
   if (kind === 'point') {
     const [x, y] = px(...inputs.point);
     g.beginPath();
@@ -496,6 +666,49 @@ function draw(): void {
     g.stroke();
     inputs.shape.forEach(dot);
   }
+
+  // A path answer: each point coloured by its value.
+  if (c?.kind === 'Trajectory') {
+    const range = extent(c, drawn);
+    c.points.forEach((p, i) => {
+      const v = valueAtPoint(c, drawn, 0, i);
+      const [x, y] = px(...p);
+      g.beginPath();
+      g.arc(x, y, i === pickedPoint ? 10 : 7, 0, Math.PI * 2);
+      g.fillStyle = v === null || !range ? '#b8c2cc' : colour(v, range);
+      g.fill();
+      g.strokeStyle = '#1b2733';
+      g.lineWidth = i === pickedPoint ? 2.5 : 1.2;
+      g.stroke();
+    });
+  }
+}
+
+/** Half a cell for a list of cell centres: half the smallest step between them, or 0.5°. */
+function pointHalves(c: Coverage): [number, number] {
+  const half = (values: number[]) => {
+    const sorted = [...new Set(values)].sort((a, b) => a - b);
+    let step = Infinity;
+    for (let i = 1; i < sorted.length; i++) step = Math.min(step, sorted[i]! - sorted[i - 1]!);
+    return Number.isFinite(step) ? step / 2 : null;
+  };
+  const hx = half(c.points.map((p) => p[0]));
+  const hy = half(c.points.map((p) => p[1]));
+  return [hx ?? hy ?? 0.5, hy ?? hx ?? 0.5];
+}
+
+/** The listed place of an answer under a tap, or null. */
+function pointAt(c: Coverage, x: number, y: number): number | null {
+  const [lon, lat] = place(x, y);
+  const [hx, hy] = pointHalves(c);
+  const i = c.points.findIndex((p) => {
+    if (c.kind === 'Trajectory') {
+      const [qx, qy] = px(...p);
+      return Math.hypot(qx - x, qy - y) <= 16;
+    }
+    return Math.abs(p[0] - lon) <= hx && Math.abs(p[1] - lat) <= hy;
+  });
+  return i < 0 ? null : i;
 }
 
 // Inputs --------------------------------------------------------------------------------
@@ -514,6 +727,7 @@ function changed(sendNow = true): void {
   const kind = INPUT_OF[inputs.type];
   el('hint').textContent = HINTS[inputs.type];
   el('undo').hidden = el('clear').hidden = kind !== 'shape';
+  el('within-row').hidden = inputs.type !== 'radius';
   el<HTMLTextAreaElement>('request').value = requestPath(inputs);
   draw();
   if (sendNow && ready()) void send();
@@ -521,6 +735,22 @@ function changed(sendNow = true): void {
 
 function tap(x: number, y: number): void {
   const [lon, lat] = place(x, y);
+  if (tapReads && coverage && coverage.kind !== 'Grid' && coverage.points.length) {
+    const c = coverage;
+    const i = (pickedPoint = pointAt(c, x, y));
+    if (i === null) el('readout').textContent = 'No returned place there.';
+    else {
+      const t = Number(el<HTMLSelectElement>('show-month').value) || 0;
+      const when = c.kind === 'Trajectory' ? c.pointTimes[i]! : MONTH_NAMES[c.months[t]! - 1];
+      const values = Object.keys(c.values)
+        .map((n) => `${n} ${String(valueAtPoint(c, n, t, i))}`)
+        .join(', ');
+      el('readout').textContent =
+        `${c.kind === 'Trajectory' ? `Point ${i + 1} at` : 'Cell centred at'} ` +
+        `${num(c.points[i]![0])}, ${num(c.points[i]![1])}, ${when}: ${values}.`;
+    }
+    return draw();
+  }
   if (tapReads) {
     const c = coverage;
     const cell = c?.kind === 'Grid' ? cellAt(c, lon, lat) : null;
@@ -575,7 +805,12 @@ function fit(w: number, s: number, e: number, n: number): void {
 
 function fitAnswer(): void {
   const c = coverage;
-  if (c && c.xs.length && c.ys.length) {
+  if (c && c.points.length) {
+    const [hx, hy] = c.kind === 'Trajectory' ? [1, 1] : pointHalves(c);
+    const xs = c.points.map((p) => p[0]);
+    const ys = c.points.map((p) => p[1]);
+    fit(Math.min(...xs) - hx, Math.min(...ys) - hy, Math.max(...xs) + hx, Math.max(...ys) + hy);
+  } else if (c && c.xs.length && c.ys.length) {
     const hx = c.kind === 'Grid' ? halfCell(c.xs, c.ys) : 3;
     const hy = c.kind === 'Grid' ? halfCell(c.ys, c.xs) : 3;
     fit(
@@ -675,6 +910,17 @@ function controls(): void {
   };
   from.onchange = () => months(from);
   to.onchange = () => months(to);
+
+  const within = el<HTMLInputElement>('within');
+  const units = el<HTMLSelectElement>('units');
+  within.value = String(inputs.within);
+  units.value = inputs.units;
+  within.onchange = units.onchange = () => {
+    const d = Number(within.value);
+    if (d > 0) inputs.within = d;
+    inputs.units = units.value as Unit;
+    changed();
+  };
 
   el('send').onclick = () => void send();
   el('zin').onclick = () => zoom(0.6);
