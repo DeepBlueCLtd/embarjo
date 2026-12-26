@@ -29,7 +29,7 @@ must remember. **Not yet** means nothing enforces it today.
 | Documents change with the code; every path they name exists | `tools/check-spec.mjs`, `tools/check-doc-paths.mjs` | Automatic |
 | Every requirement verified by test has a passing test | `tools/req-matrix.mjs`, release report | Automatic (reported, not blocking) |
 | Each release carries a bill of materials and licence scan | `.github/workflows/release.yml` | Automatic |
-| Failing gates block a merge | Branch protection on main | **Not yet**: main is unprotected |
+| Failing gates block a merge; main changes only through a pull request | Ruleset on main requiring the seven CI jobs above | Automatic, since 26 December 2026 |
 | Every change is reviewed by someone other than its author | Required approving review | **Not yet**: nothing requires it |
 | Owner signs off requirements, interface and decisions | "Needs owner sign-off" in each pull request | By hand |
 | Human verification of AI work is recorded | `docs/ai-contributions.md` | By hand; last entry 23 December 2026 |
@@ -41,7 +41,8 @@ must remember. **Not yet** means nothing enforces it today.
 
 ## 3. Measures to close the gaps
 
-- [ ] Protect main: require the CI jobs above and one approving review (a repository setting)
+- [x] Protect main: require the CI jobs above and a pull request (done 26 December 2026)
+- [ ] Require one approving review on main, once there is a second reviewer (a repository setting)
 - [ ] Name owners for `docs/srd.md`, `docs/api-contract.md` and `docs/decisions/`, so their review is required automatically
 - [ ] Add a line to `docs/ai-contributions.md` for every merged pull request a person reviewed, and have CI flag a release whose log is older than its last change
 - [ ] Track every defect and feedback item as an issue; bug fixes stay test-first
