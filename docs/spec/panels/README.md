@@ -102,7 +102,8 @@ flowchart LR
   and states the row or bucket count.
 - **PAN-15 [Required]** **Annotations**: a Gantt of time-ranged annotations over the
   window, one row per first tag ("untagged" if none) or per model ("model: <name>"); a
-  list including annotations with only an area; a text filter over tags, model and note;
+  list including annotations with only an area (such an annotation has no bar in the
+  Gantt, whatever else its row holds); a text filter over tags, model and note;
   create from the current selection with a note and tags (picked from existing tags or
   new, matched ignoring case as the analyst types); edit and delete manual ones (delete
   asks first and cannot be undone, FR-38); model annotations read-only; tag rename (one
@@ -126,11 +127,17 @@ flowchart LR
   a choice of all, loaded, not loaded, stale or needing attention. Each row shows two
   states: *loaded* or *not loaded* in this session (WSP-01), and its build state
   (current, stale, partial, building, failed, deleted with annotations kept, sources
-  missing) with any running job. Choosing a row shows its details (packs and their
-  spans, source files, rows set aside, run variants, versions) and the management
+  missing) with any running job. Only a dataset that is ready or partial can be loaded.
+  Choosing a row shows its details (packs and their
+  spans, source files, rows set aside, run variants, versions, and each model with its
+  version and the first 12 characters of its code hash) and the management
   actions: relabel, delete (asks first), rebuild now (or later, for a stale dataset),
   keep or discard a build awaiting a choice, start and delete cold-start variants. The
-  page also starts the import of a new trip. Loading a dataset adds it to the loaded
+  page also starts the import of a new trip: its folder picker opens on the most
+  recently used folder (the first configured data folder if none), and a path typed or
+  pasted into it is sent without the white space round it and without one pair of double
+  quotes round it; the label it suggests is the folder's own name, whichever way the
+  path's separators lean. Loading a dataset adds it to the loaded
   list; the first dataset loaded while the first context has none also opens in that
   context (WSP-03). A dataset shown by a context cannot be unloaded.
 - **PAN-19 [Required]** **Timeline**: everything plotted against time. One or more

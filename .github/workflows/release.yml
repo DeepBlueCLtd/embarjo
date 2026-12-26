@@ -44,7 +44,7 @@ jobs:
       - name: Build the portable folder (OPS-01)
         run: uv run python tools/release/build_portable.py --version "$VERSION" --out dist
       - name: Smoke test the folder
-        run: uv run python tools/release/build_portable.py --smoke "dist/app-$VERSION"
+        run: uv run python tools/release/build_portable.py --smoke "dist/app-$VERSION" --junit reports
       - name: Bill of materials and licence scan
         run: uv run python tools/release/sbom.py "dist/app-$VERSION" --out reports
       - name: Release report

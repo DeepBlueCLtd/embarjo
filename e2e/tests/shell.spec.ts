@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import {
   addPanel,
+  fromMenu,
   openTrip,
   openWithDemo,
   pickParams,
@@ -262,14 +263,6 @@ test('keyboard shortcuts act and are listed in the in-app help [V-06] [FR-39]', 
  * happens if the top bar moves under a still pointer while data loads; so open it again
  * until the item has been pressed.
  */
-async function fromHelp(page: Page, item: string | RegExp): Promise<void> {
-  const menu = page.locator('.app-header').getByRole('button', { name: 'Menu' });
-  await expect(async () => {
-    if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();
-    await page.getByRole('button', { name: item }).click({ timeout: 2000 });
-  }).toPass({ timeout: 30_000 });
-}
-
 test('copy state restores the session; a panel saves as PNG [V-06] [FR-54] [FR-55]', async ({
   page,
   context,
@@ -283,14 +276,14 @@ test('copy state restores the session; a panel saves as PNG [V-06] [FR-54] [FR-5
   await page.getByRole('button', { name: 'Zoom in' }).click();
   const zoomed = await windowInputs(page);
 
-  await fromHelp(page, 'Copy state');
+  await fromMenu(page, 'Copy state');
   const state = await page.evaluate(() => navigator.clipboard.readText());
   expect(state).toMatch(/^embarjo-state:1:/);
 
   // Change the session, then paste the state back.
   await page.getByRole('button', { name: 'Whole trip' }).click();
   expect(await windowInputs(page)).not.toEqual(zoomed);
-  await fromHelp(page, /Export all/);
+  await fromMenu(page, /Export all/);
   await page.getByLabel('State string').fill(state);
   await page.getByRole('button', { name: 'Restore' }).click();
   expect(await windowInputs(page)).toEqual(zoomed);

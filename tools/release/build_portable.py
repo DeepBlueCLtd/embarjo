@@ -1,7 +1,7 @@
 """Build the portable app folder (OPS-01, NFR-04, C-13): ``app-<version>/``.
 
     uv run python tools/release/build_portable.py --version 0.1.0 --out dist
-    uv run python tools/release/build_portable.py --smoke dist/app-0.1.0
+    uv run python tools/release/build_portable.py --smoke dist/app-0.1.0 --junit reports
 
 Layout: ``runtime/`` (a relocatable CPython from uv, its checksum verified by the pinned
 uv), third-party packages installed from the hash-locked ``uv.lock`` (NFR-12), our three
@@ -95,8 +95,39 @@ def build(version: str, out: Path, python: str) -> Path:
     return app
 
 
+SMOKE_TITLE = (
+    "the portable folder starts on its own Python with no network to reach, and serves "
+    "the API and the app [NFR-04] [OPS-01]"
+)
+# Nothing listens here: any request the folder made beyond this PC would fail at once.
+NO_NETWORK = {
+    "HTTP_PROXY": "http://127.0.0.1:9",
+    "HTTPS_PROXY": "http://127.0.0.1:9",
+    "ALL_PROXY": "http://127.0.0.1:9",
+    "NO_PROXY": "127.0.0.1,localhost",
+}
+
+
+def write_junit(folder: Path, seconds: float, failure: str | None) -> None:
+    """One result for the requirement matrix and the release report (VV-08, VV-12)."""
+    from xml.sax.saxutils import escape, quoteattr
+
+    folder.mkdir(parents=True, exist_ok=True)
+    body = f"<failure message={quoteattr(failure)}>{escape(failure)}</failure>" if failure else ""
+    (folder / "junit-portable.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        f'<testsuites><testsuite name="portable" tests="1" failures="{1 if failure else 0}" '
+        f'errors="0" skipped="0" time="{seconds:.3f}">'
+        f'<testcase classname="tools.release.build_portable" name={quoteattr(SMOKE_TITLE)} '
+        f'time="{seconds:.3f}">{body}</testcase></testsuite></testsuites>\n',
+        encoding="utf-8",
+    )
+
+
 def smoke(app: Path) -> None:
-    """Start the folder's launcher without a browser; check the API and the app page."""
+    """Start the folder's launcher without a browser; check the API and the app page.
+    The folder runs on the Python inside it, told that every host but this PC is
+    unreachable (NFR-04)."""
     with tempfile.TemporaryDirectory() as tmp_name:
         tmp = Path(tmp_name)
         settings = app / "embarjo-settings.toml"
@@ -105,13 +136,18 @@ def smoke(app: Path) -> None:
             encoding="utf-8",
         )
         exe = runtime_python(app / "runtime")
-        env = {**os.environ, "EMBARJO_APP_FOLDER": str(app)}
+        assert app.resolve() in exe.resolve().parents, f"{exe} is outside the folder"
+        clean = {k: v for k, v in os.environ.items() if k.upper() not in NO_NETWORK}
+        clean.pop("PYTHONPATH", None)
+        clean.pop("VIRTUAL_ENV", None)
+        env = {**clean, **NO_NETWORK, "EMBARJO_APP_FOLDER": str(app)}
         try:
             run(exe, "-I", "-m", "embarjo_launcher", "--no-browser", env=env, timeout=120)
-            with urllib.request.urlopen("http://127.0.0.1:8743/", timeout=10) as r:
+            local = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            with local.open("http://127.0.0.1:8743/", timeout=10) as r:
                 landing = json.loads(r.read())
             assert "x-uuv-api-version" in landing, landing
-            with urllib.request.urlopen("http://127.0.0.1:8743/app/", timeout=10) as r:
+            with local.open("http://127.0.0.1:8743/app/", timeout=10) as r:
                 assert b'<div id="root">' in r.read()
             print("smoke test passed: API landing and /app/ served from the folder")
         finally:
@@ -137,9 +173,18 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=ROOT / "dist")
     ap.add_argument("--python", default=PYTHON)
     ap.add_argument("--smoke", type=Path, metavar="APP_FOLDER")
+    ap.add_argument("--junit", type=Path, metavar="FOLDER", help="write the smoke result here")
     args = ap.parse_args()
     if args.smoke:
-        smoke(args.smoke)
+        began = time.monotonic()
+        try:
+            smoke(args.smoke)
+        except BaseException as e:
+            if args.junit:
+                write_junit(args.junit, time.monotonic() - began, f"{type(e).__name__}: {e}")
+            raise
+        if args.junit:
+            write_junit(args.junit, time.monotonic() - began, None)
         return 0
     if not args.version:
         ap.error("--version is required to build")
