@@ -30,6 +30,9 @@ Traces to FR-43, FR-44.
   for each *contiguous run* of rows (PAN-05) so it never spans excluded data: at row i
   of a run, the mean of the present values at rows j of the same run with
   tᵢ − W ≤ tⱼ ≤ tᵢ; missing if there are none. Rows outside every run are missing.
+  Each mean depends only on the values in its own window: a very large value (such as a
+  file's "no data" number) changes the means while it is in the window and leaves no
+  error in later ones.
 - **ENR-05 [Required]** Linear regression of y on x over rows where both are present:
   least-squares `slope` and `intercept`, and `r2` = 1 − SSres / SStot. Fewer than two
   rows, or all x equal, gives missing slope, intercept and r2; `n` and `excluded` are

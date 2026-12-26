@@ -793,8 +793,8 @@ the requirements on testing:
 - **V-13 Independent expected answers.** Numeric answers (stored rows, overview
   levels, filters, climatology comparison, alignment, enrichments) are verified against
   expected values worked out independently of the implementation, not recorded from it.
-  Not yet covered this way (`docs/vv-strategy.md`, VV-15): client-side enrichments,
-  and models other than the example models (V-14).
+  Not yet covered this way (`docs/vv-strategy.md`, VV-15): models other than the
+  example models (V-14).
 - **V-14 Example model reference results.** Each example model shipped with the
   scientist guide has stated reference inputs, expected outputs and tolerances, and a
   test that checks them (`docs/vv-strategy.md`, VV-02 to VV-04).

@@ -11,3 +11,4 @@ test-results/
 .claude/
 verify/public/pyodide/
 verify/public/bundle/
+contracts/vectors/enrichments.json
