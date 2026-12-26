@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conventions · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-48</span></b><a href="../../../pr-48/">App preview</a><a href="../../../pr-48/docs/">Documentation</a><a href="../../../pr-48/docs/#blog">Blog</a><a href="../../../pr-48/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="conventions">Conventions</h1>
+<h2 id="rule-markers">Rule markers</h2>
+<p>Every rule has an ID (for example <code>FB-12</code>) that fixtures and other rules cite, and one
+marker:</p>
+<table>
+<thead>
+<tr>
+<th>Marker</th>
+<th>Meaning</th>
+<th>A new implementation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>[Required]</strong></td>
+<td>Behaviour users or other components rely on</td>
+<td>Must match</td>
+</tr>
+<tr>
+<td><strong>[Incidental]</strong></td>
+<td>How the current implementation happens to behave (wording, order, an accident of a language&#39;s number parser)</td>
+<td>May differ; matching it is harmless</td>
+</tr>
+<tr>
+<td><strong>[Open]</strong></td>
+<td>Undecided. Today&#39;s behaviour is recorded, with the question</td>
+<td>Follow <a href="open-questions.html">open-questions.md</a>; flag the choice made</td>
+</tr>
+</tbody></table>
+<p>Rule IDs are permanent. A withdrawn rule keeps its ID, marked &quot;withdrawn&quot;.</p>
+<h2 id="pseudocode">Pseudocode</h2>
+<p>Numbered steps in plain language, with these conventions:</p>
+<ul>
+<li><code>name ← value</code> assigns. <code>return</code> ends the operation.</li>
+<li><code>[a, b]</code> is a list (ordered, zero-based). <code>{key: value}</code> is a record. <code>null</code> is &quot;no value&quot;.</li>
+<li><code>trim(s)</code> removes leading and trailing white space. <code>split(s, &quot;,&quot;)</code> splits on every comma
+and keeps empty pieces.</li>
+<li><code>isNumberText(s)</code> is true when <code>trim(s)</code> matches the decimal number grammar
+<code>[+-]? ( digits [. digits?] | . digits ) ( [eE] [+-]? digits )?</code>.
+<code>toNumber(s)</code> is its value as an IEEE 754 double.</li>
+<li><code>numberText(n)</code> is the shortest decimal text that reads back to the same double, with no
+exponent for magnitudes from 1e-6 up to 1e21 (<code>5</code>, <code>0.25</code>, <code>-3</code>, <code>1000</code>).</li>
+<li>Strings are compared by exact character equality, case-sensitively.</li>
+</ul>
+<h2 id="types">Types</h2>
+<p>Signatures use a neutral notation: <code>name(arg: Type, …) -&gt; Type</code>. <code>Type?</code> means the value may
+be <code>null</code>. <code>List&lt;T&gt;</code> and <code>(A) -&gt; B</code> (a function) are as usual. Data types are defined once,
+by JSON Schema in the slice&#39;s <code>schemas/</code> folder, and named in signatures by their title.</p>
+<h2 id="diagrams">Diagrams</h2>
+<p>Diagrams are Mermaid. A diagram summarises; where a diagram and a rule disagree, the rule
+wins.</p>
+<h2 id="fixtures">Fixtures</h2>
+<p>A fixture file is JSON matching <a href="fixture.schema.json">fixture.schema.json</a>:</p>
+<pre><code>{
+  &quot;operation&quot;: &quot;buildExpression&quot;,
+  &quot;description&quot;: &quot;What the operation is and how to call it&quot;,
+  &quot;cases&quot;: [
+    {
+      &quot;id&quot;: &quot;BE-01&quot;,
+      &quot;rules&quot;: [&quot;FB-13&quot;],
+      &quot;status&quot;: &quot;required&quot;,
+      &quot;title&quot;: &quot;One numeric condition&quot;,
+      &quot;given&quot;: { &quot;...&quot;: &quot;operation inputs&quot; },
+      &quot;expect&quot;: { &quot;...&quot;: &quot;operation output&quot; }
+    }
+  ]
+}</code></pre>
+<ul>
+<li><code>given</code> holds the operation&#39;s inputs by the names in the slice&#39;s <code>interfaces.md</code>.</li>
+<li><code>expect</code> holds exactly one of: <code>result</code> (the return value), <code>error</code> (an error code), or
+an operation-specific key that the fixture&#39;s <code>description</code> names.</li>
+<li>Compare JSON values structurally: key order does not matter, list order does, and
+numbers compare by value (<code>5</code> equals <code>5.0</code>) after rounding both to 9 decimal places, so
+last-bit differences in floating-point arithmetic do not matter.</li>
+<li><code>status</code> is <code>required</code>, <code>incidental</code> or <code>open</code>, as in the markers above. A runner reports
+every case, and fails only on <code>required</code> cases (a project may choose to fail on all).</li>
+</ul>
+<h2 id="http-scenarios">HTTP scenarios</h2>
+<p>Behaviour that needs state (a dataset, an annotation) is fixed by <code>httpScenario</code>
+fixtures: a sequence of requests against a fresh service with no datasets, no
+annotations and the default reference data.</p>
+<ul>
+<li><code>given.trips</code> maps a folder name to its files (<code>{name, text}</code>); the runner creates
+each folder under the service&#39;s configured data folder before the first step.</li>
+<li><code>given.headers</code> are sent with every request.</li>
+<li>Each item of <code>given.steps</code> is one of:<ul>
+<li><code>{request: {method, path, headers?, body?}, wait?, save?}</code>. With <code>wait: true</code> the
+request must start a job (201 with <code>Location</code>); the runner waits until the job ends
+and the step&#39;s response is the final job document.</li>
+<li><code>{removeFile: {folder, name}}</code>: the runner deletes a source file; its expected
+response is <code>{}</code>.</li>
+</ul>
+</li>
+<li><code>save</code> maps a name to a dotted path in the response body (<code>features.0.id</code>); later
+steps and expectations use the value as <code>{name}</code>. <code>{trips}</code> is the data folder. A
+string that is exactly <code>{name}</code> becomes the saved value itself (a list stays a list).</li>
+<li><code>expect.responses</code> holds one item per step: <code>status</code>, and optionally <code>code</code> (the
+error code), <code>contains</code> (as for <code>httpExchange</code>) and <code>text</code> (strings the body must
+include, for non-JSON bodies such as CSV).</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/05b766aa5d346ff342008a93319d1b4a03a4b2ca/docs/spec/conventions.md"><code>docs/spec/conventions.md</code></a> at <code>05b766a</code></p></main></body></html>

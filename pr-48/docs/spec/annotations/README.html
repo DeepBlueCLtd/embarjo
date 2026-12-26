@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Annotations and tags · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· pr-48</span></b><a href="../../../../pr-48/">App preview</a><a href="../../../../pr-48/docs/">Documentation</a><a href="../../../../pr-48/docs/#blog">Blog</a><a href="../../../../pr-48/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="annotations-and-tags">Annotations and tags</h1>
+<p>An <em>annotation</em> marks a time range, an area, or both, on a trip, with a note. <em>Manual</em>
+annotations are made by the analyst and carry tags; <em>model</em> annotations are emitted by
+models during a build (MOD-02) and are read-only. Annotations are linked to a trip by its
+source files, not by the dataset, so they survive deletion and re-import. This slice
+covers the annotation record, its validation, listing, filtering, export, the tag
+vocabulary and tag rename and merge.</p>
+<p>Traces to FR-03, FR-14, FR-44 to FR-47.</p>
+<pre class="mermaid">flowchart LR
+  A[Analyst] --&gt;|POST / PUT / DELETE| M[Manual annotations]
+  B[Build] --&gt;|replaces on each build| X[Model annotations]
+  M --&gt; L[annotations collection]
+  X --&gt; L
+  L --&gt;|f=csv| CSV
+  L --&gt;|f=json| GJ[GeoJSON]
+  M --&gt; T[tags vocabulary]
+  T --&gt;|tags-rename, tags-merge| M</pre>
+<h2 id="the-annotation-record">The annotation record</h2>
+<ul>
+<li id="ANN-01" class="req"><a class="anchor" href="#ANN-01" aria-label="Link to ANN-01">#</a><strong>ANN-01 [Required]</strong> An annotation is a GeoJSON feature: <code>geometry</code> (a GeoJSON
+geometry, or null) and properties <code>id</code>, <code>dataset_key</code>, <code>orphaned</code>, <code>variant</code>,
+<code>time_start</code>, <code>time_end</code> (UTC timestamps or both null), <code>note</code>, <code>tags</code>, <code>source</code>
+(<code>manual</code> or <code>model</code>), <code>model</code>, <code>model_version</code> (null for manual), <code>pack</code> (the sensor
+pack of a per-pack model&#39;s annotation; null for manual and multi-pack model
+annotations, <a href="../open-questions.html">open</a>), <code>created</code>, <code>modified</code>. <code>GET /collections/annotations/items/{id}</code> returns one; unknown → 404
+<code>NotFound</code>.</li>
+<li id="ANN-02" class="req"><a class="anchor" href="#ANN-02" aria-label="Link to ANN-02">#</a><strong>ANN-02 [Required]</strong> <code>POST /collections/annotations/items</code> with a feature creates a
+manual annotation: 201, the feature, and <code>Location</code> naming it. The service sets <code>id</code>,
+<code>source: manual</code>, <code>variant: null</code>, <code>model</code> and <code>model_version</code> null, <code>created</code> and
+<code>modified</code> to now, <code>note</code> to <code>&quot;&quot;</code> if absent, and stores <code>dataset_key</code> sorted.</li>
+<li id="ANN-03" class="req"><a class="anchor" href="#ANN-03" aria-label="Link to ANN-03">#</a><strong>ANN-03 [Required]</strong> <code>dataset_key</code> is the sorted list of the trip&#39;s source file
+hashes (CAT-04). An annotation is <em>orphaned</em> when no dataset that is neither deleted
+nor being built for the first time holds every hash in its key. Orphaned annotations
+are kept and shown as such; they reattach when the file set is imported again
+(CAT-08).</li>
+</ul>
+<h2 id="validation">Validation</h2>
+<ul>
+<li id="ANN-04" class="req"><a class="anchor" href="#ANN-04" aria-label="Link to ANN-04">#</a><strong>ANN-04 [Required]</strong> A create or replace is refused with 400 <code>InvalidAnnotation</code>, in
+this order, when: <code>properties.dataset_key</code> is not a non-empty list; there is neither a
+<code>time_start</code> nor a geometry; exactly one of <code>time_start</code> and <code>time_end</code> is given
+(absent and null are the same); <code>time_end</code> is before <code>time_start</code>, or either is not a
+timestamp; <code>tags</code> is not a list of strings that are non-blank after trimming; no dataset
+(other than a deleted one) holds every hash of the key.</li>
+<li id="ANN-05" class="req"><a class="anchor" href="#ANN-05" aria-label="Link to ANN-05">#</a><strong>ANN-05 [Required]</strong> Tags are matched ignoring case: each given tag is trimmed, then
+replaced by the spelling already in use on any annotation, if there is one; a tag that
+repeats an earlier one in the same list (ignoring case) is dropped. Order is otherwise
+kept.</li>
+</ul>
+<h2 id="changing-and-deleting">Changing and deleting</h2>
+<ul>
+<li id="ANN-06" class="req"><a class="anchor" href="#ANN-06" aria-label="Link to ANN-06">#</a><strong>ANN-06 [Required]</strong> <code>PUT …/items/{id}</code> replaces a manual annotation&#39;s key, times,
+geometry, note and tags (validated as ANN-04 and ANN-05) and sets <code>modified</code>; it answers
+200 with the feature. <code>DELETE …/items/{id}</code> answers 204. Either on a model annotation →
+403 <code>ModelAnnotation</code>; on an unknown id → 404 <code>NotFound</code>. A refused request changes
+nothing.</li>
+<li id="ANN-07" class="req"><a class="anchor" href="#ANN-07" aria-label="Link to ANN-07">#</a><strong>ANN-07 [Required]</strong> Model annotations are replaced whenever their dataset (or variant)
+is built again, are deleted with their dataset (CAT-07) or variant (CAT-12), and carry
+the model&#39;s name and version and no tags.</li>
+</ul>
+<h2 id="listing-filtering-export">Listing, filtering, export</h2>
+<ul>
+<li id="ANN-08" class="req"><a class="anchor" href="#ANN-08" aria-label="Link to ANN-08">#</a><strong>ANN-08 [Required]</strong> <code>GET /collections/annotations/items</code> lists annotations, ordered by
+<code>time_start</code> (annotations without one first) then <code>id</code>, paged as other collections.
+Query parameters:<ul>
+<li><code>dataset</code>: only annotations whose key is within that dataset&#39;s hashes; unknown → 404
+<code>NotFound</code>.</li>
+<li><code>variant</code>: model annotations of that variant plus all manual annotations; without
+it, model annotations of the full run plus manual ones.</li>
+<li><code>orphaned=true</code>: only orphaned ones.</li>
+<li>A CQL2 JSON filter (<code>POST …/items?filter-lang=cql2-json</code> with the filter as body)
+over the queryables <code>time_start</code>, <code>time_end</code> (temporal), <code>note</code>, <code>tags</code> (a set,
+compared ignoring case), <code>source</code>, <code>model</code> and <code>geometry</code> (the centroid of the
+geometry&#39;s points), evaluated as in the <a href="../filter-builder/README.html">filter builder</a>.</li>
+</ul>
+</li>
+<li id="ANN-09" class="req"><a class="anchor" href="#ANN-09" aria-label="Link to ANN-09">#</a><strong>ANN-09 [Required]</strong> <code>f=json</code> (default) is GeoJSON; <code>f=csv</code> is UTF-8 CSV with the
+header <code>id,source,model,model_version,pack,time_start,time_end,bbox_west,bbox_south, bbox_east,bbox_north,geometry_wkt,tags,note,dataset_key,created,modified</code> and one row
+per annotation, line ends <code>\n</code>, empty cells for nulls, tags and key joined with <code>;</code>,
+the bounding box of the geometry&#39;s points, and the whole geometry as well-known text:
+<code>POINT (x y)</code>, <code>LINESTRING (x y, x y)</code> or <code>POLYGON ((x y, x y, …), (…))</code> with every
+ring, one space after each comma and before each opening bracket. A number is written
+in its shortest form that reads back as the same number, with no exponent and, when
+whole, no decimal point (<code>48</code>, <code>-16.5</code>, <code>0.00001</code>). A cell holding a comma, a quote or
+a line end is quoted, with quotes doubled. Any other <code>f</code> → 400 <code>InvalidParameter</code>.</li>
+</ul>
+<h2 id="the-tag-vocabulary">The tag vocabulary</h2>
+<ul>
+<li id="ANN-10" class="req"><a class="anchor" href="#ANN-10" aria-label="Link to ANN-10">#</a><strong>ANN-10 [Required]</strong> <code>GET /collections/tags/items</code> lists one feature per distinct tag
+spelling on any annotation: <code>id</code> and <code>tag</code> are the spelling, <code>geometry</code> null,
+<code>usage_count</code> the number of annotations that carry it; ordered by the lower-cased tag.</li>
+<li id="ANN-11" class="req"><a class="anchor" href="#ANN-11" aria-label="Link to ANN-11">#</a><strong>ANN-11 [Required]</strong> <code>tags-rename</code> (<code>from</code>, <code>to</code>) and <code>tags-merge</code> (<code>from</code> a non-empty
+list, <code>to</code>) rewrite every annotation that has any <code>from</code> tag (ignoring case): its tags
+become those that match neither a <code>from</code> tag nor <code>to</code> (ignoring case), in their order,
+followed by <code>to</code> (trimmed); <code>modified</code> is set. They answer <code>{counts}</code>, the usage count
+of every spelling afterwards. The spelling written is <code>to</code> as given, unless <code>to</code>
+(ignoring case) is not one of the <code>from</code> tags and some annotation already has a tag
+equal to it ignoring case: then that existing spelling, the most used, ties broken by
+code point order. <code>from</code> not a list for a merge → 400 <code>InvalidInput</code>.</li>
+</ul>
+<h2 id="fixtures">Fixtures</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Operation</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="fixtures/scenarios.json">scenarios.json</a></td>
+<td><code>httpScenario</code> against a fresh service, as defined in <a href="../conventions.html#http-scenarios">conventions</a></td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/05b766aa5d346ff342008a93319d1b4a03a4b2ca/docs/spec/annotations/README.md"><code>docs/spec/annotations/README.md</code></a> at <code>05b766a</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

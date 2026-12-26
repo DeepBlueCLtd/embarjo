@@ -1,0 +1,1495 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "evaluateRows",
+  "description": "evaluateRows(columns, rows, filter): indices of the rows the filter keeps. A null or missing value is null. expect.matches is the index list.",
+  "cases": [
+    {
+      "id": "ER-01",
+      "rules": [
+        "FB-32"
+      ],
+      "status": "required",
+      "title": "Greater than; null depth excluded",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": ">",
+          "args": [
+            {
+              "property": "depth"
+            },
+            20
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          1,
+          2,
+          4
+        ]
+      }
+    },
+    {
+      "id": "ER-02",
+      "rules": [
+        "FB-32"
+      ],
+      "status": "required",
+      "title": "Greater or equal",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": ">=",
+          "args": [
+            {
+              "property": "depth"
+            },
+            25
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          1,
+          2,
+          4
+        ]
+      }
+    },
+    {
+      "id": "ER-03",
+      "rules": [
+        "FB-32"
+      ],
+      "status": "required",
+      "title": "Equal",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "=",
+          "args": [
+            {
+              "property": "depth"
+            },
+            25
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "ER-04",
+      "rules": [
+        "FB-32"
+      ],
+      "status": "required",
+      "title": "Not equal excludes null",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "<>",
+          "args": [
+            {
+              "property": "depth"
+            },
+            25
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          0,
+          2,
+          4
+        ]
+      }
+    },
+    {
+      "id": "ER-05",
+      "rules": [
+        "FB-32"
+      ],
+      "status": "required",
+      "title": "Less than with decimals",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "<",
+          "args": [
+            {
+              "property": "temp"
+            },
+            4.5
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          4
+        ]
+      }
+    },
+    {
+      "id": "ER-06",
+      "rules": [
+        "FB-34"
+      ],
+      "status": "required",
+      "title": "between includes both ends",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "between",
+          "args": [
+            {
+              "property": "depth"
+            },
+            10,
+            40
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "ER-07",
+      "rules": [
+        "FB-35"
+      ],
+      "status": "required",
+      "title": "Numeric in",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "in",
+          "args": [
+            {
+              "property": "depth"
+            },
+            [
+              10,
+              55
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          0,
+          4
+        ]
+      }
+    },
+    {
+      "id": "ER-08",
+      "rules": [
+        "FB-32",
+        "FB-12"
+      ],
+      "status": "required",
+      "title": "Text equality is case-sensitive",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "=",
+          "args": [
+            {
+              "property": "label"
+            },
+            "calm"
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "ER-09",
+      "rules": [
+        "FB-32"
+      ],
+      "status": "required",
+      "title": "Text not-equal excludes null",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "<>",
+          "args": [
+            {
+              "property": "label"
+            },
+            "calm"
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          1,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "ER-10",
+      "rules": [
+        "FB-35"
+      ],
+      "status": "required",
+      "title": "Text in",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "in",
+          "args": [
+            {
+              "property": "label"
+            },
+            [
+              "calm",
+              "rough"
+            ]
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "ER-11",
+      "rules": [
+        "FB-33"
+      ],
+      "status": "required",
+      "title": "like with %",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "like",
+          "args": [
+            {
+              "property": "label"
+            },
+            "calm%"
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          0,
+          4
+        ]
+      }
+    },
+    {
+      "id": "ER-12",
+      "rules": [
+        "FB-33"
+      ],
+      "status": "required",
+      "title": "like with _ matches exactly one character",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "like",
+          "args": [
+            {
+              "property": "label"
+            },
+            "c_lm"
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "ER-13",
+      "rules": [
+        "FB-33"
+      ],
+      "status": "required",
+      "title": "like is anchored",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "like",
+          "args": [
+            {
+              "property": "label"
+            },
+            "alm"
+          ]
+        }
+      },
+      "expect": {
+        "matches": []
+      }
+    },
+    {
+      "id": "ER-14",
+      "rules": [
+        "FB-33"
+      ],
+      "status": "required",
+      "title": "like treats regex characters literally",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "like",
+          "args": [
+            {
+              "property": "label"
+            },
+            "calm.2"
+          ]
+        }
+      },
+      "expect": {
+        "matches": []
+      }
+    },
+    {
+      "id": "ER-15",
+      "rules": [
+        "FB-36"
+      ],
+      "status": "required",
+      "title": "isNull number",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "isNull",
+          "args": [
+            {
+              "property": "temp"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "ER-16",
+      "rules": [
+        "FB-36"
+      ],
+      "status": "required",
+      "title": "isNull text",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "isNull",
+          "args": [
+            {
+              "property": "label"
+            }
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "ER-17",
+      "rules": [
+        "FB-37"
+      ],
+      "status": "required",
+      "title": "not isNull",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "not",
+          "args": [
+            {
+              "op": "isNull",
+              "args": [
+                {
+                  "property": "temp"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          0,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "ER-18",
+      "rules": [
+        "FB-37"
+      ],
+      "status": "required",
+      "title": "and",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "and",
+          "args": [
+            {
+              "op": ">",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                20
+              ]
+            },
+            {
+              "op": "<",
+              "args": [
+                {
+                  "property": "temp"
+                },
+                5
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          4
+        ]
+      }
+    },
+    {
+      "id": "ER-19",
+      "rules": [
+        "FB-37"
+      ],
+      "status": "required",
+      "title": "or",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "or",
+          "args": [
+            {
+              "op": "=",
+              "args": [
+                {
+                  "property": "label"
+                },
+                "Calm"
+              ]
+            },
+            {
+              "op": ">",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                50
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "ER-20",
+      "rules": [
+        "FB-37",
+        "FB-32"
+      ],
+      "status": "required",
+      "title": "not of a comparison drops null rows",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "not",
+          "args": [
+            {
+              "op": ">",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                20
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          0
+        ]
+      },
+      "note": "OQ-01 decided: three-valued logic."
+    },
+    {
+      "id": "ER-22",
+      "rules": [
+        "FB-32"
+      ],
+      "status": "incidental",
+      "title": "Number compared with string is false",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "=",
+          "args": [
+            {
+              "property": "depth"
+            },
+            "10"
+          ]
+        }
+      },
+      "expect": {
+        "matches": []
+      }
+    },
+    {
+      "id": "ER-23",
+      "rules": [
+        "FB-33"
+      ],
+      "status": "incidental",
+      "title": "like on a number is false",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "like",
+          "args": [
+            {
+              "property": "depth"
+            },
+            "1%"
+          ]
+        }
+      },
+      "expect": {
+        "matches": []
+      }
+    },
+    {
+      "id": "ER-24",
+      "rules": [
+        "FB-40"
+      ],
+      "status": "required",
+      "title": "A sum of two parameters; a row missing either is dropped",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": ">",
+          "args": [
+            {
+              "op": "+",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                {
+                  "property": "temp"
+                }
+              ]
+            },
+            20
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          2,
+          4
+        ]
+      }
+    },
+    {
+      "id": "ER-25",
+      "rules": [
+        "FB-40"
+      ],
+      "status": "required",
+      "title": "One parameter compared with another",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": ">",
+          "args": [
+            {
+              "property": "depth"
+            },
+            {
+              "op": "*",
+              "args": [
+                {
+                  "property": "temp"
+                },
+                6
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          2,
+          4
+        ]
+      }
+    },
+    {
+      "id": "ER-26",
+      "rules": [
+        "FB-40"
+      ],
+      "status": "required",
+      "title": "A quotient and a difference, nested, in between",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "between",
+          "args": [
+            {
+              "op": "/",
+              "args": [
+                {
+                  "op": "-",
+                  "args": [
+                    {
+                      "property": "depth"
+                    },
+                    1
+                  ]
+                },
+                {
+                  "property": "temp"
+                }
+              ]
+            },
+            2,
+            6.5
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          0,
+          2
+        ]
+      }
+    }
+  ]
+}
