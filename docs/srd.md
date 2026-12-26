@@ -17,7 +17,7 @@ FR-68, FR-70, FR-71, FR-78, V-13, V-14. Withdrawn: FR-79, NFR-15. The rest stay
 [proposed], each saying who or what it waits for; the 31 days of FR-34 are reopened.
 Pre-contract.
 **Owner:** project tech lead.
-**Related documents:** API contract `docs/api-contract.md` (v0.12);
+**Related documents:** API contract `docs/api-contract.md` (v0.13);
 decision records `docs/decisions/`; delivery plan `docs/delivery-plan.md`;
 verification and validation strategy `docs/vv-strategy.md`; `CONTRIBUTING.md`.
 Pre-1.0 history is summarised in `docs/history.md`; after that, see the git log.
@@ -664,9 +664,10 @@ on 25 December 2026: FR-78 is confirmed, FR-79 is withdrawn, and those still mar
 - **FR-77 Annotation content.** **[proposed]** An annotation holds: id, the dataset's source file
   hashes, time start and end (UTC) or none, an area or none, note, tags, source (manual
   or model), model name and version, pack (FR-47, §9), created and modified times. The
-  CSV and GeoJSON exports (FR-56) carry all of these. Not wholly built: today the CSV
-  export has no pack and gives an area only as its bounding box. _Waits for the analysts
-  to say what an export needs (owner, 25 December 2026)._
+  CSV and GeoJSON exports (FR-56) carry all of these; the CSV gives the area both as its
+  bounding box and whole, as well-known text (owner's choice, 25 December 2026). Built
+  so. _Still waits for the analysts to say what an export needs (owner, 25 December
+  2026)._
 - **FR-78 Local time.** "Local time" (FR-37) is the time zone of the PC, with the
   offset in force at each instant shown, so a day with a clock change shows both offsets.
   (Not yet built: today local times are shown without their offset.)
@@ -715,8 +716,7 @@ on 25 December 2026: FR-78 is confirmed, FR-79 is withdrawn, and those still mar
   an `Origin` (the command-line tool) are accepted. Accepted residual risk: no
   authentication.
 - **NFR-12 Pinned dependencies.** Third-party versions are pinned and hash-locked
-  (uPlot vendored); regression tests guard each pinned dependency's
-  known failures.
+  (uPlot vendored).
 - **NFR-13 Runtime lifetime.** The embedded Python runtime is upgraded within the support
   contract term [N years, to be set] (Python 3.14 Windows binaries end around Oct 2027).
 - **NFR-14 Performance as a tracked risk.** Until reference hardware is available,

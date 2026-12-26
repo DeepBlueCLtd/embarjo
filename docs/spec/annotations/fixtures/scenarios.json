@@ -1492,7 +1492,7 @@
         "ANN-09"
       ],
       "status": "required",
-      "title": "CSV export has one row per annotation, with a bounding box",
+      "title": "CSV export has one row per annotation, with its pack, bounding box and whole area",
       "given": {
         "headers": {
           "host": "127.0.0.1:8743",
@@ -1607,8 +1607,8 @@
           {
             "status": 200,
             "text": [
-              "id,source,model,model_version,time_start,time_end,bbox_west,bbox_south,bbox_east,bbox_north,tags,note,dataset_key,created,modified\n",
-              ",manual,,,2026-03-02T06:00:02Z,2026-03-02T06:00:05Z,-16.3,48.4,-16.1,48.6,front,csv row,"
+              "id,source,model,model_version,pack,time_start,time_end,bbox_west,bbox_south,bbox_east,bbox_north,geometry_wkt,tags,note,dataset_key,created,modified\n",
+              ",manual,,,,2026-03-02T06:00:02Z,2026-03-02T06:00:05Z,-16.3,48.4,-16.1,48.6,\"POLYGON ((-16.3 48.4, -16.1 48.4, -16.1 48.6, -16.3 48.4))\",front,csv row,"
             ]
           }
         ]

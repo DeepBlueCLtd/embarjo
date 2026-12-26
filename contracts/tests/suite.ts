@@ -646,12 +646,47 @@ export function defineContractTests(target: Target): void {
         (await c.send('PUT', `/collections/annotations/items/${model.id}`, model)).status,
       ).toBe(403);
     });
-    test('[FR-56] annotations export as CSV with source and model columns', async () => {
+    test('[FR-56] [FR-77] annotations export as CSV with pack, bounding box and area', async () => {
+      const made = await c.send('POST', '/collections/annotations/items', {
+        type: 'Feature',
+        geometry: {
+          type: 'Polygon',
+          coordinates: [
+            [
+              [-17, 48],
+              [-16, 48],
+              [-16.5, 49.5],
+              [-17, 48],
+            ],
+          ],
+        },
+        properties: { dataset_key: key(), time_start: null, time_end: null, note: '', tags: [] },
+      });
+      expect(made.status).toBe(201);
+      const id = (await made.json()).id as string;
       const r = await c.send('GET', `/collections/annotations/items?dataset=${dataset.id}&f=csv`);
       expect(r.headers.get('content-type')).toContain('text/csv');
-      const header = (await r.text()).split('\n')[0]!;
-      for (const col of ['source', 'model', 'model_version', 'time_start', 'bbox_west'])
-        expect(header).toContain(col);
+      const lines = (await r.text()).split('\n');
+      expect(lines[0]).toBe(
+        'id,source,model,model_version,pack,time_start,time_end,bbox_west,bbox_south,' +
+          'bbox_east,bbox_north,geometry_wkt,tags,note,dataset_key,created,modified',
+      );
+      // Whole numbers carry no decimal point; the area keeps every point, not only its box.
+      expect(lines.find((l) => l.startsWith(id + ','))).toContain(
+        ',manual,,,,,,-17,48,-16,49.5,"POLYGON ((-17 48, -16 48, -16.5 49.5, -17 48))",',
+      );
+      // A per-pack model's annotations name their pack.
+      const all = await c.getJson(
+        `/collections/annotations/items?dataset=${dataset.id}&limit=1000`,
+      );
+      const packed = all.features.find(
+        (f: { properties: { pack: string | null } }) => f.properties.pack,
+      );
+      if (packed)
+        expect(lines.find((l) => l.startsWith(packed.id + ','))).toContain(
+          `,model,${packed.properties.model},${packed.properties.model_version},${packed.properties.pack},`,
+        );
+      await c.send('DELETE', `/collections/annotations/items/${id}`);
     });
     test('[FR-46] tags are listed with counts and can be renamed and merged', async () => {
       const mk = (tag: string) =>
