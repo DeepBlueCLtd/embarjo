@@ -1,0 +1,397 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "quickLook",
+  "description": "quickLook(files): what the preview reports from each file's first and last timed line (IMP-20). files is a list of {name, text}. expect.result gives packs in id order and the boundaries between files.",
+  "cases": [
+    {
+      "id": "QL-01",
+      "rules": [
+        "IMP-20"
+      ],
+      "status": "required",
+      "title": "One file: span and rows from its first and last lines",
+      "given": {
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,48.5,-16.2,10.5\n2026-03-02T06:00:01Z,48.5,-16.2,10.5\n2026-03-02T06:00:02Z,48.5,-16.2,10.5\n2026-03-02T06:00:03Z,48.5,-16.2,10.5\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "packs": [
+            {
+              "id": "ctd",
+              "files": [
+                "ctd_1.csv"
+              ],
+              "time_start": "2026-03-02T06:00:00Z",
+              "time_end": "2026-03-02T06:00:03Z",
+              "estimated_rows": 4
+            }
+          ],
+          "boundaries": []
+        }
+      }
+    },
+    {
+      "id": "QL-02",
+      "rules": [
+        "IMP-20"
+      ],
+      "status": "required",
+      "title": "Rows are estimated from the span, not counted",
+      "given": {
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,48.5,-16.2,10.5\n2026-03-02T06:00:09Z,48.5,-16.2,10.5\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "packs": [
+            {
+              "id": "ctd",
+              "files": [
+                "ctd_1.csv"
+              ],
+              "time_start": "2026-03-02T06:00:00Z",
+              "time_end": "2026-03-02T06:00:09Z",
+              "estimated_rows": 10
+            }
+          ],
+          "boundaries": []
+        }
+      },
+      "note": "Two lines ten seconds apart are estimated as ten rows at 1 Hz; the import would count two."
+    },
+    {
+      "id": "QL-03",
+      "rules": [
+        "IMP-20"
+      ],
+      "status": "required",
+      "title": "Lines between the first and last are not read",
+      "given": {
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,48.5,-16.2,10.5\nnot,a,row\n2026-03-02T06:00:01Z,48.5,-16.2,oops\n2026-03-02T06:00:02Z,48.5,-16.2,10.5\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "packs": [
+            {
+              "id": "ctd",
+              "files": [
+                "ctd_1.csv"
+              ],
+              "time_start": "2026-03-02T06:00:00Z",
+              "time_end": "2026-03-02T06:00:02Z",
+              "estimated_rows": 3
+            }
+          ],
+          "boundaries": []
+        }
+      }
+    },
+    {
+      "id": "QL-04",
+      "rules": [
+        "IMP-20"
+      ],
+      "status": "required",
+      "title": "Untimed first and last lines are skipped; only the time field is examined",
+      "given": {
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\ngarbage\n\n2026-03-02T06:00:01Z,99999,-16.2\n2026-03-02T06:00:02Z,48.5,-16.2,10.5\n2026-03-02T06:00:03Z,bad\n2026-03-02 06:00:04,48.5,-16.2,10.5\n\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "packs": [
+            {
+              "id": "ctd",
+              "files": [
+                "ctd_1.csv"
+              ],
+              "time_start": "2026-03-02T06:00:01Z",
+              "time_end": "2026-03-02T06:00:03Z",
+              "estimated_rows": 3
+            }
+          ],
+          "boundaries": []
+        }
+      },
+      "note": "A line whose time is valid counts even if the import would quarantine it for another reason. A time without Z is not UTC."
+    },
+    {
+      "id": "QL-05",
+      "rules": [
+        "IMP-20"
+      ],
+      "status": "required",
+      "title": "A gap between files",
+      "given": {
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,48.5,-16.2,10.5\n2026-03-02T06:00:01Z,48.5,-16.2,10.5\n"
+          },
+          {
+            "name": "ctd_2.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:07Z,48.5,-16.2,10.5\n2026-03-02T06:00:08Z,48.5,-16.2,10.5\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "packs": [
+            {
+              "id": "ctd",
+              "files": [
+                "ctd_1.csv",
+                "ctd_2.csv"
+              ],
+              "time_start": "2026-03-02T06:00:00Z",
+              "time_end": "2026-03-02T06:00:08Z",
+              "estimated_rows": 4
+            }
+          ],
+          "boundaries": [
+            {
+              "pack": "ctd",
+              "after_file": "ctd_1.csv",
+              "before_file": "ctd_2.csv",
+              "kind": "gap",
+              "seconds": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "QL-06",
+      "rules": [
+        "IMP-20"
+      ],
+      "status": "required",
+      "title": "An overlap between files is reported in seconds",
+      "given": {
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,48.5,-16.2,10.5\n2026-03-02T06:00:01Z,48.5,-16.2,10.5\n2026-03-02T06:00:02Z,48.5,-16.2,10.5\n"
+          },
+          {
+            "name": "ctd_2.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:01Z,48.5,-16.2,10.5\n2026-03-02T06:00:02Z,48.5,-16.2,10.5\n2026-03-02T06:00:03Z,48.5,-16.2,10.5\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "packs": [
+            {
+              "id": "ctd",
+              "files": [
+                "ctd_1.csv",
+                "ctd_2.csv"
+              ],
+              "time_start": "2026-03-02T06:00:00Z",
+              "time_end": "2026-03-02T06:00:03Z",
+              "estimated_rows": 6
+            }
+          ],
+          "boundaries": [
+            {
+              "pack": "ctd",
+              "after_file": "ctd_1.csv",
+              "before_file": "ctd_2.csv",
+              "kind": "overlap",
+              "seconds": 2
+            }
+          ]
+        }
+      },
+      "note": "The estimate counts the overlapping lines twice; the import drops exact repeats."
+    },
+    {
+      "id": "QL-07",
+      "rules": [
+        "IMP-20"
+      ],
+      "status": "required",
+      "title": "Continuous files report no boundary; files are ordered by number",
+      "given": {
+        "files": [
+          {
+            "name": "ctd_10.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:04Z,48.5,-16.2,10.5\n2026-03-02T06:00:05Z,48.5,-16.2,10.5\n"
+          },
+          {
+            "name": "ctd_2.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,48.5,-16.2,10.5\n2026-03-02T06:00:03Z,48.5,-16.2,10.5\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "packs": [
+            {
+              "id": "ctd",
+              "files": [
+                "ctd_2.csv",
+                "ctd_10.csv"
+              ],
+              "time_start": "2026-03-02T06:00:00Z",
+              "time_end": "2026-03-02T06:00:05Z",
+              "estimated_rows": 6
+            }
+          ],
+          "boundaries": []
+        }
+      }
+    },
+    {
+      "id": "QL-08",
+      "rules": [
+        "IMP-20"
+      ],
+      "status": "required",
+      "title": "A file with no timed line contributes nothing",
+      "given": {
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,48.5,-16.2,10.5\n2026-03-02T06:00:01Z,48.5,-16.2,10.5\n"
+          },
+          {
+            "name": "ctd_2.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n"
+          },
+          {
+            "name": "ctd_3.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:02Z,48.5,-16.2,10.5\n2026-03-02T06:00:03Z,48.5,-16.2,10.5\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "packs": [
+            {
+              "id": "ctd",
+              "files": [
+                "ctd_1.csv",
+                "ctd_2.csv",
+                "ctd_3.csv"
+              ],
+              "time_start": "2026-03-02T06:00:00Z",
+              "time_end": "2026-03-02T06:00:03Z",
+              "estimated_rows": 4
+            }
+          ],
+          "boundaries": []
+        }
+      }
+    },
+    {
+      "id": "QL-09",
+      "rules": [
+        "IMP-20"
+      ],
+      "status": "required",
+      "title": "Packs in id order; a pack with no timed line has no span",
+      "given": {
+        "files": [
+          {
+            "name": "b_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n"
+          },
+          {
+            "name": "a_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,48.5,-16.2,10.5\n"
+          },
+          {
+            "name": "c_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:10:00Z,48.5,-16.2,10.5\n2026-03-02T06:10:59Z,48.5,-16.2,10.5\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "packs": [
+            {
+              "id": "a",
+              "files": [
+                "a_1.csv"
+              ],
+              "time_start": "2026-03-02T06:00:00Z",
+              "time_end": "2026-03-02T06:00:00Z",
+              "estimated_rows": 1
+            },
+            {
+              "id": "b",
+              "files": [
+                "b_1.csv"
+              ],
+              "time_start": null,
+              "time_end": null,
+              "estimated_rows": 0
+            },
+            {
+              "id": "c",
+              "files": [
+                "c_1.csv"
+              ],
+              "time_start": "2026-03-02T06:10:00Z",
+              "time_end": "2026-03-02T06:10:59Z",
+              "estimated_rows": 60
+            }
+          ],
+          "boundaries": []
+        }
+      }
+    },
+    {
+      "id": "QL-10",
+      "rules": [
+        "IMP-20"
+      ],
+      "status": "required",
+      "title": "Windows line ends and no final line end",
+      "given": {
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\r\n2026-03-02T06:00:00Z,48.5,-16.2,10.5\r\n2026-03-02T06:00:01Z,48.5,-16.2,10.5\r\n2026-03-02T06:00:02Z,48.5,-16.2,10.5"
+          }
+        ]
+      },
+      "expect": {
+        "result": {
+          "packs": [
+            {
+              "id": "ctd",
+              "files": [
+                "ctd_1.csv"
+              ],
+              "time_start": "2026-03-02T06:00:00Z",
+              "time_end": "2026-03-02T06:00:02Z",
+              "estimated_rows": 3
+            }
+          ],
+          "boundaries": []
+        }
+      }
+    }
+  ]
+}

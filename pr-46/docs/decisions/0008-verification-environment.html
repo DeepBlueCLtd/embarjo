@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0008. Verification environment: trace events, inspect routes and the service in the browser · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-46</span></b><a href="../../../pr-46/">App preview</a><a href="../../../pr-46/docs/">Documentation</a><a href="../../../pr-46/docs/#blog">Blog</a><a href="../../../pr-46/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="0008-verification-environment-trace-events-inspect-routes-and-the-service-in-the-browser">0008. Verification environment: trace events, inspect routes and the service in the browser</h1>
+<p><strong>Status:</strong> Proposed, 19 December 2026. The owner made the design choices below in a
+recorded interview and reviewed them as a slide deck (versions 1 to 3) on the same day;
+this record awaits sign-off with the contract and requirement changes it brings
+(API contract v0.9 §9, SRD FR-58, V&amp;V strategy VV-14).
+<strong>Builds on:</strong> decision records 0001 (our own service), 0006 (climatology through our
+own EDR collection) and 0007 (sensor packs). A spike (two interpreters in one tab, not
+merged) supplied the measurements; its findings are kept in
+<a href="../spikes/pyodide-two-interpreters.html">the spike report</a>.</p>
+<h2 id="context">Context</h2>
+<p>The system specification (decision record 0004) lets the system be rebuilt, but it does
+not let a person <em>see</em> the system work. The owner wants an environment in the browser in
+which they and stakeholders can walk through each process (import a trip, add a model
+and rebuild, query) and open every artefact on the way: text files, Python models, SQLite
+databases, the NetCDF climatology, and the messages between client and service, service
+and build worker, and worker and model. Nothing may be mocked.</p>
+<p>The existing stakeholder walkthrough (D-13) runs on the mock, which is a second
+implementation, so it shows the design and not the real code. It stays as the light
+overview.</p>
+<h2 id="decision">Decision</h2>
+<ol>
+<li><strong>Instrument the backend, not the viewer.</strong> The service records one ordered stream of
+<strong>trace events</strong> and offers <strong>read-only inspect routes</strong> over its files. A viewer
+reads only these, so it does not care where the backend runs: in the browser, or
+later as a hosted demo with synthetic data.</li>
+<li><strong>A vendor section of the API contract, off by default.</strong> Trace and inspect are
+contract §9, contract-tested on every backend. They exist only when the service is
+started with <code>EMBARJO_VERIFICATION=1</code>; the launcher&#39;s settings file cannot turn them
+on, and the product never does. The local-request guard (NFR-11) is their only
+protection, which is enough on one PC and in a browser tab.</li>
+<li><strong>Real data never goes on an Internet-hosted backend, without exception</strong> (owner&#39;s
+rule). A hosted backend holds synthetic data only, so the extension needs no further
+protection there.</li>
+<li><strong>The real service and build worker run in the browser under Pyodide, in two
+interpreters</strong> (two Web Workers), joined by the same JSON-lines protocol as on the PC.
+Two interpreters keep the process boundary: cancel and the hang watchdog (FR-25) end
+the worker&#39;s interpreter, exactly as they kill the worker process. One interpreter is
+the fallback only if a device forces it.</li>
+<li><strong>A job runner seam in the product code.</strong> The job layer starts a build worker and
+reads its lines through a small interface with two implementations: a child process
+on the PC, and a host-supplied one where there are no processes. The job layer itself
+is written once, as coroutines: on the PC they run on an event loop of their own in
+the job thread; in the browser, on the service&#39;s loop. Work the service hands to a
+thread pool goes through one function that runs it in place where there are no
+threads.</li>
+<li><strong>The blocking climatology read stays as it is</strong> (owner&#39;s choice). The build worker
+reads the EDR collection over HTTP in the middle of synchronous Python (FR-27). In the
+browser that read is carried over a SharedArrayBuffer to the service&#39;s interpreter,
+so the product code is unchanged. It needs a cross-origin isolated page; GitHub Pages
+cannot send the headers, so the page installs a service worker that adds them to the
+page and its scripts only.</li>
+<li><strong>Pyodide is vendored and hash-locked</strong> (NFR-12): <code>tools/pyodide/lock.json</code> pins the
+interpreter and every package file by SHA-256, and <code>tools/pyodide/fetch.mjs</code> downloads
+and verifies them at build time. Nothing is loaded from a CDN when the page runs. The
+files (about 36 MB) are not committed. This applies to the site only: Pyodide is not
+part of the portable app.</li>
+<li><strong>The contract tests gain a third target</strong>: the service and worker in two Pyodides
+inside headless Chromium. This is what keeps the browser build honest.</li>
+<li><strong>Requirements:</strong> FR-58 (trace events and inspect routes; tested) and VV-14 (the
+browser environment; inspected).</li>
+</ol>
+<p>Delivery is in five pull requests. The first (this one) carries items 1 to 9 and a small
+page that proves the backend on a device. The second carries the rest: the tour of the
+import, the message log, the placeholder panels, the inspectors (files, SQLite, NetCDF,
+models, messages), the live specification checks, the tablet layout, and the three
+further processes (add a model and rebuild; a model that hangs; an analyst&#39;s query).</p>
+<h2 id="where-the-build-departs-from-the-deck">Where the build departs from the deck</h2>
+<ul>
+<li><p><strong>A waiting read, not a server-sent stream.</strong> The deck proposed a server-sent event
+stream at <code>/_trace</code>. The contract instead has <code>GET /_trace?since=&amp;wait=</code>, which waits
+up to 25 seconds for the next event. Reason: every backend is reached through the same
+request-and-response transport (HTTP, the mock&#39;s handler, a message to a Web Worker),
+and a waiting read behaves identically on all three and is simple to contract-test. A
+stream would have needed a second code path for two of the three. The delay it adds is
+nil: a read returns the moment an event is recorded.</p>
+</li>
+<li><p><strong>The mock reports less than the service.</strong> The mock builds in-process, without a
+worker pipe, a SQLite file or a NetCDF file. It implements every route and every
+refusal, and reports the events the contract requires (<code>http</code>, <code>job</code>, and the job and
+progress lines of <code>pipe</code>). Heartbeat lines and the worker&#39;s own summaries are marked
+as the service&#39;s only (contract §9.2, specification VE-12 and VE-13).</p>
+</li>
+<li><p><strong>The steps of a build are shown, not performed</strong> (second pull request). The deck&#39;s
+mockup stepped through a build as it ran. The real build of a tour-sized trip takes about a second and the
+product has no way to hold a worker between stages; adding one for the tour would
+change product code for a viewer. The page therefore lets the build run, and each of
+steps 4 to 10 shows what the worker reported for that stage. The messages are real
+and in order; what is lost is watching a stage while it is in progress.</p>
+</li>
+<li><p><strong>The page imports client source files</strong> (store, filter model, data layer, catalogue
+refresh, API module) rather than embedding the app. This keeps the placeholder panels
+honest, at the cost of a second package that breaks when those modules change shape;
+the tour&#39;s browser test in CI is the guard.</p>
+</li>
+<li><p><strong>The hung model is shown at registration, not in a build.</strong> The deck planned a build
+that a hung model interrupts. In the product a model cannot be registered without a
+trial run in a worker under the hang limit (specification MOD-11), so the bundled
+example that never returns is stopped there and refused, and no build ever runs it.
+The page shows that path, which is the one a scientist would meet: the worker&#39;s
+interpreter is ended, a fresh one started, and the registration refused. A hang that
+appears only on a real trip&#39;s data goes through the same job-layer code and is covered
+by the service&#39;s own tests, not by the page.</p>
+</li>
+<li><p><strong>The page plays the command-line tool.</strong> Registry changes come only from the helper&#39;s
+tool, which reads a script&#39;s descriptor by loading it. There is no command line in a
+browser tab, so the page sends the tool&#39;s request itself (no <code>Origin</code> header), with a
+copy of the two example scripts&#39; descriptors that a test holds equal to the scripts.
+It first sends the same request as a browser would and shows the refusal. The models
+still run only in the build worker.</p>
+</li>
+<li><p><strong>A short hang limit on the page.</strong> The tour starts the service with a hang limit of
+10 seconds (120 on the PC, <code>?hang=</code> changes it) so that the hung model is stopped
+while the reader watches. The limit is a start-up setting, not a change to the code.</p>
+</li>
+<li><p><strong>Processes run once and in a fixed direction.</strong> After the import, the other four
+processes can be started in any order, one at a time, each once; Restart gives a
+clean state. This follows the owner&#39;s forward-only rule and avoids undoing registry
+changes behind the reader&#39;s back.</p>
+</li>
+<li><p><strong>Overview levels are explained, not exercised.</strong> The data layer reads a level only
+when a window holds more than 200 000 rows, which a tour-sized trip never does (two
+hours of three packs is 21 600). The page shows the rule and the sum for the current
+window; the level path stays covered by the contract tests.</p>
+</li>
+<li><p><strong>Browser storage is real, but the page&#39;s own, and the restart is played.</strong> The fifth
+process (the owner&#39;s addition, 20 December 2026) runs the client&#39;s own persistence
+code on the browser&#39;s database. Three things differ from the app. The database has
+another name on this page, because the page and the analyst client are served from one
+site and would otherwise share the analyst&#39;s data. It is emptied on every load, which
+keeps the tour repeatable but means the page does not show data surviving a real
+reload: &quot;the client starts again&quot; drops the client&#39;s in-memory view and saved lists
+and runs its start-up reads again, in the same tab. And loading a favourite or
+applying a saved layout is the page&#39;s copy of what the app&#39;s menus do, because that
+logic sits inside the app&#39;s screen components and cannot be imported without them.
+The layouts shipped with the app are named but not listed, for the same reason.</p>
+</li>
+<li><p><strong>The run-order picture is a re-enactment.</strong> The worker reports the order it used, not
+how it reached it, so the optional animation of the ordering rule is worked out by the
+page. It is held to the specification&#39;s ordering fixtures by a test, and it shows
+beside its result the order the service actually sent the worker.</p>
+</li>
+<li><p><strong>A check has to say what it expects.</strong> The owner&#39;s rule is that checks cite the
+specification and never restate it. A predicate cannot be empty, so each check holds
+the smallest expectation that judges the observation (for example, that the dataset id
+equals the one made from the file hashes), shows only the rule&#39;s ID and what was seen,
+and links to the rule&#39;s text. The specification stays the one place a rule is worded;
+the expectation in code is a second place it is encoded, as its conformance fixtures
+already are.</p>
+</li>
+</ul>
+<h2 id="consequences-and-risks">Consequences and risks</h2>
+<ul>
+<li><p><strong>It verifies logic, not the product.</strong> Windows, CPython performance, packaging and
+the launcher are not shown. The page says so, and the portable folder&#39;s smoke test
+remains the evidence for those.</p>
+</li>
+<li><p><strong>Library versions differ</strong> from our hash-locked ones, because Pyodide ships its own
+builds:</p>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Pyodide 314.0.8 (Python 3.14.2)</th>
+<th>Our lock</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>fastapi</td>
+<td>0.136.1</td>
+<td>0.167.0</td>
+</tr>
+<tr>
+<td>starlette</td>
+<td>1.0.0</td>
+<td>1.10.0</td>
+</tr>
+<tr>
+<td>pydantic</td>
+<td>2.12.5</td>
+<td>2.14.4</td>
+</tr>
+<tr>
+<td>numpy</td>
+<td>2.4.6</td>
+<td>2.3.5</td>
+</tr>
+<tr>
+<td>pandas</td>
+<td>3.0.2</td>
+<td>2.3.3</td>
+</tr>
+<tr>
+<td>pyarrow</td>
+<td>22.0.0</td>
+<td>26.0.1</td>
+</tr>
+<tr>
+<td>xarray</td>
+<td>2026.2.0</td>
+<td>2026.12.0</td>
+</tr>
+<tr>
+<td>netCDF4</td>
+<td>1.7.4</td>
+<td>1.7.6</td>
+</tr>
+</tbody></table>
+<p>pandas is a major version apart. Our code runs unchanged on both, and the whole
+contract suite passes on both; where an API ever differs, the fix goes in the code,
+never in a shim. The page lists the versions it runs.</p>
+</li>
+<li><p><strong>Seam drift.</strong> The runner seam and the coroutine job layer are new product code on the
+critical path of every build. The existing service tests and the contract suite run
+through them on the PC, and the hosted variant is also driven under CPython by unit
+tests, so a difference shows in the Python lane before it reaches a browser.</p>
+</li>
+<li><p><strong>A third backend to keep.</strong> Mock, service and Pyodide target all run the contract
+suite. If the cost bites, the Pyodide build could replace the mock later.</p>
+</li>
+<li><p><strong>Isolation service worker.</strong> It caused every device failure in the spike. It handles
+only navigations and scripts, and the page reinstalls it whenever it finds itself not
+isolated.</p>
+</li>
+<li><p><strong>Memory and slow devices.</strong> The spike measured about 410 MB for the tab on a
+Chromebox and ran on an iPad; a slow device is about five times slower than an iPad.
+Tours use synthetic trips of an hour or two.</p>
+</li>
+<li><p><strong>Exposure.</strong> With the extension on, anything that gets past the guard can read the
+user data folder, the trip folders and every catalogued trip&#39;s source folder, and run
+read-only SQL. That is why it is off by default and why item 3 is absolute.</p>
+</li>
+<li><p><strong>Tracing costs.</strong> With the extension on, each response body is held once more in
+memory while it is measured, and the worker computes column statistics per model
+chunk. Neither happens when it is off.</p>
+</li>
+</ul>
+<h2 id="alternatives-considered">Alternatives considered</h2>
+<ul>
+<li><strong>One interpreter</strong> for service and worker: smaller, but no process boundary, so
+cancel, the hang watchdog and crash isolation could not be shown.</li>
+<li><strong>Service only, with scripted requests</strong> instead of the real client logic: least work,
+but the client would not be verified.</li>
+<li><strong>Fetch the climatology before the build</strong> and pass it in: removes the blocking read,
+the SharedArrayBuffer and the isolation service worker, but moves FR-27&#39;s read, which
+changes product behaviour for the sake of the viewer. The owner chose not to.</li>
+<li><strong>JavaScript Promise integration</strong> instead of SharedArrayBuffer: a shallow test passed
+in the spike, but a real build never resumed in Chrome. Not usable yet.</li>
+<li><strong>Committing Pyodide to the repository</strong>: 36 MB of binaries in a repository that will
+be public with its history. A pinned download is equivalent and reviewable.</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/73aa55847273d9f9f16b4f444c7e0ff727ad6dcc/docs/decisions/0008-verification-environment.md"><code>docs/decisions/0008-verification-environment.md</code></a> at <code>73aa558</code></p></main></body></html>
