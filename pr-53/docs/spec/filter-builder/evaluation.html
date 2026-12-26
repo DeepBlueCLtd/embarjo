@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evaluating a filter · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· pr-53</span></b><a href="../../../../pr-53/">App preview</a><a href="../../../../pr-53/docs/">Documentation</a><a href="../../../../pr-53/docs/#blog">Blog</a><a href="../../../../pr-53/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="evaluating-a-filter">Evaluating a filter</h1>
+<p>Rules FB-30 to FB-41: how the service (and the browser mock, identically) validates a
+filter and decides which rows or buckets it keeps.</p>
+<pre class="mermaid">flowchart TD
+  F[Filter received] --&gt; V{validateFilter}
+  V -- error --&gt; E[400 with code]
+  V -- ok --&gt; L{Collection?}
+  L -- raw rows --&gt; R[Evaluate per row: exact]
+  L -- overview level --&gt; X{raw-filter=true?}
+  X -- yes --&gt; RR[Filter raw rows, then summarise: mode exact]
+  X -- no --&gt; B[Evaluate per bucket envelope: keep if could match, mode bucket]</pre>
+<h2 id="validation">Validation</h2>
+<ul>
+<li id="FB-30" class="req"><p><a class="anchor" href="#FB-30" aria-label="Link to FB-30">#</a><strong>FB-30 [Required]</strong> <code>validateFilter(filter, queryables, allowTemporal, textQueryables)</code>
+checks, in this order, and stops at the first failure:</p>
+<ol>
+<li>The filter is not an object with <code>op</code> (a string) and <code>args</code> (a list) → <code>InvalidFilter</code>.</li>
+<li>Walking the expression depth-first, left to right, the first operator that is not
+supported → <code>UnsupportedOperator</code>, naming it. Supported: <code>and or not = &lt;&gt; &lt; &lt;= &gt; &gt;= isNull like between in + - * / s_intersects</code>, plus the temporal operators <code>t_intersects t_before t_after t_during t_overlaps t_contains</code> only where <code>allowTemporal</code> (never
+for trip data).</li>
+<li>Walking again, depth-first, left to right, the first of these, at each expression
+before its arguments:<ul>
+<li><code>and</code> or <code>or</code> with fewer than two arguments → <code>InvalidFilter</code>.</li>
+<li><code>&lt; &lt;= &gt; &gt;=</code> or <code>between</code> with an argument that is a text literal or a property in
+<code>textQueryables</code> → <code>InvalidFilter</code>. Ordering applies to numbers and times only.</li>
+<li>a property reference whose name is not a queryable → <code>UnknownProperty</code>, naming it.</li>
+</ul>
+</li>
+</ol>
+<p>For trip data the text queryables are the categorical and text parameters; for
+annotations they are <code>note</code>, <code>tags</code>, <code>source</code> and <code>model</code>.</p>
+<p>Each failure is HTTP 400 with that <code>code</code>. Unsupported operators are checked across the
+whole expression before any property.</p>
+</li>
+</ul>
+<h2 id="values">Values</h2>
+<ul>
+<li id="FB-31" class="req"><a class="anchor" href="#FB-31" aria-label="Link to FB-31">#</a><strong>FB-31 [Required]</strong> On a row, a parameter&#39;s value is a number, a string or <em>null</em>. A
+missing value and a numeric not-a-number are <em>null</em>; an empty string is a string. Literals:
+a number is a number, a string is a string. <strong>[Incidental]</strong> A boolean literal is treated
+as the string <code>&quot;true&quot;</code> or <code>&quot;false&quot;</code>.
+A row is one reading of one sensor pack, and a bucket summarises one pack, so <code>pack</code> is
+a text value like any other and a filter never compares one pack with another: a
+condition on a parameter tests each pack&#39;s rows on their own.</li>
+</ul>
+<h2 id="row-semantics-exact">Row semantics (exact)</h2>
+<p>On raw rows every predicate is true, false or <strong>unknown</strong> (SQL three-valued logic); a row
+is kept only when the filter is true. <code>v</code> is the parameter&#39;s value, <code>x</code> a literal.</p>
+<ul>
+<li id="FB-32" class="req"><a class="anchor" href="#FB-32" aria-label="Link to FB-32">#</a><strong>FB-32 [Required]</strong> Comparison <code>= &lt;&gt; &lt; &lt;= &gt; &gt;=</code>:<ul>
+<li>If <code>v</code> or <code>x</code> is null → unknown.</li>
+<li>Both numbers → numeric comparison.</li>
+<li>Both strings → <code>=</code> and <code>&lt;&gt;</code> by exact equality (ordering on text is refused, FB-30).</li>
+<li>A number with a string → false <strong>[Incidental]</strong>.</li>
+</ul>
+</li>
+<li id="FB-33" class="req"><a class="anchor" href="#FB-33" aria-label="Link to FB-33">#</a><strong>FB-33 [Required]</strong> <code>like(v, pattern)</code>: true when <code>v</code> is a string and the <em>whole</em> of <code>v</code>
+matches <code>pattern</code>, where <code>%</code> matches any run of characters (including none and line
+breaks), <code>_</code> matches exactly one character, and every other character matches itself,
+case-sensitively. There is no escape character. Unknown when <code>v</code> is null; false when <code>v</code>
+is a number or the pattern is not a string literal.</li>
+<li id="FB-34" class="req"><a class="anchor" href="#FB-34" aria-label="Link to FB-34">#</a><strong>FB-34 [Required]</strong> <code>between(v, lo, hi)</code> is <code>v &gt;= lo</code> and <code>v &lt;= hi</code> (both ends
+included), with FB-32&#39;s rules.</li>
+<li id="FB-35" class="req"><a class="anchor" href="#FB-35" aria-label="Link to FB-35">#</a><strong>FB-35 [Required]</strong> <code>in(v, list)</code>: if <code>v</code> is a string, true when <code>list</code> contains an
+equal string; if <code>v</code> is a number, true when <code>list</code> contains an equal number; if <code>v</code> is
+null, unknown.</li>
+<li id="FB-36" class="req"><a class="anchor" href="#FB-36" aria-label="Link to FB-36">#</a><strong>FB-36 [Required]</strong> <code>isNull(v)</code> is true exactly when <code>v</code> is null (FB-31); never unknown.</li>
+<li id="FB-37" class="req"><a class="anchor" href="#FB-37" aria-label="Link to FB-37">#</a><strong>FB-37 [Required]</strong> Three-valued logic. <code>and</code> is false if any argument is false,
+otherwise unknown if any is unknown, otherwise true. <code>or</code> is true if any argument is
+true, otherwise unknown if any is unknown, otherwise false. <code>not</code> swaps true and false
+and keeps unknown. So <code>not(depth &gt; 20)</code> drops rows with no depth; to keep them a user
+adds <code>or isNull(depth)</code>.</li>
+</ul>
+<h2 id="bucket-semantics-overview-levels-over-inclusive">Bucket semantics (overview levels, over-inclusive)</h2>
+<ul>
+<li id="FB-38" class="req"><p><a class="anchor" href="#FB-38" aria-label="Link to FB-38">#</a><strong>FB-38 [Required]</strong> Each predicate is evaluated on an envelope (<a href="data.html#envelopes-service-side">data.md</a>)
+to a triple <em>(could, must, couldFalse)</em>: whether it is true for <strong>some</strong> value in the
+envelope, true for <strong>all</strong>, and false for <strong>some</strong>. A bucket is kept when <code>could</code> is
+true. Unknown is (false, false, false). On a row, true is (true, true, false) and false
+is (false, false, true), so row semantics are the special case. For a known result,
+<code>couldFalse</code> is not <code>must</code>. Numeric envelope <code>[a, b]</code> against a
+literal <code>x</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Op</th>
+<th>could</th>
+<th>must</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>=</code></td>
+<td><code>a &lt;= x &lt;= b</code></td>
+<td><code>a = b = x</code></td>
+</tr>
+<tr>
+<td><code>&lt;&gt;</code></td>
+<td>not (<code>a = b = x</code>)</td>
+<td><code>x &lt; a</code> or <code>x &gt; b</code></td>
+</tr>
+<tr>
+<td><code>&lt;</code></td>
+<td><code>a &lt; x</code></td>
+<td><code>b &lt; x</code></td>
+</tr>
+<tr>
+<td><code>&lt;=</code></td>
+<td><code>a &lt;= x</code></td>
+<td><code>b &lt;= x</code></td>
+</tr>
+<tr>
+<td><code>&gt;</code></td>
+<td><code>b &gt; x</code></td>
+<td><code>a &gt; x</code></td>
+</tr>
+<tr>
+<td><code>&gt;=</code></td>
+<td><code>b &gt;= x</code></td>
+<td><code>a &gt;= x</code></td>
+</tr>
+</tbody></table>
+<p>Set envelope <code>S</code> against a string <code>x</code>: <code>=</code> could if <code>x ∈ S</code>, must if <code>S = {x}</code>; <code>&lt;&gt;</code>
+could if <code>S ≠ {x}</code>, must if <code>x ∉ S</code>; <code>like</code> could if some member matches, must if every
+member does; <code>in(list)</code> could if <code>S</code> meets the list&#39;s strings, must if <code>S</code> is inside
+them. On a numeric envelope, <code>in</code> is the <code>or</code> of <code>=</code> with each item. <code>between</code> combines
+<code>&gt;=</code> and <code>&lt;=</code> with <em>and</em> below. <code>isNull</code> is true when the envelope is null (and see below for a bucket in which only some rows have no value); every
+other predicate on a null (or empty) envelope is unknown. Logic:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>could</th>
+<th>must</th>
+<th>couldFalse</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>and</code></td>
+<td>all could</td>
+<td>all must</td>
+<td>any couldFalse</td>
+</tr>
+<tr>
+<td><code>or</code></td>
+<td>any could</td>
+<td>any must</td>
+<td>all couldFalse</td>
+</tr>
+<tr>
+<td><code>not p</code></td>
+<td><code>p.couldFalse</code></td>
+<td>not <code>p.could</code> and <code>p.couldFalse</code></td>
+<td><code>p.could</code></td>
+</tr>
+</tbody></table>
+<p>A bucket&#39;s envelope also says whether <strong>some</strong> of its rows have no value (it holds
+fewer values than rows). On such a bucket <code>isNull</code> is (could, not must, couldFalse):
+the bucket is kept by <code>isNull</code> and by <code>not isNull</code> alike. On a bucket with no value at
+all <code>isNull</code> is true; on a bucket where every row has a value it is false. Missing rows
+change no other predicate. So bucket filtering never leaves out a bucket that holds a
+matching row.</p>
+<p><strong>Worked example.</strong> Bucket depth <code>[10, 30]</code>, label <code>{calm, rough}</code>; filter
+<code>depth &gt; 25 and label = &quot;calm&quot;</code>. <code>depth &gt; 25</code>: could (30 &gt; 25), not must. <code>label = &quot;calm&quot;</code>: could, not must. <code>and</code>: could → <strong>kept</strong>, though no single row may match both.</p>
+</li>
+<li id="FB-39" class="req"><p><a class="anchor" href="#FB-39" aria-label="Link to FB-39">#</a><strong>FB-39 [Required]</strong> Responses from overview levels report the filter mode used:
+<code>bucket</code> (FB-38) or <code>exact</code> (raw rows filtered first, then summarised). Exact filtering
+of a window longer than 31 days is refused with 400.</p>
+</li>
+</ul>
+<h2 id="arithmetic-and-areas">Arithmetic and areas</h2>
+<ul>
+<li id="FB-40" class="req"><a class="anchor" href="#FB-40" aria-label="Link to FB-40">#</a><strong>FB-40 [Required]</strong> An argument of a comparison or of <code>between</code> may be an arithmetic
+expression: <code>+</code>, <code>-</code>, <code>*</code> or <code>/</code> with two arguments, each a number, a parameter or
+another such expression, so one parameter may be compared with another. On a row the
+expression is worked out on the row&#39;s values; if either argument is null or not a
+number the result is null, and the comparison is unknown (FB-32). On a bucket the
+result is the envelope of every value the expression could take over the arguments&#39;
+envelopes (for <code>*</code> and <code>/</code>, the least and greatest of the four end-to-end results), so
+FB-38 holds. Dividing by zero gives null, as a missing argument does: on a row the
+comparison is unknown and the row is dropped, by a comparison, by its opposite and
+under <code>not</code>. On a bucket, a divisor envelope that is exactly zero gives null; one
+that includes zero and other values gives an envelope without bounds, so the bucket
+is kept by any comparison (decided, <a href="../open-questions.html">OQ-29</a>).</li>
+<li id="FB-41" class="req"><a class="anchor" href="#FB-41" aria-label="Link to FB-41">#</a><strong>FB-41 [Required]</strong> <code>s_intersects(geometry, area)</code> tests a position against an area
+given as <code>{&quot;bbox&quot;: [west, south, east, north]}</code> or a GeoJSON <code>Polygon</code>. Coordinates are
+compared as plain numbers (an area does not wrap across the 180° meridian). A position
+is in a box when <code>west ≤ lon ≤ east</code> and <code>south ≤ lat ≤ north</code>; in a polygon when it is
+inside the first (outer) ring or on its edge and not strictly inside any further ring
+(a hole); a position on the edge of a hole is in. Any other area is false. On a row
+the position is the row&#39;s; on an annotation, the centroid of ANN-08 (no geometry:
+false). On a bucket the test is (could, not must, couldFalse): a bucket holds rows at
+many positions and records only their mean, so an area filter keeps every bucket and
+never leaves out one that holds a matching row. Exact filtering (LVL-10) gives the
+buckets of the rows inside the area.</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/31a07037ba381059cc30402aef877be26832bb4b/docs/spec/filter-builder/evaluation.md"><code>docs/spec/filter-builder/evaluation.md</code></a> at <code>31a0703</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

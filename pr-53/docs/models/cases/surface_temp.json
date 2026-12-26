@@ -1,0 +1,68 @@
+{
+  "model": "surface_temp",
+  "version": "1.0.0",
+  "note": "SYNTHETIC values, chosen so the expected results can be worked out by hand.",
+  "t0": "2026-01-01T00:00:00Z",
+  "cases": [
+    {
+      "id": "ST-01",
+      "title": "Pressures from the surface to deep water",
+      "origin": "Hand calculation from the equation in Method step 2",
+      "rows": {
+        "time": [0, 1, 2, 3, 4],
+        "lat": [50.0, 50.00001, 50.00002, 50.00003, 50.00004],
+        "lon": [-10.0, -9.99999, -9.99998, -9.99997, -9.99996],
+        "temperature": [10, 10, 10, 10, 4.2],
+        "pressure": [0, 80.752, 200, 1000, 35]
+      },
+      "expect": {
+        "outputs": {
+          "temperature": [10, 11.896361676, 12.747944645, 12.99998744, 5.255146815]
+        },
+        "tolerance": {
+          "temperature": 1e-06
+        }
+      }
+    },
+    {
+      "id": "ST-02",
+      "title": "A missing input gives a missing output",
+      "origin": "By definition (Edge cases)",
+      "rows": {
+        "time": [0, 1, 2, 3],
+        "lat": [50.0, 50.00001, 50.00002, 50.00003],
+        "lon": [-10.0, -9.99999, -9.99998, -9.99997],
+        "temperature": [10, null, 10, null],
+        "pressure": [0, 0, null, null]
+      },
+      "expect": {
+        "outputs": {
+          "temperature": [10, null, null, null]
+        },
+        "tolerance": {
+          "temperature": 1e-06
+        }
+      }
+    },
+    {
+      "id": "ST-03",
+      "title": "Negative pressure is not clamped",
+      "origin": "Hand calculation from the equation in Method step 2",
+      "rows": {
+        "time": [0],
+        "lat": [50.0],
+        "lon": [-10.0],
+        "temperature": [10],
+        "pressure": [-10]
+      },
+      "expect": {
+        "outputs": {
+          "temperature": [9.60450949]
+        },
+        "tolerance": {
+          "temperature": 1e-06
+        }
+      }
+    }
+  ]
+}

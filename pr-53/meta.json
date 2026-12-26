@@ -1,0 +1,8 @@
+{
+  "target": "pr-53",
+  "pr": 53,
+  "title": "Add a filter bench to the service in the browser",
+  "sha": "31a07037ba381059cc30402aef877be26832bb4b",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51954210447",
+  "updated": "2026-12-26T13:35:05.426Z"
+}
