@@ -1,0 +1,58 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "contextDefaults",
+  "description": "Name and colour of a new context by its index (WSP-01).",
+  "cases": [
+    {
+      "id": "CD-01",
+      "rules": [
+        "WSP-01"
+      ],
+      "status": "incidental",
+      "title": "First context",
+      "given": {
+        "index": 0
+      },
+      "expect": {
+        "result": {
+          "name": "Context A",
+          "colour": "#4e9af1"
+        }
+      }
+    },
+    {
+      "id": "CD-02",
+      "rules": [
+        "WSP-01"
+      ],
+      "status": "incidental",
+      "title": "Third context",
+      "given": {
+        "index": 2
+      },
+      "expect": {
+        "result": {
+          "name": "Context C",
+          "colour": "#5cc46b"
+        }
+      }
+    },
+    {
+      "id": "CD-03",
+      "rules": [
+        "WSP-01"
+      ],
+      "status": "incidental",
+      "title": "Colours cycle after six",
+      "given": {
+        "index": 6
+      },
+      "expect": {
+        "result": {
+          "name": "Context G",
+          "colour": "#4e9af1"
+        }
+      }
+    }
+  ]
+}
