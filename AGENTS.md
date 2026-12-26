@@ -75,7 +75,7 @@ Commands (from the repository root):
 | Run the real service | | `uv run embarjo-service` (settings: `service/README.md`) |
 | Contract tests on the real service | `EMBARJO_SERVICE_URL=http://127.0.0.1:8743 pnpm vitest run --project contracts contracts/tests/service.test.ts` (start the service with `EMBARJO_VERIFICATION=1`) | |
 | Service in the browser (decision record 0008) | `pnpm --filter @embarjo/verify pyodide`, `bundle`, `build`; then `node verify/serve.mjs`. Contract tests on it and the tour's own tests: `verify/README.md` | |
-| Portable folder, smoke test, bill of materials | | `uv run python tools/release/build_portable.py --version X --out dist`, then `--smoke dist/app-X`, then `tools/release/sbom.py dist/app-X` |
+| Portable folder, smoke test, bill of materials | | `uv run python tools/release/build_portable.py --version X --out dist`, then `--smoke dist/app-X` (`--junit reports` records the result for the matrix), then `tools/release/sbom.py dist/app-X` |
 
 ## Tests
 

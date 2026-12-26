@@ -212,7 +212,7 @@ jobs:
       - name: Build the portable folder
         run: uv run python tools/release/build_portable.py --version 0.0.0-ci --out dist
       - name: Smoke test
-        run: uv run python tools/release/build_portable.py --smoke dist/app-0.0.0-ci
+        run: uv run python tools/release/build_portable.py --smoke dist/app-0.0.0-ci --junit reports
       - name: Bill of materials and licence scan
         run: uv run python tools/release/sbom.py dist/app-0.0.0-ci --out reports
       - uses: actions/upload-artifact@v4

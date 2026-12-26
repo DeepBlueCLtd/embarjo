@@ -225,8 +225,9 @@ function AnnotationsPanel({ panelId, contextId }: PanelProps) {
               {list
                 .filter((a) => rowOf(a) === r)
                 .map((a) => {
-                  const t = annotationTimes(a)!;
-                  if (w && (t[1] < w[0] || t[0] > w[1])) return null;
+                  // An annotation that is an area alone has no bar; it is in the list below.
+                  const t = annotationTimes(a);
+                  if (!t || (w && (t[1] < w[0] || t[0] > w[1]))) return null;
                   const left = Math.max(0, pct(t[0]));
                   const width = Math.max(0.4, Math.min(100, pct(t[1])) - left);
                   return (

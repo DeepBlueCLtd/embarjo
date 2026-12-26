@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import io
 import socket
+import time
 from pathlib import Path
 from typing import Any
 
@@ -574,3 +575,201 @@ def test_deleting_a_dataset_frees_its_file_at_once(
     out = execute(client, "dataset-delete", {"dataset": d["id"]})
     assert out.status_code == 200, out.text
     assert list(folder.iterdir()) == []
+
+
+def _tagged(client: TestClient, d: dict[str, Any], tags: list[str]) -> str:
+    made = client.post(
+        "/collections/annotations/items",
+        json={
+            "type": "Feature",
+            "geometry": None,
+            "properties": {
+                "dataset_key": [f["hash"] for s in d["files"] for f in s["files"]],
+                "time_start": d["time_start"],
+                "time_end": d["time_end"],
+                "note": "SYNTHETIC",
+                "tags": tags,
+            },
+        },
+    )
+    assert made.status_code == 201, made.text
+    return str(made.json()["id"])
+
+
+def _tags_of(client: TestClient, ident: str) -> list[str]:
+    tags: list[str] = client.get(f"/collections/annotations/items/{ident}").json()["properties"][
+        "tags"
+    ]
+    return tags
+
+
+def _vocabulary(client: TestClient) -> dict[str, int]:
+    features = client.get("/collections/tags/items").json()["features"]
+    return {f["properties"]["tag"]: f["properties"]["usage_count"] for f in features}
+
+
+def test_renaming_into_another_case_of_an_existing_tag_joins_it(
+    client: TestClient, trips: Path
+) -> None:
+    """[FR-46] "edge" renamed to "FRONT" where "front" exists becomes "front": one tag is
+    left, in the spelling that was there, and an annotation holding both holds it once."""
+    d = import_trip(client, trips)
+    front = _tagged(client, d, ["front"])
+    edge = _tagged(client, d, ["edge", "check"])
+    both = _tagged(client, d, ["Edge", "front"])
+    assert _vocabulary(client) == {"check": 1, "edge": 2, "front": 2}
+
+    done = execute(client, "tags-rename", {"from": "EDGE", "to": "FRONT"})
+    assert done.status_code == 200, done.text
+
+    assert _vocabulary(client) == {"check": 1, "front": 3}
+    assert _tags_of(client, front) == ["front"]
+    assert _tags_of(client, edge) == ["check", "front"]
+    assert _tags_of(client, both) == ["front"]
+
+
+def test_merging_into_another_case_of_an_existing_tag_joins_it(
+    client: TestClient, trips: Path
+) -> None:
+    """[FR-46] merging tags into one that exists in another case keeps the existing
+    spelling; merging into a tag that does not exist yet keeps the spelling typed."""
+    d = import_trip(client, trips)
+    kept = _tagged(client, d, ["Front"])
+    a = _tagged(client, d, ["edge"])
+    b = _tagged(client, d, ["boundary", "edge"])
+    done = execute(client, "tags-merge", {"from": ["Edge", "BOUNDARY"], "to": "FRONT"})
+    assert done.status_code == 200, done.text
+    assert _vocabulary(client) == {"Front": 3}
+    assert [_tags_of(client, i) for i in (kept, a, b)] == [["Front"], ["Front"], ["Front"]]
+
+    done = execute(client, "tags-merge", {"from": ["front"], "to": "Shelf Break"})
+    assert done.status_code == 200, done.text
+    assert _vocabulary(client) == {"Shelf Break": 3}
+
+
+def test_a_new_annotation_takes_the_spelling_a_tag_already_has(
+    client: TestClient, trips: Path
+) -> None:
+    """[FR-46] tags match ignoring case as they are given: a tag typed in another case is
+    stored in the spelling already in use, and a repeat in one list is stored once."""
+    d = import_trip(client, trips)
+    _tagged(client, d, ["Eddy"])
+    again = _tagged(client, d, [" eddy ", "EDDY", "new one"])
+    assert _tags_of(client, again) == ["Eddy", "new one"]
+    assert _vocabulary(client) == {"Eddy": 2, "new one": 1}
+
+
+def test_the_picker_offers_the_folders_used_most_recently_first(
+    settings: Settings, trips: Path, tmp_path: Path
+) -> None:
+    """[FR-01] each folder a trip is imported from is remembered, the latest first and
+    once only, and still after the service is started again: the picker opens on the
+    first of them."""
+    other = tmp_path / "elsewhere" / "synthetic-b"
+    write_trip(other, rows=600)
+    with TestClient(create_app(settings), base_url=ORIGIN) as c:
+        assert execute(c, "fs-list", {}).json()["recent"] == []
+        import_trip(c, trips)
+        first = str((trips / "synthetic-a").resolve())
+        assert execute(c, "fs-list", {}).json()["recent"] == [first]
+        r = execute(c, "trip-import", {"folder": str(other), "label": "Synthetic B"})
+        assert wait(c, r.headers["location"])["status"] == "successful"
+        second = str(other.resolve())
+        assert execute(c, "fs-list", {}).json()["recent"] == [second, first]
+        # Looking at a folder is not using it: only an import moves it to the front.
+        assert execute(c, "trip-preview", {"folder": first}).status_code == 200
+        assert execute(c, "fs-list", {"path": first}).json()["recent"] == [second, first]
+        r = execute(c, "trip-import", {"folder": first, "label": "x", "on_existing": "open"})
+        assert r.status_code in (200, 201), r.text
+        assert execute(c, "fs-list", {}).json()["recent"] == [first, second]
+    with TestClient(create_app(settings), base_url=ORIGIN) as c:
+        assert execute(c, "fs-list", {}).json()["recent"] == [first, second]
+
+
+def test_a_second_installation_gives_the_same_trip_the_same_id(
+    trips: Path, tmp_path: Path, edr_url: str
+) -> None:
+    """[FR-54] [FR-03] a copied state names datasets by id, so another installation must
+    give the same files the same id, wherever its copy of the folder is and whatever the
+    trip is labelled there."""
+    import shutil
+
+    copy = tmp_path / "another-pc" / "renamed-folder"
+    shutil.copytree(trips / "synthetic-a", copy)
+    ids = []
+    for n, (folder, label) in enumerate([(trips / "synthetic-a", "Here"), (copy, "There")]):
+        s = Settings(user_data=tmp_path / f"user-{n}", data_roots=[folder.parent], edr_url=edr_url)
+        with TestClient(create_app(s), base_url=ORIGIN) as c:
+            r = execute(c, "trip-import", {"folder": str(folder), "label": label})
+            job = wait(c, r.headers["location"])
+            assert job["status"] == "successful", job["message"]
+            ids.append(job["dataset"])
+    assert ids[0] == ids[1]
+
+
+def test_nothing_installed_needs_gdal_duckdb_or_pygeoapi() -> None:
+    """[NFR-04] [C-08] the locked Python packages hold no GDAL (nor a package that brings
+    its library), no DuckDB and no pygeoapi, so the portable folder needs none of them."""
+    import tomllib
+
+    lock = tomllib.loads((Path(__file__).parents[2] / "uv.lock").read_text(encoding="utf-8"))
+    names = {str(p["name"]).lower() for p in lock["package"]}
+    assert len(names) > 20
+    banned = {"gdal", "fiona", "rasterio", "pyogrio", "geopandas", "duckdb", "pygeoapi"}
+    assert names & banned == set()
+
+
+def _held_by_windows(monkeypatch: pytest.MonkeyPatch, refusals: int) -> list[str]:
+    """Make every removal of a file fail as Windows makes it fail while another process,
+    such as a worker stopped a moment ago, still holds the file: ``refusals`` times each."""
+    real = Path.unlink
+    tries: dict[str, int] = {}
+    asked: list[str] = []
+
+    def unlink(self: Path, missing_ok: bool = False) -> None:
+        asked.append(self.name)
+        tries[self.name] = tries.get(self.name, 0) + 1
+        if self.exists() and tries[self.name] <= refusals:
+            raise PermissionError(
+                13, "The process cannot access the file because it is being used", str(self)
+            )
+        real(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", unlink)
+    return asked
+
+
+def test_a_stopped_build_s_files_are_removed_once_windows_lets_go(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """[FR-25] [NFR-06] [FR-09] after a hung model's worker is stopped, Windows may hold
+    the part-built dataset file a moment longer; the removal waits for it instead of
+    failing the build that is about to run again without that model."""
+    from embarjo_service import jobs
+
+    out = tmp_path / "ds-1.next"
+    part = out.with_suffix(".part")
+    part.write_bytes(b"SYNTHETIC part-built file")
+    asked = _held_by_windows(monkeypatch, refusals=3)
+    jobs._remove_partial(out)
+    assert not part.exists()
+    assert asked.count(part.name) == 4
+
+
+def test_a_file_that_stays_held_fails_the_build_with_its_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """[FR-25] [NFR-06] a file still held when the wait runs out is not ignored: the error
+    names it, so the build fails with a reason instead of writing over a file in use."""
+    from embarjo_service import jobs
+
+    out = tmp_path / "ds-1.next"
+    part = out.with_suffix(".part")
+    part.write_bytes(b"SYNTHETIC part-built file")
+    _held_by_windows(monkeypatch, refusals=10_000)
+    monkeypatch.setattr(jobs, "RELEASE_WAIT_SECONDS", 0.3)
+    began = time.monotonic()
+    with pytest.raises(PermissionError, match=part.name):
+        jobs._remove_partial(out)
+    assert 0.3 <= time.monotonic() - began < 5
+    assert part.exists()

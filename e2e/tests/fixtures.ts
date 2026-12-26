@@ -244,3 +244,12 @@ export async function previewTrip(page: Page, name: string) {
   await expect(preview).toBeVisible();
   return { dialog, preview };
 }
+
+/** Choose an item of the app menu (the ⋯ button at the right of the top bar). */
+export async function fromMenu(page: Page, item: string | RegExp): Promise<void> {
+  const menu = page.locator('.app-header').getByRole('button', { name: 'Menu' });
+  await expect(async () => {
+    if ((await menu.getAttribute('aria-expanded')) !== 'true') await menu.click();
+    await page.getByRole('button', { name: item }).click({ timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
+}

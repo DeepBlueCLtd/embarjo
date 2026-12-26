@@ -117,7 +117,10 @@ export function DatasetRow({ d, manageOnly }: { d: DatasetProperties; manageOnly
         <div className="muted small">
           Models:{' '}
           {d.models
-            .map((m) => `${m.name} ${m.version}${m.outcome !== 'ok' ? ` (${m.outcome})` : ''}`)
+            .map(
+              (m) =>
+                `${m.name} ${m.version} (code ${m.code_hash.slice(0, 12)})${m.outcome !== 'ok' ? ` (${m.outcome})` : ''}`,
+            )
             .join(', ')}{' '}
           · mapping {d.mapping_version} · climatology {d.climatology_version}
         </div>

@@ -121,7 +121,9 @@ flowchart TB
 - **WSP-11 [Required]** Copy state puts on the clipboard `embarjo-state:1:` followed by
   the base64 of the view's UTF-8 JSON. Restoring trims white space, refuses text without
   the prefix ("not a copied state string") or a view without a contexts list ("damaged"),
-  replaces the view and layout, and names any datasets this installation lacks. Dataset
+  replaces the view and layout, and names any datasets this installation lacks; text
+  that is refused changes nothing. Preferences (theme, time zone) are not part of the
+  state. Dataset
   ids derive from file hashes (CAT-04), so a state string works on another installation
   holding the same trips.
 - **WSP-12 [Required]** Presets bundle layout, panel settings, parameters, filters and

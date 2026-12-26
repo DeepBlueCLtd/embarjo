@@ -529,9 +529,30 @@ def _line_summary(msg: Doc) -> Doc:
     }
 
 
+#: How long a stopped worker's files may stay held before the build fails. On Windows a
+#: file cannot be removed while any process has it open, and a process that was stopped
+#: a moment ago can still be letting go of its files after it is reported as ended.
+RELEASE_WAIT_SECONDS = 10.0
+
+
 def _remove_partial(out: Path) -> None:
+    """Remove what a stopped or failed worker left, waiting for the files to be let go."""
     for p in (out, out.with_suffix(".part"), scratch_path(out)):
-        p.unlink(missing_ok=True)
+        _remove_when_released(p)
+
+
+def _remove_when_released(p: Path) -> None:
+    give_up = time.monotonic() + RELEASE_WAIT_SECONDS
+    pause = 0.02
+    while True:
+        try:
+            p.unlink(missing_ok=True)
+            return
+        except PermissionError:
+            if time.monotonic() >= give_up:
+                raise
+            time.sleep(pause)
+            pause = min(pause * 2, 0.5)
 
 
 def replace_model_annotations(

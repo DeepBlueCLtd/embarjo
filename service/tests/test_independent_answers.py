@@ -584,3 +584,88 @@ def test_only_the_stated_time_format_is_read(
     d = import_folder(client, folder)
     assert [(q["file"], q["line"]) for q in d["quarantined"]] == [("P1_1.csv", 7)]
     assert d["packs"][0]["rows"] == 20
+
+
+def _stored(c: TestClient, d: dict[str, Any]) -> list[dict[str, Any]]:
+    r = c.get("/collections/observations/items", params={"dataset": d["id"], "limit": 1000})
+    assert r.status_code == 200, r.text
+    features: list[dict[str, Any]] = r.json()["features"]
+    return features
+
+
+def test_a_trip_file_reads_the_same_with_either_line_end(
+    client: TestClient, tmp_path: Path
+) -> None:
+    """[FR-69] the same readings written with LF and with CRLF line ends, the last line
+    with or without its line end, are stored as the same rows; no value keeps a stray
+    carriage return."""
+    rnd = random.Random(69)
+    lines = [line(rnd, i, 0, awkward=False) for i in range(30)]
+    stored = []
+    for name, end, last in (("lf", "\n", "\n"), ("crlf", "\r\n", "\r\n"), ("open", "\r\n", "")):
+        folder = tmp_path / name
+        folder.mkdir()
+        text = end.join([HEADER, *lines]) + last
+        (folder / "P1_1.csv").write_bytes(text.encode("utf-8"))
+        d = import_folder(client, folder)
+        assert d["quarantined"] == [] and d["packs"][0]["rows"] == 30, name
+        rows = [(f["geometry"], f["properties"]) for f in _stored(client, d)]
+        assert all(p["mode"] in MODES for _g, p in rows), name
+        assert all(isinstance(p["turbidity_ntu"], float) for _g, p in rows), name
+        stored.append([(g, {k: v for k, v in p.items() if k != "dataset"}) for g, p in rows])
+    assert stored[0] == stored[1] == stored[2]
+
+
+def test_columns_are_taken_by_position_under_one_header_line(
+    client: TestClient, tmp_path: Path
+) -> None:
+    """[FR-69] [FR-06] the first three columns are time, latitude and longitude whatever
+    the header calls them, each further column is a parameter named by its header, and
+    only line 1 is a header: a second header line is a line that cannot be read."""
+    rnd = random.Random(690)
+    lines = [line(rnd, i, 0, awkward=False) for i in range(12)]
+    header = "Longitude,Time,Latitude," + ",".join(HEADER.split(",")[3:])
+    folder = tmp_path / "position"
+    folder.mkdir()
+    text = "\n".join([header, *lines[:6], header, *lines[6:]]) + "\n"
+    (folder / "P1_1.csv").write_bytes(text.encode("utf-8"))
+    d = import_folder(client, folder)
+    assert [(q["file"], q["line"]) for q in d["quarantined"]] == [("P1_1.csv", 8)]
+    rows = _stored(client, d)
+    assert len(rows) == 12
+    for f, written in zip(rows, lines, strict=True):
+        cells = written.split(",")
+        assert time_ms(f["properties"]["time"]) == time_ms(cells[0])
+        assert f["geometry"]["coordinates"] == [float(cells[2]), float(cells[1])]
+        assert f["properties"]["temperature"] == float(cells[3])
+        assert f["properties"]["turbidity_ntu"] == float(cells[10])
+
+
+def test_an_empty_measurement_is_missing_and_a_written_zero_is_zero(
+    client: TestClient, tmp_path: Path
+) -> None:
+    """[FR-69] [FR-05] an empty measurement is stored as missing, never as 0, in a number
+    and in a text column alike; a 0 that was written stays 0; and the overview level
+    averages only the values that were written."""
+    rnd = random.Random(691)
+    cells = [line(rnd, i, 0, awkward=False).split(",") for i in range(10)]
+    for i, c in enumerate(cells):
+        c[3] = {2: "", 3: "0", 4: "0.0", 5: "-0"}.get(i, "8")
+        c[9] = "" if i == 6 else c[9]
+    folder = tmp_path / "missing"
+    folder.mkdir()
+    text = "\n".join([HEADER, *(",".join(c) for c in cells)]) + "\n"
+    (folder / "P1_1.csv").write_text(text, encoding="utf-8")
+    d = import_folder(client, folder)
+    assert d["quarantined"] == []
+    rows = [f["properties"] for f in _stored(client, d)]
+    assert [r["temperature"] for r in rows] == [8, 8, None, 0, 0, 0, 8, 8, 8, 8]
+    assert [r["mode"] is None for r in rows] == [i == 6 for i in range(10)]
+
+    top = max(oracle.LEVELS, key=lambda name: oracle.LEVELS[name])
+    r = client.get(f"/collections/{top}/items", params={"dataset": d["id"], "limit": 100})
+    assert r.status_code == 200, r.text
+    (bucket,) = (f["properties"] for f in r.json()["features"])
+    assert bucket["n"] == 10
+    assert bucket["temperature_mean"] == pytest.approx(8 * 6 / 9)  # not 8 * 6 / 10
+    assert bucket["temperature_min"] == 0

@@ -14,6 +14,19 @@ import { Dialog } from './Dialog';
 import { openDataset } from './actions';
 import { useUi } from './ui';
 
+/** A folder's own name, whichever way its path's separators lean (Windows or not). */
+const folderName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
+
+/**
+ * A path as the analyst pasted it (FR-01): Explorer's "Copy as path" wraps it in double
+ * quotes, and a paste often brings spaces or a line end with it.
+ */
+const pastedPath = (text: string) =>
+  text
+    .trim()
+    .replace(/^"(.*)"$/, '$1')
+    .trim();
+
 export function ImportDialog() {
   const open = useUi((s) => s.importOpen);
   const [listing, setListing] = useState<FsListResult | null>(null);
@@ -52,7 +65,7 @@ export function ImportDialog() {
       const p = await tripPreview(folder);
       if (seq !== latest.current) return;
       setPreview(p);
-      if (!label) setLabel(folder.split('/').filter(Boolean).pop() ?? '');
+      if (!label) setLabel(folderName(folder));
     } catch (e) {
       setPreview(null);
       setError((e as Error).message);
@@ -120,7 +133,7 @@ export function ImportDialog() {
             placeholder="Paste a folder path, e.g. copied from Explorer"
             aria-label="Folder path"
           />
-          <button onClick={() => void browse(path)}>Go</button>
+          <button onClick={() => void browse(pastedPath(path))}>Go</button>
           {listing?.parent && <button onClick={() => void browse(listing.parent!)}>Up</button>}
         </div>
         <div className="row muted">
@@ -139,7 +152,7 @@ export function ImportDialog() {
           {listing?.recent.length ? ' · Recent: ' : ''}
           {listing?.recent.slice(0, 4).map((r) => (
             <button key={r} className="link" onClick={() => void browse(r)}>
-              {r.split('/').pop()}
+              {folderName(r)}
             </button>
           ))}
         </div>

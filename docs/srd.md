@@ -670,7 +670,8 @@ on 25 December 2026: FR-78 is confirmed, FR-79 is withdrawn, and those still mar
   2026)._
 - **FR-78 Local time.** "Local time" (FR-37) is the time zone of the PC, with the
   offset in force at each instant shown, so a day with a clock change shows both offsets.
-  (Not yet built: today local times are shown without their offset.)
+  (Built wherever a time is written out in full. Not yet: the tick labels of a
+  Timeline's time axis show the time of day alone.)
 - _Withdrawn:_ **FR-79** (25 December 2026, owner). It was proposed and never
   confirmed: a statement on saved images and exports leaving the lab. CON-08 and the
   offline rule stand as they are.

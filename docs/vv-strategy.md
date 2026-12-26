@@ -129,6 +129,38 @@ features.
   (VV-15 does that); there is one version of the software, so the upgrade journey has
   no data migration to run; the journeys run on Linux in CI, not on Windows or on the
   analysts' laptop.
+- **VV-17 Client behaviour without a backend.** What the browser does by itself is
+  tested with the real client code and no backend at all, so these tests do not depend
+  on the mock: saved queries, data-of-interest records, session restore, presets and
+  "export all" on an in-memory IndexedDB (`client/src/persist/persist.test.tsx`); the
+  replay clock, fed its frames by the test (`client/src/shell/replay.test.tsx`); the
+  status footer and status panel, fed the catalogue and status a backend would answer
+  (`client/src/shell/status.test.tsx`); and the display of times in zones the test sets
+  (`client/src/util/format.test.ts`). What needs a drawing surface is a journey instead,
+  run on both targets (`e2e/tests/panels.spec.ts`): the scatter plot, the statistics
+  panel, the map with WebGL refused, and the y-axis range kept across a change of
+  resolution. Limits: the journeys show that data is drawn, not that each point is in
+  the right place; the kept y-axis range is read from what the browser stores, not from
+  the axis as drawn.
+- **VV-18 Clauses no test reached.** Where a requirement was only partly proven, each
+  remaining clause that can be tested today has a test of its own. Without a backend:
+  the import dialog on a stand-in Windows PC (`client/src/shell/import.test.tsx`), the
+  Datasets browser with one dataset in every state (`client/src/shell/datasets.test.tsx`)
+  and a copied state restored on an installation that starts from nothing
+  (`client/src/persist/copyState.test.ts`). On the service: the tag case rule, recent
+  folders, dataset ids on a second installation and the banned packages
+  (`service/tests/test_behaviour.py`), and the trip file layout
+  (`service/tests/test_independent_answers.py`). As journeys on both targets: a
+  relative context and several sliders (`e2e/tests/contexts.spec.ts`), map projections,
+  error bars and an area drawn on the map (`e2e/tests/panels.spec.ts`), and themes,
+  units, saved images and a session that asks nothing of another computer
+  (`e2e/tests/display.spec.ts`). The portable folder's smoke test runs with every other
+  host unreachable and reports its result to the matrix
+  (`tools/release/build_portable.py`). Limits: a saved image is checked for its footer
+  band, text of good contrast and visible data, not read as text; the colour scales are
+  not checked for colour-blind safety; an area is drawn in Web Mercator only; Windows
+  paths are played by a stand-in, and the real picker on Windows is exercised only by
+  the release workflow's start of the folder.
 
 ## Verification methods
 

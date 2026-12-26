@@ -21,7 +21,8 @@ flowchart LR
 - **OPR-01 [Required]** The app is a portable folder: its own Python runtime, the
   service, the helper library, the launcher, the built client (served by the service at
   `/app/` on the same origin) and the shipped reference data. No installer, no
-  administrator rights, no network access at run time. Third-party packages are pinned
+  administrator rights, no network access at run time: it starts, and serves the API
+  and the app, on a PC from which no other host can be reached. Third-party packages are pinned
   and hash-locked, and the folder carries a bill of materials.
 - **OPR-02 [Required]** Settings come from `embarjo-settings.toml` in the app folder.
   Every key is optional: `user_data` (default: the per-user local application data
