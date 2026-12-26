@@ -1,4 +1,8 @@
-/** Time and number display (FR-37): times stored in UTC, displayed in UTC by default. */
+/**
+ * Time and number display (FR-37): times stored in UTC, displayed in UTC by default. A
+ * local time carries the offset in force at that instant (FR-78), so the two sides of a
+ * clock change can be told apart.
+ */
 import { useStore } from '../state/store';
 
 export function formatTime(
@@ -15,7 +19,9 @@ export function formatTime(
   const p = (n: number) => String(n).padStart(2, '0');
   const date = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
   const time = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-  return withDate ? `${date} ${time}` : time;
+  const east = -d.getTimezoneOffset();
+  const offset = `${east < 0 ? '-' : '+'}${p(Math.floor(Math.abs(east) / 60))}:${p(Math.abs(east) % 60)}`;
+  return withDate ? `${date} ${time} ${offset}` : `${time} ${offset}`;
 }
 
 export function formatDuration(seconds: number): string {

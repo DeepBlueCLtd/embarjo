@@ -63,7 +63,10 @@ flowchart LR
   7 200 s as "<n> min", under 2 days as "<n.n> h", else "<n.n> days"; numbers to 5
   significant figures with trailing zeros dropped, in exponent form with 2 decimals when
   |x| ≥ 10⁶ or 0 < |x| < 10⁻³, "—" when missing. Times show as `YYYY-MM-DD HH:MM:SS`
-  in the zone in force (UTC by default).
+  in the zone in force (UTC by default). A local time is followed by a space and the
+  offset from UTC in force at that instant, as `+HH:MM` or `-HH:MM`, so the two sides of
+  a clock change differ; a UTC time has no suffix. The tick labels of a time axis show
+  the time of day alone.
 - **PAN-10 [Required]** Every panel can be saved as a PNG image with the status footer
   burned in (FR-55), and has its own short tour from its help button (WSP-12).
 - **PAN-11 [Required]** Parameter pickers never offer `pack`; packs are chosen with the

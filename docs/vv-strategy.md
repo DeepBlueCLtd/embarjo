@@ -129,6 +129,19 @@ features.
   (VV-15 does that); there is one version of the software, so the upgrade journey has
   no data migration to run; the journeys run on Linux in CI, not on Windows or on the
   analysts' laptop.
+- **VV-17 Client behaviour without a backend.** What the browser does by itself is
+  tested with the real client code and no backend at all, so these tests do not depend
+  on the mock: saved queries, data-of-interest records, session restore, presets and
+  "export all" on an in-memory IndexedDB (`client/src/persist/persist.test.tsx`); the
+  replay clock, fed its frames by the test (`client/src/shell/replay.test.tsx`); the
+  status footer and status panel, fed the catalogue and status a backend would answer
+  (`client/src/shell/status.test.tsx`); and the display of times in zones the test sets
+  (`client/src/util/format.test.ts`). What needs a drawing surface is a journey instead,
+  run on both targets (`e2e/tests/panels.spec.ts`): the scatter plot, the statistics
+  panel, the map with WebGL refused, and the y-axis range kept across a change of
+  resolution. Limits: the journeys show that data is drawn, not that each point is in
+  the right place; the kept y-axis range is read from what the browser stores, not from
+  the axis as drawn.
 
 ## Verification methods
 

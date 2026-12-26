@@ -22,7 +22,7 @@ flowchart LR
 
 | Path | Role |
 |---|---|
-| `e2e/tests/*.spec.ts` | Journeys that run on both targets |
+| `e2e/tests/*.spec.ts` | Journeys that run on both targets (`panels.spec.ts`: the panel types no other journey opens, the map without WebGL, the kept y-axis range) |
 | `e2e/tests/service/` | Journeys that need the real service, the scientist's command line, the launcher or the user data folder on disk; real service only |
 | `e2e/tests/fixtures.ts` | The `test` every journey imports: the backend for the target, the offline check, shared steps |
 | `e2e/service/harness.ts` | Starts and stops the real service, the command line and the launcher |
