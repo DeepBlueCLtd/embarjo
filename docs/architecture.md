@@ -377,8 +377,8 @@ Requirements on testing are SRD §8; the strategy is `docs/vv-strategy.md`.
 | Model verification | `helper/` and example models | The real chunked runner at several chunk sizes (VV-03) |
 | Performance | `tools/` + CI schedule | Year-sized synthetic trips, read as a trend (V-07, NFR-14) |
 
-Every test cites the requirement IDs it covers (VV-08). The citation format is set by the
-first PR that builds the requirement-to-test matrix generator.
+Every test cites the requirement IDs it covers (VV-08). The citation is an
+`[FR-01]`-style tag in the test's title, which the requirement-to-test matrix reads.
 
 ---
 
@@ -444,6 +444,7 @@ recorded as an ADR in `docs/decisions/`.
 | How import time and memory grow with trip length (1, 3 and 8 months on the real service), and the scripts that measure it | `docs/spikes/import-performance.md`, `tools/perf/` |
 | How a build and the service avoid holding a whole trip (slices, scratch file, reads by window) | `docs/decisions/0011-datasets-by-slice-and-window.md`, `service/src/embarjo_service/datafile.py`, `service/src/embarjo_service/build_worker.py` |
 | Why something was decided | `docs/decisions/`, then `docs/history.md` |
+| How the first version was planned and built (work packages, waves) | `docs/archive/build-plan-2026-12.md` (archived, not maintained) |
 | A term | `docs/glossary.md` |
 
 Subsystem architecture documents and navigation help (delivery plan D-07) are added

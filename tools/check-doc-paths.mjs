@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // D-07: every repository path a document mentions must exist. Checks back-quoted paths
-// in markdown that start with a top-level entry of this repository.
+// in markdown that start with a top-level entry of this repository. Documents under
+// docs/archive are not maintained and are not checked, except its README.
 import { fileURLToPath } from 'node:url';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,7 +14,8 @@ const walk = (dir) => {
     if (['node_modules', '.git', '.venv', 'dist', 'reports'].includes(name)) continue;
     const rel = join(dir, name);
     if (statSync(join(root, rel)).isDirectory()) walk(rel);
-    else if (name.endsWith('.md')) docs.push(rel);
+    else if (name.endsWith('.md') && (dir !== join('docs', 'archive') || name === 'README.md'))
+      docs.push(rel);
   }
 };
 walk('.');

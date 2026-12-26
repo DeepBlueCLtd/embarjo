@@ -8,15 +8,15 @@ How work is done in this repository. Requirements are in `docs/srd.md`; delivery
 - **Big features** — anything that changes an interface, a stored format or the panel
   set — go through spec-kit: specify, plan, tasks, implement.
 - **Small changes** — an issue with acceptance tests, then a PR.
-- **Agents:** Claude Code, following `AGENTS.md`. Each plan lists the existing modules it found and will reuse.
+- **AI coding agents** follow `AGENTS.md`, whichever tool is used. Each plan, a person's or an agent's, lists the existing modules it found and will reuse.
 - **Visibility:** progress is reported as PR comments with preview links. After CI, each
   PR gets its own app preview, rendered documentation and release report on the project
   site (`.github/workflows/pages.yml`).
 
 ## Review
 
-Every PR is reviewed by a **fresh Claude Code session** with its own reviewer
-instructions. The owner signs off anything touching interfaces or user data. The review
+Every PR is reviewed by **someone other than its author**: a person, or a fresh agent
+session with its own reviewer instructions. The owner signs off anything touching interfaces or user data. The review
 checklist:
 
 1. Existing features were found and reused; no duplicated functionality (a duplicate-code

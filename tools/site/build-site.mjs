@@ -299,6 +299,7 @@ const GROUPS = [
   ['Guides', ['docs/analyst-guide.md', 'docs/scientist-guide.md']],
   // D-17: how scientists document a model, the template, and the demo models' documents.
   ['Model documents', ['docs/models/README.md', 'docs/models/template.md', /^docs\/models\//]],
+  ['Archive (not maintained)', [/^docs\/archive\//]],
   ['Working on embarjo', ['CONTRIBUTING.md', 'AGENTS.md', 'docs/ai-contributions.md']],
 ];
 
