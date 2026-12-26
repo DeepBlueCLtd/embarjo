@@ -1,0 +1,8 @@
+{
+  "target": "pr-50",
+  "pr": 50,
+  "title": "Check the browser enrichments against Python reference results",
+  "sha": "85863a1ff690b8bf0d008c4c570d5bbcfc45439a",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51941905907",
+  "updated": "2026-12-26T11:42:08.051Z"
+}
