@@ -40,8 +40,10 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 designs over one query. All data in it is synthetic.</em></p>
 <blockquote>
 <p><strong>Outcome:</strong> the owner chose <strong>chips</strong>, extended to nested groups (decision record
-<code>docs/decisions/0005-filter-builder-chips.md</code>). The lab stays here so the other four can
-be revisited.</p>
+<code>docs/decisions/0005-filter-builder-chips.md</code>). The lab below is the retained preview of
+the pull request that built it, so the other four can still be tried. Its code was
+removed from the main branch on 26 December 2026; commit <code>82acf21</code> is the last that
+holds it.</p>
 </blockquote>
 <p>embarjo&#39;s Filter Builder shows the current query as a row of chips, and builds each chip in
 a popup. It works, but it has two known limits: a chip can hold only one level of AND or OR
@@ -295,8 +297,9 @@ query and filter/flow are not adopted. Decision record
 now works this way. Its popup edits the filter as chips, and a group opens one level at a
 time.</p>
 <h2 id="how-the-lab-works-and-its-limits">How the lab works, and its limits</h2>
-<p>The lab is a third page of the client build (<code>client/querylab.html</code>), with no backend: the
-code is in <code>client/src/querylab/</code>. All five designs edit one query tree; their rules reuse
+<p>The lab was a third page of the client build, with no backend (to read its code, check
+out commit <code>82acf21</code> and look for <code>querylab</code> under the client&#39;s sources). All five
+designs edit one query tree; their rules reuse
 the Filter Builder&#39;s operators and checks from <code>client/src/shell/filterQuery.ts</code>. The tree
 renders to CQL2 text, CQL2-JSON and SQL, and the text parser reads it back; a test checks
 that every example survives the round trip.</p>
@@ -324,4 +327,4 @@ typed query&#39;s.</li>
 <li><a href="https://docs.ogc.org/is/21-065r2/21-065r2.html">OGC CQL2 standard</a></li>
 <li><a href="https://geoserver.org/tutorials/2024/11/11/geospatial-techno.html">GeoServer: CQL and ECQL filtering</a></li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/6f25995b672020a5e95849d06279f2c6309dfc57/docs/blog/query-builders.md"><code>docs/blog/query-builders.md</code></a> at <code>6f25995</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/9645a8cf1634f2552cc5c415211cf04de77f8855/docs/blog/query-builders.md"><code>docs/blog/query-builders.md</code></a> at <code>9645a8c</code></p></main></body></html>

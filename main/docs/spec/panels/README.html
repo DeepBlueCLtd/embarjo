@@ -93,7 +93,10 @@ Categories and clusters cycle through Okabe-Ito (<code>#E69F00 #56B4E9 #009E73 #
 7 200 s as &quot;<n> min&quot;, under 2 days as &quot;&lt;n.n&gt; h&quot;, else &quot;&lt;n.n&gt; days&quot;; numbers to 5
 significant figures with trailing zeros dropped, in exponent form with 2 decimals when
 |x| ≥ 10⁶ or 0 &lt; |x| &lt; 10⁻³, &quot;—&quot; when missing. Times show as <code>YYYY-MM-DD HH:MM:SS</code>
-in the zone in force (UTC by default).</li>
+in the zone in force (UTC by default). A local time is followed by a space and the
+offset from UTC in force at that instant, as <code>+HH:MM</code> or <code>-HH:MM</code>, so the two sides of
+a clock change differ; a UTC time has no suffix. The tick labels of a time axis show
+the time of day alone.</li>
 <li id="PAN-10" class="req"><a class="anchor" href="#PAN-10" aria-label="Link to PAN-10">#</a><strong>PAN-10 [Required]</strong> Every panel can be saved as a PNG image with the status footer
 burned in (FR-55), and has its own short tour from its help button (WSP-12).</li>
 <li id="PAN-11" class="req"><a class="anchor" href="#PAN-11" aria-label="Link to PAN-11">#</a><strong>PAN-11 [Required]</strong> Parameter pickers never offer <code>pack</code>; packs are chosen with the
@@ -129,7 +132,8 @@ row marked; clicking a row selects its time. It scrolls smoothly through 200 000
 and states the row or bucket count.</li>
 <li id="PAN-15" class="req"><a class="anchor" href="#PAN-15" aria-label="Link to PAN-15">#</a><strong>PAN-15 [Required]</strong> <strong>Annotations</strong>: a Gantt of time-ranged annotations over the
 window, one row per first tag (&quot;untagged&quot; if none) or per model (&quot;model: <name>&quot;); a
-list including annotations with only an area; a text filter over tags, model and note;
+list including annotations with only an area (such an annotation has no bar in the
+Gantt, whatever else its row holds); a text filter over tags, model and note;
 create from the current selection with a note and tags (picked from existing tags or
 new, matched ignoring case as the analyst types); edit and delete manual ones (delete
 asks first and cannot be undone, FR-38); model annotations read-only; tag rename (one
@@ -153,11 +157,17 @@ It lists every dataset in the catalogue with its label, span, size, a text searc
 a choice of all, loaded, not loaded, stale or needing attention. Each row shows two
 states: <em>loaded</em> or <em>not loaded</em> in this session (WSP-01), and its build state
 (current, stale, partial, building, failed, deleted with annotations kept, sources
-missing) with any running job. Choosing a row shows its details (packs and their
-spans, source files, rows set aside, run variants, versions) and the management
+missing) with any running job. Only a dataset that is ready or partial can be loaded.
+Choosing a row shows its details (packs and their
+spans, source files, rows set aside, run variants, versions, and each model with its
+version and the first 12 characters of its code hash) and the management
 actions: relabel, delete (asks first), rebuild now (or later, for a stale dataset),
 keep or discard a build awaiting a choice, start and delete cold-start variants. The
-page also starts the import of a new trip. Loading a dataset adds it to the loaded
+page also starts the import of a new trip: its folder picker opens on the most
+recently used folder (the first configured data folder if none), and a path typed or
+pasted into it is sent without the white space round it and without one pair of double
+quotes round it; the label it suggests is the folder&#39;s own name, whichever way the
+path&#39;s separators lean. Loading a dataset adds it to the loaded
 list; the first dataset loaded while the first context has none also opens in that
 context (WSP-03). A dataset shown by a context cannot be unloaded.</li>
 <li id="PAN-19" class="req"><a class="anchor" href="#PAN-19" aria-label="Link to PAN-19">#</a><strong>PAN-19 [Required]</strong> <strong>Timeline</strong>: everything plotted against time. One or more
@@ -246,4 +256,4 @@ and clear it.</li>
 <td><code>formatDuration(seconds)</code>, <code>formatNumber(x)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/6f25995b672020a5e95849d06279f2c6309dfc57/docs/spec/panels/README.md"><code>docs/spec/panels/README.md</code></a> at <code>6f25995</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/9645a8cf1634f2552cc5c415211cf04de77f8855/docs/spec/panels/README.md"><code>docs/spec/panels/README.md</code></a> at <code>9645a8c</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
