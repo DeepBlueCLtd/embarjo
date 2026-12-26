@@ -112,9 +112,14 @@ geometry&#39;s points), evaluated as in the <a href="../filter-builder/README.ht
 </ul>
 </li>
 <li id="ANN-09" class="req"><a class="anchor" href="#ANN-09" aria-label="Link to ANN-09">#</a><strong>ANN-09 [Required]</strong> <code>f=json</code> (default) is GeoJSON; <code>f=csv</code> is UTF-8 CSV with the
-header <code>id,source,model,model_version,time_start,time_end,bbox_west,bbox_south, bbox_east,bbox_north,tags,note,dataset_key,created,modified</code> and one row per annotation,
-line ends <code>\n</code>, empty cells for nulls, tags and key joined with <code>;</code>, and the bounding box
-of the geometry&#39;s points. Any other <code>f</code> → 400 <code>InvalidParameter</code>.</li>
+header <code>id,source,model,model_version,pack,time_start,time_end,bbox_west,bbox_south, bbox_east,bbox_north,geometry_wkt,tags,note,dataset_key,created,modified</code> and one row
+per annotation, line ends <code>\n</code>, empty cells for nulls, tags and key joined with <code>;</code>,
+the bounding box of the geometry&#39;s points, and the whole geometry as well-known text:
+<code>POINT (x y)</code>, <code>LINESTRING (x y, x y)</code> or <code>POLYGON ((x y, x y, …), (…))</code> with every
+ring, one space after each comma and before each opening bracket. A number is written
+in its shortest form that reads back as the same number, with no exponent and, when
+whole, no decimal point (<code>48</code>, <code>-16.5</code>, <code>0.00001</code>). A cell holding a comma, a quote or
+a line end is quoted, with quotes doubled. Any other <code>f</code> → 400 <code>InvalidParameter</code>.</li>
 </ul>
 <h2 id="the-tag-vocabulary">The tag vocabulary</h2>
 <ul>
@@ -143,4 +148,4 @@ code point order. <code>from</code> not a list for a merge → 400 <code>Invalid
 <td><code>httpScenario</code> against a fresh service, as defined in <a href="../conventions.html#http-scenarios">conventions</a></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/dba7cd5713a863c0808f9ef6da4a372e8d4b383d/docs/spec/annotations/README.md"><code>docs/spec/annotations/README.md</code></a> at <code>dba7cd5</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/bad7655e64e4cc097023413a4a9277d5877da511/docs/spec/annotations/README.md"><code>docs/spec/annotations/README.md</code></a> at <code>bad7655</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

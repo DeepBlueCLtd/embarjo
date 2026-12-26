@@ -53,7 +53,7 @@ FR-68, FR-70, FR-71, FR-78, V-13, V-14. Withdrawn: FR-79, NFR-15. The rest stay
 [proposed], each saying who or what it waits for; the 31 days of FR-34 are reopened.
 Pre-contract.
 <strong>Owner:</strong> project tech lead.
-<strong>Related documents:</strong> API contract <code>docs/api-contract.md</code> (v0.12);
+<strong>Related documents:</strong> API contract <code>docs/api-contract.md</code> (v0.13);
 decision records <code>docs/decisions/</code>; delivery plan <code>docs/delivery-plan.md</code>;
 verification and validation strategy <code>docs/vv-strategy.md</code>; <code>CONTRIBUTING.md</code>.
 Pre-1.0 history is summarised in <code>docs/history.md</code>; after that, see the git log.</p>
@@ -768,9 +768,10 @@ only unreadable or out-of-range positions are quarantined (FR-69).
 <li id="FR-77" class="req"><a class="anchor" href="#FR-77" aria-label="Link to FR-77">#</a><strong>FR-77 Annotation content.</strong> <strong>[proposed]</strong> An annotation holds: id, the dataset&#39;s source file
 hashes, time start and end (UTC) or none, an area or none, note, tags, source (manual
 or model), model name and version, pack (FR-47, §9), created and modified times. The
-CSV and GeoJSON exports (FR-56) carry all of these. Not wholly built: today the CSV
-export has no pack and gives an area only as its bounding box. <em>Waits for the analysts
-to say what an export needs (owner, 25 December 2026).</em></li>
+CSV and GeoJSON exports (FR-56) carry all of these; the CSV gives the area both as its
+bounding box and whole, as well-known text (owner&#39;s choice, 25 December 2026). Built
+so. <em>Still waits for the analysts to say what an export needs (owner, 25 December
+2026).</em></li>
 <li id="FR-78" class="req"><a class="anchor" href="#FR-78" aria-label="Link to FR-78">#</a><strong>FR-78 Local time.</strong> &quot;Local time&quot; (FR-37) is the time zone of the PC, with the
 offset in force at each instant shown, so a day with a clock change shows both offsets.
 (Not yet built: today local times are shown without their offset.)</li>
@@ -818,8 +819,7 @@ origin, so other web pages open in the same browser cannot drive it. Requests wi
 an <code>Origin</code> (the command-line tool) are accepted. Accepted residual risk: no
 authentication.</li>
 <li id="NFR-12" class="req"><a class="anchor" href="#NFR-12" aria-label="Link to NFR-12">#</a><strong>NFR-12 Pinned dependencies.</strong> Third-party versions are pinned and hash-locked
-(uPlot vendored); regression tests guard each pinned dependency&#39;s
-known failures.</li>
+(uPlot vendored).</li>
 <li id="NFR-13" class="req"><a class="anchor" href="#NFR-13" aria-label="Link to NFR-13">#</a><strong>NFR-13 Runtime lifetime.</strong> The embedded Python runtime is upgraded within the support
 contract term [N years, to be set] (Python 3.14 Windows binaries end around Oct 2027).</li>
 <li id="NFR-14" class="req"><a class="anchor" href="#NFR-14" aria-label="Link to NFR-14">#</a><strong>NFR-14 Performance as a tracked risk.</strong> Until reference hardware is available,
@@ -946,4 +946,4 @@ sandboxing of scientist models (scientists are trusted); GDAL; DuckDB; segment s
 observation data; IE11 and Edge Legacy; CSV upload or drag-and-drop import; a
 diagnostics-bundle button; capturing browser errors into server logs; analysts editing
 model annotations; automatic backups.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/dba7cd5713a863c0808f9ef6da4a372e8d4b383d/docs/srd.md"><code>docs/srd.md</code></a> at <code>dba7cd5</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/bad7655e64e4cc097023413a4a9277d5877da511/docs/srd.md"><code>docs/srd.md</code></a> at <code>bad7655</code></p></main></body></html>

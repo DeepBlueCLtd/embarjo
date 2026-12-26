@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UUV Display Retrofit — API contract (draft v0.12) · embarjo</title><style>
+<title>UUV Display Retrofit — API contract (draft v0.13) · embarjo</title><style>
 :root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
 --ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
 *{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
@@ -35,7 +35,7 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 </style></head>
 <body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· main</span></b><a href="../../main/">App preview</a><a href="../../main/docs/">Documentation</a><a href="../../main/docs/#blog">Blog</a><a href="../../main/report/">Release report</a></nav></header>
 <div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
-<main><h1 id="uuv-display-retrofit--api-contract-draft-v012">UUV Display Retrofit — API contract (draft v0.12)</h1>
+<main><h1 id="uuv-display-retrofit--api-contract-draft-v013">UUV Display Retrofit — API contract (draft v0.13)</h1>
 <p><strong>Status:</strong> Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
 against both. <strong>The climatology EDR collection keeps the shape of pygeoapi 0.24&#39;s xarray
@@ -45,7 +45,7 @@ our own implementation too.</strong> The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to <code>docs/srd.md</code> v1.1.
 <strong>Base URL:</strong> <code>http://127.0.0.1:8743/</code> (fixed origin). All responses JSON unless stated.
-<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.12</code>.</p>
+<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.13</code>.</p>
 <p>Items marked <strong>[vendor]</strong> are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked <strong>[verify]</strong> are details to confirm in the
 first contract tests.</p>
@@ -323,7 +323,10 @@ first or last row, so the whole of a shorter trip may be filtered. Responses car
 <ul>
 <li><code>POST /collections/annotations/items</code>, <code>PUT …/items/{id}</code>, <code>DELETE …/items/{id}</code>:
 manual annotations only; model annotations return 403.</li>
-<li>Formats: <code>f=json</code> (GeoJSON export), <code>f=csv</code> (one row per annotation, bbox columns).</li>
+<li>Formats: <code>f=json</code> (GeoJSON export), <code>f=csv</code> (one row per annotation). The CSV columns
+are <code>id, source, model, model_version, pack, time_start, time_end, bbox_west, bbox_south, bbox_east, bbox_north, geometry_wkt, tags, note, dataset_key, created, modified</code>. <code>geometry_wkt</code> is the whole area as well-known text (<code>POLYGON ((lon lat, …))</code>, <code>POINT (lon lat)</code>, <code>LINESTRING (lon lat, …)</code>), empty when there is none; the
+<code>bbox_</code> columns are the box around it. Numbers are written in their shortest form,
+without an exponent and without a decimal point when whole (FR-77).</li>
 <li>Filters: CQL2 incl. temporal functions on <code>time_start</code>/<code>time_end</code>.</li>
 </ul>
 <h3 id="25-tags--tag-vocabulary">2.5 <code>tags</code> — tag vocabulary</h3>
@@ -802,4 +805,10 @@ path → 404 <code>NoSuchFile</code> (checked in that order).</p>
 <p>A backend serves the files it has. The mock holds trip files and the mapping file as
 text and no SQLite or NetCDF file, so there <code>sql</code> and <code>netcdf</code> can answer only
 <code>NoSuchFile</code>, <code>NotSqlite</code> or <code>NotNetcdf</code>.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/dba7cd5713a863c0808f9ef6da4a372e8d4b383d/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>dba7cd5</code></p></main></body></html>
+<ul>
+<li><strong>v0.13</strong> (25 December 2026, owner&#39;s decision): the annotation CSV export gains two
+columns, <code>pack</code> after <code>model_version</code> and <code>geometry_wkt</code> after <code>bbox_north</code>, so that it
+carries everything the GeoJSON export does (FR-77). Bounding-box numbers are written
+without a decimal point when whole (<code>48</code>, not <code>48.0</code>), the same on every backend.</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/bad7655e64e4cc097023413a4a9277d5877da511/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>bad7655</code></p></main></body></html>
