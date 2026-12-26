@@ -420,7 +420,7 @@ recorded as an ADR in `docs/decisions/`.
 | A panel | `client/` panels, its tour, and its Playwright journey |
 | The screen layout: top bar, contexts rail, time strip, Datasets browser | `client/src/shell/App.tsx` and the parts it lays out, `client/src/shell/layout.css`; why: `docs/decisions/0009-screen-layout.md` |
 | The stakeholder walkthrough (D-13) | `client/walkthrough.html`, `client/src/walkthrough/` |
-| The query lab, a standalone blog demonstrator of query-builder designs (D-03) | `client/querylab.html`, `client/src/querylab/`, post in `docs/blog/query-builders.md` |
+| The query lab, a blog demonstrator of query-builder designs (D-03) | No longer in the tree (removed 26 December 2026). Its post, `docs/blog/query-builders.md`, embeds the retained preview and names the commit that still holds the code |
 | Import, sensor packs, quarantine, overview levels | `service/` build worker |
 | The scientist's model interface | `helper/` (a breaking change is a major version, `CONTRIBUTING.md`) |
 | How a model is documented for reimplementation and verification (D-17) | `docs/models/README.md`; the demo models' cases are run by `helper/tests/test_model_docs.py` |
