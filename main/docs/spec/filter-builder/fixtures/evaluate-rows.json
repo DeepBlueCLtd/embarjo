@@ -1490,6 +1490,222 @@
           2
         ]
       }
+    },
+    {
+      "id": "ER-27",
+      "rules": [
+        "FB-40"
+      ],
+      "status": "required",
+      "title": "Dividing by zero gives no value: no row is kept",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": ">",
+          "args": [
+            {
+              "op": "/",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                0
+              ]
+            },
+            1
+          ]
+        }
+      },
+      "expect": {
+        "matches": []
+      }
+    },
+    {
+      "id": "ER-28",
+      "rules": [
+        "FB-40"
+      ],
+      "status": "required",
+      "title": "Nor is it kept by the opposite comparison, nor under not",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "or",
+          "args": [
+            {
+              "op": "<=",
+              "args": [
+                {
+                  "op": "/",
+                  "args": [
+                    {
+                      "property": "depth"
+                    },
+                    0
+                  ]
+                },
+                1
+              ]
+            },
+            {
+              "op": "not",
+              "args": [
+                {
+                  "op": ">",
+                  "args": [
+                    {
+                      "op": "/",
+                      "args": [
+                        {
+                          "property": "depth"
+                        },
+                        0
+                      ]
+                    },
+                    1
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "matches": []
+      }
+    },
+    {
+      "id": "ER-29",
+      "rules": [
+        "FB-40"
+      ],
+      "status": "required",
+      "title": "A divisor that is zero on one row drops that row only",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": ">",
+          "args": [
+            {
+              "op": "/",
+              "args": [
+                {
+                  "property": "temp"
+                },
+                {
+                  "op": "-",
+                  "args": [
+                    {
+                      "property": "depth"
+                    },
+                    40
+                  ]
+                }
+              ]
+            },
+            -1
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          0,
+          4
+        ]
+      }
     }
   ]
 }

@@ -173,9 +173,67 @@ sits beside one part at a time, chosen by tabs, and stacks above it in portrait.
 </li>
 </ul>
 <p><code>check.html</code> is the plain backend check; the contract tests drive the backend through it.</p>
+<h2 id="the-edr-query-bench">The EDR query bench</h2>
+<p><code>bench.html</code> is for checking the climatology collection (contract §2.8) by eye. Choose a
+query type, set its inputs by tapping the map, and read three things: the request, the
+service&#39;s reply, and the answer drawn. It is laid out for a phone first.</p>
+<table>
+<thead>
+<tr>
+<th>Query type</th>
+<th>The service</th>
+<th>What the bench shows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>position</td>
+<td>answers</td>
+<td>The months at the place as a small chart for each parameter. The bench then asks <code>cube</code> for the same spot, outlines the cell that answer names and says whether the two answers hold the same values</td>
+</tr>
+<tr>
+<td>radius</td>
+<td>answers</td>
+<td>The cells within the distance, coloured by value, with the circle drawn by the page&#39;s own arithmetic. The bench then asks <code>cube</code> for the box around the circle, works out for itself which of those cells are within the distance, and says whether the two agree</td>
+</tr>
+<tr>
+<td>area</td>
+<td>answers</td>
+<td>As cube, with the shape drawn over it. The service answers the box around the shape, so the bench counts the returned cells that lie wholly off the shape</td>
+</tr>
+<tr>
+<td>cube</td>
+<td>answers</td>
+<td>The returned cells coloured by value, for the parameter and month chosen; step through the months; switch the tap to &quot;reads a cell&quot; for one cell&#39;s values</td>
+</tr>
+<tr>
+<td>trajectory</td>
+<td>answers</td>
+<td>Each point of the path coloured by its value, and a table of each point&#39;s time, month, place and values. The bench then asks <code>position</code> at each point for its month and says whether every value agrees. A tapped path is sent without times, for one month; a path with a time at each point can be typed in the request box</td>
+</tr>
+<tr>
+<td>corridor, locations, items, instances</td>
+<td>does not offer</td>
+<td>A well-formed request of that type and the service&#39;s own refusal</td>
+</tr>
+</tbody></table>
+<ul>
+<li>The request box can be edited by hand and sent, to try anything: a malformed box, an
+unknown parameter, months that run over the year end.</li>
+<li>Under each reply is the service&#39;s own trace event for the request (contract §9), as
+evidence that the answer came from the service&#39;s route.</li>
+<li>The coastline is read from the service&#39;s basemap collection, and the dashed box is the
+extent the collection reports.</li>
+<li><strong>Install the synthetic NetCDF file</strong> sends <code>climatology-install</code> as the command-line
+tool does, where the bundle carries the file (<code>--user-file</code>). The collection then serves
+the file&#39;s grid, which covers the demo trips&#39; area only, so a place outside it shows how
+an installed grid answers where it has no cell. Reload to return to the formula.</li>
+<li><code>src/bench/edr.ts</code> holds the bench&#39;s own arithmetic (the request text, reading
+CoverageJSON, counting cells off a shape, colours); <code>src/bench/main.ts</code> the page. It
+imports nothing from the client.</li>
+</ul>
 <h2 id="tests">Tests</h2>
-<pre><code>pnpm vitest run --project verify                                   # steps, trace placement, probe
-EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project verify  # and the whole tour in headless Chromium</code></pre>
+<pre><code>pnpm vitest run --project verify                                   # steps, trace placement, probe, the bench's arithmetic
+EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project verify  # and the whole tour and the bench in headless Chromium</code></pre>
 <h2 id="contract-tests-on-this-target">Contract tests on this target</h2>
 <pre><code>pnpm --filter @embarjo/verify bundle --trips 0,1:6
 pnpm --filter @embarjo/verify build
@@ -219,12 +277,20 @@ EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project contracts contracts/t
 <td>The tour page: <code>steps.ts</code> (the processes), <code>run.ts</code> (what each live step does), <code>view.ts</code> (the changes made to the client&#39;s view), <code>models.ts</code> (the registrations sent), <code>trace.ts</code> (which step and tap an event belongs to), <code>checks.ts</code> (the live specification checks), <code>arrow.ts</code> (Arrow answers kept and decoded), <code>probe.ts</code> and <code>viewProbe.ts</code> (the client probe), and the React parts</td>
 </tr>
 <tr>
+<td><code>src/bench/</code>, <code>bench.html</code></td>
+<td>The EDR query bench: <code>edr.ts</code> (requests, reading answers, observations), <code>main.ts</code> (the page and its map)</td>
+</tr>
+<tr>
 <td><code>src/check.ts</code>, <code>check.html</code></td>
 <td>The backend check page, which the contract tests drive</td>
 </tr>
 <tr>
 <td><code>tests/tour.test.ts</code></td>
 <td>The whole tour in headless Chromium</td>
+</tr>
+<tr>
+<td><code>tests/bench.test.ts</code></td>
+<td>The bench in headless Chromium on a phone-sized touch screen</td>
 </tr>
 <tr>
 <td><code>build-bundle.ts</code></td>
@@ -246,4 +312,4 @@ to the worker&#39;s and the dataset file copied back; nothing survives a reload.
 <li>A slow device is several times slower than a laptop; keep tour trips to an hour or two.</li>
 <li>The page must be cross-origin isolated, or a build cannot read climatology.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/a8552f62a65bb2038d95696468b3b394da8033f9/verify/README.md"><code>verify/README.md</code></a> at <code>a8552f6</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/855af38eeb63bbdfe14c0efab6b5d11fbc12cfc8/verify/README.md"><code>verify/README.md</code></a> at <code>855af38</code></p></main></body></html>

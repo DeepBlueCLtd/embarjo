@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UUV Display Retrofit — API contract (draft v0.13) · embarjo</title><style>
+<title>UUV Display Retrofit — API contract (draft v0.14) · embarjo</title><style>
 :root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
 --ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
 *{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
@@ -35,7 +35,7 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 </style></head>
 <body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· main</span></b><a href="../../main/">App preview</a><a href="../../main/docs/">Documentation</a><a href="../../main/docs/#blog">Blog</a><a href="../../main/report/">Release report</a></nav></header>
 <div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
-<main><h1 id="uuv-display-retrofit--api-contract-draft-v013">UUV Display Retrofit — API contract (draft v0.13)</h1>
+<main><h1 id="uuv-display-retrofit--api-contract-draft-v014">UUV Display Retrofit — API contract (draft v0.14)</h1>
 <p><strong>Status:</strong> Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
 against both. <strong>The climatology EDR collection keeps the shape of pygeoapi 0.24&#39;s xarray
@@ -45,7 +45,7 @@ our own implementation too.</strong> The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to <code>docs/srd.md</code> v1.1.
 <strong>Base URL:</strong> <code>http://127.0.0.1:8743/</code> (fixed origin). All responses JSON unless stated.
-<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.13</code>.</p>
+<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.14</code>.</p>
 <p>Items marked <strong>[vendor]</strong> are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked <strong>[verify]</strong> are details to confirm in the
 first contract tests.</p>
@@ -349,17 +349,60 @@ processes (§4).</p>
 client-side.</p>
 <h3 id="28-climatology--ogc-api--edr-our-own-code-decision-record-0006">2.8 <code>climatology</code> — OGC API – EDR (our own code, decision record 0006)</h3>
 <ul>
-<li><code>GET /collections/climatology</code> lists parameters, units, the grid&#39;s extent, the monthly
-time axis and <code>x-uuv-climatology-version</code> <strong>[vendor]</strong>.</li>
-<li>Queries used: <code>position</code>, <code>area</code>, <code>cube</code> (CoverageJSON). Time is month-of-year. Cells
-are those of the installed grid (the synthetic field&#39;s 1° grid until one is installed);
-a cell with no value (land) is <code>null</code>.</li>
-<li>Models and the ingest-time comparison read the same collection through <code>cube</code>, once
-per build (FR-27).</li>
-<li>Reloaded after <code>climatology-install</code> without restarting the service (FR-16).</li>
-<li><code>503 ClimatologyUnavailable</code> when the installed file is missing, unreadable or changed
+<li><p><code>GET /collections/climatology</code> lists parameters, units, the grid&#39;s extent, the monthly
+time axis and <code>x-uuv-climatology-version</code> <strong>[vendor]</strong>.</p>
+</li>
+<li><p>Queries: <code>position</code>, <code>radius</code>, <code>area</code>, <code>cube</code>, <code>trajectory</code> (CoverageJSON). Time is
+month-of-year. Cells are those of the installed grid (the synthetic field&#39;s 1° grid
+until one is installed); a cell with no value (land) is <code>null</code>. Values are never
+interpolated: a place takes the value of the cell that holds it.</p>
+<table>
+<thead>
+<tr>
+<th>Query</th>
+<th>Parameters</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>position</code></td>
+<td><code>coords=POINT(lon lat)</code></td>
+<td><code>PointSeries</code>: the months at the place</td>
+</tr>
+<tr>
+<td><code>radius</code></td>
+<td><code>coords=POINT(lon lat)</code>, <code>within</code> (above zero), <code>within-units</code> (<code>km</code>, <code>m</code> or <code>nmi</code>)</td>
+<td><code>MultiPointSeries</code>: the cells whose centre is at most that far from the place along a great circle (sphere of radius 6 371 008.8 m), as <code>[x, y]</code> tuples south to north then west to east; values by month, then cell. It crosses the 180° meridian and the poles</td>
+</tr>
+<tr>
+<td><code>area</code></td>
+<td><code>coords=POLYGON((lon lat, …))</code></td>
+<td><code>Grid</code>: the cells of the polygon&#39;s bounding box</td>
+</tr>
+<tr>
+<td><code>cube</code></td>
+<td><code>bbox=west,south,east,north</code></td>
+<td><code>Grid</code>: the cells of the box</td>
+</tr>
+<tr>
+<td><code>trajectory</code></td>
+<td><code>coords=LINESTRINGM(lon lat seconds, …)</code>, each point with its time in epoch seconds (1970 to 2100), and no <code>datetime</code>; or <code>coords=LINESTRING(lon lat, …)</code> with <code>datetime</code> as one time</td>
+<td><code>Trajectory</code>: one value per point, as <code>[t, x, y]</code> tuples in the order given. A timed point takes its own UTC month and <code>t</code> is its time; an untimed path takes the one month and <code>t</code> is that month&#39;s time. Two points or more; nothing is worked out between points</td>
+</tr>
+</tbody></table>
+<p><code>parameter-name</code> (default all) and, except as said for <code>trajectory</code>, <code>datetime</code>
+(default all 12 months) apply to each. A malformed or missing parameter is 400
+<code>InvalidParameter</code>; more than 500 000 values per parameter is 400 <code>TooLarge</code>.</p>
+</li>
+<li><p>Models and the ingest-time comparison read the same collection through <code>cube</code>, once
+per build (FR-27).</p>
+</li>
+<li><p>Reloaded after <code>climatology-install</code> without restarting the service (FR-16).</p>
+</li>
+<li><p><code>503 ClimatologyUnavailable</code> when the installed file is missing, unreadable or changed
 since it was installed; no other field is served in its place. <code>system-status</code> lists
-it under <code>missing_paths</code> (<code>kind: climatology</code>).</li>
+it under <code>missing_paths</code> (<code>kind: climatology</code>).</p>
+</li>
 </ul>
 <hr>
 <h2 id="3-queryables">3. Queryables</h2>
@@ -813,5 +856,10 @@ text and no SQLite or NetCDF file, so there <code>sql</code> and <code>netcdf</c
 columns, <code>pack</code> after <code>model_version</code> and <code>geometry_wkt</code> after <code>bbox_north</code>, so that it
 carries everything the GeoJSON export does (FR-77). Bounding-box numbers are written
 without a decimal point when whole (<code>48</code>, not <code>48.0</code>), the same on every backend.</li>
+<li><strong>v0.14</strong> (26 December 2026, owner&#39;s choice): the climatology collection answers two
+more EDR query types, <code>radius</code> and <code>trajectory</code> (§2.8), and lists them in
+<code>data_queries</code>. Nothing in the analyst client uses them yet. The details of each (the
+units accepted, great-circle distance to cell centres, one value per point with no
+interpolation, an untimed path needing one month) are proposals awaiting sign-off.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/a8552f62a65bb2038d95696468b3b394da8033f9/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>a8552f6</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/855af38eeb63bbdfe14c0efab6b5d11fbc12cfc8/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>855af38</code></p></main></body></html>

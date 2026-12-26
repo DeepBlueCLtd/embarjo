@@ -213,8 +213,11 @@ expression is worked out on the row&#39;s values; if either argument is null or 
 number the result is null, and the comparison is unknown (FB-32). On a bucket the
 result is the envelope of every value the expression could take over the arguments&#39;
 envelopes (for <code>*</code> and <code>/</code>, the least and greatest of the four end-to-end results), so
-FB-38 holds. Division by zero, and by an envelope that includes zero, is
-<a href="../open-questions.html">open</a> (OQ-29).</li>
+FB-38 holds. Dividing by zero gives null, as a missing argument does: on a row the
+comparison is unknown and the row is dropped, by a comparison, by its opposite and
+under <code>not</code>. On a bucket, a divisor envelope that is exactly zero gives null; one
+that includes zero and other values gives an envelope without bounds, so the bucket
+is kept by any comparison (decided, <a href="../open-questions.html">OQ-29</a>).</li>
 <li id="FB-41" class="req"><a class="anchor" href="#FB-41" aria-label="Link to FB-41">#</a><strong>FB-41 [Required]</strong> <code>s_intersects(geometry, area)</code> tests a position against an area
 given as <code>{&quot;bbox&quot;: [west, south, east, north]}</code> or a GeoJSON <code>Polygon</code>. Coordinates are
 compared as plain numbers (an area does not wrap across the 180° meridian). A position
@@ -227,4 +230,4 @@ many positions and records only their mean, so an area filter keeps every bucket
 never leaves out one that holds a matching row. Exact filtering (LVL-10) gives the
 buckets of the rows inside the area.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/a8552f62a65bb2038d95696468b3b394da8033f9/docs/spec/filter-builder/evaluation.md"><code>docs/spec/filter-builder/evaluation.md</code></a> at <code>a8552f6</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/855af38eeb63bbdfe14c0efab6b5d11fbc12cfc8/docs/spec/filter-builder/evaluation.md"><code>docs/spec/filter-builder/evaluation.md</code></a> at <code>855af38</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
