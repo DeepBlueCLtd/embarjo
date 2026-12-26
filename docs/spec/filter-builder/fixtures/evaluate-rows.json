@@ -1288,6 +1288,208 @@
       "expect": {
         "matches": []
       }
+    },
+    {
+      "id": "ER-24",
+      "rules": [
+        "FB-40"
+      ],
+      "status": "required",
+      "title": "A sum of two parameters; a row missing either is dropped",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": ">",
+          "args": [
+            {
+              "op": "+",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                {
+                  "property": "temp"
+                }
+              ]
+            },
+            20
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          2,
+          4
+        ]
+      }
+    },
+    {
+      "id": "ER-25",
+      "rules": [
+        "FB-40"
+      ],
+      "status": "required",
+      "title": "One parameter compared with another",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": ">",
+          "args": [
+            {
+              "property": "depth"
+            },
+            {
+              "op": "*",
+              "args": [
+                {
+                  "property": "temp"
+                },
+                6
+              ]
+            }
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          2,
+          4
+        ]
+      }
+    },
+    {
+      "id": "ER-26",
+      "rules": [
+        "FB-40"
+      ],
+      "status": "required",
+      "title": "A quotient and a difference, nested, in between",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "temp": "number",
+          "label": "text"
+        },
+        "rows": [
+          {
+            "depth": 10,
+            "temp": 4.5,
+            "label": "calm"
+          },
+          {
+            "depth": 25,
+            "temp": null,
+            "label": "rough"
+          },
+          {
+            "depth": 40,
+            "temp": 6.0,
+            "label": null
+          },
+          {
+            "depth": null,
+            "temp": 7.25,
+            "label": "Calm"
+          },
+          {
+            "depth": 55,
+            "temp": 3.0,
+            "label": "calm_2"
+          }
+        ],
+        "filter": {
+          "op": "between",
+          "args": [
+            {
+              "op": "/",
+              "args": [
+                {
+                  "op": "-",
+                  "args": [
+                    {
+                      "property": "depth"
+                    },
+                    1
+                  ]
+                },
+                {
+                  "property": "temp"
+                }
+              ]
+            },
+            2,
+            6.5
+          ]
+        }
+      },
+      "expect": {
+        "matches": [
+          0,
+          2
+        ]
+      }
     }
   ]
 }

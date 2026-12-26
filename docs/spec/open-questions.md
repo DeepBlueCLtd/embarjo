@@ -41,6 +41,7 @@ marked `open` until they are settled.
 | **OQ-25** | How is a sensor pack identified in real trip files? | The lower-cased file-name prefix before the sequence number (IMP-01), assumed until real files arrive. | A header line, a column or the folder name. |
 | **OQ-26** | Does an annotation belong to a pack? | A per-pack model's annotations carry their pack; a multi-pack model's and manual annotations carry none (MOD-07). | Manual annotations may name a pack; the annotations panel filters by pack. |
 | **OQ-27** | May a filter ever compare packs (for example pack 1 warmer than pack 2)? | No: a filter tests one row, and a row is one pack's reading (FB-31). Comparing packs needs a multi-pack model's output. | A filter over aligned packs, which would need a new query shape. |
+| **OQ-29** | What is a number divided by zero in a filter (FB-40)? | The quotient is taken to be able to hold any value: on a row, `x / 0 > 1` and `x / 0 < 1` both keep the row, even a row where `x` is missing; a bucket whose divisor range includes zero is kept by any comparison. | No value: the comparison is unknown and the row is dropped, as for a missing value; a bucket is still kept when its divisor range includes other values. Or refuse a filter that divides by the literal zero. |
 
 ## As asked
 

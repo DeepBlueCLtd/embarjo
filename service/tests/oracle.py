@@ -9,11 +9,16 @@ specification.
 
 Times are whole milliseconds since 1970-01-01 UTC, so no answer depends on float rounding
 of a time.
+
+The example models are worked out from their model documents (``docs/models/``), which are
+their definitions, never from the model scripts.
 """
 
 from __future__ import annotations
 
 import calendar
+import hashlib
+import itertools
 import math
 import re
 import unicodedata
@@ -330,12 +335,71 @@ def row_value(row: Row, name: str) -> Value:
     return None if isinstance(v, float) and math.isnan(v) else v
 
 
+def operand(row: Row, x: Any) -> Value:
+    """A literal, a parameter, or arithmetic on them (CQL2 ``+ - * /``).
+
+    The specification names the arithmetic operators without defining them, so this takes
+    the usual reading: numbers only, and a missing operand gives no value. Dividing by
+    zero is undecided; here it gives no value.
+    """
+    if not isinstance(x, dict):
+        return _literal(x)
+    if "property" in x:
+        return row_value(row, x["property"])
+    a, b = (operand(row, arg) for arg in x["args"])
+    if not isinstance(a, float) or not isinstance(b, float):
+        return None
+    if x["op"] == "/":
+        return a / b if b != 0 else None
+    out = {"+": a + b, "-": a - b, "*": a * b}[x["op"]]
+    return out if math.isfinite(out) else None
+
+
+def _on_segment(p: tuple[float, float], a: tuple[float, float], b: tuple[float, float]) -> bool:
+    cross = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
+    if abs(cross) > 1e-12:
+        return False
+    return min(a[0], b[0]) <= p[0] <= max(a[0], b[0]) and min(a[1], b[1]) <= p[1] <= max(a[1], b[1])
+
+
+def in_ring(p: tuple[float, float], ring: list[list[float]]) -> bool:
+    """Inside or on the edge of a closed ring: crossings of a ray to the east, counted."""
+    inside = False
+    for q, r in itertools.pairwise(ring):
+        a, b = (q[0], q[1]), (r[0], r[1])
+        if _on_segment(p, a, b):
+            return True
+        if (a[1] > p[1]) != (b[1] > p[1]):
+            x = a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
+            if x > p[0]:
+                inside = not inside
+    return inside
+
+
+def point_in(lon: float, lat: float, shape: dict[str, Any]) -> bool:
+    """``s_intersects`` of a point with a box or a polygon; an edge counts as inside, as
+    "intersects" means in OGC Simple Features. Coordinates are taken as plain numbers."""
+    if "bbox" in shape:
+        w, s, e, n = shape["bbox"]
+        return bool(w <= lon <= e and s <= lat <= n)
+    rings = shape["coordinates"]
+    if not in_ring((lon, lat), rings[0]):
+        return False
+    return not any(
+        in_ring((lon, lat), hole) and not _on_ring((lon, lat), hole) for hole in rings[1:]
+    )
+
+
+def _on_ring(p: tuple[float, float], ring: list[list[float]]) -> bool:
+    return any(_on_segment(p, (q[0], q[1]), (r[0], r[1])) for q, r in itertools.pairwise(ring))
+
+
 def _literal(x: Any) -> Value:
     return x if isinstance(x, str) or x is None else float(x)
 
 
 def matches(row: Row, f: dict[str, Any]) -> bool | None:
-    """The filter's value on one row. Arithmetic and spatial operators are not covered."""
+    """The filter's value on one row."""
     op, args = f["op"], f["args"]
     if op == "and":
         return _and([matches(row, a) for a in args])
@@ -344,7 +408,9 @@ def matches(row: Row, f: dict[str, Any]) -> bool | None:
         return _not(inverse)
     if op == "not":
         return _not(matches(row, args[0]))
-    v = row_value(row, args[0]["property"])
+    if op == "s_intersects":
+        return point_in(row.lon, row.lat, args[1])
+    v = operand(row, args[0])
     if op == "isNull":
         return v is None
     if op == "like":
@@ -352,13 +418,247 @@ def matches(row: Row, f: dict[str, Any]) -> bool | None:
             return None
         return isinstance(v, str) and isinstance(args[1], str) and _like(v, args[1])
     if op == "between":
-        return _and([_compare(">=", v, _literal(args[1])), _compare("<=", v, _literal(args[2]))])
+        lo, hi = operand(row, args[1]), operand(row, args[2])
+        return _and([_compare(">=", v, lo), _compare("<=", v, hi)])
     if op == "in":
         if v is None:
             return None
         return any(isinstance(x, str) == isinstance(v, str) and _literal(x) == v for x in args[1])
-    return _compare(op, v, _literal(args[1]))
+    return _compare(op, v, operand(row, args[1]))
 
 
 def _not(p: bool | None) -> bool | None:
     return None if p is None else not p
+
+
+# --- identity and preview (IMP-03, IMP-20) -------------------------------------------------
+
+
+def trip_files(folder: Path) -> dict[str, list[Path]]:
+    """IMP-01, IMP-02: each pack's files in sequence order, packs in id order."""
+    groups: dict[str, list[tuple[int, Path]]] = {}
+    for path in folder.iterdir():
+        m = _NAME.match(path.name)
+        if m and path.is_file():
+            groups.setdefault(m.group(1).lower(), []).append((int(m.group(2)), path))
+    return {pack: [p for _, p in sorted(groups[pack])] for pack in sorted(groups)}
+
+
+def file_hashes(folder: Path) -> list[str]:
+    """IMP-03: the SHA-256 of each trip file's bytes, sorted (the dataset key)."""
+    files = [p for group in trip_files(folder).values() for p in group]
+    return sorted(hashlib.sha256(p.read_bytes()).hexdigest() for p in files)
+
+
+def dataset_id(folder: Path) -> str:
+    """IMP-03."""
+    joined = "\n".join(file_hashes(folder)).encode()
+    return "ds-" + hashlib.sha256(joined).hexdigest()[:16]
+
+
+def quick_look(folder: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """IMP-20: packs and boundaries from each file's first and last timed line, found here
+    by reading every line."""
+    packs, boundaries = [], []
+    for pack, files in trip_files(folder).items():
+        spans: list[tuple[str, int, int]] = []
+        for path in files:
+            lines = [ln.rstrip("\r") for ln in path.read_bytes().decode("utf-8").split("\n")]
+            body = [ln for ln in lines if ln.strip()][1:]
+            times = [t for t in (parse_time(split_fields(ln)[0]) for ln in body) if t is not None]
+            if times:
+                spans.append((path.name, times[0], times[-1]))
+        for (before, _, last), (name, first, _) in itertools.pairwise(spans):
+            gap = first - last - INTERVAL_MS
+            if gap:
+                boundaries.append(
+                    {
+                        "pack": pack,
+                        "after_file": before,
+                        "before_file": name,
+                        "kind": "gap" if gap > 0 else "overlap",
+                        "seconds": abs(gap) / 1000,
+                    }
+                )
+        packs.append(
+            {
+                "id": pack,
+                "files": [p.name for p in files],
+                "time_start": min((a for _, a, _ in spans), default=None),
+                "time_end": max((b for _, _, b in spans), default=None),
+                "estimated_rows": sum(max(0, (b - a) // INTERVAL_MS) + 1 for _, a, b in spans),
+            }
+        )
+    return packs, boundaries
+
+
+# --- climatology (REF-06, MOD-20) ----------------------------------------------------------
+
+
+def synthetic_climatology(variable: str, lat: float, lon: float, time: int) -> float | None:
+    """REF-06, read literally: the cell centre is ``floor + 0.5`` on each axis, so a position
+    exactly on a cell edge takes the larger cell, and the month is the UTC calendar month."""
+    yc, xc = math.floor(lat) + 0.5, math.floor(lon) + 0.5
+    month = _civil_month(time // 86_400_000)
+    s = math.cos(2 * math.pi * (month - 8) / 12) * (1 if lat >= 0 else -1)
+    if variable == "temperature":
+        v = max(-1.8, 28 - 0.3 * abs(yc) + 2.5 * s + 0.4 * math.sin(math.pi * xc / 60))
+    elif variable == "salinity":
+        v = 34.5 + 0.6 * math.cos(math.pi * yc / 90) + 0.1 * s
+    else:
+        return None
+    return math.floor(1000 * v + 0.5) / 1000
+
+
+def _civil_month(days: int) -> int:
+    """Month of the day ``days`` after 1970-01-01, by counting through the calendar."""
+    year = 1970
+    while True:
+        length = 366 if calendar.isleap(year) else 365
+        if days < length:
+            break
+        days -= length
+        year += 1
+    for month in range(1, 13):
+        length = calendar.monthrange(year, month)[1]
+        if days < length:
+            return month
+        days -= length
+    raise AssertionError
+
+
+# --- alignment (MOD-24) ---------------------------------------------------------------------
+
+
+def nearest_reading(t: int, times: list[int], tolerance_ms: int) -> int | None:
+    """Index of the reading nearest ``t`` within the tolerance; the earlier of two equally
+    near. Every reading is tried."""
+    best: int | None = None
+    for i, x in enumerate(times):
+        d = abs(x - t)
+        if d <= tolerance_ms and (best is None or d < abs(times[best] - t)):
+            best = i
+    return best
+
+
+# --- the example models, from their documents ----------------------------------------------
+
+
+def surface_temp(temperature: Value, pressure: Value) -> float | None:
+    """docs/models/surface_temp.md, Method: S = T + A (1 - exp(-(p / k) / H))."""
+    if not isinstance(temperature, float) or not isinstance(pressure, float):
+        return None
+    return temperature + 3.0 * (1 - math.exp(-(pressure / 1.0094) / 80.0))
+
+
+@dataclass
+class Front:
+    start: int
+    end: int
+    peak: float
+    positions: list[tuple[float, float]]
+
+
+def front_detector(
+    readings: list[tuple[int, float | None, float, float]],
+) -> tuple[list[float | None], list[Front]]:
+    """docs/models/front_detector.md, Method steps 1 to 7, for one pack's readings
+    ``(time ms, surface-equivalent temperature, lat, lon)`` in time order."""
+    window: list[tuple[int, float]] = []
+    gradients: list[float | None] = []
+    fronts: list[Front] = []
+    current: Front | None = None
+    for t, v, lat, lon in readings:
+        if v is None:
+            gradients.append(None)
+            continue
+        window = [(wt, wv) for wt, wv in window if wt >= t - 300_000]
+        d = 0.0
+        if window:
+            t0, v0 = window[0]
+            d = v - v0
+            gradients.append(d / max((t - t0) / 1000, 1.0) * 60)
+        else:
+            gradients.append(None)
+        window.append((t, v))
+        c = t - 150_000
+        if abs(d) > 0.6:
+            if current is None:
+                current = Front(c, c, d, [])
+            current.end = c
+            current.positions.append((lat, lon))
+            if abs(d) > abs(current.peak):
+                current.peak = d
+        elif current is not None and c - current.end > 120_000:
+            fronts.append(current)
+            current = None
+    if current is not None:
+        fronts.append(current)
+    return gradients, fronts
+
+
+# --- annotations (ANN-08) -------------------------------------------------------------------
+
+
+def centroid(geometry: dict[str, Any] | None) -> tuple[float, float] | None:
+    """ANN-08: the mean of every point the geometry lists."""
+    if geometry is None:
+        return None
+    points: list[tuple[float, float]] = []
+
+    def walk(x: Any) -> None:
+        if x and isinstance(x[0], int | float):
+            points.append((float(x[0]), float(x[1])))
+        else:
+            for part in x:
+                walk(part)
+
+    walk(geometry["coordinates"])
+    n = len(points)
+    return math.fsum(p[0] for p in points) / n, math.fsum(p[1] for p in points) / n
+
+
+def _instant(x: Any, a: dict[str, Any]) -> int | None:
+    if isinstance(x, dict) and "property" in x:
+        text = a[x["property"]]
+        return None if text is None else parse_time(text)
+    return parse_time(x["timestamp"] if isinstance(x, dict) else x)
+
+
+def _span(x: Any, a: dict[str, Any]) -> tuple[int, int] | None:
+    ends = x["interval"] if isinstance(x, dict) and "interval" in x else [x, x]
+    lo, hi = _instant(ends[0], a), _instant(ends[1], a)
+    return None if lo is None or hi is None else (lo, hi)
+
+
+def annotation_matches(
+    a: dict[str, Any], geometry: dict[str, Any] | None, f: dict[str, Any]
+) -> bool | None:
+    """A filter's value on one annotation's properties ``a``: comparisons of its times,
+    whether its time range meets, precedes or follows another, and whether its centroid
+    lies in an area. True, False or None for unknown, as for rows."""
+    op, args = f["op"], f["args"]
+    if op == "and":
+        return _and([annotation_matches(a, geometry, x) for x in args])
+    if op == "or":
+        return _not(_and([_not(annotation_matches(a, geometry, x)) for x in args]))
+    if op == "not":
+        return _not(annotation_matches(a, geometry, args[0]))
+    if op == "s_intersects":
+        c = centroid(geometry)
+        return False if c is None else point_in(c[0], c[1], args[1])
+    if op == "isNull":
+        return a[args[0]["property"]] is None
+    if op in ("t_intersects", "t_before", "t_after"):
+        x, y = _span(args[0], a), _span(args[1], a)
+        if x is None or y is None:
+            return None
+        return {
+            "t_intersects": x[0] <= y[1] and y[0] <= x[1],
+            "t_before": x[1] < y[0],
+            "t_after": x[0] > y[1],
+        }[op]
+    left, right = _instant(args[0], a), _instant(args[1], a)
+    if left is None or right is None:
+        return None
+    return _compare(op, float(left), float(right))

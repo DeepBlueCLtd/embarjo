@@ -186,10 +186,10 @@ def bucket_lookup(level: Level) -> Any:
             return NumEnv(level.start, level.start + level.seconds - 1)
         if name == "pack":
             return SetEnv(_sets(level.pack))
-        if name == "__lon":
-            return NumEnv(level.lon, level.lon)
-        if name == "__lat":
-            return NumEnv(level.lat, level.lat)
+        if name in ("__lon", "__lat"):
+            # Only the mean position is stored: the bucket's rows may lie anywhere.
+            anywhere = np.full(level.lon.shape, np.inf)
+            return NumEnv(-anywhere, anywhere)
         c = level.columns.get(name)
         if c is None:
             return NullEnv() if name == "geometry" else None

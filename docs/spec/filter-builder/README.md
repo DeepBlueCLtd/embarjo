@@ -37,7 +37,7 @@ sequenceDiagram
 |---|---|
 | [data.md](data.md) | Data structures, with JSON Schemas in [schemas/](schemas/) |
 | [builder.md](builder.md) | The builder and chips: rules FB-01 to FB-23, with pseudocode |
-| [evaluation.md](evaluation.md) | How the service validates and evaluates a filter: FB-30 to FB-39 |
+| [evaluation.md](evaluation.md) | How the service validates and evaluates a filter: FB-30 to FB-41 |
 | [interfaces.md](interfaces.md) | Every operation's signature, pre- and postconditions and errors |
 | [open-questions.md](../open-questions.md) | Undecided and decided questions, for every slice (this slice: OQ-01 to OQ-05, all decided) |
 | [fixtures/](fixtures/) | Conformance cases for every operation |
@@ -45,5 +45,5 @@ sequenceDiagram
 ## Out of scope for this slice
 
 Saving and loading named sets of chips, the slider panel's own behaviour (only the chips it
-makes are covered), spatial and temporal operators, arithmetic, and comparing one
-parameter with another. The service accepts some of these; later slices specify them.
+makes are covered) and temporal operators. The builder makes no arithmetic or area
+conditions, but the service evaluates them (FB-40, FB-41).

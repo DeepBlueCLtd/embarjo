@@ -8,6 +8,7 @@ satisfy the filter, so results over-include (FR-32). Mirrors mock/src/cql2eval.t
 
 from __future__ import annotations
 
+import itertools
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -338,6 +339,9 @@ class Evaluator:
         return self.compare(op, self.operand(args[0]), self.operand(args[1]))
 
     def spatial(self, g: Any) -> Truth:
+        """A point against a box or a polygon; an edge counts as inside. A bucket holds
+        rows at many positions and records only their mean, so it could match any area:
+        it is kept, never left out (FR-66)."""
         x = self.lookup("__lon")
         y = self.lookup("__lat")
         if not isinstance(x, NumEnv) or not isinstance(y, NumEnv) or not isinstance(g, dict):
@@ -345,14 +349,25 @@ class Evaluator:
         if "bbox" in g:
             w, s, e, n = g["bbox"][:4]
             r = (x.lo >= w) & (x.lo <= e) & (y.lo >= s) & (y.lo <= n)
-            return known_truth(r, r)
-        if g.get("type") == "Polygon":
-            r = points_in_polygon(x.lo, y.lo, g["coordinates"][0])
-            return known_truth(r, r)
-        return self.false()
+        elif g.get("type") == "Polygon":
+            r = points_in_polygon(x.lo, y.lo, g["coordinates"])
+        else:
+            return self.false()
+        point = ~(np.isinf(x.lo) & np.isinf(x.hi))
+        return Truth(r | ~point, r & point, ~r | ~point)
 
 
-def points_in_polygon(x: Num, y: Num, ring: Sequence[Sequence[float]]) -> Bool:
+def _on_ring(x: Num, y: Num, ring: Sequence[Sequence[float]]) -> Bool:
+    on = np.zeros(x.shape, dtype=bool)
+    for (xi, yi), (xj, yj) in itertools.pairwise([(p[0], p[1]) for p in ring]):
+        with np.errstate(invalid="ignore"):
+            cross = (xj - xi) * (y - yi) - (yj - yi) * (x - xi)
+        within = (x >= min(xi, xj)) & (x <= max(xi, xj)) & (y >= min(yi, yj)) & (y <= max(yi, yj))
+        on |= (np.abs(cross) <= 1e-12) & within
+    return on
+
+
+def _in_ring(x: Num, y: Num, ring: Sequence[Sequence[float]]) -> Bool:
     inside = np.zeros(x.shape, dtype=bool)
     j = len(ring) - 1
     for i in range(len(ring)):
@@ -362,6 +377,14 @@ def points_in_polygon(x: Num, y: Num, ring: Sequence[Sequence[float]]) -> Bool:
             cross = ((yi > y) != (yj > y)) & (x < (xj - xi) * (y - yi) / (yj - yi) + xi)
         inside ^= cross
         j = i
+    return inside
+
+
+def points_in_polygon(x: Num, y: Num, rings: Sequence[Sequence[Sequence[float]]]) -> Bool:
+    """Inside the outer ring or on its edge, and not strictly inside a hole."""
+    inside = _in_ring(x, y, rings[0]) | _on_ring(x, y, rings[0])
+    for hole in rings[1:]:
+        inside &= ~_in_ring(x, y, hole) | _on_ring(x, y, hole)
     return inside
 
 

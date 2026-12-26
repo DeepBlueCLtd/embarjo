@@ -162,7 +162,8 @@ function bucketLookup(level: Level, g: number) {
     if (name === 'time')
       return { type: 'time', lo: level.start[g]!, hi: level.start[g]! + level.seconds - 1 };
     if (name === 'pack') return { type: 'set', values: new Set([level.pack[g]!]) };
-    if (name === 'geometry') return pos(level.lon[g]!, level.lat[g]!);
+    // Only the mean position is stored: the bucket's rows may lie anywhere.
+    if (name === 'geometry') return { type: 'num', lo: -Infinity, hi: Infinity };
     const c = level.columns[name];
     if (!c) return undefined;
     const n = level.n[g]!;
