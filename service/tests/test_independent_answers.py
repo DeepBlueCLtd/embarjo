@@ -627,7 +627,8 @@ def test_columns_are_taken_by_position_under_one_header_line(
     header = "Longitude,Time,Latitude," + ",".join(HEADER.split(",")[3:])
     folder = tmp_path / "position"
     folder.mkdir()
-    (folder / "P1_1.csv").write_text("\n".join([header, *lines[:6], header, *lines[6:]]) + "\n")
+    text = "\n".join([header, *lines[:6], header, *lines[6:]]) + "\n"
+    (folder / "P1_1.csv").write_bytes(text.encode("utf-8"))
     d = import_folder(client, folder)
     assert [(q["file"], q["line"]) for q in d["quarantined"]] == [("P1_1.csv", 8)]
     rows = _stored(client, d)
