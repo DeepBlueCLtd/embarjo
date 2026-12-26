@@ -2,7 +2,7 @@
   "target": "pr-46",
   "pr": 46,
   "title": "Check models, climatology, alignment, annotations and area filters independently",
-  "sha": "73aa55847273d9f9f16b4f444c7e0ff727ad6dcc",
-  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51917803801",
-  "updated": "2026-12-26T08:00:21.697Z"
+  "sha": "34d702d95356cdb6f8b653fdf940611f5013f840",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51918081608",
+  "updated": "2026-12-26T08:01:51.072Z"
 }
