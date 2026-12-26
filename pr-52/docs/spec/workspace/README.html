@@ -151,7 +151,9 @@ notices show at once. Nothing takes over the screen.</li>
 <li id="WSP-11" class="req"><a class="anchor" href="#WSP-11" aria-label="Link to WSP-11">#</a><strong>WSP-11 [Required]</strong> Copy state puts on the clipboard <code>embarjo-state:1:</code> followed by
 the base64 of the view&#39;s UTF-8 JSON. Restoring trims white space, refuses text without
 the prefix (&quot;not a copied state string&quot;) or a view without a contexts list (&quot;damaged&quot;),
-replaces the view and layout, and names any datasets this installation lacks. Dataset
+replaces the view and layout, and names any datasets this installation lacks; text
+that is refused changes nothing. Preferences (theme, time zone) are not part of the
+state. Dataset
 ids derive from file hashes (CAT-04), so a state string works on another installation
 holding the same trips.</li>
 <li id="WSP-12" class="req"><a class="anchor" href="#WSP-12" aria-label="Link to WSP-12">#</a><strong>WSP-12 [Required]</strong> Presets bundle layout, panel settings, parameters, filters and
@@ -255,4 +257,4 @@ rest. There is one layout only.</li>
 <td><code>nextAnnotation(windowStart, position, starts, direction)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/00fa2d49c7c87262def8e5a25fd63bf1f51f9524/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>00fa2d4</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/263957521f149c0b9158381d8a79352de8356bcb/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>2639575</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

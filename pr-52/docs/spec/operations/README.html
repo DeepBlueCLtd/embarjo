@@ -52,7 +52,8 @@ system status, logs, upgrade and rollback. Everything runs offline on one machin
 <li id="OPR-01" class="req"><a class="anchor" href="#OPR-01" aria-label="Link to OPR-01">#</a><strong>OPR-01 [Required]</strong> The app is a portable folder: its own Python runtime, the
 service, the helper library, the launcher, the built client (served by the service at
 <code>/app/</code> on the same origin) and the shipped reference data. No installer, no
-administrator rights, no network access at run time. Third-party packages are pinned
+administrator rights, no network access at run time: it starts, and serves the API
+and the app, on a PC from which no other host can be reached. Third-party packages are pinned
 and hash-locked, and the folder carries a bill of materials.</li>
 <li id="OPR-02" class="req"><a class="anchor" href="#OPR-02" aria-label="Link to OPR-02">#</a><strong>OPR-02 [Required]</strong> Settings come from <code>embarjo-settings.toml</code> in the app folder.
 Every key is optional: <code>user_data</code> (default: the per-user local application data
@@ -125,4 +126,4 @@ minimum (2 GB <strong>[proposed]</strong>) (JOB-10).</li>
 <td><code>backupBeforeUpgrade(databaseExists, previousVersion, version)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/00fa2d49c7c87262def8e5a25fd63bf1f51f9524/docs/spec/operations/README.md"><code>docs/spec/operations/README.md</code></a> at <code>00fa2d4</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/263957521f149c0b9158381d8a79352de8356bcb/docs/spec/operations/README.md"><code>docs/spec/operations/README.md</code></a> at <code>2639575</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

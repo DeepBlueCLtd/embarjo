@@ -185,6 +185,26 @@ resolution. Limits: the journeys show that data is drawn, not that each point is
 the right place; the kept y-axis range is read from what the browser stores, not from
 the axis as drawn.</p>
 </li>
+<li id="VV-18" class="req"><p><a class="anchor" href="#VV-18" aria-label="Link to VV-18">#</a><strong>VV-18 Clauses no test reached.</strong> Where a requirement was only partly proven, each
+remaining clause that can be tested today has a test of its own. Without a backend:
+the import dialog on a stand-in Windows PC (<code>client/src/shell/import.test.tsx</code>), the
+Datasets browser with one dataset in every state (<code>client/src/shell/datasets.test.tsx</code>)
+and a copied state restored on an installation that starts from nothing
+(<code>client/src/persist/copyState.test.ts</code>). On the service: the tag case rule, recent
+folders, dataset ids on a second installation and the banned packages
+(<code>service/tests/test_behaviour.py</code>), and the trip file layout
+(<code>service/tests/test_independent_answers.py</code>). As journeys on both targets: a
+relative context and several sliders (<code>e2e/tests/contexts.spec.ts</code>), map projections,
+error bars and an area drawn on the map (<code>e2e/tests/panels.spec.ts</code>), and themes,
+units, saved images and a session that asks nothing of another computer
+(<code>e2e/tests/display.spec.ts</code>). The portable folder&#39;s smoke test runs with every other
+host unreachable and reports its result to the matrix
+(<code>tools/release/build_portable.py</code>). Limits: a saved image is checked for its footer
+band, text of good contrast and visible data, not read as text; the colour scales are
+not checked for colour-blind safety; an area is drawn in Web Mercator only; Windows
+paths are played by a stand-in, and the real picker on Windows is exercised only by
+the release workflow&#39;s start of the folder.</p>
+</li>
 </ul>
 <h2 id="verification-methods">Verification methods</h2>
 <p>Each requirement is verified by one method. <strong>Test</strong>: an automated test cites it and
@@ -247,4 +267,4 @@ another way, and its result is shown.</p>
 <td>The release workflow builds <code>app-&lt;version&gt;</code> and smoke-tests it</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/00fa2d49c7c87262def8e5a25fd63bf1f51f9524/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>00fa2d4</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/263957521f149c0b9158381d8a79352de8356bcb/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>2639575</code></p></main></body></html>
