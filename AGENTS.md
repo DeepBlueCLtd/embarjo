@@ -15,7 +15,7 @@ browser-only mock that implements the same API contract. Read these before start
 | `docs/srd.md` | Requirements (IDs such as FR-05, NFR-11); §11 gives each a priority and a source |
 | `docs/design-notes.md` | How the screen meets the requirements: layout, gestures, chips |
 | `docs/api-contract.md` | The interface both the service and the mock implement |
-| `docs/delivery-plan.md` | Build order (mock-first), demo data, docs duties |
+| `docs/delivery-plan.md` | Site, documentation duties (D-xx), demo data, spike results, risks |
 | `docs/vv-strategy.md` | How things are tested |
 | `docs/decisions/` | Why things are as they are |
 | `docs/glossary.md` | Terms. Always say **trip** for one outing's recorded data |
@@ -36,9 +36,9 @@ browser-only mock that implements the same API contract. Read these before start
 - **The contract is the seam.** The client talks to the API only through the data
   layer's transport. Never import `mock/` internals into `client/`. A contract change
   updates `docs/api-contract.md`, the service, the mock and the contract tests together.
-- **Mock-first.** The UI is built to production standard against the mock before the
-  real service exists. Mock behaviour must match the contract exactly (jobs, queue,
-  cancel, errors), not approximately.
+- **The mock is a full implementation.** The UI was built against the mock first; the
+  real service now exists and both are held to the same contract tests. Mock behaviour
+  must match the contract exactly (jobs, queue, cancel, errors), not approximately.
 - **Dataset files are disposable.** Never write a migration for a dataset file; bump its
   format version so it is rebuilt. Only `user.sqlite` and IndexedDB are migrated.
 - **Models never run outside a build.** Not during replay, not for enrichment, not from
@@ -79,8 +79,8 @@ Commands (from the repository root):
 
 ## Tests
 
-- Every test cites the SRD requirement IDs it covers. The citation format is set by the
-  first PR that builds the requirement-to-test matrix generator; follow it from then on.
+- Every test cites the SRD requirement IDs it covers, as `[FR-01]`-style tags in its
+  title (pytest: the docstring's first line); `pnpm matrix` reads them.
 - Bug fixes are test-first: a failing test that shows the bug, then the fix.
 - Merge gates: lint, format, type checks, unit tests, Playwright journeys on the mock and
   on the real service, contract tests against the mock and the real service, tour
@@ -128,6 +128,7 @@ synthetic and labelled as such. The repository will become public with its full 
 ## Pull requests
 
 - Short-lived branches off main; trunk-based.
-- Each PR is reviewed by a fresh agent session against the checklist in
-  `CONTRIBUTING.md`. Write the PR description so that reviewer can check each item.
+- Each PR is reviewed by someone other than its author (a person, or a fresh agent
+  session) against the checklist in `CONTRIBUTING.md`. Write the PR description so that
+  reviewer can check each item.
 - Report progress as PR comments with preview links.

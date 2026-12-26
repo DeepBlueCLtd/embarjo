@@ -280,7 +280,13 @@ const GROUPS = [
   ['Blog', [/^docs\/blog\//]],
   [
     'Requirements and verification',
-    ['docs/srd.md', 'docs/vv-strategy.md', 'docs/delivery-plan.md'],
+    [
+      'docs/srd.md',
+      'docs/project-plan.md',
+      'docs/quality-plan.md',
+      'docs/vv-strategy.md',
+      'docs/delivery-plan.md',
+    ],
   ],
   [
     'Design',
@@ -299,6 +305,7 @@ const GROUPS = [
   ['Guides', ['docs/analyst-guide.md', 'docs/scientist-guide.md']],
   // D-17: how scientists document a model, the template, and the demo models' documents.
   ['Model documents', ['docs/models/README.md', 'docs/models/template.md', /^docs\/models\//]],
+  ['Archive (not maintained)', [/^docs\/archive\//]],
   ['Working on embarjo', ['CONTRIBUTING.md', 'AGENTS.md', 'docs/ai-contributions.md']],
 ];
 
