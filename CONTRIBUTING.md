@@ -1,7 +1,8 @@
 # Contributing
 
 How work is done in this repository. Requirements are in `docs/srd.md`; delivery in
-`docs/delivery-plan.md`; testing in `docs/vv-strategy.md`.
+`docs/delivery-plan.md`; testing in `docs/vv-strategy.md`. The one-page plans are
+`docs/project-plan.md` and `docs/quality-plan.md`.
 
 ## Workflow
 

@@ -280,7 +280,13 @@ const GROUPS = [
   ['Blog', [/^docs\/blog\//]],
   [
     'Requirements and verification',
-    ['docs/srd.md', 'docs/vv-strategy.md', 'docs/delivery-plan.md'],
+    [
+      'docs/srd.md',
+      'docs/project-plan.md',
+      'docs/quality-plan.md',
+      'docs/vv-strategy.md',
+      'docs/delivery-plan.md',
+    ],
   ],
   [
     'Design',

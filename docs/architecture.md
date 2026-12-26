@@ -422,6 +422,7 @@ recorded as an ADR in `docs/decisions/`.
 | To change… | Start in |
 |---|---|
 | A two-page introduction for a new developer | `docs/overview.md` |
+| How the project is run and what enforces its quality (one page each) | `docs/project-plan.md`, `docs/quality-plan.md` |
 | What the system must do | `docs/srd.md` (priorities and sources in its §11) |
 | How the screen meets a requirement: layout, gestures, chips | `docs/design-notes.md`, then the shell or panel it names |
 | Behaviour, as a reimplementer would need it (D-15) | `docs/spec/README.md`; slice sources are listed in `tools/spec/slices.json` |
