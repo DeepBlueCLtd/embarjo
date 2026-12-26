@@ -191,9 +191,9 @@ service&#39;s reply, and the answer drawn. It is laid out for a phone first.</p>
 <td>The months at the place as a small chart for each parameter. The bench then asks <code>cube</code> for the same spot, outlines the cell that answer names and says whether the two answers hold the same values</td>
 </tr>
 <tr>
-<td>cube</td>
+<td>radius</td>
 <td>answers</td>
-<td>The returned cells coloured by value, for the parameter and month chosen; step through the months; switch the tap to &quot;reads a cell&quot; for one cell&#39;s values</td>
+<td>The cells within the distance, coloured by value, with the circle drawn by the page&#39;s own arithmetic. The bench then asks <code>cube</code> for the box around the circle, works out for itself which of those cells are within the distance, and says whether the two agree</td>
 </tr>
 <tr>
 <td>area</td>
@@ -201,7 +201,17 @@ service&#39;s reply, and the answer drawn. It is laid out for a phone first.</p>
 <td>As cube, with the shape drawn over it. The service answers the box around the shape, so the bench counts the returned cells that lie wholly off the shape</td>
 </tr>
 <tr>
-<td>radius, trajectory, corridor, locations, items, instances</td>
+<td>cube</td>
+<td>answers</td>
+<td>The returned cells coloured by value, for the parameter and month chosen; step through the months; switch the tap to &quot;reads a cell&quot; for one cell&#39;s values</td>
+</tr>
+<tr>
+<td>trajectory</td>
+<td>answers</td>
+<td>Each point of the path coloured by its value, and a table of each point&#39;s time, month, place and values. The bench then asks <code>position</code> at each point for its month and says whether every value agrees. A tapped path is sent without times, for one month; a path with a time at each point can be typed in the request box</td>
+</tr>
+<tr>
+<td>corridor, locations, items, instances</td>
 <td>does not offer</td>
 <td>A well-formed request of that type and the service&#39;s own refusal</td>
 </tr>
@@ -302,4 +312,4 @@ to the worker&#39;s and the dataset file copied back; nothing survives a reload.
 <li>A slow device is several times slower than a laptop; keep tour trips to an hour or two.</li>
 <li>The page must be cross-origin isolated, or a build cannot read climatology.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/62093fb7af865a312105ddb7430672b96a07c741/verify/README.md"><code>verify/README.md</code></a> at <code>62093fb</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/93877eaf7c6e4ac78d64e970c4b2888f0e98a18b/verify/README.md"><code>verify/README.md</code></a> at <code>93877ea</code></p></main></body></html>

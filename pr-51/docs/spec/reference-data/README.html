@@ -154,7 +154,7 @@ round3(x)   = ⌊1000 x + 0.5⌋ / 1000</code></pre>
 <li id="REF-07" class="req"><p><a class="anchor" href="#REF-07" aria-label="Link to REF-07">#</a><strong>REF-07 [Required]</strong> <code>GET /collections/climatology</code> describes an OGC API EDR
 collection: <code>id</code>, <code>title</code>, the whole globe as its extent, the 12 month times
 (<code>2000-MM-15T00:00:00Z</code>) as its temporal values, <code>x-uuv-climatology-version</code>,
-<code>data_queries</code> <code>position</code>, <code>area</code> and <code>cube</code>, <code>parameter_names</code> (each with its unit
+<code>data_queries</code> <code>position</code>, <code>radius</code>, <code>area</code>, <code>cube</code> and <code>trajectory</code>, in that order, <code>parameter_names</code> (each with its unit
 symbol and title) and <code>output_formats: [&quot;CoverageJSON&quot;]</code>.</p>
 </li>
 <li id="REF-08" class="req"><p><a class="anchor" href="#REF-08" aria-label="Link to REF-08">#</a><strong>REF-08 [Required]</strong> Queries answer CoverageJSON with one range per requested
@@ -166,10 +166,48 @@ axis <code>t</code>.</li>
 <li><code>area?coords=POLYGON((lon lat, …))</code>: the polygon&#39;s bounding box as for <code>cube</code>.</li>
 <li><code>cube?bbox=west,south,east,north</code>: a <code>Grid</code> whose <code>x</code> values run from ⌊west⌋ + 0.5 in
 steps of 1 while at most east + 0.5, and <code>y</code> likewise from south to north; range
-axes <code>t</code>, <code>y</code>, <code>x</code>, values in that order.
+axes <code>t</code>, <code>y</code>, <code>x</code>, values in that order.</li>
+<li><code>radius</code> and <code>trajectory</code>: REF-18 and REF-19.
 Malformed <code>coords</code> or <code>bbox</code> → 400 <code>InvalidParameter</code>; more than 500 000 cells
 (columns × rows × months) → 400 <code>TooLarge</code>.</li>
 </ul>
+</li>
+<li id="REF-18" class="req"><p><a class="anchor" href="#REF-18" aria-label="Link to REF-18">#</a><strong>REF-18 [Required]</strong> <code>radius?coords=POINT(lon lat)&amp;within=d&amp;within-units=u</code> answers
+the cells whose centre is at most the distance d from the place. <code>within</code> is a plain
+decimal number above zero; <code>within-units</code> is <code>km</code> (1000 m), <code>m</code> or <code>nmi</code> (1852 m);
+anything else, or either missing → 400 <code>InvalidParameter</code>. Distance is along a great
+circle on a sphere of radius 6 371 008.8 m:</p>
+<pre><code>a = sin²((φ2 − φ1) / 2) + cos φ1 · cos φ2 · sin²((λ2 − λ1) / 2)
+distance = 2 · 6 371 008.8 · asin(√min(1, a))</code></pre>
+<p>A cell is taken when distance ≤ d. Every cell of the grid is a candidate, so a radius
+may cross the 180° meridian or hold a pole. The answer is a <code>MultiPointSeries</code>: axis <code>t</code>
+(the months, REF-09) and axis <code>composite</code> (<code>dataType: &quot;tuple&quot;</code>,
+<code>coordinates: [&quot;x&quot;, &quot;y&quot;]</code>, one <code>[x, y]</code> cell centre per cell, south to north and within
+a row west to east); range axes <code>t</code>, <code>composite</code>, values in that order. No cell is an
+empty answer (shape <code>[months, 0]</code>), not an error. More than 500 000 values
+(cells × months) → 400 <code>TooLarge</code>. On the synthetic field the cells are the 1° cells
+with centres from −179.5 to 179.5 and −89.5 to 89.5.</p>
+<pre class="mermaid">flowchart LR
+  P[&quot;place, distance&quot;] --&gt; C{&quot;each cell centre:&lt;br/&gt;great-circle distance ≤ d?&quot;}
+  C -- yes --&gt; K[&quot;kept, in row order&quot;]
+  C -- no --&gt; D[&quot;left out&quot;]
+  K --&gt; V[&quot;value per month, per cell&quot;]</pre>
+</li>
+<li id="REF-19" class="req"><p><a class="anchor" href="#REF-19" aria-label="Link to REF-19">#</a><strong>REF-19 [Required]</strong> <code>trajectory</code> answers one value per point of a path, in the order
+given, each the value at that point as for <code>position</code> (the cell holding it; never a
+value worked out between points). Two forms, two points or more, every number a plain
+decimal:</p>
+<ul>
+<li><code>coords=LINESTRINGM(lon lat s, …)</code>: each point carries its time s in seconds since
+1970-01-01T00:00:00Z, from 0 to 4 102 444 800; the point takes the UTC calendar month
+of ⌊s⌋. <code>datetime</code> must be absent.</li>
+<li><code>coords=LINESTRING(lon lat, …)</code>: <code>datetime</code> must be one time (not an interval, not
+absent); every point takes its month.</li>
+</ul>
+<p>Anything else → 400 <code>InvalidParameter</code>. The answer is a <code>Trajectory</code>: axis <code>composite</code>
+(<code>dataType: &quot;tuple&quot;</code>, <code>coordinates: [&quot;t&quot;, &quot;x&quot;, &quot;y&quot;]</code>), one <code>[t, x, y]</code> per point with x
+and y as given and t the point&#39;s own time (UTC, to the millisecond when not whole) or,
+for an untimed path, the month&#39;s time (<code>2000-MM-15T00:00:00Z</code>); range axis <code>composite</code>.</p>
 </li>
 <li id="REF-09" class="req"><p><a class="anchor" href="#REF-09" aria-label="Link to REF-09">#</a><strong>REF-09 [Required]</strong> <code>datetime</code> selects months: absent, all 12; one time, its month;
 an interval <code>a/b</code>, the months from a&#39;s to b&#39;s, wrapping past December, at most 12; an
@@ -297,4 +335,4 @@ graticule is drawn by the client.</li>
 <td><code>httpScenario</code> (<a href="../conventions.html#http-scenarios">conventions</a>)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/62093fb7af865a312105ddb7430672b96a07c741/docs/spec/reference-data/README.md"><code>docs/spec/reference-data/README.md</code></a> at <code>62093fb</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/93877eaf7c6e4ac78d64e970c4b2888f0e98a18b/docs/spec/reference-data/README.md"><code>docs/spec/reference-data/README.md</code></a> at <code>93877ea</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

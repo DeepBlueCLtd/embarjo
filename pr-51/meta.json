@@ -1,8 +1,8 @@
 {
   "target": "pr-51",
   "pr": 51,
-  "title": "Add an EDR query bench to the verification environment",
-  "sha": "62093fb7af865a312105ddb7430672b96a07c741",
-  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51942411291",
-  "updated": "2026-12-26T11:48:25.717Z"
+  "title": "EDR query bench, and radius and trajectory queries (contract v0.14)",
+  "sha": "93877eaf7c6e4ac78d64e970c4b2888f0e98a18b",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51944772714",
+  "updated": "2026-12-26T12:09:07.403Z"
 }
