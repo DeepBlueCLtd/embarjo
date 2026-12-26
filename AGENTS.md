@@ -12,7 +12,8 @@ browser-only mock that implements the same API contract. Read these before start
 | Read | For |
 |---|---|
 | `docs/architecture.md` | Layout, components, seams, what is decided and what is open |
-| `docs/srd.md` | Requirements (IDs such as FR-05, NFR-11) |
+| `docs/srd.md` | Requirements (IDs such as FR-05, NFR-11); §11 gives each a priority and a source |
+| `docs/design-notes.md` | How the screen meets the requirements: layout, gestures, chips |
 | `docs/api-contract.md` | The interface both the service and the mock implement |
 | `docs/delivery-plan.md` | Build order (mock-first), demo data, docs duties |
 | `docs/vv-strategy.md` | How things are tested |

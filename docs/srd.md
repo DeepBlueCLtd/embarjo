@@ -1,5 +1,5 @@
 # Software Requirements Document
-## UUV Display Retrofit — Version 1.1 (draft)
+## UUV Display Retrofit — Version 1.2 (draft)
 
 **Status:** Founding draft for the repository, 10 December 2026; v1.1, 19 December 2026,
 applies decision record 0007 (one row per sensor pack; models align packs). FR-58 added
@@ -15,11 +15,18 @@ as a requirement marked [proposed] (sections 5.13 and 5.14, NFR-15, V-13, V-14).
 25 December 2026: the owner answered each of those in turn. Confirmed: FR-62 to FR-66,
 FR-68, FR-70, FR-71, FR-78, V-13, V-14. Withdrawn: FR-79, NFR-15. The rest stay
 [proposed], each saying who or what it waits for; the 31 days of FR-34 are reopened.
+v1.2, 26 December 2026: section 11 gives every functional, non-functional and operational
+requirement a **[proposed] priority** (must, should, could), regraded the same day from
+the owner's answers in an interview, and its **source**; screen
+design that FR-13, FR-29, FR-30, FR-32, FR-33 and FR-35 had fixed moved to
+`docs/design-notes.md`, leaving the need in the requirement. No behaviour changed.
+Awaiting sign-off.
 Pre-contract.
 **Owner:** project tech lead.
 **Related documents:** API contract `docs/api-contract.md` (v0.13);
 decision records `docs/decisions/`; delivery plan `docs/delivery-plan.md`;
-verification and validation strategy `docs/vv-strategy.md`; `CONTRIBUTING.md`.
+verification and validation strategy `docs/vv-strategy.md`; design notes
+`docs/design-notes.md` (how the screen meets the requirements); `CONTRIBUTING.md`.
 Pre-1.0 history is summarised in `docs/history.md`; after that, see the git log.
 
 **ID rules.** Requirement IDs are permanent. Within each section they appear in ID order.
@@ -271,11 +278,10 @@ Three parts on one PC, one origin:
   packs and their time spans, models (name, version and code hash) and reference-data versions, state
   (ready, partial, stale, building, failed, deleted with annotations retained) and disk
   usage. Analysts can view one dataset or several at once (one per context). The
-  catalogue is shown in a **Datasets browser**, a page opened with **Load data** at the
-  top of the contexts rail, not as a panel: choosing data is separate from analysing it.
+  catalogue is shown in a **Datasets browser**, apart from the analysis panels: choosing
+  data is separate from analysing it (decision record 0009; design note DN-01).
   Each dataset is also **loaded** or **not loaded** for the session; only loaded datasets
-  are offered in a context's dataset list, and the loaded list is saved with the view
-  (decision record 0009).
+  are offered in a context's dataset list, and the loaded list is saved with the view.
 - **FR-14 Relabel and delete.** Analysts can relabel and delete datasets. Deleting removes
   the dataset file but **keeps its manual annotations** (keyed by source file hashes),
   shown as "deleted, annotations retained"; they reattach if the trip is re-imported
@@ -389,31 +395,26 @@ the client only shows their consequences.
 ### 5.5 Exploration and display
 
 - **FR-29 Contexts.** Contexts hold dataset, time window, filters, selection and run
-  variant. Each context has **one card in a rail at the left** holding all of these, so a
-  context's state is in one place. Panels bind to one context, shown by a **frame in the
-  context's colour** and its name. Context colour is never used for lines or points:
-  colour inside a panel stays free for data (packs, a colour scale). Contexts are
+  variant. A context's whole state is shown **in one place**, and every panel is bound to
+  one context and **shows which** (decision record 0009; design note DN-02). Colour
+  inside a panel stays free for data (packs, a colour scale). Contexts are
   absolute or relative (absolute parent only).
 - **FR-30 Time window.** Time is the window, not a filter: chosen with a zoomable range
   slider, typed times or a saved data-of-interest record. The overview strip shows
-  coverage and annotations, with an optional parameter. One **time strip** along the
-  bottom holds a lane for each context; **replay controls sit on the time strip, once**,
-  because one clock drives every context (FR-41). On the time strip the window can be
-  dragged, and dragging on the current-time marker moves the current time within the
-  window. The **mouse wheel belongs to time wherever the pointer is**: the wheel pans the
-  window, Ctrl+wheel zooms it and Shift+wheel moves the current time (the map and
-  scrolling lists keep the wheel for themselves). When a window changes so that the
+  coverage and annotations, with an optional parameter. Every context's window is shown
+  on one **time strip**, where the window and the current time can also be moved
+  **directly, by dragging and with the mouse wheel**; replay is controlled in one place,
+  because one clock drives every context (FR-41). Which gesture does what is design
+  note DN-03. When a window changes so that the
   current time falls outside it, the current time is moved to the nearer end of the
   window.
 - **FR-31 Resolution display.** Panels state their resolution (raw or overview level) and
   keep the y-axis range when switching.
-- **FR-32 Filter Builder.** Graphical CQL2 builder. The current query is shown as
-  **filter chips on each context's card**, always visible while the rail is open, each
-  chip drawn as its parts (parameter, operator, value, AND/OR/NOT), with small controls to
-  edit (also by double-click) and remove it; building and editing happen in a popup,
-  which shows the filter as chips too. A filter may hold **groups** to any depth, each
-  with its own AND/OR and NOT; a group is drawn as one bracketed chip and opened for
-  editing one level at a time (decision record 0005).
+- **FR-32 Filter Builder.** Graphical CQL2 builder (decision record 0005). Each
+  context's current filter is **always visible while its context is shown**, part by part
+  (parameter, operator, value, AND/OR/NOT), and each part can be edited or removed. A
+  filter may hold **groups** to any depth, each with its own AND/OR and NOT. How the
+  filter is drawn and edited (chips and a popup) is design note DN-04.
   Results are a **mask**; lines are never drawn across excluded data. On overview levels
   a filter selects whole buckets and may over-include, and the panel says so. **[S 1, 3]**
   A comparison with a **missing value never matches**, and NOT does not turn it into a
@@ -421,21 +422,21 @@ the client only shows their consequences.
   filters are **refused with a clear error**, never guessed at: an AND or OR of fewer
   than two conditions, a value list with an empty entry, and less-than or greater-than
   comparisons on text (text is compared with equals and lists only).
-- **FR-33 Parameter slider panel.** A tall, narrow vertical panel holding **any number of
-  range sliders side by side** (the panel widens as sliders are added). Each slider has a
+- **FR-33 Parameter slider panel.** A panel holding **any number of range sliders**.
+  Each slider has a
   parameter drop-down, a small histogram of that parameter and a remove button. Sliders
-  combine with AND; dragging a slider updates its own filter chip in the Filter Builder.
-  OR and other logic stay in the full builder. The same sliders can be opened on the
-  context's card, without adding a panel.
+  combine with AND; dragging a slider updates its own part of the context's filter
+  (FR-32). OR and other logic stay in the full builder. The panel's shape, and the
+  sliders' second home beside the context, are design note DN-05.
 - **FR-34 Exact filtering on overview levels.** Exact filtering (contract `raw-filter`,
   in SQLite) is offered for windows up to 31 days; beyond that the panel
   states that bucket filtering is in use.
 - **FR-35 Panels.** Any number of panels of each type, linked selection by default.
   The app opens with **no analysis panels**: a start screen offers each panel type and
-  the stored layouts, and **Add panel** stays prominent in the top bar.
-  A panel's settings fold behind a **Settings** control so that a panel header is one
-  row; tools stay visible. Actions on the selection (zoom to it, annotate it, clear it)
-  sit on the frame of every panel of that context.
+  the stored layouts, and adding a panel is always one action away.
+  Actions on the selection (zoom to it, annotate it, clear it) are offered by every
+  panel of that context. Where a panel's settings, tools and these actions sit is design
+  note DN-06.
   - **Timeline:** everything plotted against time. Each parameter is a lane with its own
     y-axis, stacked on one shared time axis and cursor; error bars on overview levels;
     lines coloured by pack or, across all lanes, by a chosen third parameter (Z);
@@ -447,9 +448,8 @@ the client only shows their consequences.
     grouped into measured and derived, with recently used parameters first. A **pack
     selector** chooses which packs are shown; colour by pack is the default. Plotting
     one pack against another uses a multi-pack model's outputs.
-  - **Map:** projection and overlays in its settings, with **Draw area** always
-    visible; runtime-switchable
-    projections incl. polar; track; climatology heatmap as polygons; annotations;
+  - **Map:** runtime-switchable
+    projections incl. polar; drawing an area (FR-45); track; climatology heatmap as polygons; annotations;
     basemap; canvas fallback without WebGL. **[S 7]**
   - **Annotations Gantt** with a list for non-temporal annotations.
   - **Data table:** exact values, linked selection, a pack column and pack selector.
@@ -835,8 +835,9 @@ the requirements on testing:
 - Relative-context chains: deferred.
 - All [proposed] values to be confirmed by the owner; reference hardware (NFR-01) and
   support term (NFR-13) to be set.
-- Traceability to sources: each requirement to gain a "source" reference (decision,
-  spike or journey) in a later revision.
+- Traceability to sources: section 11 names each requirement's source. Requirements
+  whose only source is the founding draft are still to be confirmed with an analyst or a
+  scientist, and every priority there is [proposed].
 
 ## 10. Deliberate exclusions
 
@@ -847,3 +848,157 @@ sandboxing of scientist models (scientists are trusted); GDAL; DuckDB; segment s
 observation data; IE11 and Edge Legacy; CSV upload or drag-and-drop import; a
 diagnostics-bundle button; capturing browser errors into server logs; analysts editing
 model annotations; automatic backups.
+
+---
+
+## 11. Priorities and sources
+
+**Every priority in this section is [proposed]** until the owner signs it off. None has
+been reviewed by an analyst or a scientist. The section covers the functional,
+non-functional and operational requirements. Constraints (CON) are given, architecture
+items (AR) are design decisions traced to decision records and spikes, and verification
+requirements (V) are about how the work is checked; none of those is prioritised here.
+
+| Priority | Meaning | Count |
+|---|---|---|
+| Must | Without it an analyst cannot find and characterise features in a trip, a scientist cannot add a model, or data could be wrong or lost | 65 |
+| Should | Clear value, but the work can go on without it; the first place to simplify | 28 |
+| Could | Convenience or polish; a candidate to remove if it costs upkeep | 4 |
+
+**What the owner said** (interview, 26 December 2026). The priorities were first
+proposed without the owner, then regraded from five answers:
+
+1. Analysts doing real work, scientists running models, the whole path end to end and
+   the company trusting the result are **all essential** for the first release.
+2. Presets, saved queries, data-of-interest records and session restore are **all
+   wanted**; none is to be given up for another.
+3. Asked what they would be least sorry to lose, the owner chose the **demonstration
+   tools**, over onboarding and polish, and over analysis in the browser.
+4. On months of data, **speed comes first**: bucket filtering is enough for long
+   periods, and exact filtering keeps its 31-day limit.
+5. Models change **a few times a year**: versions and checks before a model is accepted
+   are essential; partial builds are not.
+
+The trend: **the owner values the features.** Savings are to be found in demonstration
+tools, simpler code, documents and tests, and not by removing what analysts and
+scientists use. The "Basis" column says how far each priority rests on those answers:
+
+| Basis | Meaning | Count |
+|---|---|---|
+| Owner, answer n | The answer speaks to this requirement | 11 |
+| Follows the owner's trend | Not asked about, but graded as the answers point: a feature a user would use is at least Should | 7 |
+| Proposed | The author's judgement alone | 79 |
+
+A requirement that bundles parts of different priority takes the priority of its main
+part, and the note names the part that differs. Such requirements are candidates to
+split; a split adds new IDs and keeps the old one.
+
+**Sources.** "Founding draft" is version 1.0 of this document (10 December 2026), written
+from design work and two reviews before any analyst or scientist had used the software
+(`docs/history.md`). A requirement whose only source is the founding draft **has not been
+traced to a user**: 46 of the 97 below are in that position, and 5 more
+came from a review for gaps and were raised by no user. "Owner" is a dated decision of the project owner.
+"System specification" means the behaviour was first written down in `docs/spec/` from
+what the software did. Spikes are in `docs/delivery-plan.md` §6.
+
+| ID | Requirement | Priority | Basis of the priority | Source | Note |
+|---|---|---|---|---|---|
+| FR-01 | Choosing a trip | Must | Proposed | Founding draft; Owner, 18 December 2026 (browse anywhere on the PC) |  |
+| FR-02 | Trip preview | Must | Proposed | Founding draft; Owner, 21 December 2026 (quick look) | The size estimate and the free-space warning are Should. |
+| FR-03 | Trip identity and duplicates | Must | Proposed | Founding draft |  |
+| FR-04 | Import pipeline | Must | Proposed | Founding draft; Spike 4 |  |
+| FR-05 | Sensor packs | Must | Proposed | Decision record 0007 (owner) |  |
+| FR-06 | Row quarantine | Must | Proposed | Founding draft |  |
+| FR-07 | Source retention | Must | Proposed | Founding draft |  |
+| FR-08 | Completion never takes the screen | Should | Proposed | Founding draft | The need is to learn that an import ended; how it is announced is free. |
+| FR-09 | Job control | Must | Proposed | Founding draft | Cancel is Must for long trips. Queuing a second build is Should. |
+| FR-10 | Builds and partial builds | Should | Owner, answer 5 | Founding draft | Models change a few times a year. |
+| FR-11 | Stale datasets | Must | Proposed | Founding draft; Owner, 24 December 2026 (which datasets a registry change marks) | Follows from "nothing is changed silently". |
+| FR-12 | Climatology comparison | Must | Proposed | Founding draft; Spike 8 | Named in the purpose. |
+| FR-13 | Dataset catalogue | Must | Proposed | Founding draft; Decision record 0009 (owner) | Loaded or not loaded is Should. |
+| FR-14 | Relabel and delete | Must | Proposed | Founding draft | Keeping annotations of a deleted dataset is Should. |
+| FR-15 | Backup and restore | Must | Proposed | Founding draft; Owner, 24 December 2026 |  |
+| FR-16 | Climatology | Must | Proposed | Founding draft; Spike 8 | Reload without a restart is Could. |
+| FR-17 | Parameter mapping | Should | Proposed | Founding draft; Owner, 17 December 2026 (no unit conversion) | The owner expects sensors and media to change little, so editing the mapping will be rare. |
+| FR-18 | Basemap | Must | Proposed | Founding draft |  |
+| FR-19 | Model descriptor and provenance | Must | Owner, answer 5 | Founding draft; Owner, 24 December 2026 | Versions and checks before a model is accepted. |
+| FR-20 | Registration and registry changes | Must | Owner, answer 5 | Founding draft; Owner, 24 December 2026 | Reverting to an earlier registered version is Could (proposed): re-registering the old script does the same. |
+| FR-21 | Registration isolation and timing | Must | Owner, answer 5 | Founding draft |  |
+| FR-22 | Chunked execution and scope | Must | Proposed | Founding draft; Decision record 0007 (owner) |  |
+| FR-23 | Data passing and alignment | Must | Proposed | Decision record 0007 (owner) |  |
+| FR-24 | When models run | Must | Proposed | Founding draft | Cold start as a trigger follows FR-28. |
+| FR-25 | Isolation | Must | Proposed | Founding draft; Spike 5 |  |
+| FR-26 | Model development | Must | Proposed | Founding draft |  |
+| FR-27 | Reference data for models | Should | Proposed | Founding draft | Models must reach climatology. That it is through the EDR interface is a design choice. |
+| FR-28 | Cold start | Could | Proposed | Founding draft | Not covered by the interview. With models changing a few times a year, rerunning from a chosen time will be rare. It is the widest optional feature: the variant runs through queries, the catalogue, jobs and every panel. |
+| FR-29 | Contexts | Must | Proposed | Founding draft; Decision record 0009 (owner) | Relative contexts are Could: chains are already deferred, and a second absolute context covers most comparisons. |
+| FR-30 | Time window | Must | Proposed | Founding draft; Decision record 0009 (owner); Owner, 24 December 2026 (gestures) | Typed times and the slider are Must. Wheel and drag gestures are Should. |
+| FR-31 | Resolution display | Must | Proposed | Founding draft | An analyst must know when values are summaries. |
+| FR-32 | Filter Builder | Must | Proposed | Founding draft; Decision record 0005 and Decision record 0009 (owner); Owner, 24 December 2026 (missing values, invalid filters); Spikes 1 and 3 | Groups to any depth are Should. |
+| FR-33 | Parameter slider panel | Should | Proposed | Founding draft; Decision record 0009 (owner) | A quicker way to do what FR-32 already does. |
+| FR-34 | Exact filtering on overview levels | Should | Owner, answer 4 | Founding draft; Owner, 24 December 2026; reopened by the owner, 25 December 2026 | Speed first: bucket filtering is enough for long periods, and exact filtering keeps its 31-day limit. |
+| FR-35 | Panels | Must | Proposed | Founding draft; Decision record 0009 and Decision record 0010 (owner); Spike 7 | Timeline, Scatter plot, Map, Data table and Annotations are Must. Statistics follows FR-43. Canvas fallback is Could. |
+| FR-36 | Derived parameters | Must | Proposed | Founding draft | Named in the purpose: models become first-class data. |
+| FR-37 | Display conventions | Should | Follows the owner's trend | Founding draft; Owner, 24 December 2026 (zone-less times are UTC) | Units and UTC are Must. |
+| FR-38 | Undo | Should | Follows the owner's trend | Founding draft |  |
+| FR-39 | Keyboard shortcuts | Should | Follows the owner's trend | Founding draft |  |
+| FR-40 | Guided walkthroughs | Should | Follows the owner's trend | Founding draft | The completeness test makes every panel change touch a tour; that test is a candidate to simplify, the tours are not. |
+| FR-41 | Replay | Must | Proposed | Founding draft | Named in the purpose. |
+| FR-42 | Replay display | Should | Proposed | Founding draft |  |
+| FR-43 | Browser enrichments | Should | Follows the owner's trend | Founding draft; Spike 9 |  |
+| FR-44 | Contiguous runs | Must | Proposed | Founding draft | A correctness rule wherever FR-43 exists. |
+| FR-45 | Creating annotations | Must | Proposed | Founding draft; Spike 1 |  |
+| FR-46 | Notes and tags | Must | Proposed | Founding draft; Owner, 24 December 2026 (tag case) | Rename and merge are Could. |
+| FR-47 | Model annotations | Must | Proposed | Founding draft |  |
+| FR-48 | Presets | Should | Owner, answer 2 | Founding draft | The owner wants presets, saved queries, data-of-interest records and session restore all kept. Whether the three tasks fit presets is still open (section 9). |
+| FR-49 | Browser persistence | Must | Proposed | Founding draft | Export and import are the only backup of browser-held work. |
+| FR-50 | Status footer | Should | Proposed | Founding draft | What it shows with several contexts is open (section 9). |
+| FR-51 | Status panel | Must | Proposed | Founding draft | The only view of a long build. |
+| FR-52 | Server logs | Must | Proposed | Founding draft |  |
+| FR-53 | Client errors | Should | Proposed | Founding draft |  |
+| FR-54 | Copy state | Should | Follows the owner's trend | Founding draft | A fifth way to keep a view, beside the four of FR-48. |
+| FR-55 | Panel images | Should | Proposed | Founding draft |  |
+| FR-56 | Annotation export | Must | Proposed | Founding draft | The only way results leave the app. One of the two formats would do. |
+| FR-57 | No observation export | Must | Proposed | Founding draft | A boundary, not a feature. |
+| FR-58 | Trace events and inspect routes | Could | Owner, answer 3 | Decision record 0008 (awaiting sign-off); Owner, 19 December 2026 | The owner ranks demonstration tools lowest. Serves demonstration and review, not analysis. |
+| FR-59 | Saved queries (favourites) | Should | Owner, answer 2 | Owner, 24 December 2026 (decided in discussion) | See FR-48. |
+| FR-60 | Data-of-interest records | Should | Owner, answer 2 | Owner, 24 December 2026 (decided in discussion) | See FR-48. |
+| FR-61 | Session restore | Should | Owner, answer 2 | Owner, 24 December 2026 (decided in discussion) | See FR-48. |
+| FR-62 | Window bounds | Must | Proposed | System specification; confirmed by the owner, 25 December 2026 |  |
+| FR-63 | Overview buckets | Must | Proposed | System specification; confirmed by the owner, 25 December 2026 |  |
+| FR-64 | Bucket position | Must | Proposed | System specification; confirmed by the owner, 25 December 2026 |  |
+| FR-65 | Circular and categorical statistics | Must | Proposed | System specification; confirmed by the owner, 25 December 2026 |  |
+| FR-66 | Bucket filtering | Must | Proposed | System specification; confirmed by the owner, 25 December 2026 |  |
+| FR-67 | Climatology lookup and anomaly | Must | Proposed | System specification; waits for the scientists |  |
+| FR-68 | Gaps | Must | Proposed | System specification; confirmed by the owner, 25 December 2026 |  |
+| FR-69 | Trip file layout | Must | Proposed | System specification; waits for real files |  |
+| FR-70 | Resolution of last resort | Must | Proposed | System specification; confirmed by the owner, 25 December 2026 |  |
+| FR-71 | Alignment details | Must | Proposed | System specification; confirmed by the owner, 25 December 2026 |  |
+| FR-72 | Enrichment definitions | Should | Proposed | System specification; waits for the scientists | Follows FR-43, part by part. |
+| FR-73 | Size limits | Should | Proposed | System specification; waits for real data and hardware |  |
+| FR-74 | Measuring the exact-filter limit | Should | Owner, answer 4 | System specification; waits for FR-34 | Follows FR-34. |
+| FR-75 | Checking the clock assumption | Should | Proposed | Gap review, 24 December 2026 (not raised by a user); waits for real data | Not built. |
+| FR-76 | Implausible positions | Could | Proposed | Gap review, 24 December 2026 (not raised by a user); waits for real data | Not built. |
+| FR-77 | Annotation content | Must | Proposed | Gap review, 24 December 2026 (not raised by a user); Owner, 25 December 2026 (area in the CSV); waits for the analysts |  |
+| FR-78 | Local time | Should | Follows the owner's trend | Gap review, 24 December 2026 (not raised by a user); confirmed by the owner, 25 December 2026 | Not built. Follows the local-time switch of FR-37. |
+| FR-80 | Housekeeping | Could | Proposed | Gap review, 24 December 2026 (not raised by a user); waits for the lab PC | Partly built. |
+| NFR-01 | Reference configuration | Must | Proposed | Founding draft |  |
+| NFR-02 | Window performance | Must | Proposed | Founding draft; Spikes 1, 2, 3 and 6 |  |
+| NFR-03 | Import performance | Must | Proposed | Founding draft; Spikes 3 and 5 | Written for a year in one trip; the owner now expects trips of several months. |
+| NFR-04 | Offline portable install | Must | Proposed | Founding draft; Spike 10 |  |
+| NFR-05 | User data survives upgrades | Must | Proposed | Founding draft |  |
+| NFR-06 | Model resilience | Must | Proposed | Founding draft |  |
+| NFR-07 | Determinism | Must | Proposed | Founding draft |  |
+| NFR-08 | Browser support | Must | Proposed | Founding draft | Canvas fallback without WebGL is Could. |
+| NFR-09 | Local binding | Must | Proposed | Founding draft |  |
+| NFR-10 | Port in use | Should | Proposed | Founding draft |  |
+| NFR-11 | Local-request guard | Must | Proposed | Founding draft |  |
+| NFR-12 | Pinned dependencies | Must | Proposed | Founding draft; Owner, 25 December 2026 |  |
+| NFR-13 | Runtime lifetime | Should | Proposed | Founding draft |  |
+| NFR-14 | Performance as a tracked risk | Should | Proposed | Founding draft |  |
+| OPS-01 | Portable app folder | Must | Proposed | Founding draft |  |
+| OPS-02 | User data folder | Must | Proposed | Founding draft |  |
+| OPS-03 | Launcher | Must | Proposed | Founding draft |  |
+| OPS-04 | Upgrade and rollback | Must | Proposed | Founding draft | The "reset browser data" launcher option is Should. |
+
+Withdrawn requirements (FR-79, NFR-15) have no priority.

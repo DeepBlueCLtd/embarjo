@@ -284,7 +284,13 @@ const GROUPS = [
   ],
   [
     'Design',
-    ['docs/architecture.md', 'docs/api-contract.md', /^docs\/decisions\//, /^docs\/spikes\//],
+    [
+      'docs/architecture.md',
+      'docs/design-notes.md',
+      'docs/api-contract.md',
+      /^docs\/decisions\//,
+      /^docs\/spikes\//,
+    ],
   ],
   [
     'System specification',
