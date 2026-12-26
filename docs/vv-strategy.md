@@ -74,7 +74,11 @@ features.
   tests run against this browser build as a third target, beside the mock and the
   service. It verifies the system's logic on Pyodide's library versions, not the product
   on Windows; the page says so (decision record 0008). Built in steps: the backend and a
-  page that proves it on a device first, then the tour and inspectors.
+  page that proves it on a device first, then the tour and inspectors. A second page, the
+  **query bench**, is for checking answers by eye: the reader sets a query's inputs on a
+  map and sees the request, the reply and the answer drawn. It starts with the EDR query
+  types of the climatology collection (position, radius, area, cube, trajectory), and sends the types the
+  service does not offer so that its refusal can be seen.
 
 - **VV-15 Independent answers** (SRD V-13). The service's numeric answers are checked against
   expected values that do not come from the service. A second calculator

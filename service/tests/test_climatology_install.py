@@ -153,6 +153,52 @@ def test_install_reloads_the_collection_and_marks_datasets_stale(
     np.testing.assert_allclose(clim, 13.485, atol=1e-6)  # March, 48.5 N cell
 
 
+def test_radius_and_trajectory_on_an_installed_grid(live: Live, tmp_path: Path) -> None:
+    """[FR-12] [FR-16] on an installed grid a radius takes the grid's own cells and a path
+    has no value where the grid has no cell or the file no value."""
+    nc = write_nc(tmp_path / "clim.nc")
+    assert live.execute("climatology-install", {"path": str(nc)}).json()["ok"] is True
+    # At 48.5 N one degree of longitude is 73.7 km and one of latitude 111.2 km, so 120 km
+    # reaches the four neighbours and not the corners (133 km).
+    radius = live.http.get(
+        "/collections/climatology/radius",
+        params={
+            "coords": "POINT(-16.5 48.5)",
+            "within": "120",
+            "within-units": "km",
+            "datetime": "2026-03-02T00:00:00Z",
+        },
+    ).json()
+    assert radius["domain"]["axes"]["composite"]["values"] == [
+        [-16.5, 47.5],
+        [-17.5, 48.5],
+        [-16.5, 48.5],
+        [-15.5, 48.5],
+        [-16.5, 49.5],
+    ]
+    assert radius["ranges"]["temperature"]["values"] == [13.475, 13.485, 13.485, 13.485, 13.495]
+    # A point in a cell, in the land cell, and outside the grid; March then December.
+    path = live.http.get(
+        "/collections/climatology/trajectory",
+        params={
+            "coords": "LINESTRINGM(-16.4 48.6 1772409600,-17.4 47.4 1772409600,0 0 1798761599)"
+        },
+    ).json()
+    assert path["ranges"]["temperature"]["values"] == [13.485, None, None]
+    far = live.http.get(
+        "/collections/climatology/radius",
+        params={"coords": "POINT(0 0)", "within": "50", "within-units": "km"},
+    ).json()
+    assert far["domain"]["axes"]["composite"]["values"] == []
+    assert far["ranges"]["temperature"] == {
+        "type": "NdArray",
+        "dataType": "float",
+        "axisNames": ["t", "composite"],
+        "shape": [12, 0],
+        "values": [],
+    }
+
+
 def test_rejected_files_change_nothing(live: Live, tmp_path: Path) -> None:
     """[FR-16] wrong variables, units or grid are rejected with reasons; the climatology in
     use stays."""

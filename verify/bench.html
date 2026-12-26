@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>embarjo verification environment: EDR query bench</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font:
+          15px/1.45 system-ui,
+          sans-serif;
+        margin: 0 auto;
+        max-width: 78rem;
+        padding: 0.75rem;
+        color: #1b2733;
+        background: #fff;
+      }
+      h1 {
+        font-size: 1.25rem;
+        margin: 0 0 0.25rem;
+      }
+      h2 {
+        font-size: 1rem;
+        margin: 1rem 0 0.35rem;
+      }
+      p {
+        margin: 0.35rem 0;
+      }
+      .note {
+        background: #fff6dd;
+        border-left: 4px solid #d9a400;
+        padding: 0.4rem 0.7rem;
+        margin: 0.5rem 0;
+        font-size: 0.9rem;
+      }
+      .muted {
+        color: #5a6b7a;
+        font-size: 0.88rem;
+      }
+      #state {
+        font-weight: 600;
+      }
+      button,
+      select,
+      input,
+      textarea {
+        font: inherit;
+      }
+      #within {
+        width: 6.5rem;
+        min-height: 2.5rem;
+        padding: 0 0.4rem;
+      }
+      button {
+        min-height: 2.5rem;
+        padding: 0.35rem 0.8rem;
+        border: 1px solid #9fb0bf;
+        border-radius: 0.4rem;
+        background: #f3f6f9;
+        color: inherit;
+      }
+      button[aria-pressed='true'] {
+        background: #0b5cad;
+        border-color: #0b5cad;
+        color: #fff;
+      }
+      button:disabled {
+        opacity: 0.5;
+      }
+      button.primary {
+        background: #0b5cad;
+        border-color: #0b5cad;
+        color: #fff;
+        font-weight: 600;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        align-items: center;
+        margin: 0.4rem 0;
+      }
+      .types button.refused {
+        border-style: dashed;
+      }
+      .layout {
+        display: grid;
+        gap: 0 1.25rem;
+      }
+      @media (min-width: 900px) {
+        .layout {
+          grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+          align-items: start;
+        }
+      }
+      #map {
+        display: block;
+        width: 100%;
+        height: min(62vh, 26rem);
+        border: 1px solid #9fb0bf;
+        border-radius: 0.4rem;
+        touch-action: none;
+        background: #eaf2f8;
+      }
+      label.check {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        min-height: 2.25rem;
+        padding-right: 0.6rem;
+      }
+      select {
+        min-height: 2.5rem;
+        padding: 0 0.4rem;
+      }
+      #request {
+        width: 100%;
+        min-height: 5.5rem;
+        font:
+          13px/1.4 ui-monospace,
+          monospace;
+        padding: 0.5rem;
+        border: 1px solid #9fb0bf;
+        border-radius: 0.4rem;
+        overflow-wrap: anywhere;
+      }
+      #status.ok {
+        color: #136c2e;
+      }
+      #status.refused {
+        color: #a12a1c;
+      }
+      #status {
+        font-weight: 600;
+      }
+      #notes {
+        margin: 0.35rem 0;
+        padding-left: 1.2rem;
+      }
+      #notes li.good::marker {
+        content: '✓ ';
+        color: #136c2e;
+      }
+      #notes li.bad::marker {
+        content: '✗ ';
+        color: #a12a1c;
+      }
+      #notes li.see::marker {
+        content: '• ';
+      }
+      #legend {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.88rem;
+      }
+      #legend .bar {
+        flex: 1;
+        max-width: 14rem;
+        height: 0.8rem;
+        border-radius: 0.2rem;
+        background: linear-gradient(
+          to right,
+          rgb(68, 1, 84),
+          rgb(59, 82, 139),
+          rgb(33, 145, 140),
+          rgb(94, 201, 98),
+          rgb(253, 231, 37)
+        );
+      }
+      #series svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-width: 34rem;
+      }
+      pre {
+        font:
+          12px/1.4 ui-monospace,
+          monospace;
+        background: #f3f6f9;
+        padding: 0.5rem;
+        margin: 0.35rem 0;
+        max-height: 24rem;
+        overflow: auto;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      table {
+        border-collapse: collapse;
+        margin: 0.4rem 0;
+        font-size: 0.88rem;
+      }
+      td,
+      th {
+        border: 1px solid #c9d3dc;
+        padding: 0.25rem 0.5rem;
+        text-align: left;
+        vertical-align: top;
+      }
+      summary {
+        cursor: pointer;
+        padding: 0.5rem 0;
+        font-weight: 600;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>EDR query bench</h1>
+    <p class="muted">
+      Choose a query type, set its inputs on the map, and read the request, the service's reply and
+      the answer drawn. The requests go to the <strong>real service</strong>, running in this tab in
+      a Python interpreter compiled for the browser; nothing is mocked and nothing leaves the tab.
+    </p>
+    <p class="note">
+      All data here is <strong>synthetic</strong>: a climatology made from a formula. This checks
+      the service's logic, not the installed product: its Python libraries are Pyodide's builds.
+    </p>
+    <p id="state" data-testid="state">Starting Python…</p>
+
+    <div class="layout">
+      <div>
+        <h2>1. Query type</h2>
+        <div class="row types" id="types"></div>
+        <p class="muted" id="hint"></p>
+
+        <canvas id="map" data-testid="map"></canvas>
+        <div class="row">
+          <button id="zin" aria-label="Zoom in">+</button>
+          <button id="zout" aria-label="Zoom out">−</button>
+          <button id="world">World</button>
+          <button id="fit">Fit answer</button>
+          <button id="undo" hidden>Undo point</button>
+          <button id="clear" hidden>Clear shape</button>
+        </div>
+        <div class="row" id="within-row" hidden>
+          <span class="muted">Within</span>
+          <input
+            id="within"
+            type="number"
+            min="0"
+            step="any"
+            inputmode="decimal"
+            aria-label="Distance"
+          />
+          <select id="units" aria-label="Unit of distance">
+            <option value="km">km</option>
+            <option value="nmi">nautical miles</option>
+            <option value="m">m</option>
+          </select>
+        </div>
+        <div class="row">
+          <span class="muted">A tap on the map</span>
+          <button id="mode-set" aria-pressed="true">sets the input</button>
+          <button id="mode-read" aria-pressed="false">reads a cell</button>
+        </div>
+        <p id="readout" data-testid="readout" class="muted"></p>
+        <div id="draw" hidden>
+          <div class="row">
+            <span class="muted">Drawn:</span>
+            <select id="show-param" aria-label="Parameter drawn"></select>
+            <button id="prev" aria-label="Earlier month">◀</button>
+            <select id="show-month" aria-label="Month drawn"></select>
+            <button id="next" aria-label="Later month">▶</button>
+          </div>
+          <div id="legend">
+            <span id="lo"></span><span class="bar"></span><span id="hi"></span>
+            <span class="muted">grey: no value</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2>2. Request</h2>
+        <div class="row" id="params"></div>
+        <div class="row">
+          <span class="muted">Months</span>
+          <select id="from" aria-label="First month"></select>
+          <span class="muted">to</span>
+          <select id="to" aria-label="Last month"></select>
+        </div>
+        <textarea
+          id="request"
+          data-testid="request"
+          spellcheck="false"
+          autocapitalize="off"
+        ></textarea>
+        <div class="row">
+          <button id="send" class="primary" disabled>Send</button>
+          <span class="muted">Edit the request by hand to try anything, then press Send.</span>
+        </div>
+
+        <h2>3. Reply</h2>
+        <p id="status" data-testid="status"></p>
+        <p id="summary" data-testid="summary"></p>
+        <ul id="notes" data-testid="notes"></ul>
+        <div id="series" data-testid="series"></div>
+        <p id="trace" data-testid="trace" class="muted"></p>
+        <details>
+          <summary>Raw reply</summary>
+          <pre id="raw" data-testid="raw"></pre>
+          <button id="raw-all" hidden>Show all of it</button>
+        </details>
+
+        <h2>Climatology in use</h2>
+        <p id="field" data-testid="field" class="muted"></p>
+        <div class="row">
+          <button id="install" hidden disabled>Install the synthetic NetCDF file</button>
+        </div>
+        <p class="muted" id="install-note" hidden>
+          The file covers 30° to 85° N, 46° W to 16° E only, so queries outside it show how the
+          service answers where a grid has no cell. Reload the page to go back to the formula.
+        </p>
+      </div>
+    </div>
+
+    <h2>Query types of the standard</h2>
+    <table>
+      <tr>
+        <th>Type</th>
+        <th>Asks for</th>
+        <th>This service</th>
+      </tr>
+      <tr>
+        <td>position</td>
+        <td>Values at one place</td>
+        <td>Answers</td>
+      </tr>
+      <tr>
+        <td>area</td>
+        <td>Values inside a shape</td>
+        <td>Answers</td>
+      </tr>
+      <tr>
+        <td>cube</td>
+        <td>Values inside a box</td>
+        <td>Answers</td>
+      </tr>
+      <tr>
+        <td>radius</td>
+        <td>Values of the cells within a distance of a place</td>
+        <td>Answers</td>
+      </tr>
+      <tr>
+        <td>trajectory</td>
+        <td>The value at each point of a path</td>
+        <td>Answers</td>
+      </tr>
+      <tr>
+        <td>corridor</td>
+        <td>Values within a width of a path</td>
+        <td>Not offered</td>
+      </tr>
+      <tr>
+        <td>locations</td>
+        <td>Values at a named place</td>
+        <td>Not offered</td>
+      </tr>
+      <tr>
+        <td>items</td>
+        <td>Stored items by identifier</td>
+        <td>Not offered</td>
+      </tr>
+      <tr>
+        <td>instances</td>
+        <td>Versions of the collection</td>
+        <td>Not offered</td>
+      </tr>
+    </table>
+    <p class="muted">
+      The types marked "Not offered" can still be chosen above: the bench sends a well-formed
+      request and shows the service's real refusal.
+    </p>
+    <script type="module" src="/src/bench/main.ts"></script>
+  </body>
+</html>

@@ -913,6 +913,117 @@ export function defineContractTests(target: Target): void {
       expect(cov.type).toBe('Coverage');
       expect(cov.ranges.temperature.values).toHaveLength(12);
     });
+    test('[FR-12] climatology EDR radius: the cells whose centre is within the distance, south to north then west to east', async () => {
+      const meta = await c.getJson('/collections/climatology');
+      expect(Object.keys(meta.data_queries)).toEqual([
+        'position',
+        'radius',
+        'area',
+        'cube',
+        'trajectory',
+      ]);
+      const at = '/collections/climatology/radius?coords=POINT(0.5 0.5)';
+      const cov = await c.getJson(
+        `${at}&within=120&within-units=km&datetime=2026-08-01T00:00:00Z/2026-09-01T00:00:00Z`,
+      );
+      expect(cov.domain.domainType).toBe('MultiPointSeries');
+      expect(cov.domain.axes.t.values).toEqual(['2000-08-15T00:00:00Z', '2000-09-15T00:00:00Z']);
+      expect(cov.domain.axes.composite).toEqual({
+        dataType: 'tuple',
+        coordinates: ['x', 'y'],
+        values: [
+          [0.5, -0.5],
+          [-0.5, 0.5],
+          [0.5, 0.5],
+          [1.5, 0.5],
+          [0.5, 1.5],
+        ],
+      });
+      // Worked by hand from the synthetic field's formula: months outermost.
+      expect(cov.ranges.salinity).toMatchObject({
+        axisNames: ['t', 'composite'],
+        shape: [2, 5],
+        values: [35.0, 35.2, 35.2, 35.2, 35.199, 35.013, 35.187, 35.187, 35.187, 35.186],
+      });
+      expect(cov.ranges.temperature.values.slice(0, 5)).toEqual([
+        25.36, 30.34, 30.36, 30.381, 30.06,
+      ]);
+      // One degree of latitude is 111.195 km: 60 nautical miles (111.12 km) falls short.
+      const near = await c.getJson(`${at}&within=60&within-units=nmi`);
+      expect(near.domain.axes.composite.values).toEqual([[0.5, 0.5]]);
+      // Across the 180° meridian, and over a pole.
+      const far = await c.getJson(
+        '/collections/climatology/radius?coords=POINT(179.9 0.5)&within=120000&within-units=m',
+      );
+      expect(far.domain.axes.composite.values).toEqual([
+        [179.5, -0.5],
+        [-179.5, 0.5],
+        [179.5, 0.5],
+        [179.5, 1.5],
+      ]);
+      const pole = await c.getJson(
+        '/collections/climatology/radius?coords=POINT(0 90)&within=120&within-units=km',
+      );
+      expect(pole.ranges.salinity.shape).toEqual([12, 360]);
+      for (const bad of ['&within=0&within-units=km', '&within=10', '&within=10&within-units=mi'])
+        expect((await c.send('GET', at + bad)).status).toBe(400);
+      const huge = await c.send('GET', `${at}&within=20000&within-units=km`);
+      expect(huge.status).toBe(400);
+      expect((await huge.json()).code).toBe('TooLarge');
+    });
+    test('[FR-12] climatology EDR trajectory: the value at each point of a path, for its own month or for one month', async () => {
+      const base = '/collections/climatology/trajectory?coords=';
+      // 1 Aug 2026, 10 Feb 2027 12:00 and the last second of 2026, in epoch seconds.
+      const timed = await c.getJson(
+        `${base}LINESTRINGM(-16.2 48.5 1785542400,-15.1 49.2 1802260800,3.7 -10.4 1798761599)&parameter-name=temperature`,
+      );
+      expect(timed.domain.domainType).toBe('Trajectory');
+      expect(timed.domain.axes.composite).toEqual({
+        dataType: 'tuple',
+        coordinates: ['t', 'x', 'y'],
+        values: [
+          ['2026-08-01T00:00:00Z', -16.2, 48.5],
+          ['2027-02-10T12:00:00Z', -15.1, 49.2],
+          ['2026-12-31T23:59:59Z', 3.7, -10.4],
+        ],
+      });
+      // Worked by hand from the synthetic field's formula: August, February, December.
+      expect(timed.ranges).toEqual({
+        temperature: {
+          type: 'NdArray',
+          dataType: 'float',
+          axisNames: ['composite'],
+          shape: [3],
+          values: [15.646, 10.36, 26.173],
+        },
+      });
+      const plain = await c.getJson(
+        `${base}LINESTRING(-16.2 48.5,-15.1 49.2,3.7 -10.4)&datetime=2026-03-09T00:00:00Z`,
+      );
+      expect(plain.domain.axes.composite.values.map((v: unknown[]) => v[0])).toEqual(
+        Array(3).fill('2000-03-15T00:00:00Z'),
+      );
+      expect(plain.ranges.temperature.values).toEqual([10.981, 10.695, 27.088]);
+      expect(plain.ranges.salinity.values).toEqual([34.34, 34.32, 35.147]);
+      // Each point agrees with the position query for the same place and month.
+      const point = await c.getJson(
+        '/collections/climatology/position?coords=POINT(3.7 -10.4)&datetime=2026-03-09T00:00:00Z',
+      );
+      expect(point.ranges.temperature.values).toEqual([27.088]);
+      for (const bad of [
+        'LINESTRING(0 0,1 1)',
+        'LINESTRING(0 0,1 1)&datetime=2026-01-01T00:00:00Z/2026-03-01T00:00:00Z',
+        'LINESTRINGM(0 0 1785542400,1 1 1785542401)&datetime=2026-01-01T00:00:00Z',
+        'LINESTRING(0 0)&datetime=2026-01-01T00:00:00Z',
+        'LINESTRING(0 0,1 x)&datetime=2026-01-01T00:00:00Z',
+        'LINESTRINGM(0 0 1785542400,1 1 4102444801)',
+        'LINESTRING(0 0,1 1)&datetime=2026-01-01T00:00:00Z&parameter-name=oxygen',
+      ]) {
+        const res = await c.send('GET', base + bad);
+        expect(res.status, bad).toBe(400);
+        expect((await res.json()).code).toBe('InvalidParameter');
+      }
+    });
   });
   // The verification extension (contract §9). The target is started with it enabled; that
   // it is off by default is tested per implementation.

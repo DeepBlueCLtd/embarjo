@@ -509,15 +509,17 @@ function buildLanding() {
         docs: has('docs/index.html'),
         report: has('report/index.html'),
         verify: has('verify/index.html'),
+        bench: has('verify/bench.html'),
       };
     })
     .sort((a, b) => rank(a.d) - rank(b.d));
-  const card = ({ d, meta, app, docs, report, verify }) => {
+  const card = ({ d, meta, app, docs, report, verify, bench }) => {
     const links = [
       app && `<a href="${d}/">App preview</a>`,
       docs && `<a href="${d}/docs/">Documentation</a>`,
       report && `<a href="${d}/report/">Release report</a>`,
       verify && `<a href="${d}/verify/">Service in the browser</a>`,
+      bench && `<a href="${d}/verify/bench.html">EDR query bench</a>`,
     ].filter(Boolean);
     const pr = /^pr-(\d+)$/.exec(d)?.[1];
     const heading = d === 'main' ? 'main' : pr ? `PR ${pr}` : d;

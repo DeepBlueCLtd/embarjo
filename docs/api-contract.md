@@ -1,4 +1,4 @@
-# UUV Display Retrofit — API contract (draft v0.13)
+# UUV Display Retrofit — API contract (draft v0.14)
 
 **Status:** Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
@@ -9,7 +9,7 @@ our own implementation too.** The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to `docs/srd.md` v1.1.
 **Base URL:** `http://127.0.0.1:8743/` (fixed origin). All responses JSON unless stated.
-**API version:** reported in the landing page as `x-uuv-api-version: 0.13`.
+**API version:** reported in the landing page as `x-uuv-api-version: 0.14`.
 
 Items marked **[vendor]** are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked **[verify]** are details to confirm in the
@@ -174,9 +174,22 @@ client-side.
 ### 2.8 `climatology` — OGC API – EDR (our own code, decision record 0006)
 - `GET /collections/climatology` lists parameters, units, the grid's extent, the monthly
   time axis and `x-uuv-climatology-version` **[vendor]**.
-- Queries used: `position`, `area`, `cube` (CoverageJSON). Time is month-of-year. Cells
-  are those of the installed grid (the synthetic field's 1° grid until one is installed);
-  a cell with no value (land) is `null`.
+- Queries: `position`, `radius`, `area`, `cube`, `trajectory` (CoverageJSON). Time is
+  month-of-year. Cells are those of the installed grid (the synthetic field's 1° grid
+  until one is installed); a cell with no value (land) is `null`. Values are never
+  interpolated: a place takes the value of the cell that holds it.
+
+  | Query | Parameters | Answer |
+  |---|---|---|
+  | `position` | `coords=POINT(lon lat)` | `PointSeries`: the months at the place |
+  | `radius` | `coords=POINT(lon lat)`, `within` (above zero), `within-units` (`km`, `m` or `nmi`) | `MultiPointSeries`: the cells whose centre is at most that far from the place along a great circle (sphere of radius 6 371 008.8 m), as `[x, y]` tuples south to north then west to east; values by month, then cell. It crosses the 180° meridian and the poles |
+  | `area` | `coords=POLYGON((lon lat, …))` | `Grid`: the cells of the polygon's bounding box |
+  | `cube` | `bbox=west,south,east,north` | `Grid`: the cells of the box |
+  | `trajectory` | `coords=LINESTRINGM(lon lat seconds, …)`, each point with its time in epoch seconds (1970 to 2100), and no `datetime`; or `coords=LINESTRING(lon lat, …)` with `datetime` as one time | `Trajectory`: one value per point, as `[t, x, y]` tuples in the order given. A timed point takes its own UTC month and `t` is its time; an untimed path takes the one month and `t` is that month's time. Two points or more; nothing is worked out between points |
+
+  `parameter-name` (default all) and, except as said for `trajectory`, `datetime`
+  (default all 12 months) apply to each. A malformed or missing parameter is 400
+  `InvalidParameter`; more than 500 000 values per parameter is 400 `TooLarge`.
 - Models and the ingest-time comparison read the same collection through `cube`, once
   per build (FR-27).
 - Reloaded after `climatology-install` without restarting the service (FR-16).
@@ -452,3 +465,8 @@ text and no SQLite or NetCDF file, so there `sql` and `netcdf` can answer only
   columns, `pack` after `model_version` and `geometry_wkt` after `bbox_north`, so that it
   carries everything the GeoJSON export does (FR-77). Bounding-box numbers are written
   without a decimal point when whole (`48`, not `48.0`), the same on every backend.
+- **v0.14** (26 December 2026, owner's choice): the climatology collection answers two
+  more EDR query types, `radius` and `trajectory` (§2.8), and lists them in
+  `data_queries`. Nothing in the analyst client uses them yet. The details of each (the
+  units accepted, great-circle distance to cell centres, one value per point with no
+  interpolation, an untimed path needing one month) are proposals awaiting sign-off.

@@ -1,5 +1,8 @@
 """Basemap collections (contract §2.7) and the climatology EDR collection (§2.8).
 
+Five EDR query types are answered: ``position``, ``radius``, ``area``, ``cube`` and
+``trajectory``.
+
 The climatology is served by our own code (ADR 0006: the ADR 0001 fallback after Spike 8)
 over the current field: the synthetic one until a NetCDF is installed, then the installed
 file held in memory. Installing swaps ``core.field``, so the collection reloads without a
@@ -9,6 +12,7 @@ restart (FR-16). Responses match the mock's (mock/src/routes/reference.ts).
 from __future__ import annotations
 
 import json
+import math
 import re
 from functools import cache
 from typing import Any
@@ -20,11 +24,21 @@ from starlette.responses import Response
 from ..climatology import Field, GridField
 from ..core import Core, resource_root
 from ..errors import ApiError
+from ..timeutil import to_iso
 from ..web import Routes, json_response
 
 BASEMAPS = ("ne-coastline", "ne-land")
 _POINT = re.compile(r"^POINT\s*\(\s*(-?[\d.]+)\s+(-?[\d.]+)\s*\)$", re.I)
 _POLYGON = re.compile(r"^POLYGON\s*\(\((.+)\)\)$", re.I)
+_LINE = re.compile(r"^LINESTRING\s*(M?)\s*\((.+)\)$", re.I)
+_NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
+
+#: Mean radius of the Earth, in metres: distances are great circles on this sphere.
+EARTH_RADIUS_M = 6_371_008.8
+#: ``within-units`` a radius query accepts, in metres.
+UNITS = {"km": 1000.0, "m": 1.0, "nmi": 1852.0}
+#: Latest time a path's point may carry (2100-01-01), in epoch seconds.
+MAX_PATH_TIME = 4_102_444_800
 
 
 @cache
@@ -106,6 +120,64 @@ def parse_polygon_bbox(coords: str | None) -> list[float]:
     return [min(xs), min(ys), max(xs), max(ys)]
 
 
+def parse_within(within: str | None, units: str | None) -> float:
+    """The distance of a radius query, in metres."""
+    if not within or not _NUMBER.match(within) or float(within) <= 0:
+        raise ApiError(400, "InvalidParameter", "within must be a number above zero")
+    if units not in UNITS:
+        raise ApiError(400, "InvalidParameter", "within-units must be km, m or nmi")
+    return float(within) * UNITS[units]
+
+
+def parse_line(coords: str | None) -> tuple[bool, list[list[float]]]:
+    """A path's points, and whether each carries a time: ``LINESTRING(lon lat, ...)`` or
+    ``LINESTRINGM(lon lat seconds, ...)``."""
+    m = _LINE.match(coords or "")
+    bad = ApiError(
+        400,
+        "InvalidParameter",
+        "coords must be LINESTRING(lon lat, ...) or LINESTRINGM(lon lat seconds, ...), "
+        "two points or more",
+    )
+    if not m:
+        raise bad
+    timed = bool(m.group(1))
+    points: list[list[float]] = []
+    for part in m.group(2).split(","):
+        words = part.split()
+        if len(words) != (3 if timed else 2) or not all(_NUMBER.match(w) for w in words):
+            raise bad
+        points.append([float(w) for w in words])
+    if len(points) < 2:
+        raise bad
+    if timed and any(not 0 <= p[2] <= MAX_PATH_TIME for p in points):
+        raise ApiError(400, "InvalidParameter", "a point's time must lie between 1970 and 2100")
+    return timed, points
+
+
+def cells_within(f: Field, x: float, y: float, metres: float) -> tuple[Any, Any]:
+    """Centres (x then y, south to north then west to east) of the cells whose centre is
+    at most ``metres`` from the place, along a great circle."""
+    angle = metres / EARTH_RADIUS_M
+    reach = math.degrees(angle)
+    west, east = -180.0, 180.0
+    if abs(y) + reach < 90:  # the circle holds neither pole
+        turn = math.degrees(math.asin(min(1.0, math.sin(angle) / math.cos(math.radians(y)))))
+        if x - turn >= -180 and x + turn <= 180:
+            west, east = x - turn, x + turn
+    xs, ys = f.cells([west, max(-90.0, y - reach), east, min(90.0, y + reach)])
+    xs = xs[(xs >= -180) & (xs < 180)]
+    ys = ys[(ys >= -90) & (ys <= 90)]
+    yy, xx = np.meshgrid(ys, xs, indexing="ij")
+    lat1, lat2 = np.radians(y), np.radians(yy)
+    a = (
+        np.sin((lat2 - lat1) / 2) ** 2
+        + np.cos(lat1) * np.cos(lat2) * np.sin(np.radians(xx - x) / 2) ** 2
+    )
+    keep = 2 * EARTH_RADIUS_M * np.arcsin(np.sqrt(np.minimum(1.0, a))) <= metres
+    return xx[keep], yy[keep]
+
+
 def grid(f: Field, bbox: list[float], names: list[str], ms: list[int]) -> dict[str, Any]:
     xs, ys = f.cells(bbox)
     if len(xs) * len(ys) * len(ms) > MAX_CELLS:
@@ -185,7 +257,13 @@ def register(r: Routes, core: Core) -> None:
                     },
                 },
                 "x-uuv-climatology-version": core.climatology["version"],
-                "data_queries": {"position": {}, "area": {}, "cube": {}},
+                "data_queries": {
+                    "position": {},
+                    "radius": {},
+                    "area": {},
+                    "cube": {},
+                    "trajectory": {},
+                },
                 "parameter_names": parameter_defs(f, list(f.variables)),
                 "output_formats": ["CoverageJSON"],
                 "links": [{"href": "/collections/climatology", "rel": "self"}],
@@ -245,4 +323,107 @@ def register(r: Routes, core: Core) -> None:
         f = current()
         return json_response(
             grid(f, bbox, params(req, f), months(req.query_params.get("datetime")))
+        )
+
+    @r.get("/collections/climatology/radius")
+    async def radius(req: Request) -> Response:
+        f = current()
+        q = req.query_params
+        x, y = parse_point(q.get("coords"))
+        metres = parse_within(q.get("within"), q.get("within-units"))
+        names = params(req, f)
+        ms = months(q.get("datetime"))
+        xs, ys = cells_within(f, x, y, metres)
+        if xs.size * len(ms) > MAX_CELLS:
+            raise ApiError(400, "TooLarge", "request covers too many cells")
+        mm = np.repeat(np.array(ms, dtype=np.float64), xs.size)
+        return json_response(
+            {
+                "type": "Coverage",
+                "domain": {
+                    "type": "Domain",
+                    "domainType": "MultiPointSeries",
+                    "axes": {
+                        "t": {"values": [month_time(m) for m in ms]},
+                        "composite": {
+                            "dataType": "tuple",
+                            "coordinates": ["x", "y"],
+                            "values": np.column_stack([xs, ys]).tolist(),
+                        },
+                    },
+                    "referencing": [],
+                },
+                "parameters": parameter_defs(f, names),
+                "ranges": {
+                    n: {
+                        "type": "NdArray",
+                        "dataType": "float",
+                        "axisNames": ["t", "composite"],
+                        "shape": [len(ms), int(xs.size)],
+                        "values": f.value(
+                            n, np.tile(ys, len(ms)), np.tile(xs, len(ms)), mm
+                        ).tolist(),
+                    }
+                    for n in names
+                },
+            }
+        )
+
+    @r.get("/collections/climatology/trajectory")
+    async def trajectory(req: Request) -> Response:
+        f = current()
+        q = req.query_params
+        timed, points = parse_line(q.get("coords"))
+        when = q.get("datetime")
+        if timed:
+            if when:
+                raise ApiError(
+                    400, "InvalidParameter", "datetime is not used when each point has a time"
+                )
+            times = [to_iso(p[2]) for p in points]
+            ms = [
+                int(np.datetime64(math.floor(p[2]), "s").astype("datetime64[M]").astype(np.int64))
+                % 12
+                + 1
+                for p in points
+            ]
+        else:
+            if not when or "/" in when:
+                raise ApiError(
+                    400, "InvalidParameter", "a path without times needs datetime as one time"
+                )
+            ms = [_month(when)] * len(points)
+            times = [month_time(m) for m in ms]
+        names = params(req, f)
+        if len(points) > MAX_CELLS:
+            raise ApiError(400, "TooLarge", "request covers too many cells")
+        xs = np.array([p[0] for p in points])
+        ys = np.array([p[1] for p in points])
+        return json_response(
+            {
+                "type": "Coverage",
+                "domain": {
+                    "type": "Domain",
+                    "domainType": "Trajectory",
+                    "axes": {
+                        "composite": {
+                            "dataType": "tuple",
+                            "coordinates": ["t", "x", "y"],
+                            "values": [[t, p[0], p[1]] for t, p in zip(times, points, strict=True)],
+                        },
+                    },
+                    "referencing": [],
+                },
+                "parameters": parameter_defs(f, names),
+                "ranges": {
+                    n: {
+                        "type": "NdArray",
+                        "dataType": "float",
+                        "axisNames": ["composite"],
+                        "shape": [len(points)],
+                        "values": f.value(n, ys, xs, np.array(ms, dtype=np.float64)).tolist(),
+                    }
+                    for n in names
+                },
+            }
         )
