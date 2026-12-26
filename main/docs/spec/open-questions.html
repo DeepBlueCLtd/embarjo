@@ -133,10 +133,6 @@ marked <code>open</code> until they are settled.</p>
 <td><strong>OQ-28</strong></td>
 <td>On an overview level, &quot;value is missing&quot; (<code>isNull</code>) keeps every bucket that holds at least one row without a value, so bucket filtering never leaves out a matching row. Each bucket records how many of its rows have a value, per parameter (FB-38, LVL-04) (2026-12-24).</td>
 </tr>
-<tr>
-<td><strong>OQ-29</strong></td>
-<td>Dividing by zero in a filter gives no value: the comparison is unknown and the row is dropped, as for a missing value. A bucket is still kept when its divisor range includes zero and other values (FB-40) (2026-12-26).</td>
-</tr>
 </tbody></table>
 <h2 id="open">Open</h2>
 <table>
@@ -177,6 +173,12 @@ marked <code>open</code> until they are settled.</p>
 <td>May a filter ever compare packs (for example pack 1 warmer than pack 2)?</td>
 <td>No: a filter tests one row, and a row is one pack&#39;s reading (FB-31). Comparing packs needs a multi-pack model&#39;s output.</td>
 <td>A filter over aligned packs, which would need a new query shape.</td>
+</tr>
+<tr>
+<td><strong>OQ-29</strong></td>
+<td>What is a number divided by zero in a filter (FB-40)?</td>
+<td>The quotient is taken to be able to hold any value: on a row, <code>x / 0 &gt; 1</code> and <code>x / 0 &lt; 1</code> both keep the row, even a row where <code>x</code> is missing; a bucket whose divisor range includes zero is kept by any comparison.</td>
+<td>No value: the comparison is unknown and the row is dropped, as for a missing value; a bucket is still kept when its divisor range includes other values. Or refuse a filter that divides by the literal zero.</td>
 </tr>
 </tbody></table>
 <h2 id="as-asked">As asked</h2>
@@ -412,4 +414,4 @@ marked <code>open</code> until they are settled.</p>
 <td>Accept both in the service too (recommended), or refuse both.</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/82acf210000f14284d3fa7a208ee92c79add432a/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>82acf21</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/a8552f62a65bb2038d95696468b3b394da8033f9/docs/spec/open-questions.md"><code>docs/spec/open-questions.md</code></a> at <code>a8552f6</code></p></main></body></html>
