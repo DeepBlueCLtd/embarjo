@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Software project plan · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· pr-54</span></b><a href="../../pr-54/">App preview</a><a href="../../pr-54/docs/">Documentation</a><a href="../../pr-54/docs/#blog">Blog</a><a href="../../pr-54/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="software-project-plan">Software project plan</h1>
+<p><strong>Status:</strong> Draft for the owner&#39;s review, 26 December 2026. One page by intent: it
+points at where each thing is kept and does not repeat it. Arranged after the usual
+outline of a software project management plan (ISO/IEC/IEEE 16326). Its companion is
+<code>docs/quality-plan.md</code>.</p>
+<h2 id="1-what-is-delivered-and-to-whom">1. What is delivered, and to whom</h2>
+<table>
+<thead>
+<tr>
+<th>Deliverable</th>
+<th>For</th>
+<th>Kept in</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Analyst app, service, launcher (portable folder)</td>
+<td>Analysts</td>
+<td><code>client/</code>, <code>service/</code>, <code>launcher/</code></td>
+</tr>
+<tr>
+<td>Model helper library, command-line tool, guide, example models</td>
+<td>Scientists</td>
+<td><code>helper/</code>, <code>docs/scientist-guide.md</code>, <code>docs/models/README.md</code></td>
+</tr>
+<tr>
+<td>Requirements, interface, decisions</td>
+<td>Owner, maintainers</td>
+<td><code>docs/srd.md</code>, <code>docs/api-contract.md</code>, <code>docs/decisions/</code></td>
+</tr>
+<tr>
+<td>Release report, bill of materials, licence scan</td>
+<td>Quality reviewers</td>
+<td>Built by <code>.github/workflows/release.yml</code></td>
+</tr>
+</tbody></table>
+<h2 id="2-who-does-what">2. Who does what</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Decides</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Owner (project tech lead)</td>
+<td>Requirements, interfaces, anything touching user data, releases</td>
+<td>Signs off; merges; tags releases</td>
+</tr>
+<tr>
+<td>Developer (a person, or an AI coding agent)</td>
+<td>Nothing in the column to the left</td>
+<td>Proposes changes as pull requests, with tests and documents</td>
+</tr>
+<tr>
+<td>Reviewer (not the author)</td>
+<td>Whether a change meets the checklist in <code>CONTRIBUTING.md</code></td>
+<td>Reviews every pull request</td>
+</tr>
+<tr>
+<td>Scientists</td>
+<td>Whether a model is scientifically right</td>
+<td>Write, test and register models</td>
+</tr>
+<tr>
+<td>Analysts</td>
+<td>Whether the app helps them find features</td>
+<td>Use it; report through the feedback table</td>
+</tr>
+</tbody></table>
+<p><strong>AI tools draft; people decide.</strong> What AI may and may not do, and each occasion a person
+verified its work, is recorded in <code>docs/ai-contributions.md</code>.</p>
+<h2 id="3-how-a-change-travels">3. How a change travels</h2>
+<pre class="mermaid">flowchart LR
+  R[&quot;Requirement&lt;br/&gt;SRD ID&quot;] --&gt; P[&quot;Plan&lt;br/&gt;spec-kit or issue&quot;]
+  P --&gt; B[&quot;Branch&lt;br/&gt;code + tests + docs&quot;]
+  B --&gt; PR[&quot;Pull request&quot;]
+  PR --&gt; G{&quot;Automated&lt;br/&gt;gates&quot;}
+  G -- fail --&gt; B
+  G -- pass --&gt; H{&quot;Review, and&lt;br/&gt;owner sign-off&lt;br/&gt;where needed&quot;}
+  H -- changes --&gt; B
+  H -- accepted --&gt; M[&quot;main&quot;]
+  M --&gt; T[&quot;Tag&quot;]
+  T --&gt; REL[&quot;Release:&lt;br/&gt;portable folder&lt;br/&gt;+ release report&quot;]</pre>
+<h2 id="4-stages">4. Stages</h2>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>State</th>
+<th>Ends when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>First build on synthetic data</td>
+<td>Done, December 2026</td>
+<td>All gates green on main</td>
+</tr>
+<tr>
+<td>Requirements confirmed</td>
+<td>Under way</td>
+<td>No requirement or priority is still marked proposed</td>
+</tr>
+<tr>
+<td>Real files and reference laptop</td>
+<td>Waiting on others (<code>docs/delivery-plan.md</code> §5)</td>
+<td>Import and timing checked on real trips, off any hosted system</td>
+</tr>
+<tr>
+<td>Use by analysts and scientists</td>
+<td>Not started</td>
+<td>The three task presets pass; feedback triaged</td>
+</tr>
+<tr>
+<td>First release</td>
+<td>Not started</td>
+<td>Release checklist in <code>docs/quality-plan.md</code> §5 is complete</td>
+</tr>
+</tbody></table>
+<p>Dates are not set: they depend on the dependencies above.</p>
+<h2 id="5-control">5. Control</h2>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Rule</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Versions</td>
+<td>Trunk-based; releases are semantic-version tags on main</td>
+<td><code>CONTRIBUTING.md</code></td>
+</tr>
+<tr>
+<td>Requirements</td>
+<td>IDs permanent; proposed values stay marked until confirmed</td>
+<td><code>docs/srd.md</code></td>
+</tr>
+<tr>
+<td>Interface</td>
+<td>Any change bumps the contract version, with service, mock and tests together</td>
+<td><code>docs/api-contract.md</code></td>
+</tr>
+<tr>
+<td>Dependencies</td>
+<td>Pinned and hash-locked</td>
+<td><code>pnpm-lock.yaml</code>, <code>uv.lock</code></td>
+</tr>
+<tr>
+<td>Risks</td>
+<td>Reviewed at each release</td>
+<td><code>docs/delivery-plan.md</code> §7</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>Real data never on a hosted system; nothing real in the repository</td>
+<td><code>docs/srd.md</code> (CON-08)</td>
+</tr>
+</tbody></table>
+<h2 id="6-checklist-for-every-change">6. Checklist for every change</h2>
+<ul>
+<li><input disabled="" type="checkbox"> Traces to a requirement ID, or says why none applies</li>
+<li><input disabled="" type="checkbox"> Tests cite the IDs they cover</li>
+<li><input disabled="" type="checkbox"> Documents changed in the same pull request</li>
+<li><input disabled="" type="checkbox"> Gates green</li>
+<li><input disabled="" type="checkbox"> Reviewed by someone other than the author</li>
+<li><input disabled="" type="checkbox"> Owner sign-off recorded if requirements, interface, decisions or user data changed</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e55b8ced4808b767935d0610def78f6901ab8d3d/docs/project-plan.md"><code>docs/project-plan.md</code></a> at <code>e55b8ce</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

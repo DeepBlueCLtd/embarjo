@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Software quality plan · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· pr-54</span></b><a href="../../pr-54/">App preview</a><a href="../../pr-54/docs/">Documentation</a><a href="../../pr-54/docs/#blog">Blog</a><a href="../../pr-54/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="software-quality-plan">Software quality plan</h1>
+<p><strong>Status:</strong> Draft for the owner&#39;s review, 26 December 2026. One page by intent. Arranged
+after the usual outline of a software quality assurance plan (IEEE 730). Its companion
+is <code>docs/project-plan.md</code>; how testing is designed is in <code>docs/vv-strategy.md</code>.</p>
+<h2 id="1-what-quality-means-here">1. What quality means here</h2>
+<table>
+<thead>
+<tr>
+<th>Aim</th>
+<th>Shown by</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Answers are right</td>
+<td>Expected values worked out independently of the code (<code>docs/vv-strategy.md</code>, VV-15)</td>
+</tr>
+<tr>
+<td>Nothing is changed silently</td>
+<td>Quarantine, stale flags and rebuild rules, each with tests</td>
+</tr>
+<tr>
+<td>Every requirement is accounted for</td>
+<td>Release report: each requirement, its method, its evidence</td>
+</tr>
+<tr>
+<td>A second person can take it over</td>
+<td><code>docs/architecture.md</code>, <code>docs/decisions/</code>, <code>docs/overview.md</code></td>
+</tr>
+<tr>
+<td>It stays private and offline</td>
+<td>Local-request guard, no network calls, pinned dependencies</td>
+</tr>
+</tbody></table>
+<h2 id="2-commitments-and-what-enforces-them">2. Commitments and what enforces them</h2>
+<p><strong>Automatic</strong> means a machine refuses or flags the change. <strong>By hand</strong> means a person
+must remember. <strong>Not yet</strong> means nothing enforces it today.</p>
+<table>
+<thead>
+<tr>
+<th>Commitment</th>
+<th>Enforced by</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Code is linted, formatted and type-checked</td>
+<td>CI job <code>gates</code></td>
+<td>Automatic</td>
+</tr>
+<tr>
+<td>Unit and contract tests pass, on the mock and the real service</td>
+<td>CI jobs <code>gates</code>, <code>contract-service</code>, <code>contract-pyodide</code></td>
+<td>Automatic</td>
+</tr>
+<tr>
+<td>Browser journeys pass, on the mock and the real service</td>
+<td>CI jobs <code>e2e</code>, <code>e2e-service</code></td>
+<td>Automatic</td>
+</tr>
+<tr>
+<td>It runs on Windows from a portable folder</td>
+<td>CI jobs <code>windows</code>, <code>portable</code></td>
+<td>Automatic</td>
+</tr>
+<tr>
+<td>No duplicated code</td>
+<td>CI job <code>gates</code></td>
+<td>Automatic</td>
+</tr>
+<tr>
+<td>Documents change with the code; every path they name exists</td>
+<td><code>tools/check-spec.mjs</code>, <code>tools/check-doc-paths.mjs</code></td>
+<td>Automatic</td>
+</tr>
+<tr>
+<td>Every requirement verified by test has a passing test</td>
+<td><code>tools/req-matrix.mjs</code>, release report</td>
+<td>Automatic (reported, not blocking)</td>
+</tr>
+<tr>
+<td>Each release carries a bill of materials and licence scan</td>
+<td><code>.github/workflows/release.yml</code></td>
+<td>Automatic</td>
+</tr>
+<tr>
+<td>Failing gates block a merge</td>
+<td>Branch protection on main</td>
+<td><strong>Not yet</strong>: main is unprotected</td>
+</tr>
+<tr>
+<td>Every change is reviewed by someone other than its author</td>
+<td>Required approving review</td>
+<td><strong>Not yet</strong>: nothing requires it</td>
+</tr>
+<tr>
+<td>Owner signs off requirements, interface and decisions</td>
+<td>&quot;Needs owner sign-off&quot; in each pull request</td>
+<td>By hand</td>
+</tr>
+<tr>
+<td>Human verification of AI work is recorded</td>
+<td><code>docs/ai-contributions.md</code></td>
+<td>By hand; last entry 23 December 2026</td>
+</tr>
+<tr>
+<td>Problems are tracked to closure</td>
+<td>Issue tracker</td>
+<td><strong>Not yet</strong>: no issues are in use</td>
+</tr>
+<tr>
+<td>Risks are reviewed</td>
+<td><code>docs/delivery-plan.md</code> §7</td>
+<td>By hand; no review date kept</td>
+</tr>
+<tr>
+<td>Timing meets its targets on the real laptop</td>
+<td>Check before each release</td>
+<td><strong>Not yet</strong>: no reference laptop</td>
+</tr>
+<tr>
+<td>Analysts and scientists accept it</td>
+<td>Task presets as acceptance tests; feedback table</td>
+<td><strong>Not yet</strong>: no user has tried it</td>
+</tr>
+<tr>
+<td>The licence and ownership are stated</td>
+<td>A licence file</td>
+<td><strong>Not yet</strong>: none in the repository</td>
+</tr>
+</tbody></table>
+<h2 id="3-measures-to-close-the-gaps">3. Measures to close the gaps</h2>
+<ul>
+<li><input disabled="" type="checkbox"> Protect main: require the CI jobs above and one approving review (a repository setting)</li>
+<li><input disabled="" type="checkbox"> Name owners for <code>docs/srd.md</code>, <code>docs/api-contract.md</code> and <code>docs/decisions/</code>, so their review is required automatically</li>
+<li><input disabled="" type="checkbox"> Add a line to <code>docs/ai-contributions.md</code> for every merged pull request a person reviewed, and have CI flag a release whose log is older than its last change</li>
+<li><input disabled="" type="checkbox"> Track every defect and feedback item as an issue; bug fixes stay test-first</li>
+<li><input disabled="" type="checkbox"> Date each review of the risks</li>
+<li><input disabled="" type="checkbox"> Agree the level of formal testing with the business&#39;s quality staff (<code>docs/vv-strategy.md</code>, VV-11)</li>
+<li><input disabled="" type="checkbox"> Settle ownership and licence in writing before anything is published</li>
+</ul>
+<h2 id="4-when-something-is-wrong">4. When something is wrong</h2>
+<pre class="mermaid">flowchart LR
+  F[&quot;Problem found&quot;] --&gt; I[&quot;Issue raised&quot;]
+  I --&gt; T[&quot;Test written&lt;br/&gt;that shows it&quot;]
+  T --&gt; X[&quot;Fix&quot;]
+  X --&gt; G[&quot;Gates + review&quot;]
+  G --&gt; C[&quot;Issue closed,&lt;br/&gt;linked to the change&quot;]</pre>
+<p>A disagreement between the software and an independently worked answer is settled by
+reading the requirement, never by changing the expected answer to match.</p>
+<h2 id="5-release-checklist">5. Release checklist</h2>
+<ul>
+<li><input disabled="" type="checkbox"> All gates green on the tagged commit</li>
+<li><input disabled="" type="checkbox"> Release report shows no requirement verified by test without a passing test, or each exception is accepted by the owner in writing</li>
+<li><input disabled="" type="checkbox"> No requirement the release relies on is still marked proposed</li>
+<li><input disabled="" type="checkbox"> Bill of materials and licence scan attached and read</li>
+<li><input disabled="" type="checkbox"> Timing checked on the reference laptop</li>
+<li><input disabled="" type="checkbox"> Upgrade and rollback rehearsed on a copy of real user data</li>
+<li><input disabled="" type="checkbox"> <code>docs/ai-contributions.md</code> is current</li>
+<li><input disabled="" type="checkbox"> Owner approves the release</li>
+</ul>
+<h2 id="6-records">6. Records</h2>
+<table>
+<thead>
+<tr>
+<th>Record</th>
+<th>Where</th>
+<th>Kept by</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Test results and requirement evidence</td>
+<td>Release report, per build</td>
+<td>CI</td>
+</tr>
+<tr>
+<td>Reviews and sign-offs</td>
+<td>Pull requests</td>
+<td>Reviewer, owner</td>
+</tr>
+<tr>
+<td>Decisions and their reasons</td>
+<td><code>docs/decisions/</code></td>
+<td>Owner</td>
+</tr>
+<tr>
+<td>Human verification of AI work</td>
+<td><code>docs/ai-contributions.md</code></td>
+<td>Owner</td>
+</tr>
+<tr>
+<td>Problems and feedback</td>
+<td>Issue tracker</td>
+<td>Everyone</td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e55b8ced4808b767935d0610def78f6901ab8d3d/docs/quality-plan.md"><code>docs/quality-plan.md</code></a> at <code>e55b8ce</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
