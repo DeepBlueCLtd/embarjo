@@ -337,7 +337,7 @@ def expression(rnd: random.Random, depth: int) -> Any:
     op = rnd.choice(["+", "-", "*", "/"])
     left = expression(rnd, depth - 1)
     right = expression(rnd, depth - 1)
-    if op == "/":  # never by something that can be zero: that case is undecided
+    if op == "/":  # division by zero has its own test
         right = rnd.choice([{"property": "speed"}, 4, -2.5])
     return {"op": op, "args": [left, right]}
 
@@ -373,6 +373,51 @@ def test_arithmetic_in_a_filter_is_worked_out_row_by_row(modelled: Modelled) -> 
     rest = int(modelled.items("observations", less, limit=1)[1].headers["x-uuv-number-matched"])
     missing = sum(r.values["temperature"] is None for r in rows)
     assert missing > 300 and more + rest + missing == len(rows)
+
+
+def test_dividing_by_zero_gives_no_value(modelled: Modelled) -> None:
+    """[FR-32] [FR-66] a row whose divisor is zero is dropped, as for a missing value, by a
+    comparison, by its opposite and under not; a divisor that is zero on some rows drops
+    those rows only; and on a level no bucket with a matching row is lost."""
+    rows = modelled.trip.rows
+    buckets = oracle.build_level(rows, 600, modelled.kinds)
+    by_zero = {"op": "/", "args": [{"property": "temperature"}, 0]}
+    depth = sorted(r.values["depth"] for r in rows if isinstance(r.values["depth"], float))
+    common = max(set(depth), key=depth.count)
+    assert depth.count(common) > 5
+    sometimes = {
+        "op": "/",
+        "args": [
+            {"property": "temperature"},
+            {"op": "-", "args": [{"property": "depth"}, common]},
+        ],
+    }
+    filters: list[dict[str, Any]] = [
+        {"op": ">", "args": [by_zero, 1]},
+        {"op": "<=", "args": [by_zero, 1]},
+        {"op": "not", "args": [{"op": ">", "args": [by_zero, 1]}]},
+        {"op": ">", "args": [sometimes, 0]},
+        {"op": "<=", "args": [sometimes, 0]},
+        {"op": "between", "args": [sometimes, -3, 3]},
+    ]
+    kept = []
+    for f in filters:
+        got, _ = modelled.items("observations", f, properties="mode")
+        want = [(r.pack, r.time) for r in rows if oracle.matches(r, f) is True]
+        assert [key(x) for x in got] == want, f
+        kept.append(len(want))
+        level, _ = modelled.items("observations-10m", f)
+        must = {(b.pack, b.start) for b in buckets if any(oracle.matches(x, f) for x in b.rows)}
+        assert must <= {key(x) for x in level}, f
+    assert kept[:3] == [0, 0, 0] and all(n > 1000 for n in kept[3:])
+    with_both = sum(
+        isinstance(r.values["temperature"], float) and isinstance(r.values["depth"], float)
+        for r in rows
+    )
+    zero = sum(
+        isinstance(r.values["temperature"], float) and r.values["depth"] == common for r in rows
+    )
+    assert kept[3] + kept[4] == with_both - zero
 
 
 def shapes(rnd: random.Random) -> Iterator[dict[str, Any]]:

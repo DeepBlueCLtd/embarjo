@@ -204,9 +204,13 @@ class Evaluator:
                     c = np.stack([a.lo / b.lo, a.lo / b.hi, a.hi / b.lo, a.hi / b.hi])
             lo, hi = c.min(axis=0), c.max(axis=0)
             if op == "/":
+                # A divisor range that includes zero and other values could give any
+                # quotient. A divisor that is only zero gives no value, like a missing
+                # operand (FB-40).
                 spans_zero = (b.lo <= 0) & (b.hi >= 0)
-                lo = np.where(spans_zero, -np.inf, lo)
-                hi = np.where(spans_zero, np.inf, hi)
+                none = ((b.lo == 0) & (b.hi == 0)) | np.isnan(a.lo) | np.isnan(b.lo)
+                lo = np.where(none, np.nan, np.where(spans_zero, -np.inf, lo))
+                hi = np.where(none, np.nan, np.where(spans_zero, np.inf, hi))
             return NumEnv(lo, hi)
         raise ApiError(400, "InvalidFilter", f'"{op}" is not an arithmetic operator')
 

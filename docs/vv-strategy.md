@@ -98,14 +98,13 @@ features.
   UTC month, cell edges and the equator); the two example models that ship registered,
   worked out from their model documents (`docs/models/`), and their annotations;
   alignment of packs through a real build with a multi-pack model; annotation queries on
-  time and area; run variants; Arrow answers against JSON; arithmetic and area filters
+  time and area; run variants; Arrow answers against JSON; arithmetic (division by zero included) and area filters
   on rows and on a level; and the 31-day limit on a 40-day trip. The client's choice of
   resolution is checked against what it must satisfy (`contracts/src/rules.test.ts`).
   Where a requirement is still proposed (FR-67, FR-72, FR-74 and the 0.5 s tolerance of
   FR-23) the expected answers are provisional and the tests say so. Not yet covered:
-  client-side enrichments, models other than the example ones, division by zero in a
-  filter (undecided), and the 1 h last resort on a real service (it needs a trip of
-  decades).
+  client-side enrichments, models other than the example ones, and the 1 h last resort
+  on a real service (it needs a trip of decades).
 
 - **VV-16 Journeys on the real service** (SRD V-06, V-11). The Playwright journeys run
   twice: on the client with the mock, and on the client served by the real service, where
