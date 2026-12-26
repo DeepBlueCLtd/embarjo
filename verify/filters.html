@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>embarjo verification environment: filter bench</title>
+    <link rel="stylesheet" href="/src/bench/bench.css" />
+  </head>
+  <body>
+    <h1>Filter bench</h1>
+    <p class="muted">
+      Set conditions or draw an area on a recorded track, and see which readings the service keeps
+      and which it drops. The requests go to the <strong>real service</strong>, running in this tab
+      in a Python interpreter compiled for the browser. Each answer is then worked out a second way
+      by this page, from the unfiltered readings, and the two are compared.
+      <a href="bench.html">EDR query bench</a>
+    </p>
+    <p class="note">
+      All data here is <strong>synthetic</strong>: a short trip of two sensor packs made for this
+      page, with missing values, zero speeds and readings exactly on round positions. This checks
+      the service's logic, not the installed product.
+    </p>
+    <p id="state" data-testid="state">Starting Python…</p>
+
+    <div class="layout">
+      <div>
+        <h2>1. Cases to try</h2>
+        <div class="row" id="cases"></div>
+        <p class="muted" id="case-note" data-testid="case-note"></p>
+
+        <canvas id="map" data-testid="map"></canvas>
+        <div class="row">
+          <button id="zin" aria-label="Zoom in">+</button>
+          <button id="zout" aria-label="Zoom out">−</button>
+          <button id="fit">Fit track</button>
+          <span class="muted">A tap</span>
+          <button id="mode-set" aria-pressed="true">draws the area</button>
+          <button id="mode-read" aria-pressed="false">reads a reading</button>
+        </div>
+        <div class="row">
+          <span class="muted">Area</span>
+          <select id="area-kind" aria-label="Kind of area">
+            <option value="none">none</option>
+            <option value="box">box (two corners)</option>
+            <option value="shape">shape (corners)</option>
+          </select>
+          <button id="ring-outer" aria-pressed="true" hidden>outline</button>
+          <button id="ring-hole" aria-pressed="false" hidden>hole</button>
+          <button id="undo" hidden>Undo point</button>
+          <button id="clear" hidden>Clear area</button>
+        </div>
+        <p id="readout" data-testid="readout" class="muted"></p>
+        <canvas id="strip" data-testid="strip"></canvas>
+        <p class="muted" id="legend"></p>
+      </div>
+
+      <div>
+        <h2>2. Filter</h2>
+        <div class="row">
+          <span class="muted">Ask for</span>
+          <select id="level" aria-label="Level"></select>
+          <label class="check" id="exact-label" hidden
+            ><input type="checkbox" id="exact" /> filter exactly</label
+          >
+        </div>
+        <div id="conditions"></div>
+        <div class="row">
+          <button id="add">Add a condition</button>
+          <span class="muted">Keep readings that meet</span>
+          <select id="join" aria-label="How conditions are joined">
+            <option value="and">all of these</option>
+            <option value="or">any of these</option>
+          </select>
+        </div>
+        <textarea
+          id="request"
+          data-testid="request"
+          spellcheck="false"
+          autocapitalize="off"
+        ></textarea>
+        <textarea id="body" data-testid="body" spellcheck="false" autocapitalize="off"></textarea>
+        <div class="row">
+          <button id="send" class="primary" disabled>Send</button>
+          <span class="muted">Either box can be edited by hand, then press Send.</span>
+        </div>
+
+        <h2>3. Reply</h2>
+        <p id="status" data-testid="status"></p>
+        <p id="summary" data-testid="summary"></p>
+        <ul id="notes" data-testid="notes"></ul>
+        <p id="trace" data-testid="trace" class="muted"></p>
+        <details>
+          <summary>Raw reply</summary>
+          <pre id="raw" data-testid="raw"></pre>
+          <button id="raw-all" hidden>Show all of it</button>
+        </details>
+      </div>
+    </div>
+    <script type="module" src="/src/bench/filters.ts"></script>
+  </body>
+</html>

@@ -140,6 +140,50 @@ service's reply, and the answer drawn. It is laid out for a phone first.
   CoverageJSON, counting cells off a shape, colours); `src/bench/main.ts` the page. It
   imports nothing from the client.
 
+## The filter bench
+
+`filters.html` is for checking by eye how the service filters readings (contract §3; the
+filter rules of the system specification). The page imports a small synthetic trip of its
+own on the service, then for each request shows the request, the raw reply, the readings
+kept (in their pack's colour) and dropped (grey) on a map and on a strip over time, and
+the service's own trace event.
+
+- **A filter** is conditions on parameters (a comparison, a range, "is missing", one
+  parameter divided by another, "not"), joined by "and" or "or", and an area: a box, or a
+  shape with an optional hole, set by taps on the map. The filter text can also be edited
+  by hand and sent.
+- **Level.** Every reading, or one of the summary levels. On a level the filter is applied
+  by bucket (a bucket is kept if it could hold a matching reading) or, with **Filter
+  exactly**, to the readings before they are summarised.
+- **The second method.** The page reads every reading of the trip once, unfiltered, and
+  works the filter out for itself from the specification's rules, in its own code. Under
+  each reply it says whether the service kept the same readings; on a level, whether the
+  service kept every bucket that holds a matching reading (by bucket) or exactly those
+  buckets with the same counts (exactly). Readings where the two differ are marked on the
+  map. It also counts the readings that lie exactly on an edge of the area, and those for
+  which the filter is neither true nor false. A filter the page cannot work out (one typed
+  by hand with an operation it does not know) is reported as not checked. Both methods
+  have the same author, so agreement is weaker evidence than a check by another party.
+- **Ready-made cases** are the ones where faults were found earlier:
+
+| Case | What it shows |
+|---|---|
+| A plain condition | A plain condition; readings with no temperature are dropped |
+| Readings on an edge | A box whose edges lie exactly on readings: the edge is inside |
+| A hole in an area | A shape with a hole: strictly inside the hole is out, the hole's edge is in |
+| Missing values | "not (temperature > 11.5)" still drops readings with no temperature |
+| Dividing by zero | Depth divided by speed where the speed is zero gives no value, so the reading is dropped |
+| An area on a summary level | By bucket, an area keeps every bucket; exactly, only buckets with a reading in the area |
+| Missing values on a summary level | "is missing" keeps any bucket with a missing value |
+
+- The trip is written by `src/bench/casesTrip.ts` on a lattice (two packs, 30 minutes at
+  1 Hz, places a whole number of steps apart) so that edges fall exactly on readings and
+  the expected counts follow from how it is made; the unit tests count them. The bundle
+  carries it beside the demo trips.
+- `src/bench/filter.ts` holds the filter text and the second method, `filterCases.ts`
+  the cases, `filters.ts` the page. `map.ts`, `page.ts` and `bench.css` are shared with
+  the EDR bench.
+
 ## Tests
 
 ```
@@ -169,11 +213,11 @@ The suite drives the page in headless Chromium, so it needs Playwright's Chromiu
 | `src/python.ts` | Starting one interpreter from the vendored Pyodide with our sources |
 | `src/isolation.ts`, `public/coi.sw.js` | Cross-origin isolation where the server cannot send the headers (GitHub Pages) |
 | `src/tour/`, `index.html` | The tour page: `steps.ts` (the processes), `run.ts` (what each live step does), `view.ts` (the changes made to the client's view), `models.ts` (the registrations sent), `trace.ts` (which step and tap an event belongs to), `checks.ts` (the live specification checks), `arrow.ts` (Arrow answers kept and decoded), `probe.ts` and `viewProbe.ts` (the client probe), and the React parts |
-| `src/bench/`, `bench.html` | The EDR query bench: `edr.ts` (requests, reading answers, observations), `main.ts` (the page and its map) |
+| `src/bench/`, `bench.html`, `filters.html` | The benches. Shared: `map.ts` (the map and its gestures), `page.ts` (requests, replies, trace), `bench.css`. EDR query bench: `edr.ts` (requests, reading answers, observations), `main.ts` (the page). Filter bench: `filter.ts` (the filter text, the second method), `filterCases.ts`, `casesTrip.ts` (its synthetic trip), `filters.ts` (the page) |
 | `src/check.ts`, `check.html` | The backend check page, which the contract tests drive |
 | `tests/tour.test.ts` | The whole tour in headless Chromium |
-| `tests/bench.test.ts` | The bench in headless Chromium on a phone-sized touch screen |
-| `build-bundle.ts` | Writes `public/bundle/`: Python sources, resources, synthetic trips |
+| `tests/bench.test.ts`, `tests/filters.test.ts` | Each bench in headless Chromium on a phone-sized touch screen |
+| `build-bundle.ts` | Writes `public/bundle/`: Python sources, resources, synthetic trips (the demo trips and the filter bench's) |
 | `serve.mjs` | Static server with the isolation headers (local use and the contract tests) |
 
 ## Changing the Pyodide version or packages

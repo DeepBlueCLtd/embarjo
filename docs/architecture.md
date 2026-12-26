@@ -299,6 +299,12 @@ flowchart LR
   query type, sets its inputs on a map and sees the request, the service's reply and the
   answer drawn. It sends plain requests over the same transport and uses nothing of the
   client; every value it draws comes from a reply. It is laid out for a phone.
+- `verify/filters.html` is the filter bench, on the same parts: a reader sets conditions
+  and an area on a synthetic trip the page imports, and sees which readings the service
+  kept and dropped, on every reading or on a summary level. The page works each filter
+  out a second time itself, from the specification's rules, and says whether the two
+  agree. Its ready-made cases are the ones where faults were found (edges, holes, missing
+  values, division by zero, areas on levels).
 
 ---
 

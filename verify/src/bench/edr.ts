@@ -4,6 +4,9 @@
  * the page makes about an answer. Nothing here is product code, and nothing here works a
  * value out: every value drawn comes from the service's reply.
  */
+import type { LonLat } from './map';
+
+export type { LonLat };
 
 /** The query types OGC API - EDR names, in the standard's order. */
 export const QUERY_TYPES = [
@@ -31,8 +34,6 @@ export const INPUT_OF: Record<QueryType, 'point' | 'box' | 'shape' | 'none'> = {
   items: 'none',
   instances: 'none',
 };
-
-export type LonLat = [number, number];
 
 export interface Inputs {
   type: QueryType;
