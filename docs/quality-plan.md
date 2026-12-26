@@ -32,7 +32,7 @@ must remember. **Not yet** means nothing enforces it today.
 | Failing gates block a merge; main changes only through a pull request | Ruleset on main requiring the seven CI jobs above | Automatic, since 26 December 2026 |
 | Every change is reviewed by someone other than its author | Required approving review | **Not yet**: nothing requires it |
 | Owner signs off requirements, interface and decisions | "Needs owner sign-off" in each pull request | By hand |
-| Human verification of AI work is recorded | `docs/ai-contributions.md` | By hand; last entry 23 December 2026 |
+| Human verification of AI work is recorded | `docs/ai-contributions.md` | By hand; last entry 26 December 2026 |
 | Problems are tracked to closure | Issue tracker | **Not yet**: no issues are in use |
 | Risks are reviewed | `docs/delivery-plan.md` §7 | By hand; no review date kept |
 | Timing meets its targets on the real laptop | Check before each release | **Not yet**: no reference laptop |
