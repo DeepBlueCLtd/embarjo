@@ -47,7 +47,6 @@ must remember. **Not yet** means nothing enforces it today.
 - [ ] Add a line to `docs/ai-contributions.md` for every merged pull request a person reviewed, and have CI flag a release whose log is older than its last change
 - [ ] Track every defect and feedback item as an issue; bug fixes stay test-first
 - [ ] Date each review of the risks
-- [ ] Agree the level of formal testing with the business's quality staff (`docs/vv-strategy.md`, VV-11)
 - [ ] Settle ownership and licence in writing before anything is published
 
 ## 4. When something is wrong
