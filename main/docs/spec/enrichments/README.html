@@ -65,7 +65,10 @@ q = x⌊h⌋ + (h − ⌊h⌋)(x⌈h⌉ − x⌊h⌋). No values gives n = 0 and
 <li id="ENR-04" class="req"><p><a class="anchor" href="#ENR-04" aria-label="Link to ENR-04">#</a><strong>ENR-04 [Required]</strong> Rolling mean over a trailing time window W, computed separately
 for each <em>contiguous run</em> of rows (PAN-05) so it never spans excluded data: at row i
 of a run, the mean of the present values at rows j of the same run with
-tᵢ − W ≤ tⱼ ≤ tᵢ; missing if there are none. Rows outside every run are missing.</p>
+tᵢ − W ≤ tⱼ ≤ tᵢ; missing if there are none. Rows outside every run are missing.
+Each mean depends only on the values in its own window: a very large value (such as a
+file&#39;s &quot;no data&quot; number) changes the means while it is in the window and leaves no
+error in later ones.</p>
 </li>
 <li id="ENR-05" class="req"><p><a class="anchor" href="#ENR-05" aria-label="Link to ENR-05">#</a><strong>ENR-05 [Required]</strong> Linear regression of y on x over rows where both are present:
 least-squares <code>slope</code> and <code>intercept</code>, and <code>r2</code> = 1 − SSres / SStot. Fewer than two
@@ -127,4 +130,4 @@ discarded.</p>
 </tr>
 </tbody></table>
 <p>In fixtures, <code>null</code> stands for a missing value in inputs and results.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/855af38eeb63bbdfe14c0efab6b5d11fbc12cfc8/docs/spec/enrichments/README.md"><code>docs/spec/enrichments/README.md</code></a> at <code>855af38</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/519378d537fc2396471d67a7bbc7297ab39ead7b/docs/spec/enrichments/README.md"><code>docs/spec/enrichments/README.md</code></a> at <code>519378d</code></p></main></body></html>

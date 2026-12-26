@@ -160,6 +160,50 @@
           2.5
         ]
       }
+    },
+    {
+      "id": "RM-05",
+      "rules": [
+        "ENR-04"
+      ],
+      "status": "required",
+      "title": "One very large value leaves no error behind once it has left the window",
+      "given": {
+        "time": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "values": [
+          1.25,
+          1e+30,
+          3.5,
+          5.25,
+          7.75,
+          2.25
+        ],
+        "windowSeconds": 1,
+        "runs": [
+          [
+            0,
+            6
+          ]
+        ]
+      },
+      "expect": {
+        "result": [
+          1.25,
+          5e+29,
+          5e+29,
+          4.375,
+          6.5,
+          5.0
+        ]
+      },
+      "note": "Each mean is that of the two values in its window. After row 2 the large value is outside the window, and the means are exact."
     }
   ]
 }

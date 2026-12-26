@@ -147,8 +147,13 @@ time and area; run variants; Arrow answers against JSON; arithmetic (division by
 on rows and on a level; and the 31-day limit on a 40-day trip. The client&#39;s choice of
 resolution is checked against what it must satisfy (<code>contracts/src/rules.test.ts</code>).
 Where a requirement is still proposed (FR-67, FR-72, FR-74 and the 0.5 s tolerance of
-FR-23) the expected answers are provisional and the tests say so. Not yet covered:
-client-side enrichments, models other than the example ones, and the 1 h last resort
+FR-23) the expected answers are provisional and the tests say so. The browser
+enrichments have Python reference results (SRD V-03): <code>tools/reference/enrichments.py</code>
+writes synthetic golden inputs and NumPy&#39;s answers to
+<code>contracts/vectors/enrichments.json</code>, by a different method from the client&#39;s where
+there is one; <code>client/src/panels/common/enrich.reference.test.ts</code> holds the client to
+them within one part in 10⁹, and a Python test checks the file is what the script
+gives. Not yet covered: models other than the example ones, and the 1 h last resort
 on a real service (it needs a trip of decades).</p>
 </li>
 <li id="VV-16" class="req"><p><a class="anchor" href="#VV-16" aria-label="Link to VV-16">#</a><strong>VV-16 Journeys on the real service</strong> (SRD V-06, V-11). The Playwright journeys run
@@ -228,4 +233,4 @@ another way, and its result is shown.</p>
 <td>The release workflow builds <code>app-&lt;version&gt;</code> and smoke-tests it</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/855af38eeb63bbdfe14c0efab6b5d11fbc12cfc8/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>855af38</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/519378d537fc2396471d67a7bbc7297ab39ead7b/docs/vv-strategy.md"><code>docs/vv-strategy.md</code></a> at <code>519378d</code></p></main></body></html>

@@ -102,6 +102,37 @@
       "expect": {
         "result": []
       }
+    },
+    {
+      "id": "CR-05",
+      "rules": [
+        "PAN-05"
+      ],
+      "status": "required",
+      "title": "Just over 1.5 steps breaks; just under does not",
+      "given": {
+        "time": [
+          0,
+          1,
+          2.4999,
+          3.4999,
+          5.0001,
+          6.0001
+        ],
+        "step": 1
+      },
+      "expect": {
+        "result": [
+          [
+            0,
+            4
+          ],
+          [
+            4,
+            6
+          ]
+        ]
+      }
     }
   ]
 }
