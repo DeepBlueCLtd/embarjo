@@ -52,7 +52,8 @@ as a requirement marked [proposed] (sections 5.13 and 5.14, NFR-15, V-13, V-14).
 FR-68, FR-70, FR-71, FR-78, V-13, V-14. Withdrawn: FR-79, NFR-15. The rest stay
 [proposed], each saying who or what it waits for; the 31 days of FR-34 are reopened.
 v1.2, 26 December 2026: section 11 gives every functional, non-functional and operational
-requirement a <strong>[proposed] priority</strong> (must, should, could) and its <strong>source</strong>; screen
+requirement a <strong>[proposed] priority</strong> (must, should, could), regraded the same day from
+the owner&#39;s answers in an interview, and its <strong>source</strong>; screen
 design that FR-13, FR-29, FR-30, FR-32, FR-33 and FR-35 had fixed moved to
 <code>docs/design-notes.md</code>, leaving the need in the requirement. No behaviour changed.
 Awaiting sign-off.
@@ -947,8 +948,8 @@ diagnostics-bundle button; capturing browser errors into server logs; analysts e
 model annotations; automatic backups.</p>
 <hr>
 <h2 id="11-priorities-and-sources">11. Priorities and sources</h2>
-<p><strong>Every priority in this section is [proposed]</strong>: a first proposal of 26 December 2026,
-not yet reviewed by the owner, an analyst or a scientist. It covers the functional,
+<p><strong>Every priority in this section is [proposed]</strong> until the owner signs it off. None has
+been reviewed by an analyst or a scientist. The section covers the functional,
 non-functional and operational requirements. Constraints (CON) are given, architecture
 items (AR) are design decisions traced to decision records and spikes, and verification
 requirements (V) are about how the work is checked; none of those is prioritised here.</p>
@@ -968,12 +969,53 @@ requirements (V) are about how the work is checked; none of those is prioritised
 <tr>
 <td>Should</td>
 <td>Clear value, but the work can go on without it; the first place to simplify</td>
-<td>23</td>
+<td>28</td>
 </tr>
 <tr>
 <td>Could</td>
 <td>Convenience or polish; a candidate to remove if it costs upkeep</td>
-<td>9</td>
+<td>4</td>
+</tr>
+</tbody></table>
+<p><strong>What the owner said</strong> (interview, 26 December 2026). The priorities were first
+proposed without the owner, then regraded from five answers:</p>
+<ol>
+<li>Analysts doing real work, scientists running models, the whole path end to end and
+the company trusting the result are <strong>all essential</strong> for the first release.</li>
+<li>Presets, saved queries, data-of-interest records and session restore are <strong>all
+wanted</strong>; none is to be given up for another.</li>
+<li>Asked what they would be least sorry to lose, the owner chose the <strong>demonstration
+tools</strong>, over onboarding and polish, and over analysis in the browser.</li>
+<li>On months of data, <strong>speed comes first</strong>: bucket filtering is enough for long
+periods, and exact filtering keeps its 31-day limit.</li>
+<li>Models change <strong>a few times a year</strong>: versions and checks before a model is accepted
+are essential; partial builds are not.</li>
+</ol>
+<p>The trend: <strong>the owner values the features.</strong> Savings are to be found in demonstration
+tools, simpler code, documents and tests, and not by removing what analysts and
+scientists use. The &quot;Basis&quot; column says how far each priority rests on those answers:</p>
+<table>
+<thead>
+<tr>
+<th>Basis</th>
+<th>Meaning</th>
+<th>Count</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Owner, answer n</td>
+<td>The answer speaks to this requirement</td>
+<td>11</td>
+</tr>
+<tr>
+<td>Follows the owner&#39;s trend</td>
+<td>Not asked about, but graded as the answers point: a feature a user would use is at least Should</td>
+<td>7</td>
+</tr>
+<tr>
+<td>Proposed</td>
+<td>The author&#39;s judgement alone</td>
+<td>79</td>
 </tr>
 </tbody></table>
 <p>A requirement that bundles parts of different priority takes the priority of its main
@@ -992,6 +1034,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <th>ID</th>
 <th>Requirement</th>
 <th>Priority</th>
+<th>Basis of the priority</th>
 <th>Source</th>
 <th>Note</th>
 </tr>
@@ -1000,6 +1043,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-01</td>
 <td>Choosing a trip</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Owner, 18 December 2026 (browse anywhere on the PC)</td>
 <td></td>
 </tr>
@@ -1007,6 +1051,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-02</td>
 <td>Trip preview</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Owner, 21 December 2026 (quick look)</td>
 <td>The size estimate and the free-space warning are Should.</td>
 </tr>
@@ -1014,6 +1059,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-03</td>
 <td>Trip identity and duplicates</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1021,6 +1067,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-04</td>
 <td>Import pipeline</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Spike 4</td>
 <td></td>
 </tr>
@@ -1028,6 +1075,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-05</td>
 <td>Sensor packs</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Decision record 0007 (owner)</td>
 <td></td>
 </tr>
@@ -1035,6 +1083,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-06</td>
 <td>Row quarantine</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1042,6 +1091,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-07</td>
 <td>Source retention</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1049,6 +1099,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-08</td>
 <td>Completion never takes the screen</td>
 <td>Should</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td>The need is to learn that an import ended; how it is announced is free.</td>
 </tr>
@@ -1056,6 +1107,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-09</td>
 <td>Job control</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td>Cancel is Must for long trips. Queuing a second build is Should.</td>
 </tr>
@@ -1063,13 +1115,15 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-10</td>
 <td>Builds and partial builds</td>
 <td>Should</td>
+<td>Owner, answer 5</td>
 <td>Founding draft</td>
-<td>A simpler rule would do: a failed model fails the build, and the scientist disables it. Keep or discard, and a choice that survives a restart, are Could.</td>
+<td>Models change a few times a year.</td>
 </tr>
 <tr>
 <td>FR-11</td>
 <td>Stale datasets</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Owner, 24 December 2026 (which datasets a registry change marks)</td>
 <td>Follows from &quot;nothing is changed silently&quot;.</td>
 </tr>
@@ -1077,6 +1131,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-12</td>
 <td>Climatology comparison</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Spike 8</td>
 <td>Named in the purpose.</td>
 </tr>
@@ -1084,6 +1139,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-13</td>
 <td>Dataset catalogue</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Decision record 0009 (owner)</td>
 <td>Loaded or not loaded is Should.</td>
 </tr>
@@ -1091,6 +1147,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-14</td>
 <td>Relabel and delete</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td>Keeping annotations of a deleted dataset is Should.</td>
 </tr>
@@ -1098,6 +1155,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-15</td>
 <td>Backup and restore</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Owner, 24 December 2026</td>
 <td></td>
 </tr>
@@ -1105,6 +1163,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-16</td>
 <td>Climatology</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Spike 8</td>
 <td>Reload without a restart is Could.</td>
 </tr>
@@ -1112,6 +1171,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-17</td>
 <td>Parameter mapping</td>
 <td>Should</td>
+<td>Proposed</td>
 <td>Founding draft; Owner, 17 December 2026 (no unit conversion)</td>
 <td>The owner expects sensors and media to change little, so editing the mapping will be rare.</td>
 </tr>
@@ -1119,6 +1179,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-18</td>
 <td>Basemap</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1126,20 +1187,23 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-19</td>
 <td>Model descriptor and provenance</td>
 <td>Must</td>
+<td>Owner, answer 5</td>
 <td>Founding draft; Owner, 24 December 2026</td>
-<td></td>
+<td>Versions and checks before a model is accepted.</td>
 </tr>
 <tr>
 <td>FR-20</td>
 <td>Registration and registry changes</td>
 <td>Must</td>
+<td>Owner, answer 5</td>
 <td>Founding draft; Owner, 24 December 2026</td>
-<td>Reverting to an earlier registered version is Could: re-registering the old script does the same.</td>
+<td>Reverting to an earlier registered version is Could (proposed): re-registering the old script does the same.</td>
 </tr>
 <tr>
 <td>FR-21</td>
 <td>Registration isolation and timing</td>
 <td>Must</td>
+<td>Owner, answer 5</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1147,6 +1211,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-22</td>
 <td>Chunked execution and scope</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Decision record 0007 (owner)</td>
 <td></td>
 </tr>
@@ -1154,6 +1219,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-23</td>
 <td>Data passing and alignment</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Decision record 0007 (owner)</td>
 <td></td>
 </tr>
@@ -1161,6 +1227,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-24</td>
 <td>When models run</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td>Cold start as a trigger follows FR-28.</td>
 </tr>
@@ -1168,6 +1235,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-25</td>
 <td>Isolation</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Spike 5</td>
 <td></td>
 </tr>
@@ -1175,6 +1243,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-26</td>
 <td>Model development</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1182,6 +1251,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-27</td>
 <td>Reference data for models</td>
 <td>Should</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td>Models must reach climatology. That it is through the EDR interface is a design choice.</td>
 </tr>
@@ -1189,13 +1259,15 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-28</td>
 <td>Cold start</td>
 <td>Could</td>
+<td>Proposed</td>
 <td>Founding draft</td>
-<td>No user has asked for it. It is the widest optional feature: the variant runs through queries, the catalogue, jobs and every panel.</td>
+<td>Not covered by the interview. With models changing a few times a year, rerunning from a chosen time will be rare. It is the widest optional feature: the variant runs through queries, the catalogue, jobs and every panel.</td>
 </tr>
 <tr>
 <td>FR-29</td>
 <td>Contexts</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Decision record 0009 (owner)</td>
 <td>Relative contexts are Could: chains are already deferred, and a second absolute context covers most comparisons.</td>
 </tr>
@@ -1203,6 +1275,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-30</td>
 <td>Time window</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Decision record 0009 (owner); Owner, 24 December 2026 (gestures)</td>
 <td>Typed times and the slider are Must. Wheel and drag gestures are Should.</td>
 </tr>
@@ -1210,6 +1283,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-31</td>
 <td>Resolution display</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td>An analyst must know when values are summaries.</td>
 </tr>
@@ -1217,6 +1291,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-32</td>
 <td>Filter Builder</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Decision record 0005 and Decision record 0009 (owner); Owner, 24 December 2026 (missing values, invalid filters); Spikes 1 and 3</td>
 <td>Groups to any depth are Should.</td>
 </tr>
@@ -1224,6 +1299,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-33</td>
 <td>Parameter slider panel</td>
 <td>Should</td>
+<td>Proposed</td>
 <td>Founding draft; Decision record 0009 (owner)</td>
 <td>A quicker way to do what FR-32 already does.</td>
 </tr>
@@ -1231,13 +1307,15 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-34</td>
 <td>Exact filtering on overview levels</td>
 <td>Should</td>
+<td>Owner, answer 4</td>
 <td>Founding draft; Owner, 24 December 2026; reopened by the owner, 25 December 2026</td>
-<td>Its limit already misses NFR-02 on a long trip (section 9). Settle it before building more on it.</td>
+<td>Speed first: bucket filtering is enough for long periods, and exact filtering keeps its 31-day limit.</td>
 </tr>
 <tr>
 <td>FR-35</td>
 <td>Panels</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Decision record 0009 and Decision record 0010 (owner); Spike 7</td>
 <td>Timeline, Scatter plot, Map, Data table and Annotations are Must. Statistics follows FR-43. Canvas fallback is Could.</td>
 </tr>
@@ -1245,6 +1323,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-36</td>
 <td>Derived parameters</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td>Named in the purpose: models become first-class data.</td>
 </tr>
@@ -1252,34 +1331,39 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-37</td>
 <td>Display conventions</td>
 <td>Should</td>
+<td>Follows the owner&#39;s trend</td>
 <td>Founding draft; Owner, 24 December 2026 (zone-less times are UTC)</td>
-<td>Units and UTC are Must. Two themes, the local-time switch and the laptop-screen check are Could.</td>
+<td>Units and UTC are Must.</td>
 </tr>
 <tr>
 <td>FR-38</td>
 <td>Undo</td>
-<td>Could</td>
+<td>Should</td>
+<td>Follows the owner&#39;s trend</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
 <tr>
 <td>FR-39</td>
 <td>Keyboard shortcuts</td>
-<td>Could</td>
+<td>Should</td>
+<td>Follows the owner&#39;s trend</td>
 <td>Founding draft</td>
-<td>Play and pause, and stepping the cursor, are Should.</td>
+<td></td>
 </tr>
 <tr>
 <td>FR-40</td>
 <td>Guided walkthroughs</td>
-<td>Could</td>
+<td>Should</td>
+<td>Follows the owner&#39;s trend</td>
 <td>Founding draft</td>
-<td>For three analysts a written guide may serve. The completeness test makes every panel change touch a tour.</td>
+<td>The completeness test makes every panel change touch a tour; that test is a candidate to simplify, the tours are not.</td>
 </tr>
 <tr>
 <td>FR-41</td>
 <td>Replay</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td>Named in the purpose.</td>
 </tr>
@@ -1287,6 +1371,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-42</td>
 <td>Replay display</td>
 <td>Should</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1294,13 +1379,15 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-43</td>
 <td>Browser enrichments</td>
 <td>Should</td>
+<td>Follows the owner&#39;s trend</td>
 <td>Founding draft; Spike 9</td>
-<td>Descriptive and rolling statistics are Should. Regression, the correlation matrix and k-means are Could: scientists have the model route for analysis.</td>
+<td></td>
 </tr>
 <tr>
 <td>FR-44</td>
 <td>Contiguous runs</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td>A correctness rule wherever FR-43 exists.</td>
 </tr>
@@ -1308,6 +1395,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-45</td>
 <td>Creating annotations</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Spike 1</td>
 <td></td>
 </tr>
@@ -1315,6 +1403,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-46</td>
 <td>Notes and tags</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Owner, 24 December 2026 (tag case)</td>
 <td>Rename and merge are Could.</td>
 </tr>
@@ -1322,6 +1411,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-47</td>
 <td>Model annotations</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1329,13 +1419,15 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-48</td>
 <td>Presets</td>
 <td>Should</td>
+<td>Owner, answer 2</td>
 <td>Founding draft</td>
-<td>Overlaps FR-59, FR-60, FR-61 and FR-54: five ways to keep a view. Whether the three tasks fit presets is still open (section 9).</td>
+<td>The owner wants presets, saved queries, data-of-interest records and session restore all kept. Whether the three tasks fit presets is still open (section 9).</td>
 </tr>
 <tr>
 <td>FR-49</td>
 <td>Browser persistence</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td>Export and import are the only backup of browser-held work.</td>
 </tr>
@@ -1343,6 +1435,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-50</td>
 <td>Status footer</td>
 <td>Should</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td>What it shows with several contexts is open (section 9).</td>
 </tr>
@@ -1350,6 +1443,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-51</td>
 <td>Status panel</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td>The only view of a long build.</td>
 </tr>
@@ -1357,6 +1451,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-52</td>
 <td>Server logs</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1364,20 +1459,23 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-53</td>
 <td>Client errors</td>
 <td>Should</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
 <tr>
 <td>FR-54</td>
 <td>Copy state</td>
-<td>Could</td>
+<td>Should</td>
+<td>Follows the owner&#39;s trend</td>
 <td>Founding draft</td>
-<td>See FR-48. Small.</td>
+<td>A fifth way to keep a view, beside the four of FR-48.</td>
 </tr>
 <tr>
 <td>FR-55</td>
 <td>Panel images</td>
 <td>Should</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1385,6 +1483,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-56</td>
 <td>Annotation export</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td>The only way results leave the app. One of the two formats would do.</td>
 </tr>
@@ -1392,6 +1491,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-57</td>
 <td>No observation export</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td>A boundary, not a feature.</td>
 </tr>
@@ -1399,13 +1499,15 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-58</td>
 <td>Trace events and inspect routes</td>
 <td>Could</td>
+<td>Owner, answer 3</td>
 <td>Decision record 0008 (awaiting sign-off); Owner, 19 December 2026</td>
-<td>Serves demonstration and review, not analysis.</td>
+<td>The owner ranks demonstration tools lowest. Serves demonstration and review, not analysis.</td>
 </tr>
 <tr>
 <td>FR-59</td>
 <td>Saved queries (favourites)</td>
 <td>Should</td>
+<td>Owner, answer 2</td>
 <td>Owner, 24 December 2026 (decided in discussion)</td>
 <td>See FR-48.</td>
 </tr>
@@ -1413,6 +1515,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-60</td>
 <td>Data-of-interest records</td>
 <td>Should</td>
+<td>Owner, answer 2</td>
 <td>Owner, 24 December 2026 (decided in discussion)</td>
 <td>See FR-48.</td>
 </tr>
@@ -1420,6 +1523,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-61</td>
 <td>Session restore</td>
 <td>Should</td>
+<td>Owner, answer 2</td>
 <td>Owner, 24 December 2026 (decided in discussion)</td>
 <td>See FR-48.</td>
 </tr>
@@ -1427,6 +1531,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-62</td>
 <td>Window bounds</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>System specification; confirmed by the owner, 25 December 2026</td>
 <td></td>
 </tr>
@@ -1434,6 +1539,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-63</td>
 <td>Overview buckets</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>System specification; confirmed by the owner, 25 December 2026</td>
 <td></td>
 </tr>
@@ -1441,6 +1547,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-64</td>
 <td>Bucket position</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>System specification; confirmed by the owner, 25 December 2026</td>
 <td></td>
 </tr>
@@ -1448,6 +1555,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-65</td>
 <td>Circular and categorical statistics</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>System specification; confirmed by the owner, 25 December 2026</td>
 <td></td>
 </tr>
@@ -1455,6 +1563,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-66</td>
 <td>Bucket filtering</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>System specification; confirmed by the owner, 25 December 2026</td>
 <td></td>
 </tr>
@@ -1462,6 +1571,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-67</td>
 <td>Climatology lookup and anomaly</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>System specification; waits for the scientists</td>
 <td></td>
 </tr>
@@ -1469,6 +1579,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-68</td>
 <td>Gaps</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>System specification; confirmed by the owner, 25 December 2026</td>
 <td></td>
 </tr>
@@ -1476,6 +1587,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-69</td>
 <td>Trip file layout</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>System specification; waits for real files</td>
 <td></td>
 </tr>
@@ -1483,6 +1595,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-70</td>
 <td>Resolution of last resort</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>System specification; confirmed by the owner, 25 December 2026</td>
 <td></td>
 </tr>
@@ -1490,6 +1603,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-71</td>
 <td>Alignment details</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>System specification; confirmed by the owner, 25 December 2026</td>
 <td></td>
 </tr>
@@ -1497,6 +1611,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-72</td>
 <td>Enrichment definitions</td>
 <td>Should</td>
+<td>Proposed</td>
 <td>System specification; waits for the scientists</td>
 <td>Follows FR-43, part by part.</td>
 </tr>
@@ -1504,6 +1619,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-73</td>
 <td>Size limits</td>
 <td>Should</td>
+<td>Proposed</td>
 <td>System specification; waits for real data and hardware</td>
 <td></td>
 </tr>
@@ -1511,6 +1627,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-74</td>
 <td>Measuring the exact-filter limit</td>
 <td>Should</td>
+<td>Owner, answer 4</td>
 <td>System specification; waits for FR-34</td>
 <td>Follows FR-34.</td>
 </tr>
@@ -1518,6 +1635,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-75</td>
 <td>Checking the clock assumption</td>
 <td>Should</td>
+<td>Proposed</td>
 <td>Gap review, 24 December 2026 (not raised by a user); waits for real data</td>
 <td>Not built.</td>
 </tr>
@@ -1525,6 +1643,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-76</td>
 <td>Implausible positions</td>
 <td>Could</td>
+<td>Proposed</td>
 <td>Gap review, 24 December 2026 (not raised by a user); waits for real data</td>
 <td>Not built.</td>
 </tr>
@@ -1532,13 +1651,15 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-77</td>
 <td>Annotation content</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Gap review, 24 December 2026 (not raised by a user); Owner, 25 December 2026 (area in the CSV); waits for the analysts</td>
 <td></td>
 </tr>
 <tr>
 <td>FR-78</td>
 <td>Local time</td>
-<td>Could</td>
+<td>Should</td>
+<td>Follows the owner&#39;s trend</td>
 <td>Gap review, 24 December 2026 (not raised by a user); confirmed by the owner, 25 December 2026</td>
 <td>Not built. Follows the local-time switch of FR-37.</td>
 </tr>
@@ -1546,6 +1667,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>FR-80</td>
 <td>Housekeeping</td>
 <td>Could</td>
+<td>Proposed</td>
 <td>Gap review, 24 December 2026 (not raised by a user); waits for the lab PC</td>
 <td>Partly built.</td>
 </tr>
@@ -1553,6 +1675,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>NFR-01</td>
 <td>Reference configuration</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1560,6 +1683,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>NFR-02</td>
 <td>Window performance</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Spikes 1, 2, 3 and 6</td>
 <td></td>
 </tr>
@@ -1567,6 +1691,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>NFR-03</td>
 <td>Import performance</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Spikes 3 and 5</td>
 <td>Written for a year in one trip; the owner now expects trips of several months.</td>
 </tr>
@@ -1574,6 +1699,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>NFR-04</td>
 <td>Offline portable install</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Spike 10</td>
 <td></td>
 </tr>
@@ -1581,6 +1707,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>NFR-05</td>
 <td>User data survives upgrades</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1588,6 +1715,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>NFR-06</td>
 <td>Model resilience</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1595,6 +1723,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>NFR-07</td>
 <td>Determinism</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1602,6 +1731,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>NFR-08</td>
 <td>Browser support</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td>Canvas fallback without WebGL is Could.</td>
 </tr>
@@ -1609,6 +1739,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>NFR-09</td>
 <td>Local binding</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1616,6 +1747,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>NFR-10</td>
 <td>Port in use</td>
 <td>Should</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1623,6 +1755,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>NFR-11</td>
 <td>Local-request guard</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1630,6 +1763,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>NFR-12</td>
 <td>Pinned dependencies</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft; Owner, 25 December 2026</td>
 <td></td>
 </tr>
@@ -1637,6 +1771,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>NFR-13</td>
 <td>Runtime lifetime</td>
 <td>Should</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1644,6 +1779,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>NFR-14</td>
 <td>Performance as a tracked risk</td>
 <td>Should</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1651,6 +1787,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>OPS-01</td>
 <td>Portable app folder</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1658,6 +1795,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>OPS-02</td>
 <td>User data folder</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1665,6 +1803,7 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>OPS-03</td>
 <td>Launcher</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td></td>
 </tr>
@@ -1672,9 +1811,10 @@ what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
 <td>OPS-04</td>
 <td>Upgrade and rollback</td>
 <td>Must</td>
+<td>Proposed</td>
 <td>Founding draft</td>
 <td>The &quot;reset browser data&quot; launcher option is Should.</td>
 </tr>
 </tbody></table>
 <p>Withdrawn requirements (FR-79, NFR-15) have no priority.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/05b766aa5d346ff342008a93319d1b4a03a4b2ca/docs/srd.md"><code>docs/srd.md</code></a> at <code>05b766a</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/62eca14c9a5ad79e08f53c954083ad0968efcc13/docs/srd.md"><code>docs/srd.md</code></a> at <code>62eca14</code></p></main></body></html>
