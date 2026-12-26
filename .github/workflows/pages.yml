@@ -103,6 +103,7 @@ jobs:
           Previews of this PR, updated after every CI run:
           - App on the mock backend with synthetic data: $base/pr-$PR/
           - The real service and build worker in the browser (synthetic trip): $base/pr-$PR/verify/
+          - EDR query bench on the real service in the browser (synthetic climatology): $base/pr-$PR/verify/bench.html
           - Documentation: $base/pr-$PR/docs/
           - Release report with requirement evidence: $base/pr-$PR/report/
           - All previews: $base/"

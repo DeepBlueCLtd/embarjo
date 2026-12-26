@@ -295,6 +295,10 @@ flowchart LR
   page has observed. Each cites one rule ID of `docs/spec/` and links to it; none changes
   the run. The site gives every rule an anchor (`tools/site/build-site.mjs`).
 - `verify/check.html` is the plain backend check that the contract tests drive.
+- `verify/bench.html` (`verify/src/bench/`) is the EDR query bench: a reader chooses a
+  query type, sets its inputs on a map and sees the request, the service's reply and the
+  answer drawn. It sends plain requests over the same transport and uses nothing of the
+  client; every value it draws comes from a reply. It is laid out for a phone.
 
 ---
 

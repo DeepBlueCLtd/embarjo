@@ -111,11 +111,38 @@ PC's.
 
 `check.html` is the plain backend check; the contract tests drive the backend through it.
 
+## The EDR query bench
+
+`bench.html` is for checking the climatology collection (contract §2.8) by eye. Choose a
+query type, set its inputs by tapping the map, and read three things: the request, the
+service's reply, and the answer drawn. It is laid out for a phone first.
+
+| Query type | The service | What the bench shows |
+|---|---|---|
+| position | answers | The months at the place as a small chart for each parameter. The bench then asks `cube` for the same spot, outlines the cell that answer names and says whether the two answers hold the same values |
+| cube | answers | The returned cells coloured by value, for the parameter and month chosen; step through the months; switch the tap to "reads a cell" for one cell's values |
+| area | answers | As cube, with the shape drawn over it. The service answers the box around the shape, so the bench counts the returned cells that lie wholly off the shape |
+| radius, trajectory, corridor, locations, items, instances | does not offer | A well-formed request of that type and the service's own refusal |
+
+- The request box can be edited by hand and sent, to try anything: a malformed box, an
+  unknown parameter, months that run over the year end.
+- Under each reply is the service's own trace event for the request (contract §9), as
+  evidence that the answer came from the service's route.
+- The coastline is read from the service's basemap collection, and the dashed box is the
+  extent the collection reports.
+- **Install the synthetic NetCDF file** sends `climatology-install` as the command-line
+  tool does, where the bundle carries the file (`--user-file`). The collection then serves
+  the file's grid, which covers the demo trips' area only, so a place outside it shows how
+  an installed grid answers where it has no cell. Reload to return to the formula.
+- `src/bench/edr.ts` holds the bench's own arithmetic (the request text, reading
+  CoverageJSON, counting cells off a shape, colours); `src/bench/main.ts` the page. It
+  imports nothing from the client.
+
 ## Tests
 
 ```
-pnpm vitest run --project verify                                   # steps, trace placement, probe
-EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project verify  # and the whole tour in headless Chromium
+pnpm vitest run --project verify                                   # steps, trace placement, probe, the bench's arithmetic
+EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project verify  # and the whole tour and the bench in headless Chromium
 ```
 
 ## Contract tests on this target
@@ -140,8 +167,10 @@ The suite drives the page in headless Chromium, so it needs Playwright's Chromiu
 | `src/python.ts` | Starting one interpreter from the vendored Pyodide with our sources |
 | `src/isolation.ts`, `public/coi.sw.js` | Cross-origin isolation where the server cannot send the headers (GitHub Pages) |
 | `src/tour/`, `index.html` | The tour page: `steps.ts` (the processes), `run.ts` (what each live step does), `view.ts` (the changes made to the client's view), `models.ts` (the registrations sent), `trace.ts` (which step and tap an event belongs to), `checks.ts` (the live specification checks), `arrow.ts` (Arrow answers kept and decoded), `probe.ts` and `viewProbe.ts` (the client probe), and the React parts |
+| `src/bench/`, `bench.html` | The EDR query bench: `edr.ts` (requests, reading answers, observations), `main.ts` (the page and its map) |
 | `src/check.ts`, `check.html` | The backend check page, which the contract tests drive |
 | `tests/tour.test.ts` | The whole tour in headless Chromium |
+| `tests/bench.test.ts` | The bench in headless Chromium on a phone-sized touch screen |
 | `build-bundle.ts` | Writes `public/bundle/`: Python sources, resources, synthetic trips |
 | `serve.mjs` | Static server with the isolation headers (local use and the contract tests) |
 

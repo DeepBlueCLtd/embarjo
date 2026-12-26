@@ -24,9 +24,15 @@ export default defineConfig({
     target: 'es2022',
     sourcemap: true,
     chunkSizeWarningLimit: 4000,
-    // Two pages over one backend: the tour, and the plain backend check the contract
-    // tests drive.
-    rollupOptions: { input: { tour: here('./index.html'), check: here('./check.html') } },
+    // Three pages over one backend: the tour, the EDR query bench, and the plain backend
+    // check the contract tests drive.
+    rollupOptions: {
+      input: {
+        tour: here('./index.html'),
+        bench: here('./bench.html'),
+        check: here('./check.html'),
+      },
+    },
   },
   server: { port: 5183, headers: isolation },
   preview: { port: 5183, headers: isolation },
