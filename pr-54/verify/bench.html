@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>embarjo verification environment: EDR query bench</title>
+    <script type="module" crossorigin src="./assets/bench-Bdmq4LnV.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/host-CGvySX3_.js">
+    <link rel="modulepreload" crossorigin href="./assets/page-CMCQm1yt.js">
+    <link rel="stylesheet" crossorigin href="./assets/page-Ch3_Bi5A.css">
+  </head>
+  <body>
+    <h1>EDR query bench</h1>
+    <p class="muted">
+      Choose a query type, set its inputs on the map, and read the request, the service's reply and
+      the answer drawn. The requests go to the <strong>real service</strong>, running in this tab in
+      a Python interpreter compiled for the browser; nothing is mocked and nothing leaves the tab.
+      <a href="filters.html">Filter bench</a>
+    </p>
+    <p class="note">
+      All data here is <strong>synthetic</strong>: a climatology made from a formula. This checks
+      the service's logic, not the installed product: its Python libraries are Pyodide's builds.
+    </p>
+    <p id="state" data-testid="state">Starting Python…</p>
+
+    <div class="layout">
+      <div>
+        <h2>1. Query type</h2>
+        <div class="row types" id="types"></div>
+        <p class="muted" id="hint"></p>
+
+        <canvas id="map" data-testid="map"></canvas>
+        <div class="row">
+          <button id="zin" aria-label="Zoom in">+</button>
+          <button id="zout" aria-label="Zoom out">−</button>
+          <button id="world">World</button>
+          <button id="fit">Fit answer</button>
+          <button id="undo" hidden>Undo point</button>
+          <button id="clear" hidden>Clear shape</button>
+        </div>
+        <div class="row" id="within-row" hidden>
+          <span class="muted">Within</span>
+          <input
+            id="within"
+            type="number"
+            min="0"
+            step="any"
+            inputmode="decimal"
+            aria-label="Distance"
+          />
+          <select id="units" aria-label="Unit of distance">
+            <option value="km">km</option>
+            <option value="nmi">nautical miles</option>
+            <option value="m">m</option>
+          </select>
+        </div>
+        <div class="row">
+          <span class="muted">A tap on the map</span>
+          <button id="mode-set" aria-pressed="true">sets the input</button>
+          <button id="mode-read" aria-pressed="false">reads a cell</button>
+        </div>
+        <p id="readout" data-testid="readout" class="muted"></p>
+        <div id="draw" hidden>
+          <div class="row">
+            <span class="muted">Drawn:</span>
+            <select id="show-param" aria-label="Parameter drawn"></select>
+            <button id="prev" aria-label="Earlier month">◀</button>
+            <select id="show-month" aria-label="Month drawn"></select>
+            <button id="next" aria-label="Later month">▶</button>
+          </div>
+          <div id="legend">
+            <span id="lo"></span><span class="bar"></span><span id="hi"></span>
+            <span class="muted">grey: no value</span>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h2>2. Request</h2>
+        <div class="row" id="params"></div>
+        <div class="row">
+          <span class="muted">Months</span>
+          <select id="from" aria-label="First month"></select>
+          <span class="muted">to</span>
+          <select id="to" aria-label="Last month"></select>
+        </div>
+        <textarea
+          id="request"
+          data-testid="request"
+          spellcheck="false"
+          autocapitalize="off"
+        ></textarea>
+        <div class="row">
+          <button id="send" class="primary" disabled>Send</button>
+          <span class="muted">Edit the request by hand to try anything, then press Send.</span>
+        </div>
+
+        <h2>3. Reply</h2>
+        <p id="status" data-testid="status"></p>
+        <p id="summary" data-testid="summary"></p>
+        <ul id="notes" data-testid="notes"></ul>
+        <div id="series" data-testid="series"></div>
+        <p id="trace" data-testid="trace" class="muted"></p>
+        <details>
+          <summary>Raw reply</summary>
+          <pre id="raw" data-testid="raw"></pre>
+          <button id="raw-all" hidden>Show all of it</button>
+        </details>
+
+        <h2>Climatology in use</h2>
+        <p id="field" data-testid="field" class="muted"></p>
+        <div class="row">
+          <button id="install" hidden disabled>Install the synthetic NetCDF file</button>
+        </div>
+        <p class="muted" id="install-note" hidden>
+          The file covers 30° to 85° N, 46° W to 16° E only, so queries outside it show how the
+          service answers where a grid has no cell. Reload the page to go back to the formula.
+        </p>
+      </div>
+    </div>
+
+    <h2>Query types of the standard</h2>
+    <table>
+      <tr>
+        <th>Type</th>
+        <th>Asks for</th>
+        <th>This service</th>
+      </tr>
+      <tr>
+        <td>position</td>
+        <td>Values at one place</td>
+        <td>Answers</td>
+      </tr>
+      <tr>
+        <td>area</td>
+        <td>Values inside a shape</td>
+        <td>Answers</td>
+      </tr>
+      <tr>
+        <td>cube</td>
+        <td>Values inside a box</td>
+        <td>Answers</td>
+      </tr>
+      <tr>
+        <td>radius</td>
+        <td>Values of the cells within a distance of a place</td>
+        <td>Answers</td>
+      </tr>
+      <tr>
+        <td>trajectory</td>
+        <td>The value at each point of a path</td>
+        <td>Answers</td>
+      </tr>
+      <tr>
+        <td>corridor</td>
+        <td>Values within a width of a path</td>
+        <td>Not offered</td>
+      </tr>
+      <tr>
+        <td>locations</td>
+        <td>Values at a named place</td>
+        <td>Not offered</td>
+      </tr>
+      <tr>
+        <td>items</td>
+        <td>Stored items by identifier</td>
+        <td>Not offered</td>
+      </tr>
+      <tr>
+        <td>instances</td>
+        <td>Versions of the collection</td>
+        <td>Not offered</td>
+      </tr>
+    </table>
+    <p class="muted">
+      The types marked "Not offered" can still be chosen above: the bench sends a well-formed
+      request and shows the service's real refusal.
+    </p>
+  </body>
+</html>

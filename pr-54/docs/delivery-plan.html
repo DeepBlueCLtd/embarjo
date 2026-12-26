@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delivery plan · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· pr-54</span></b><a href="../../pr-54/">App preview</a><a href="../../pr-54/docs/">Documentation</a><a href="../../pr-54/docs/#blog">Blog</a><a href="../../pr-54/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="delivery-plan">Delivery plan</h1>
+<p><strong>Status:</strong> Draft, 10 December 2026. Companion to <code>docs/srd.md</code>. This document holds how
+the work is delivered; requirements live in the SRD. IDs follow the SRD&#39;s ID rules.</p>
+<p><strong>Sections 8 to 10 are archived.</strong> The work breakdown (§8, work packages <code>WP</code> and
+milestones <code>M</code>), the plan for parallel delivery (§9) and the gaps found while planning
+(§10) described how the first version was built in December 2026. That build is done, so
+they moved, unchanged and with their numbers, to <code>docs/archive/build-plan-2026-12.md</code>
+on 26 December 2026. A reference elsewhere to &quot;delivery plan §8&quot;, &quot;§9&quot; or &quot;§10&quot;, or to a
+<code>WP</code> or <code>M</code> ID, means that file.</p>
+<hr>
+<h2 id="1-repository-and-communication">1. Repository and communication</h2>
+<ul>
+<li id="D-01" class="req"><a class="anchor" href="#D-01" aria-label="Link to D-01">#</a><strong>D-01 Repository.</strong> A GitHub repository, <strong>private at first</strong>, made public once the
+project has settled. Customer, programme and personal names and real data are kept out
+of all commits from the first commit, because the whole history becomes public. The
+content check in D-02 applies to every document before its first commit.</li>
+<li id="D-02" class="req"><a class="anchor" href="#D-02" aria-label="Link to D-02">#</a><strong>D-02 Project site (GitHub Pages)</strong> for the customer&#39;s analysts and scientists and for
+the team and stakeholders: the project&#39;s aims, <strong>PR previews</strong>, a preview of <strong>main</strong>,
+a <strong>glossary</strong>, the <strong>SRD and decision records</strong>, the <strong>verification and validation
+strategy with the latest release report</strong> (<code>docs/vv-strategy.md</code>), and a <strong>blog</strong> with
+a post for each large feature. Previews run on the <strong>mock backend</strong> with synthetic data,
+labelled as such on every screen. Pages on a private repository needs a paid plan, and
+the site itself may still be public; confirm before publishing. Documents are published
+only after a <strong>content check</strong> (no customer, programme or personal names, no real data)
+and owner approval.</li>
+<li id="D-03" class="req"><a class="anchor" href="#D-03" aria-label="Link to D-03">#</a><strong>D-03 Blog posts</strong> are drafted in the feature&#39;s PR and embed a live, retained PR
+instance, so each post keeps showing what it describes.</li>
+</ul>
+<h2 id="2-documentation">2. Documentation</h2>
+<ul>
+<li id="D-04" class="req"><a class="anchor" href="#D-04" aria-label="Link to D-04">#</a><strong>D-04 Analyst guide:</strong> one source, published on the site and bundled in the app
+(offline). The guided walkthroughs (SRD FR-40) complement it.</li>
+<li id="D-05" class="req"><a class="anchor" href="#D-05" aria-label="Link to D-05">#</a><strong>D-05 Feedback during dogfooding:</strong> analysts record issues as screenshots and
+observations in a Word <strong>feedback table</strong>, with the status footer visible and the
+&quot;Copy state&quot; string pasted; triaged weekly.</li>
+<li id="D-06" class="req"><a class="anchor" href="#D-06" aria-label="Link to D-06">#</a><strong>D-06 Scientist guide:</strong> a written guide on the site plus <strong>example model source files
+shipped with the app</strong>; the examples run in CI. A <strong>training script</strong> walks scientists
+step by step through writing, testing and registering a model. It is a plain Python
+file with <code># %%</code> cell markers: it runs from the command line and, in VS Code with the
+Python and Jupyter extensions, cell by cell in the Interactive Window. <code>ipykernel</code> is
+included in the embedded Python for this purpose only; no Jupyter server or notebook UI
+is shipped. It is for learning only: real models are Python source files written in a
+text editor.</li>
+<li id="D-07" class="req"><a class="anchor" href="#D-07" aria-label="Link to D-07">#</a><strong>D-07 Maintainer documentation:</strong> markdown in the repository beside the code:
+<code>docs/architecture.md</code>, <code>docs/glossary.md</code>, subsystem architecture documents,
+documents for significant components, and navigation help pointing developers to the
+right files. Source code itself is not documented there. A CI check verifies that every
+file path the docs mention exists. Diagrams are Mermaid in markdown.</li>
+<li id="D-08" class="req"><a class="anchor" href="#D-08" aria-label="Link to D-08">#</a><strong>D-08 Terminology:</strong> the glossary uses <strong>trip</strong> for one outing&#39;s recorded data and
+uses no other term for it.</li>
+<li id="D-09" class="req"><a class="anchor" href="#D-09" aria-label="Link to D-09">#</a><strong>D-09 AI contributions record:</strong> <code>docs/ai-contributions.md</code> (see <code>CONTRIBUTING.md</code>).</li>
+<li id="D-15" class="req"><a class="anchor" href="#D-15" aria-label="Link to D-15">#</a><strong>D-15 System specification</strong> (owner&#39;s direction, 17 December 2026): a clean-room,
+behaviour-only specification in <code>docs/spec/</code>, from which the system could be
+reimplemented without its source code: JSON Schemas for data, typed operations with
+pre- and postconditions, numbered pseudocode with worked examples, Mermaid diagrams,
+and language-neutral conformance fixtures that CI runs against the client, the mock and
+the service. Written one slice at a time; the Filter Builder is the pilot (decision
+record 0004). A pull request that changes a specified behaviour updates its slice.</li>
+</ul>
+<h2 id="3-build-approach-and-order">3. Build approach and order</h2>
+<ul>
+<li id="D-10" class="req"><a class="anchor" href="#D-10" aria-label="Link to D-10">#</a><strong>D-10 Mock-first.</strong> The <strong>whole UI is built first against the mock backend, to
+production standard</strong> with the full test regime, giving a fully interactive site that
+shows every user interaction, data flow and capability. The real service follows, held
+to the same contract (decision record 0002, item 1, accepted risk).</li>
+<li id="D-11" class="req"><a class="anchor" href="#D-11" aria-label="Link to D-11">#</a><strong>D-11 Build order:</strong> shell, contexts and time slider; plot; map; data table and
+annotations Gantt; parameter slider panel and Filter Builder; enrichments and presets.
+Each panel ships with its tour. This is the <strong>priority order</strong>; work packages run in
+parallel where §9 allows, and the import and catalogue screens (WP-25) are built
+alongside the panels because the first V-06 journey needs them.</li>
+<li id="D-12" class="req"><a class="anchor" href="#D-12" aria-label="Link to D-12">#</a><strong>D-12 Demo data for the mock:</strong> several small trips (hours to a few days), including a
+mid-latitude and a far-north one; <strong>planted features with ground truth</strong>, plus awkward
+cases (three packs, one starting late, a gap between files, an overlap at a file boundary,
+quarantinable rows). Demo annotations and a cold-start variant are produced through the
+mock&#39;s own import and model paths, not written directly. Visitor state is kept in the
+browser, <strong>separately per PR preview</strong>, with a visible <strong>reset demo</strong> button.</li>
+<li id="D-13" class="req"><a class="anchor" href="#D-13" aria-label="Link to D-13">#</a><strong>D-13 Stakeholder walkthrough</strong> (owner&#39;s direction, 12 December 2026; replaces the
+first in-app dialog): a <strong>separate page</strong> of the client build, <code>walkthrough.html</code>,
+over the <strong>same API contract</strong>, so it runs on the mock (project site, PR previews)
+and on the real service (<code>/app/walkthrough.html</code>). The app&#39;s menu opens it.<ul>
+<li>It draws the <strong>sub-systems</strong> of the app: analyst client, scientist command line,
+service API, climatology, catalogue and model registry, job queue and build worker,
+dataset store, trip CSV folder, import and verification, model runner, overview
+levels.</li>
+<li>The presenter walks stakeholders through one <strong>information process</strong> at a time
+(a trip is imported; the analyst explores a trip; a scientist registers a model and
+a stale trip is rebuilt). A <strong>Next</strong> button (or a presentation clicker: right arrow,
+Page Down, Space) sets the pace; there is no auto-play.</li>
+<li>Each step shows <strong>messages travelling between components</strong> along right-angled
+connectors with rounded corners, with what they carry; each component doing work
+<strong>glows</strong> and carries a <strong>label</strong> saying what it is doing; a short narration
+explains the step.</li>
+<li>Each process shows <strong>only the components it uses</strong>: the others fade out and the
+rest move into a simpler two-row layout (animated). The page is shallow enough to
+present from a tablet held landscape without scrolling (feedback, 12 December
+2026; tablets are still not a target device).</li>
+<li>Every step says where its content comes from. <strong>Live:</strong> made by a real request when
+Next was pressed. <strong>Recorded:</strong> observed from a real job and shown at the
+presenter&#39;s pace. <strong>Explanation only:</strong> no request behind it. On the mock, builds
+pause at each stage with a mock-only instrumentation hook (the mock&#39;s README, not
+the contract), so every build stage is live. The real service has no such hook: its
+build stages are recorded from the job&#39;s progress messages, and stages that finished
+between two polls are shown as explanation only. On the real service the import
+scenario rebuilds a trip already imported, and registration is explained, not run
+(registry changes come only from the helper command line).</li>
+<li>It is removed when [the real service is accepted, proposed]. Acceptance: Playwright
+tests step through every scenario on the mock and check the step order, that each
+step has working components with labels, and that the build stages are live.</li>
+</ul>
+</li>
+<li id="D-16" class="req"><a class="anchor" href="#D-16" aria-label="Link to D-16">#</a><strong>D-16 Verification environment</strong> (owner&#39;s direction, 19 December 2026; decision record
+0008, VV-14): the real service and build worker in the browser on synthetic trips,
+published per target on the project site under <code>verify/</code>, beside the stakeholder
+walkthrough, which stays. Built in five pull requests: (1) trace events and inspect
+routes (FR-58), the job runner seam, the Pyodide transport, contract tests on that
+target and the site build with vendored Pyodide; (2) the page: process bar, diagram,
+message log, client placeholder panels, file and model inspectors, import in 11 steps;
+(3) SQLite and NetCDF inspectors, live specification checks, the journey in CI, the
+iPad layout; (4) add a model and rebuild, and the hung model; (5) the analyst query.
+All five steps are built (2 to 5 in one pull request, at the owner&#39;s request).
+Added afterwards at the owner&#39;s request (20 December 2026): a fifth process, layouts
+and favourites, showing what the client keeps in the browser&#39;s database.</li>
+<li id="D-17" class="req"><a class="anchor" href="#D-17" aria-label="Link to D-17">#</a><strong>D-17 Model documents</strong> (owner&#39;s direction, 25 December 2026): scientists document
+each model so that it can be reimplemented in Python and verified from the document
+alone. <code>docs/models/README.md</code> is the how-to guide, <code>docs/models/template.md</code> the
+template, and each demo model has a document there with verification cases in
+<code>docs/models/cases/</code>, whose expected values are worked out by hand and not recorded
+from the model. All are published on the project site. Acceptance: a test fails if a
+demo model has no document, if a document departs from the template or disagrees with
+the model&#39;s descriptor, or if the model&#39;s answers differ from a documented case.
+Not yet decided: where documents for scientists&#39; own models are kept, and whether
+registration requires one.</li>
+</ul>
+<h2 id="4-packaging-and-release">4. Packaging and release</h2>
+<ul>
+<li id="D-14" class="req"><a class="anchor" href="#D-14" aria-label="Link to D-14">#</a><strong>D-14 Releases</strong> are tags on main with semantic versions (see <code>CONTRIBUTING.md</code>); the
+version names the portable folder (SRD OPS-01). Each release publishes the release
+report, bill of materials and licence scan (SRD V-12).</li>
+</ul>
+<h2 id="5-dependencies-on-others">5. Dependencies on others</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>From</th>
+<th>Needed for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Real CSV headers per pack, pack identification and file numbering format</td>
+<td>Customer</td>
+<td>Synthetic generator fidelity; property naming; ordering files in a trip</td>
+</tr>
+<tr>
+<td>Climatology variables and definitions</td>
+<td>Scientists</td>
+<td>Spike 8; SRD FR-12, FR-16, FR-17</td>
+</tr>
+<tr>
+<td>Model definition documents with reference inputs, outputs and tolerances</td>
+<td>Scientists</td>
+<td>Model verification (<code>docs/vv-strategy.md</code>)</td>
+</tr>
+<tr>
+<td>A representative laptop</td>
+<td>Customer</td>
+<td>Reference configuration (SRD NFR-01)</td>
+</tr>
+<tr>
+<td>Agreement on the level of formal testing</td>
+<td>QA</td>
+<td><code>docs/vv-strategy.md</code> VV-11</td>
+</tr>
+</tbody></table>
+<h2 id="6-research-spikes-results-10-december-2026">6. Research spikes (results, 10 December 2026)</h2>
+<p>Throwaway code, timeboxed, one finding each. Measured on a 4-vCPU Linux cloud machine
+with synthetic data on an assumed layout.</p>
+<table>
+<thead>
+<tr>
+<th>Spike</th>
+<th>Result</th>
+<th>Underwrites (SRD)</th>
+<th>Conditions carried forward</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0 Synthetic data</td>
+<td>Pass</td>
+<td>V-04, D-12</td>
+<td>Regenerate for N packs with the same columns, per-pack file sequences and quarantinable rows</td>
+</tr>
+<tr>
+<td>1 CQL2 + SQLite</td>
+<td>Pass, 3 conditions</td>
+<td>FR-32, FR-34, FR-45, NFR-02</td>
+<td>Own CQL2→SQL; POST CQL2-JSON; re-run on our service (AR-02)</td>
+</tr>
+<tr>
+<td>2 Large window into browser</td>
+<td>Pass, 3 conditions</td>
+<td>NFR-02, AR-05, AR-08</td>
+<td>200 000 rows per context across packs; columnar format; one query at a time</td>
+</tr>
+<tr>
+<td>3 SQLite at year scale</td>
+<td>Pass with conditions</td>
+<td>AR-03, AR-05, NFR-03</td>
+<td>Overview levels; exact long filtered views too slow beyond about a month</td>
+</tr>
+<tr>
+<td>4 Jobs</td>
+<td>Pass only with own job layer</td>
+<td>FR-04, FR-09, FR-10, FR-28</td>
+<td>Job layer re-hosted in our service (decision 0001)</td>
+</tr>
+<tr>
+<td>5 Chunked runner</td>
+<td>Pass with conditions</td>
+<td>FR-05, FR-22, FR-23, FR-25, NFR-03</td>
+<td>Re-run on the one-row-per-pack layout with time-based chunks, per-pack and multi-pack models (decision 0007)</td>
+</tr>
+<tr>
+<td>6 Plot rendering</td>
+<td>Pass (uPlot + own code)</td>
+<td>FR-31, FR-35, FR-55</td>
+<td>Vendor uPlot; keep y-range on level switch</td>
+</tr>
+<tr>
+<td>7 OpenLayers projections</td>
+<td>Pass with conditions</td>
+<td>FR-35 Map, C-09</td>
+<td>Own clipping and graticule; canvas fallback</td>
+</tr>
+<tr>
+<td>8 Climatology via EDR</td>
+<td>Not started</td>
+<td>FR-12, FR-16, FR-17</td>
+<td>Waits for the scientists&#39; variable list; time-boxed (decision 0001)</td>
+</tr>
+<tr>
+<td>9 JS enrichment</td>
+<td>Pass with conditions</td>
+<td>FR-43</td>
+<td>Save centroids; own rolling code; NaN contract; Arquero not used</td>
+</tr>
+<tr>
+<td>10 Offline Windows 10</td>
+<td>Prepared, not run</td>
+<td>NFR-04, NFR-14</td>
+<td>Indicative only, not a gate</td>
+</tr>
+</tbody></table>
+<h2 id="7-risks">7. Risks</h2>
+<ul>
+<li id="R-01" class="req"><a class="anchor" href="#R-01" aria-label="Link to R-01">#</a><strong>R-01</strong> Spike 8 (climatology via EDR) is blocked on the scientists&#39; variable list;
+SRD FR-12, FR-16 and FR-17 rest on it. Mitigation: time-box and xarray fallback.
+Spike 8 ran on synthetic data on 19 December 2026 and took the fallback (ADR 0006):
+install and validation work today against the mapping&#39;s variables; what remains is
+checking the scientists&#39; real file (depth levels, size: spec OQ-23, OQ-24).</li>
+<li id="R-02" class="req"><a class="anchor" href="#R-02" aria-label="Link to R-02">#</a><strong>R-02</strong> No representative target hardware yet; NFR-02/03 and Windows behaviour are
+unproven (NFR-14). Mitigation: weekly Windows runs (V-11), laptop check before release.</li>
+<li id="R-03" class="req"><a class="anchor" href="#R-03" aria-label="Link to R-03">#</a><strong>R-03</strong> Backend spike results were measured on pygeoapi-hosted code (SRD AR-02).</li>
+<li id="R-04" class="req"><a class="anchor" href="#R-04" aria-label="Link to R-04">#</a><strong>R-04</strong> Mock-first build (D-10): real-backend issues surface later. Accepted
+(decision 0002); contained by shared contract tests.</li>
+<li id="R-05" class="req"><a class="anchor" href="#R-05" aria-label="Link to R-05">#</a><strong>R-05</strong> Browser-held analyst data can be lost (decision 0002); safeguards in SRD
+FR-15, FR-49, NFR-05, OPS-04.</li>
+<li id="R-06" class="req"><a class="anchor" href="#R-06" aria-label="Link to R-06">#</a><strong>R-06</strong> The mock is a full second implementation to maintain (decision 0002).</li>
+<li id="R-07" class="req"><a class="anchor" href="#R-07" aria-label="Link to R-07">#</a><strong>R-07</strong> No authentication on the local service; mitigated by SRD NFR-11.</li>
+<li id="R-08" class="req"><a class="anchor" href="#R-08" aria-label="Link to R-08">#</a><strong>R-08</strong> One tech lead through the support term; maintainer documentation (D-07) must
+let a second person take over.</li>
+<li id="R-09" class="req"><a class="anchor" href="#R-09" aria-label="Link to R-09">#</a><strong>R-09</strong> Parallel agent lanes (§9) outrun the owner&#39;s review and sign-off. Mitigation:
+at most the concurrency in §9.5; contract and stored-format changes serialised.</li>
+<li id="R-10" class="req"><a class="anchor" href="#R-10" aria-label="Link to R-10">#</a><strong>R-10</strong> The mock and the service drift apart on behaviour the contract does not pin
+down (CQL2 edge cases, overview-level maths, job timing). Mitigation: shared test
+vectors in <code>contracts/</code> (WP-06), contract settled during M1 (§9.4).</li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/0a850d507782c32083b90c06fe05a718a526c4cf/docs/delivery-plan.md"><code>docs/delivery-plan.md</code></a> at <code>0a850d5</code></p></main></body></html>

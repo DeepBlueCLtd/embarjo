@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "registry-entry.schema.json",
+  "title": "RegistryEntry",
+  "description": "One registered model version (MOD-12), as the models collection lists it.",
+  "allOf": [{ "$ref": "descriptor.schema.json" }],
+  "type": "object",
+  "required": ["path", "code_hash", "hash_matches", "state", "registered"],
+  "properties": {
+    "path": { "type": "string", "description": "Relative to the user data folder where possible." },
+    "code_hash": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "hash_matches": { "type": "boolean" },
+    "state": { "enum": ["active", "disabled", "superseded"] },
+    "registered": { "type": "string", "format": "date-time" }
+  }
+}

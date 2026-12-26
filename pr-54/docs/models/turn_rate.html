@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Turn rate · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-54</span></b><a href="../../../pr-54/">App preview</a><a href="../../../pr-54/docs/">Documentation</a><a href="../../../pr-54/docs/#blog">Blog</a><a href="../../../pr-54/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="turn-rate">Turn rate</h1>
+<p>A sample model document, following the <a href="template.html">template</a>. The model is a demo
+placeholder tuned to SYNTHETIC trips; it makes no scientific claim.</p>
+<p><strong>Model document:</strong> works out how fast the vehicle is turning, and labels each reading as
+turning or straight.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Name</td>
+<td><code>turn_rate</code></td>
+</tr>
+<tr>
+<td>Version</td>
+<td>1.0.0</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>draft (sample)</td>
+</tr>
+<tr>
+<td>Scope</td>
+<td>per pack</td>
+</tr>
+<tr>
+<td>Author</td>
+<td>embarjo development team</td>
+</tr>
+<tr>
+<td>Reviewed by</td>
+<td>not yet reviewed</td>
+</tr>
+<tr>
+<td>Original implementation</td>
+<td>none: this document is the definition</td>
+</tr>
+<tr>
+<td>Verification cases</td>
+<td><a href="cases/turn_rate.json">cases/turn_rate.json</a></td>
+</tr>
+</tbody></table>
+<h2 id="1-purpose">1. Purpose</h2>
+<p>Lets an analyst find and filter the parts of a trip where the vehicle was manoeuvring,
+since sensor readings taken in a turn are often treated differently from those on a
+straight leg. It gives a signed rate and a simple two-way label. It does not smooth the
+heading, so a noisy compass gives a noisy label.</p>
+<h2 id="2-scientific-basis">2. Scientific basis</h2>
+<p>Simple arithmetic: the change in heading between one reading and the next, divided by
+the time between them. The threshold separating turning from straight was chosen by eye
+on the synthetic demo trips.</p>
+<h2 id="3-inputs">3. Inputs</h2>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Meaning</th>
+<th>Unit</th>
+<th>Kind</th>
+<th>Expected range</th>
+<th>If missing</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>heading</code></td>
+<td>Direction the vehicle is pointing, clockwise from north</td>
+<td>°</td>
+<td>circular</td>
+<td>0 up to, not including, 360</td>
+<td>Both outputs for that reading are missing; the reading is otherwise ignored</td>
+</tr>
+</tbody></table>
+<p>Each reading&#39;s time is used. Position, climatology and the mapping&#39;s units are not.</p>
+<h2 id="4-outputs">4. Outputs</h2>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Meaning</th>
+<th>Unit</th>
+<th>Kind</th>
+<th>Range</th>
+<th>When it is missing</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>rate</code></td>
+<td>Rate of change of heading; positive is a turn to starboard (clockwise)</td>
+<td>°/s</td>
+<td>continuous</td>
+<td>−180 to just under 180</td>
+<td>Heading is missing, or no earlier heading is known</td>
+</tr>
+<tr>
+<td><code>manoeuvre</code></td>
+<td>Whether the vehicle is turning</td>
+<td>none</td>
+<td>categorical</td>
+<td><code>turning</code> or <code>straight</code></td>
+<td>Whenever <code>rate</code> is missing</td>
+</tr>
+</tbody></table>
+<h2 id="5-annotations">5. Annotations</h2>
+<p>None.</p>
+<h2 id="6-constants">6. Constants</h2>
+<table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Value</th>
+<th>Unit</th>
+<th>Meaning</th>
+<th>Where it comes from</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>R</td>
+<td>0.015</td>
+<td>°/s</td>
+<td>A reading is <code>turning</code> when the size of the rate is greater than this</td>
+<td>Chosen by eye on the demo trips</td>
+</tr>
+<tr>
+<td>Δt_min</td>
+<td>1</td>
+<td>s</td>
+<td>The shortest time step the rate is divided by</td>
+<td>Recorder interval</td>
+</tr>
+</tbody></table>
+<h2 id="7-method">7. Method</h2>
+<p>For each reading, with time t and heading h:</p>
+<ol>
+<li>If h is missing, both outputs are missing and nothing else happens: the remembered
+heading and time are left as they were.</li>
+<li>If no heading is remembered yet, both outputs are missing. Go to step 6.</li>
+<li>Heading change the short way round: d = ((h − h_prev + 180) mod 360) − 180, where mod
+gives a result from 0 up to, not including, 360. So d lies from −180 up to, not
+including, 180.</li>
+<li><code>rate</code> = d / Δt, where Δt is t − t_prev, or Δt_min if that is larger.</li>
+<li><code>manoeuvre</code> is <code>turning</code> if the size of <code>rate</code> is greater than R, otherwise
+<code>straight</code>.</li>
+<li>Remember h as h_prev and t as t_prev.</li>
+</ol>
+<p><strong>Remembered between readings:</strong> h_prev and t_prev, the heading and time of the most
+recent reading that had a heading. Before the first such reading there is neither.</p>
+<h2 id="8-edge-cases">8. Edge cases</h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What the model does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A missing input value</td>
+<td>Outputs missing for that reading. The next reading with a heading is compared with the last one that had a heading</td>
+</tr>
+<tr>
+<td>The first readings of a trip</td>
+<td>Outputs are missing until a second reading with a heading arrives</td>
+</tr>
+<tr>
+<td>A gap in time</td>
+<td>The rate is the heading change across the gap divided by the length of the gap: an average, which hides any turn of more than half a circle</td>
+</tr>
+<tr>
+<td>The end of the trip</td>
+<td>No special treatment</td>
+</tr>
+<tr>
+<td>More than one sensor pack</td>
+<td>Each pack has its own remembered heading and time</td>
+</tr>
+<tr>
+<td>Heading passing north (350° to 10°)</td>
+<td>Treated as a 20° turn to starboard, not a 340° turn to port</td>
+</tr>
+<tr>
+<td>An exact reversal (0° to 180°)</td>
+<td>The change is −180°, never +180°</td>
+</tr>
+<tr>
+<td>Two readings less than a second apart</td>
+<td>The rate is divided by 1 s, not by the true interval</td>
+</tr>
+</tbody></table>
+<h2 id="9-assumptions-and-limits">9. Assumptions and limits</h2>
+<p>Assumes readings about a second apart and a heading that changes by less than half a
+circle between readings. The label is only as good as the compass: there is no
+smoothing and no hysteresis, so a rate close to the threshold flickers between the two
+labels.</p>
+<h2 id="10-numerical-notes">10. Numerical notes</h2>
+<p><code>rate</code> must agree to within 0.000000001 °/s; <code>manoeuvre</code> must match exactly. No
+randomness. Because the label depends on a strict comparison with 0.015, verification
+cases avoid rates exactly at the threshold, where rounding could tip the result.</p>
+<h2 id="11-verification-cases">11. Verification cases</h2>
+<p>Expected values were worked out by hand from section 7, not taken from the model.</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>What it shows</th>
+<th>Where the expected values come from</th>
+</tr>
+</thead>
+<tbody><tr id="TR-01" class="req">
+<td>TR-01</td>
+<td>Steady, slow and fast turns at one reading a second</td>
+<td>Hand calculation</td>
+</tr>
+<tr id="TR-02" class="req">
+<td>TR-02</td>
+<td>Turns through north take the short way round</td>
+<td>Hand calculation</td>
+</tr>
+<tr id="TR-03" class="req">
+<td>TR-03</td>
+<td>A missing heading and a gap in time</td>
+<td>Hand calculation</td>
+</tr>
+<tr id="TR-04" class="req">
+<td>TR-04</td>
+<td>Readings less than a second apart are treated as one second apart</td>
+<td>Hand calculation</td>
+</tr>
+<tr id="TR-05" class="req">
+<td>TR-05</td>
+<td>Each sensor pack is treated on its own</td>
+<td>Hand calculation</td>
+</tr>
+</tbody></table>
+<p>Worked example, TR-02, readings one second apart:</p>
+<table>
+<thead>
+<tr>
+<th>Heading</th>
+<th>d</th>
+<th><code>rate</code></th>
+<th><code>manoeuvre</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>350</td>
+<td></td>
+<td>missing</td>
+<td>missing</td>
+</tr>
+<tr>
+<td>10</td>
+<td>((10 − 350 + 180) mod 360) − 180 = 200 − 180 = 20</td>
+<td>20</td>
+<td><code>turning</code></td>
+</tr>
+<tr>
+<td>350</td>
+<td>((350 − 10 + 180) mod 360) − 180 = 160 − 180 = −20</td>
+<td>−20</td>
+<td><code>turning</code></td>
+</tr>
+<tr>
+<td>0</td>
+<td>((0 − 350 + 180) mod 360) − 180 = 190 − 180 = 10</td>
+<td>10</td>
+<td><code>turning</code></td>
+</tr>
+<tr>
+<td>180</td>
+<td>((180 − 0 + 180) mod 360) − 180 = 0 − 180 = −180</td>
+<td>−180</td>
+<td><code>turning</code></td>
+</tr>
+</tbody></table>
+<h2 id="12-acceptance">12. Acceptance</h2>
+<p>Every case within tolerance, with the same answers whatever the chunk size.</p>
+<h2 id="13-open-questions">13. Open questions</h2>
+<ol>
+<li>After a long gap, should the first rate be missing rather than an average over the
+gap? As written, a ten-minute gap can yield a <code>straight</code> label for a vehicle that
+turned a full circle.</li>
+<li>Should readings closer together than a second use the true interval? This matters
+only if a faster recorder is introduced.</li>
+<li>Should the label have hysteresis or smoothing to stop it flickering near the
+threshold?</li>
+</ol>
+<h2 id="14-change-history">14. Change history</h2>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>What changed</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1.0.0</td>
+<td>25 December 2026</td>
+<td>First documented version</td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/0a850d507782c32083b90c06fe05a718a526c4cf/docs/models/turn_rate.md"><code>docs/models/turn_rate.md</code></a> at <code>0a850d5</code></p></main></body></html>
