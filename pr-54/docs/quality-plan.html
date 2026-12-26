@@ -120,9 +120,9 @@ must remember. <strong>Not yet</strong> means nothing enforces it today.</p>
 <td>Automatic</td>
 </tr>
 <tr>
-<td>Failing gates block a merge</td>
-<td>Branch protection on main</td>
-<td><strong>Not yet</strong>: main is unprotected</td>
+<td>Failing gates block a merge; main changes only through a pull request</td>
+<td>Ruleset on main requiring the seven CI jobs above</td>
+<td>Automatic, since 26 December 2026</td>
 </tr>
 <tr>
 <td>Every change is reviewed by someone other than its author</td>
@@ -167,7 +167,8 @@ must remember. <strong>Not yet</strong> means nothing enforces it today.</p>
 </tbody></table>
 <h2 id="3-measures-to-close-the-gaps">3. Measures to close the gaps</h2>
 <ul>
-<li><input disabled="" type="checkbox"> Protect main: require the CI jobs above and one approving review (a repository setting)</li>
+<li><input checked="" disabled="" type="checkbox"> Protect main: require the CI jobs above and a pull request (done 26 December 2026)</li>
+<li><input disabled="" type="checkbox"> Require one approving review on main, once there is a second reviewer (a repository setting)</li>
 <li><input disabled="" type="checkbox"> Name owners for <code>docs/srd.md</code>, <code>docs/api-contract.md</code> and <code>docs/decisions/</code>, so their review is required automatically</li>
 <li><input disabled="" type="checkbox"> Add a line to <code>docs/ai-contributions.md</code> for every merged pull request a person reviewed, and have CI flag a release whose log is older than its last change</li>
 <li><input disabled="" type="checkbox"> Track every defect and feedback item as an issue; bug fixes stay test-first</li>
@@ -230,4 +231,4 @@ reading the requirement, never by changing the expected answer to match.</p>
 <td>Everyone</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e55b8ced4808b767935d0610def78f6901ab8d3d/docs/quality-plan.md"><code>docs/quality-plan.md</code></a> at <code>e55b8ce</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/a6d6acd1c34618425f94ecf5b707e4a57d9adbd8/docs/quality-plan.md"><code>docs/quality-plan.md</code></a> at <code>a6d6acd</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
