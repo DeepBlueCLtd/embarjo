@@ -244,6 +244,9 @@ parameter, by kind (AR-05):<ul>
 <li><strong>Filter semantics:</strong> a predicate on parameter <code>p</code> is evaluated against the bucket&#39;s
 envelope (continuous: <code>p_min</code>…<code>p_max</code>; categorical: the values present). A bucket is
 kept if any value in it <strong>could</strong> satisfy the predicate, so results <strong>over-include</strong>.
+An area (<code>s_intersects</code>) keeps every bucket: a bucket stores only its mean position,
+and its rows may lie anywhere. On rows, the edge of a box or polygon is inside it and
+a polygon&#39;s holes are left out.
 Responses carry <code>&quot;x-uuv-filter-mode&quot;: &quot;bucket&quot;</code>.</li>
 <li><strong><code>raw-filter=true</code> [vendor]:</strong> filter raw rows first, then aggregate. Exact, only for
 windows ≤ 31 days (else 400); an open or absent end of the window is the trip&#39;s own
@@ -811,4 +814,4 @@ columns, <code>pack</code> after <code>model_version</code> and <code>geometry_w
 carries everything the GeoJSON export does (FR-77). Bounding-box numbers are written
 without a decimal point when whole (<code>48</code>, not <code>48.0</code>), the same on every backend.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/bad7655e64e4cc097023413a4a9277d5877da511/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>bad7655</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/34fd63bc22252247f49967f62dacc88115e1ba63/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>34fd63b</code></p></main></body></html>

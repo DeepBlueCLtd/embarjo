@@ -135,7 +135,8 @@ never the local zone. An instant <code>t</code> means the interval <code>[t, t]<
 pack id, then the filter. Every pack is returned; a filter on <code>pack</code> (FB rules) keeps
 some. Levels: the buckets (one per pack per bucket start) that overlap the interval,
 that is <code>start − s &lt; bucket_start ≤ end</code> (for any <code>start</code>, on a whole second or not), ordered by bucket start then pack id, then the
-filter (bucket or exact mode). Row limits count rows of all packs together.</li>
+filter (bucket or exact mode; in bucket mode an area filter keeps every bucket,
+<a href="../filter-builder/evaluation.html">FB-41</a>). Row limits count rows of all packs together.</li>
 <li id="OBS-05" class="req"><a class="anchor" href="#OBS-05" aria-label="Link to OBS-05">#</a><strong>OBS-05 [Required]</strong> <code>x-uuv-number-matched</code> gives the number of items after the filter
 and before paging. Paging returns items <code>offset … offset + limit − 1</code>. With <code>f=json</code>, a
 <code>next</code> link (the same request with <code>offset + limit</code>) is present while more remain.</li>
@@ -198,4 +199,4 @@ rides on the same vehicle and mixing packs would count each moment once per pack
 <td><code>httpExchange</code> (as in the API slice) for parameter checks that need no data</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/bad7655e64e4cc097023413a4a9277d5877da511/docs/spec/observations/README.md"><code>docs/spec/observations/README.md</code></a> at <code>bad7655</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/34fd63bc22252247f49967f62dacc88115e1ba63/docs/spec/observations/README.md"><code>docs/spec/observations/README.md</code></a> at <code>34fd63b</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
