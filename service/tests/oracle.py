@@ -338,9 +338,7 @@ def row_value(row: Row, name: str) -> Value:
 def operand(row: Row, x: Any) -> Value:
     """A literal, a parameter, or arithmetic on them (CQL2 ``+ - * /``).
 
-    The specification names the arithmetic operators without defining them, so this takes
-    the usual reading: numbers only, and a missing operand gives no value. Dividing by
-    zero is undecided; here it gives no value.
+    FB-40: numbers only; a missing operand gives no value, and so does dividing by zero.
     """
     if not isinstance(x, dict):
         return _literal(x)

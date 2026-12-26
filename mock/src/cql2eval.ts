@@ -110,6 +110,9 @@ function arithmetic(e: Cql2Expression, lookup: Lookup): Envelope {
       return { type: 'num', lo: Math.min(...c), hi: Math.max(...c) };
     }
     case '/': {
+      // A divisor that is only zero gives no value, like a missing operand (FB-40); a
+      // range that includes zero and other values could give any quotient.
+      if (b.lo === 0 && b.hi === 0) return { type: 'null' };
       if (b.lo <= 0 && b.hi >= 0) return { type: 'num', lo: -Infinity, hi: Infinity };
       const c = [a.lo / b.lo, a.lo / b.hi, a.hi / b.lo, a.hi / b.hi];
       return { type: 'num', lo: Math.min(...c), hi: Math.max(...c) };

@@ -1039,6 +1039,94 @@
         ]
       },
       "note": "Rows without a depth make the comparison unknown for those rows only."
+    },
+    {
+      "id": "EB-16",
+      "rules": [
+        "FB-40",
+        "FB-38"
+      ],
+      "status": "required",
+      "title": "Division on buckets: a divisor range that includes zero",
+      "given": {
+        "columns": {
+          "depth": "number",
+          "speed": "number"
+        },
+        "buckets": [
+          {
+            "depth": {
+              "min": 10,
+              "max": 30
+            },
+            "speed": {
+              "min": 0,
+              "max": 0
+            }
+          },
+          {
+            "depth": {
+              "min": 10,
+              "max": 30
+            },
+            "speed": {
+              "min": -1,
+              "max": 2
+            }
+          },
+          {
+            "depth": {
+              "min": 10,
+              "max": 30
+            },
+            "speed": {
+              "min": 2,
+              "max": 4
+            }
+          },
+          {
+            "depth": null,
+            "speed": {
+              "min": -1,
+              "max": 2
+            }
+          },
+          {
+            "depth": {
+              "min": 10,
+              "max": 30
+            },
+            "speed": {
+              "min": 0,
+              "max": 5
+            }
+          }
+        ],
+        "filter": {
+          "op": ">",
+          "args": [
+            {
+              "op": "/",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                {
+                  "property": "speed"
+                }
+              ]
+            },
+            100
+          ]
+        }
+      },
+      "expect": {
+        "kept": [
+          1,
+          4
+        ]
+      },
+      "note": "Bucket 0: the divisor is zero on every row, so there is no value. Buckets 1 and 4: the divisor can be as near zero as you like, so the quotient could exceed 100. Bucket 2: at most 30 / 2 = 15. Bucket 3: no depth."
     }
   ]
 }

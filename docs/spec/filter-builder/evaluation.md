@@ -130,8 +130,11 @@ is kept only when the filter is true. `v` is the parameter's value, `x` a litera
   number the result is null, and the comparison is unknown (FB-32). On a bucket the
   result is the envelope of every value the expression could take over the arguments'
   envelopes (for `*` and `/`, the least and greatest of the four end-to-end results), so
-  FB-38 holds. Division by zero, and by an envelope that includes zero, is
-  [open](../open-questions.md) (OQ-29).
+  FB-38 holds. Dividing by zero gives null, as a missing argument does: on a row the
+  comparison is unknown and the row is dropped, by a comparison, by its opposite and
+  under `not`. On a bucket, a divisor envelope that is exactly zero gives null; one
+  that includes zero and other values gives an envelope without bounds, so the bucket
+  is kept by any comparison (decided, [OQ-29](../open-questions.md)).
 - **FB-41 [Required]** `s_intersects(geometry, area)` tests a position against an area
   given as `{"bbox": [west, south, east, north]}` or a GeoJSON `Polygon`. Coordinates are
   compared as plain numbers (an area does not wrap across the 180° meridian). A position

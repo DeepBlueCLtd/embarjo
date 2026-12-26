@@ -31,6 +31,7 @@ marked `open` until they are settled.
 | **OQ-11** | Low-disk warning in the import preview shows when free space left after the import (free space minus the estimate) would be under 2 GB, as the requirement reads (2026-12-17). |
 | **OQ-12**, **OQ-22** | Unit conversion is dropped: the `unit_conversion` column leaves the mapping, the requirements, the spec and the code. No unit differences are expected between sensors and climatology (2026-12-17). |
 | **OQ-28** | On an overview level, "value is missing" (`isNull`) keeps every bucket that holds at least one row without a value, so bucket filtering never leaves out a matching row. Each bucket records how many of its rows have a value, per parameter (FB-38, LVL-04) (2026-12-24). |
+| **OQ-29** | Dividing by zero in a filter gives no value: the comparison is unknown and the row is dropped, as for a missing value. A bucket is still kept when its divisor range includes zero and other values (FB-40) (2026-12-26). |
 
 ## Open
 
@@ -41,7 +42,6 @@ marked `open` until they are settled.
 | **OQ-25** | How is a sensor pack identified in real trip files? | The lower-cased file-name prefix before the sequence number (IMP-01), assumed until real files arrive. | A header line, a column or the folder name. |
 | **OQ-26** | Does an annotation belong to a pack? | A per-pack model's annotations carry their pack; a multi-pack model's and manual annotations carry none (MOD-07). | Manual annotations may name a pack; the annotations panel filters by pack. |
 | **OQ-27** | May a filter ever compare packs (for example pack 1 warmer than pack 2)? | No: a filter tests one row, and a row is one pack's reading (FB-31). Comparing packs needs a multi-pack model's output. | A filter over aligned packs, which would need a new query shape. |
-| **OQ-29** | What is a number divided by zero in a filter (FB-40)? | The quotient is taken to be able to hold any value: on a row, `x / 0 > 1` and `x / 0 < 1` both keep the row, even a row where `x` is missing; a bucket whose divisor range includes zero is kept by any comparison. | No value: the comparison is unknown and the row is dropped, as for a missing value; a bucket is still kept when its divisor range includes other values. Or refuse a filter that divides by the literal zero. |
 
 ## As asked
 
