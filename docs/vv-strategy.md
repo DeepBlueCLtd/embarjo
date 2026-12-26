@@ -78,7 +78,13 @@ features.
   **query bench**, is for checking answers by eye: the reader sets a query's inputs on a
   map and sees the request, the reply and the answer drawn. It starts with the EDR query
   types of the climatology collection (position, radius, area, cube, trajectory), and sends the types the
-  service does not offer so that its refusal can be seen.
+  service does not offer so that its refusal can be seen. A third page, the **filter
+  bench**, does the same for filters on readings (FR-32, FR-34, FR-66): conditions and
+  an area set on a synthetic trip, the readings kept and dropped drawn, and each answer
+  compared with the page's own working of the filter from the specification's rules.
+  That second working has the same author as the service, so it shows consistency with
+  the rules as read once more, not an independent party's result (VV-15 is the
+  independent calculator).
 
 - **VV-15 Independent answers** (SRD V-13). The service's numeric answers are checked against
   expected values that do not come from the service. A second calculator

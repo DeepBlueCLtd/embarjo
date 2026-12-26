@@ -3,9 +3,9 @@
  * and sees the request, the real service's reply and the answer drawn. The service is the
  * one the tour uses: our Python, in this tab. Every value shown comes from a reply.
  */
-import { ORIGIN } from '@embarjo/contracts';
-import { startHost, type VerifyHost } from '../host';
-import { ensureIsolated } from '../isolation';
+import type { VerifyHost } from '../host';
+import { coastLines, createMap } from './map';
+import { ask, el, note, say, showRefusal, showReply, start, tracer } from './page';
 import {
   ANSWERED,
   bboxOf,
@@ -36,9 +36,6 @@ import {
   type QueryType,
   type Unit,
 } from './edr';
-
-const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
-const say = (text: string) => (el('state').textContent = text);
 
 const HINTS: Record<QueryType, string> = {
   position: 'Tap the map to choose a place. The request is sent at each tap.',
@@ -72,18 +69,8 @@ const inputs: Inputs = {
   units: 'km',
 };
 
-interface Reply {
-  path: string;
-  status: number;
-  bytes: number;
-  ms: number;
-  text: string;
-  doc: unknown;
-}
-
 const view = { lon: -20, lat: 54, degPerPx: 0.12 };
 let host: VerifyHost | null = null;
-let coastline: LonLat[][] = [];
 let gridExtent: number[] | null = null;
 let coverage: Coverage | null = null;
 /** The shape or box the drawn answer was asked for, and the cell a check found. */
@@ -92,74 +79,12 @@ let picked: { x: number; y: number } | null = null;
 let pickedPoint: number | null = null;
 let boxTaps = 0;
 let tapReads = false;
-let traceSince = 0;
 let sends = 0;
-let rawText = '';
 
 // Requests ------------------------------------------------------------------------------
 
-async function get(path: string): Promise<Reply> {
-  const began = performance.now();
-  const out = await host!.call({
-    method: 'GET',
-    url: ORIGIN + encodeURI(path),
-    headers: [],
-    body: null,
-  });
-  const text = new TextDecoder().decode(out.body);
-  let doc: unknown = null;
-  try {
-    doc = JSON.parse(text);
-  } catch {
-    // Not JSON: the raw text is shown as it came.
-  }
-  return {
-    path,
-    status: out.status,
-    bytes: out.body.length,
-    ms: performance.now() - began,
-    text,
-    doc,
-  };
-}
-
-/** The service's own record of the last request to a path (contract §9), as one line. */
-async function traced(path: string): Promise<string> {
-  interface Event {
-    kind: string;
-    seq: number;
-    method?: string;
-    path?: string;
-    query?: string;
-    response?: { status: number; bytes: number };
-  }
-  const page = (await get(`/_trace?since=${traceSince}&limit=500`)).doc as {
-    events: Event[];
-    next: number;
-  } | null;
-  if (!page?.events) return '';
-  traceSince = page.next;
-  const route = path.split('?')[0];
-  const e = page.events.filter((v) => v.kind === 'http' && v.path === route).pop();
-  if (!e) return '';
-  return `The service's own trace, event ${e.seq}: ${e.method} ${e.path}${
-    e.query ? `?${decodeURIComponent(e.query)}` : ''
-  } answered ${e.response?.status}, ${e.response?.bytes} bytes.`;
-}
-
-function note(kind: 'good' | 'bad' | 'see', text: string): void {
-  const li = document.createElement('li');
-  li.className = kind;
-  li.textContent = text;
-  el('notes').append(li);
-}
-
-function showRaw(all = false): void {
-  const limit = 20_000;
-  const cut = !all && rawText.length > limit;
-  el('raw').textContent = cut ? `${rawText.slice(0, limit)}\n…` : rawText;
-  el('raw-all').hidden = !cut;
-}
+const get = (path: string) => ask(host!, 'GET', path);
+let traced: (path: string) => Promise<string> = async () => '';
 
 async function send(): Promise<void> {
   if (!host) return;
@@ -173,26 +98,15 @@ async function send(): Promise<void> {
   const reply = await get(path);
   if (mine !== sends) return;
 
-  const ok = reply.status >= 200 && reply.status < 300;
-  status.className = ok ? 'ok' : 'refused';
-  status.textContent = `${reply.status} ${ok ? 'OK' : 'refused'} · ${reply.bytes} bytes · ${reply.ms.toFixed(0)} ms`;
-  status.dataset.status = String(reply.status);
-  rawText = reply.doc === null ? reply.text : JSON.stringify(reply.doc, null, 2);
-  showRaw();
-  el('notes').replaceChildren();
+  const ok = showReply(reply);
   el('series').replaceChildren();
-  el('summary').textContent = '';
-  el('readout').textContent = '';
   coverage = null;
   found = null;
   picked = null;
   pickedPoint = null;
 
   if (!ok) {
-    const problem = reply.doc as { code?: string; description?: string } | null;
-    el('summary').textContent = problem?.code
-      ? `${problem.code}: ${problem.description ?? ''}`
-      : 'The service refused the request.';
+    showRefusal(reply);
     if (type && !ANSWERED.includes(type))
       note(
         'see',
@@ -476,33 +390,12 @@ function setDrawControls(): void {
 }
 
 const canvas = el<HTMLCanvasElement>('map');
-const px = (lon: number, lat: number): [number, number] => [
-  canvas.clientWidth / 2 + (lon - view.lon) / view.degPerPx,
-  canvas.clientHeight / 2 - (lat - view.lat) / view.degPerPx,
-];
-const place = (x: number, y: number): LonLat => [
-  view.lon + (x - canvas.clientWidth / 2) * view.degPerPx,
-  view.lat - (y - canvas.clientHeight / 2) * view.degPerPx,
-];
+const map = createMap(canvas, view, { under, over, tap });
+const { px, place, rect, zoom, fit } = map;
+const draw = () => map.draw();
 
-function draw(): void {
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
-  const ratio = window.devicePixelRatio || 1;
-  if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
-    canvas.width = Math.round(w * ratio);
-    canvas.height = Math.round(h * ratio);
-  }
-  const g = canvas.getContext('2d')!;
-  g.setTransform(ratio, 0, 0, ratio, 0, 0);
-  g.fillStyle = '#eaf2f8';
-  g.fillRect(0, 0, w, h);
-  const rect = (x: number, y: number, hx: number, hy: number): [number, number, number, number] => {
-    const [l, t] = px(x - hx, y + hy);
-    const [r, b] = px(x + hx, y - hy);
-    return [l, t, r - l, b - t];
-  };
-
+/** The answer, under the coastline. */
+function under(g: CanvasRenderingContext2D): void {
   // The answer's cells, coloured by the reply's values for the parameter and month chosen.
   const c = coverage;
   if (c?.kind === 'Grid') {
@@ -558,46 +451,12 @@ function draw(): void {
       }
     });
   }
+}
 
-  // Graticule, with labels.
-  const span = w * view.degPerPx;
-  const step = [1, 2, 5, 10, 20, 30, 60].find((s) => span / s <= 8) ?? 60;
-  g.strokeStyle = 'rgba(27, 39, 51, 0.18)';
-  g.fillStyle = '#5a6b7a';
-  g.lineWidth = 1;
-  g.font = '10px system-ui, sans-serif';
-  const [west, north] = place(0, 0);
-  const [east, south] = place(w, h);
-  for (let lon = Math.ceil(west / step) * step; lon <= east; lon += step) {
-    const [x] = px(lon, 0);
-    g.beginPath();
-    g.moveTo(x, 0);
-    g.lineTo(x, h);
-    g.stroke();
-    g.fillText(`${lon}°`, x + 2, h - 3);
-  }
-  for (let lat = Math.ceil(south / step) * step; lat <= north; lat += step) {
-    const [, y] = px(0, lat);
-    g.beginPath();
-    g.moveTo(0, y);
-    g.lineTo(w, y);
-    g.stroke();
-    g.fillText(`${lat}°`, 2, y - 2);
-  }
-
-  // The coastline, from the service's own basemap collection.
-  g.strokeStyle = '#3b4a58';
-  g.lineWidth = 1;
-  for (const line of coastline) {
-    g.beginPath();
-    line.forEach(([lon, lat], i) => {
-      const [x, y] = px(lon, lat);
-      if (i) g.lineTo(x, y);
-      else g.moveTo(x, y);
-    });
-    g.stroke();
-  }
-
+/** What was asked for, and what is drawn over the coastline. */
+function over(g: CanvasRenderingContext2D): void {
+  const c = coverage;
+  const drawn = el<HTMLSelectElement>('show-param').value;
   // The extent the collection reports.
   if (gridExtent) {
     const [l, top] = px(gridExtent[0]!, gridExtent[3]!);
@@ -780,29 +639,6 @@ function tap(x: number, y: number): void {
   if (kind !== 'none') changed();
 }
 
-function zoom(factor: number, x = canvas.clientWidth / 2, y = canvas.clientHeight / 2): void {
-  const before = place(x, y);
-  view.degPerPx = Math.min(1.2, Math.max(0.002, view.degPerPx * factor));
-  const after = place(x, y);
-  view.lon += before[0] - after[0];
-  view.lat += before[1] - after[1];
-  draw();
-}
-
-function fit(w: number, s: number, e: number, n: number): void {
-  view.lon = (w + e) / 2;
-  view.lat = (s + n) / 2;
-  view.degPerPx = Math.min(
-    1.2,
-    Math.max(
-      0.002,
-      (Math.max(e - w, 1) * 1.3) / canvas.clientWidth,
-      (Math.max(n - s, 1) * 1.3) / canvas.clientHeight,
-    ),
-  );
-  draw();
-}
-
 function fitAnswer(): void {
   const c = coverage;
   if (c && c.points.length) {
@@ -820,59 +656,6 @@ function fitAnswer(): void {
       Math.max(...c.ys) + hy,
     );
   }
-}
-
-function gestures(): void {
-  const down = new Map<number, { x: number; y: number }>();
-  let moved = 0;
-  let spread = 0;
-  const at = (e: PointerEvent) => {
-    const r = canvas.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
-  };
-  canvas.addEventListener('pointerdown', (e) => {
-    canvas.setPointerCapture(e.pointerId);
-    if (down.size === 0) moved = 0;
-    down.set(e.pointerId, at(e));
-    spread = 0;
-  });
-  canvas.addEventListener('pointermove', (e) => {
-    const was = down.get(e.pointerId);
-    if (!was) return;
-    const now = at(e);
-    down.set(e.pointerId, now);
-    if (down.size === 1) {
-      moved += Math.abs(now.x - was.x) + Math.abs(now.y - was.y);
-      if (moved > 8) {
-        view.lon -= (now.x - was.x) * view.degPerPx;
-        view.lat += (now.y - was.y) * view.degPerPx;
-        draw();
-      }
-    } else if (down.size === 2) {
-      moved = 99;
-      const [a, b] = [...down.values()];
-      const d = Math.hypot(a!.x - b!.x, a!.y - b!.y);
-      if (spread > 0 && d > 0) zoom(spread / d, (a!.x + b!.x) / 2, (a!.y + b!.y) / 2);
-      spread = d;
-    }
-  });
-  const up = (e: PointerEvent) => {
-    const was = down.get(e.pointerId);
-    down.delete(e.pointerId);
-    spread = 0;
-    if (was && e.type === 'pointerup' && down.size === 0 && moved <= 8) tap(was.x, was.y);
-  };
-  canvas.addEventListener('pointerup', up);
-  canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener(
-    'wheel',
-    (e) => {
-      e.preventDefault();
-      const p = at(e as unknown as PointerEvent);
-      zoom(e.deltaY > 0 ? 1.25 : 0.8, p.x, p.y);
-    },
-    { passive: false },
-  );
 }
 
 function controls(): void {
@@ -952,8 +735,6 @@ function controls(): void {
   };
   el('prev').onclick = () => turn(-1);
   el('next').onclick = () => turn(1);
-  el('raw-all').onclick = () => showRaw(true);
-  new ResizeObserver(draw).observe(canvas);
 }
 
 // The collection ------------------------------------------------------------------------
@@ -1001,16 +782,14 @@ async function collection(): Promise<void> {
 async function install(file: string): Promise<void> {
   const button = el<HTMLButtonElement>('install');
   button.disabled = true;
-  const out = await host!.call({
-    method: 'POST',
-    url: `${ORIGIN}/processes/climatology-install/execution`,
-    headers: [['content-type', 'application/json']],
-    body: new TextEncoder().encode(JSON.stringify({ inputs: { path: file } })),
-  });
-  const doc = JSON.parse(new TextDecoder().decode(out.body)) as {
-    ok?: boolean;
-    reasons?: string[];
-  };
+  const out = await ask(
+    host!,
+    'POST',
+    '/processes/climatology-install/execution',
+    { inputs: { path: file } },
+    true,
+  );
+  const doc = out.doc as { ok?: boolean; reasons?: string[] };
   if (!doc.ok) {
     say(`The file was refused: ${(doc.reasons ?? [`status ${out.status}`]).join('; ')}`);
     button.disabled = false;
@@ -1023,31 +802,13 @@ async function install(file: string): Promise<void> {
 
 async function main(): Promise<void> {
   controls();
-  gestures();
   changed(false);
-  if (!(await ensureIsolated(say))) return;
-  const began = performance.now();
-  host = await startHost({
-    // The site keeps one copy of Pyodide for every preview (VITE_PYODIDE_URL).
-    pyodide: (import.meta.env.VITE_PYODIDE_URL as string | undefined) ?? 'pyodide/',
-    onLog: (text) => console.log(text),
-  });
+  host = await start();
+  if (!host) return;
+  traced = tracer(host);
   Object.assign(window, { embarjoBench: { host } });
-  say(
-    `Ready in ${((performance.now() - began) / 1000).toFixed(1)} s. The service is answering ` +
-      `(Pyodide ${host.manifest.pyodideVersion}).`,
-  );
   await collection();
-  const coast = (await get('/collections/ne-coastline/items')).doc as {
-    features?: { geometry?: { type: string; coordinates: LonLat[] | LonLat[][] } }[];
-  } | null;
-  coastline = (coast?.features ?? []).flatMap((f) =>
-    f.geometry?.type === 'LineString'
-      ? [f.geometry.coordinates as LonLat[]]
-      : f.geometry?.type === 'MultiLineString'
-        ? (f.geometry.coordinates as LonLat[][])
-        : [],
-  );
+  map.coastline = coastLines((await get('/collections/ne-coastline/items')).doc);
   const file = host.manifest.userFiles.find((name) => name.endsWith('.nc'));
   if (file) {
     el('install').hidden = el('install-note').hidden = false;

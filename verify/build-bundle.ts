@@ -1,7 +1,8 @@
 /**
  * Writes the bundle the verification environment's interpreters load (decision record
- * 0008): our Python sources with the resources beside them, SYNTHETIC trips, and any
- * extra files for the user data folder.
+ * 0008): our Python sources with the resources beside them, SYNTHETIC trips (the demo
+ * trips asked for, and the filter bench's own small trip), and any extra files for the
+ * user data folder.
  *
  *   pnpm --filter @embarjo/verify bundle [--trips 0:2] [--user-file path]...
  *
@@ -20,6 +21,7 @@ import {
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEMO_TRIPS, generateTrip } from '@embarjo/synth';
+import { CASES_FOLDER, casesTrip } from './src/bench/casesTrip';
 import type { Manifest } from './src/protocol';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -66,6 +68,8 @@ for (const item of (values('--trips')[0] ?? '0:2').split(',')) {
   for (const file of files) trips[`${tripRoot}/${spec.folder}/${file.name}`] = file.text;
   trips[`${tripRoot}/${spec.folder}/ground-truth.json`] = JSON.stringify(truth, null, 2);
 }
+// The filter bench's own trip, made for the awkward cases of filtering (SYNTHETIC).
+for (const file of casesTrip()) trips[`${tripRoot}/${CASES_FOLDER}/${file.name}`] = file.text;
 writeFileSync(join(out, 'trips.json'), JSON.stringify(trips));
 
 const userFiles = values('--user-file').map((path) => {
