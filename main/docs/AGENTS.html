@@ -67,7 +67,7 @@ browser-only mock that implements the same API contract. Read these before start
 </tr>
 <tr>
 <td><code>docs/delivery-plan.md</code></td>
-<td>Build order (mock-first), demo data, docs duties</td>
+<td>Site, documentation duties (D-xx), demo data, spike results, risks</td>
 </tr>
 <tr>
 <td><code>docs/vv-strategy.md</code></td>
@@ -98,9 +98,9 @@ it in your plan and add an ADR in <code>docs/decisions/</code>; do not pick sile
 <li><strong>The contract is the seam.</strong> The client talks to the API only through the data
 layer&#39;s transport. Never import <code>mock/</code> internals into <code>client/</code>. A contract change
 updates <code>docs/api-contract.md</code>, the service, the mock and the contract tests together.</li>
-<li><strong>Mock-first.</strong> The UI is built to production standard against the mock before the
-real service exists. Mock behaviour must match the contract exactly (jobs, queue,
-cancel, errors), not approximately.</li>
+<li><strong>The mock is a full implementation.</strong> The UI was built against the mock first; the
+real service now exists and both are held to the same contract tests. Mock behaviour
+must match the contract exactly (jobs, queue, cancel, errors), not approximately.</li>
 <li><strong>Dataset files are disposable.</strong> Never write a migration for a dataset file; bump its
 format version so it is rebuilt. Only <code>user.sqlite</code> and IndexedDB are migrated.</li>
 <li><strong>Models never run outside a build.</strong> Not during replay, not for enrichment, not from
@@ -194,8 +194,8 @@ scientists&#39; model scripts.</li>
 </tbody></table>
 <h2 id="tests">Tests</h2>
 <ul>
-<li>Every test cites the SRD requirement IDs it covers. The citation format is set by the
-first PR that builds the requirement-to-test matrix generator; follow it from then on.</li>
+<li>Every test cites the SRD requirement IDs it covers, as <code>[FR-01]</code>-style tags in its
+title (pytest: the docstring&#39;s first line); <code>pnpm matrix</code> reads them.</li>
 <li>Bug fixes are test-first: a failing test that shows the bug, then the fix.</li>
 <li>Merge gates: lint, format, type checks, unit tests, Playwright journeys on the mock and
 on the real service, contract tests against the mock and the real service, tour
@@ -239,8 +239,9 @@ synthetic and labelled as such. The repository will become public with its full 
 <h2 id="pull-requests">Pull requests</h2>
 <ul>
 <li>Short-lived branches off main; trunk-based.</li>
-<li>Each PR is reviewed by a fresh agent session against the checklist in
-<code>CONTRIBUTING.md</code>. Write the PR description so that reviewer can check each item.</li>
+<li>Each PR is reviewed by someone other than its author (a person, or a fresh agent
+session) against the checklist in <code>CONTRIBUTING.md</code>. Write the PR description so that
+reviewer can check each item.</li>
 <li>Report progress as PR comments with preview links.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/747945fce76dfa19c705ba5ecce0919a2a2449a7/AGENTS.md"><code>AGENTS.md</code></a> at <code>747945f</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/0b2660ea4e9cd4f932779358e45ae7bd0b3b69a2/AGENTS.md"><code>AGENTS.md</code></a> at <code>0b2660e</code></p></main></body></html>

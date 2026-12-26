@@ -1,10 +1,10 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:a8797461-1270-4640-9911-187d680ffd4e",
+  "serialNumber": "urn:uuid:f0728786-3c14-49cb-b43b-573896d720f4",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-12-26T14:24:52Z",
+    "timestamp": "2026-12-26T22:30:07Z",
     "component": {
       "type": "application",
       "name": "embarjo",
