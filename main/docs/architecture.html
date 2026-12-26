@@ -458,6 +458,13 @@ query type, sets its inputs on a map and sees the request, the service&#39;s rep
 answer drawn. It sends plain requests over the same transport and uses nothing of the
 client; every value it draws comes from a reply. It is laid out for a phone.</p>
 </li>
+<li><p><code>verify/filters.html</code> is the filter bench, on the same parts: a reader sets conditions
+and an area on a synthetic trip the page imports, and sees which readings the service
+kept and dropped, on every reading or on a summary level. The page works each filter
+out a second time itself, from the specification&#39;s rules, and says whether the two
+agree. Its ready-made cases are the ones where faults were found (edges, holes, missing
+values, division by zero, areas on levels).</p>
+</li>
 </ul>
 <hr>
 <h2 id="4-client-client">4. Client (<code>client/</code>)</h2>
@@ -707,4 +714,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/9645a8cf1634f2552cc5c415211cf04de77f8855/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>9645a8c</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/747945fce76dfa19c705ba5ecce0919a2a2449a7/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>747945f</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

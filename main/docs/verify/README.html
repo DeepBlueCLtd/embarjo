@@ -231,6 +231,76 @@ an installed grid answers where it has no cell. Reload to return to the formula.
 CoverageJSON, counting cells off a shape, colours); <code>src/bench/main.ts</code> the page. It
 imports nothing from the client.</li>
 </ul>
+<h2 id="the-filter-bench">The filter bench</h2>
+<p><code>filters.html</code> is for checking by eye how the service filters readings (contract §3; the
+filter rules of the system specification). The page imports a small synthetic trip of its
+own on the service, then for each request shows the request, the raw reply, the readings
+kept (in their pack&#39;s colour) and dropped (grey) on a map and on a strip over time, and
+the service&#39;s own trace event.</p>
+<ul>
+<li><strong>A filter</strong> is conditions on parameters (a comparison, a range, &quot;is missing&quot;, one
+parameter divided by another, &quot;not&quot;), joined by &quot;and&quot; or &quot;or&quot;, and an area: a box, or a
+shape with an optional hole, set by taps on the map. The filter text can also be edited
+by hand and sent.</li>
+<li><strong>Level.</strong> Every reading, or one of the summary levels. On a level the filter is applied
+by bucket (a bucket is kept if it could hold a matching reading) or, with <strong>Filter
+exactly</strong>, to the readings before they are summarised.</li>
+<li><strong>The second method.</strong> The page reads every reading of the trip once, unfiltered, and
+works the filter out for itself from the specification&#39;s rules, in its own code. Under
+each reply it says whether the service kept the same readings; on a level, whether the
+service kept every bucket that holds a matching reading (by bucket) or exactly those
+buckets with the same counts (exactly). Readings where the two differ are marked on the
+map. It also counts the readings that lie exactly on an edge of the area, and those for
+which the filter is neither true nor false. A filter the page cannot work out (one typed
+by hand with an operation it does not know) is reported as not checked. Both methods
+have the same author, so agreement is weaker evidence than a check by another party.</li>
+<li><strong>Ready-made cases</strong> are the ones where faults were found earlier:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A plain condition</td>
+<td>A plain condition; readings with no temperature are dropped</td>
+</tr>
+<tr>
+<td>Readings on an edge</td>
+<td>A box whose edges lie exactly on readings: the edge is inside</td>
+</tr>
+<tr>
+<td>A hole in an area</td>
+<td>A shape with a hole: strictly inside the hole is out, the hole&#39;s edge is in</td>
+</tr>
+<tr>
+<td>Missing values</td>
+<td>&quot;not (temperature &gt; 11.5)&quot; still drops readings with no temperature</td>
+</tr>
+<tr>
+<td>Dividing by zero</td>
+<td>Depth divided by speed where the speed is zero gives no value, so the reading is dropped</td>
+</tr>
+<tr>
+<td>An area on a summary level</td>
+<td>By bucket, an area keeps every bucket; exactly, only buckets with a reading in the area</td>
+</tr>
+<tr>
+<td>Missing values on a summary level</td>
+<td>&quot;is missing&quot; keeps any bucket with a missing value</td>
+</tr>
+</tbody></table>
+<ul>
+<li>The trip is written by <code>src/bench/casesTrip.ts</code> on a lattice (two packs, 30 minutes at
+1 Hz, places a whole number of steps apart) so that edges fall exactly on readings and
+the expected counts follow from how it is made; the unit tests count them. The bundle
+carries it beside the demo trips.</li>
+<li><code>src/bench/filter.ts</code> holds the filter text and the second method, <code>filterCases.ts</code>
+the cases, <code>filters.ts</code> the page. <code>map.ts</code>, <code>page.ts</code> and <code>bench.css</code> are shared with
+the EDR bench.</li>
+</ul>
 <h2 id="tests">Tests</h2>
 <pre><code>pnpm vitest run --project verify                                   # steps, trace placement, probe, the bench's arithmetic
 EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project verify  # and the whole tour and the bench in headless Chromium</code></pre>
@@ -277,8 +347,8 @@ EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project contracts contracts/t
 <td>The tour page: <code>steps.ts</code> (the processes), <code>run.ts</code> (what each live step does), <code>view.ts</code> (the changes made to the client&#39;s view), <code>models.ts</code> (the registrations sent), <code>trace.ts</code> (which step and tap an event belongs to), <code>checks.ts</code> (the live specification checks), <code>arrow.ts</code> (Arrow answers kept and decoded), <code>probe.ts</code> and <code>viewProbe.ts</code> (the client probe), and the React parts</td>
 </tr>
 <tr>
-<td><code>src/bench/</code>, <code>bench.html</code></td>
-<td>The EDR query bench: <code>edr.ts</code> (requests, reading answers, observations), <code>main.ts</code> (the page and its map)</td>
+<td><code>src/bench/</code>, <code>bench.html</code>, <code>filters.html</code></td>
+<td>The benches. Shared: <code>map.ts</code> (the map and its gestures), <code>page.ts</code> (requests, replies, trace), <code>bench.css</code>. EDR query bench: <code>edr.ts</code> (requests, reading answers, observations), <code>main.ts</code> (the page). Filter bench: <code>filter.ts</code> (the filter text, the second method), <code>filterCases.ts</code>, <code>casesTrip.ts</code> (its synthetic trip), <code>filters.ts</code> (the page)</td>
 </tr>
 <tr>
 <td><code>src/check.ts</code>, <code>check.html</code></td>
@@ -289,12 +359,12 @@ EMBARJO_PYODIDE_DIST=verify/dist pnpm vitest run --project contracts contracts/t
 <td>The whole tour in headless Chromium</td>
 </tr>
 <tr>
-<td><code>tests/bench.test.ts</code></td>
-<td>The bench in headless Chromium on a phone-sized touch screen</td>
+<td><code>tests/bench.test.ts</code>, <code>tests/filters.test.ts</code></td>
+<td>Each bench in headless Chromium on a phone-sized touch screen</td>
 </tr>
 <tr>
 <td><code>build-bundle.ts</code></td>
-<td>Writes <code>public/bundle/</code>: Python sources, resources, synthetic trips</td>
+<td>Writes <code>public/bundle/</code>: Python sources, resources, synthetic trips (the demo trips and the filter bench&#39;s)</td>
 </tr>
 <tr>
 <td><code>serve.mjs</code></td>
@@ -312,4 +382,4 @@ to the worker&#39;s and the dataset file copied back; nothing survives a reload.
 <li>A slow device is several times slower than a laptop; keep tour trips to an hour or two.</li>
 <li>The page must be cross-origin isolated, or a build cannot read climatology.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/9645a8cf1634f2552cc5c415211cf04de77f8855/verify/README.md"><code>verify/README.md</code></a> at <code>9645a8c</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/747945fce76dfa19c705ba5ecce0919a2a2449a7/verify/README.md"><code>verify/README.md</code></a> at <code>747945f</code></p></main></body></html>
