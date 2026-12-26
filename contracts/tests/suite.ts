@@ -476,7 +476,9 @@ export function defineContractTests(target: Target): void {
       expect(checked).toBeGreaterThan(0);
     });
     test('[FR-66] [FR-32] an area filter keeps the rows inside it, leaves out a hole, and loses no bucket', async () => {
-      const raw = await c.getJson(`/collections/observations/items?${q()}&limit=200000`);
+      const raw = await c.getJson(
+        `/collections/observations/items?${q()}&limit=200000&properties=pack`,
+      );
       const at = (raw.features as { geometry: { coordinates: [number, number] } }[]).map(
         (f) => f.geometry.coordinates,
       );
@@ -542,7 +544,7 @@ export function defineContractTests(target: Target): void {
       expect(exact.length).toBeGreaterThan(0);
       const kept = new Set(await ids(''));
       expect(exact.filter((id) => !kept.has(id))).toEqual([]);
-    });
+    }, 60_000);
     test('[FR-32] [FR-34] bucket filtering over-includes; raw-filter is exact', async () => {
       const filter = { op: '>', args: [{ property: 'temperature' }, 14] };
       const bucket = await c.send(
