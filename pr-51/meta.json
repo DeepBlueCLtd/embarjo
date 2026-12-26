@@ -1,0 +1,8 @@
+{
+  "target": "pr-51",
+  "pr": 51,
+  "title": "Add an EDR query bench to the verification environment",
+  "sha": "62093fb7af865a312105ddb7430672b96a07c741",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51942411291",
+  "updated": "2026-12-26T11:48:25.717Z"
+}

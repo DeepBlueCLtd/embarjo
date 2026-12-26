@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Five ways to build a query · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-51</span></b><a href="../../../pr-51/">App preview</a><a href="../../../pr-51/docs/">Documentation</a><a href="../../../pr-51/docs/#blog">Blog</a><a href="../../../pr-51/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="five-ways-to-build-a-query">Five ways to build a query</h1>
+<p><em>Blog, December 2026. A query lab for the Filter Builder (SRD FR-32), with five working
+designs over one query. All data in it is synthetic.</em></p>
+<blockquote>
+<p><strong>Outcome:</strong> the owner chose <strong>chips</strong>, extended to nested groups (decision record
+<code>docs/decisions/0005-filter-builder-chips.md</code>). The lab stays here so the other four can
+be revisited.</p>
+</blockquote>
+<p>embarjo&#39;s Filter Builder shows the current query as a row of chips, and builds each chip in
+a popup. It works, but it has two known limits: a chip can hold only one level of AND or OR
+(no nesting), and a crowded row of chips wraps. Before changing it, we looked at how other
+SQL and CQL query builders handle the same problem, picked the five design families that
+kept coming up, and built each of them over the same query, so they can be compared side
+by side.</p>
+<iframe class="demo" title="Query lab" loading="lazy" src="https://deepbluecltd.github.io/embarjo/pr-10/querylab.html?ui=chips&amp;q=3"></iframe><p><a href="https://deepbluecltd.github.io/embarjo/pr-10/querylab.html">Open the query lab on its own page</a>.
+Pick an example at the top, then switch between the five designs. The dot on each tab says
+whether that design can show the current query (green), can show it with a caveat (amber),
+or cannot show it at all (red). The panel on the right shows the same query as CQL2 text,
+CQL2-JSON and SQL, and how many of 2,400 synthetic rows it matches.</p>
+<h2 id="sql-and-cql2-one-problem">SQL and CQL2: one problem</h2>
+<p>Here &quot;CQL&quot; means OGC <strong>CQL2</strong>, the filter language of embarjo&#39;s API
+(<code>docs/api-contract.md</code>), not the Cassandra or Google languages of similar names. For a
+query builder, CQL2 and an SQL <code>WHERE</code> clause are nearly the same language:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>CQL2 text</th>
+<th>SQL</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Comparison</td>
+<td><code>depth &gt; 150</code></td>
+<td><code>&quot;depth&quot; &gt; 150</code></td>
+</tr>
+<tr>
+<td>Range, list, pattern</td>
+<td><code>BETWEEN</code>, <code>IN</code>, <code>LIKE</code></td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Missing values</td>
+<td><code>salinity IS NULL</code></td>
+<td>the same, with the same three-valued logic</td>
+</tr>
+<tr>
+<td>Logic</td>
+<td><code>AND</code>, <code>OR</code>, <code>NOT</code>, brackets</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Extras</td>
+<td>spatial (<code>S_INTERSECTS</code>) and temporal (<code>T_DURING</code>) operators; a JSON encoding</td>
+<td>joins, functions, vendor dialects</td>
+</tr>
+</tbody></table>
+<p>So almost everything learnt from SQL builders applies to CQL2 builders. The lab renders
+every query both ways, and the difference is just quoted identifiers. One trap is common to
+both: <code>salinity &gt; 34</code> is neither true nor false where salinity is missing, and
+<code>NOT (salinity &gt; 34)</code> does not match those rows either. The lab follows the SQL rule.
+Building it turned up a difference: embarjo&#39;s mock and service evaluators then treated
+a comparison with a missing value as false, so <code>NOT (salinity &gt; 34)</code> <em>did</em> match rows with
+no salinity. The owner has since settled this as three-valued, like SQL, and both
+evaluators now follow it (open question OQ-01 in the system specification).</p>
+<h2 id="what-the-prior-work-says">What the prior work says</h2>
+<p>We surveyed open-source builder libraries, query bars in analysis tools, and the research
+literature. Five findings shaped the lab:</p>
+<ol>
+<li><strong>Most builders are trees of rule groups.</strong> jQuery QueryBuilder, react-querybuilder,
+react-awesome-query-builder, Syncfusion and DevExtreme all nest groups, each with one
+AND/OR, and export to SQL, MongoDB, JsonLogic and others
+(<a href="https://react-querybuilder.js.org/docs/tips/comparison">comparison</a>). Simpler
+tools stay flat: MUI&#39;s data grid filter has a single AND/OR for the whole list.</li>
+<li><strong>Two ways to say the same thing confuse people.</strong> Kibana had a query bar and a filter
+bar that did the same job. Its designers found this confusing and made the query bar
+the one source of truth, with filter controls that edit it
+(<a href="https://www.elastic.co/blog/building-a-better-search-experience-in-kibana">Elastic</a>).
+Lesson for us: one query model, several views of it, never separate filter systems.</li>
+<li><strong>Views differ in what they can say.</strong> Jira&#39;s basic search translates to its query
+language (JQL) and back, but a JQL query with OR, NOT, empty checks or <code>&gt;</code> cannot go
+back to basic (<a href="https://confluence.atlassian.com/jirasoftware/basic-searching-1528533146.html">Atlassian</a>).
+Any multi-view design must say when a view can&#39;t show the query, and not silently
+simplify it. The lab&#39;s tab dots do this.</li>
+<li><strong>Direct manipulation has a ceiling.</strong> Shneiderman&#39;s dynamic queries (sliders and
+buttons with results updating within about 100 ms) are fast and easy to learn, but can
+express only &quot;conjunctions of disjunctions, plus range queries&quot;
+(<a href="https://www.cs.umd.edu/~ben/papers/Shneiderman1994Dynamic.pdf">Shneiderman 1994</a>).
+The line ran from HomeFinder to Spotfire
+(<a href="https://www.cs.umd.edu/projects/hcil/spotfire">HCIL</a>).</li>
+<li><strong>Boolean logic is hard for people, whichever syntax is used.</strong> That is why Young and
+Shneiderman&#39;s filter/flow model (1993) draws AND as filters in series and OR as
+parallel pipes, with the flow shrinking as rows are removed: it replaces the words
+with a picture of the water.</li>
+</ol>
+<h2 id="the-five-designs">The five designs</h2>
+<p>Each one is traceable to prior art, and each has a cost.</p>
+<h3 id="1-chips">1. Chips</h3>
+<p><em>After Kibana&#39;s filter pills, GitHub and Linear filter chips, and embarjo today.</em> One chip
+per condition on a single line; tap to edit in a small card. In the lab, a group is one
+chip drawn as a bracketed mini-row, such as <code>( Sensor = Sonar AND Depth &gt; 150 )</code>; tap it
+to open the group and edit its chips, one level at a time. A group inside a group stays
+folded as <code>(…2)</code>.</p>
+<ul>
+<li><strong>Good:</strong> the most compact view of a query; easy to scan, toggle and remove; fits a
+toolbar; good on touch.</li>
+<li><strong>Bad:</strong> only one combinator per row, so mixed logic needs groups. A group inside a
+group chip is folded away, so deep queries are only partly visible. Opening a group to
+edit it loses sight of the rest of the query. Rows wrap when busy.</li>
+<li><strong>Verdict:</strong> the best <em>summary</em> of a query. A poor editor for anything nested.</li>
+</ul>
+<h3 id="2-rule-groups">2. Rule groups</h3>
+<p><em>After jQuery QueryBuilder, react-querybuilder and Apple&#39;s smart playlists.</em> Each group is
+a box with its own AND/OR toggle, NOT, and &quot;+ Rule&quot; and &quot;+ Group&quot; buttons.</p>
+<ul>
+<li><strong>Good:</strong> shows any query in full, at any depth. The familiar standard, so people have
+met it before; it maps one-to-one onto CQL2-JSON.</li>
+<li><strong>Bad:</strong> takes the most space: three levels deep fills an iPad screen. Every group
+repeats its controls. People still have to understand that &quot;any of&quot; in an inner box
+is OR, so the Boolean logic is only moved, not removed.</li>
+<li><strong>Verdict:</strong> the safe choice for the popup editor. It solves the nesting limit with no
+new ideas, at a cost in space.</li>
+</ul>
+<h3 id="3-typed-query">3. Typed query</h3>
+<p><em>After Kibana KQL, Jira JQL, GitHub search and GeoServer&#39;s CQL/ECQL box.</em> The query is
+typed as CQL2 text, highlighted as you type, with suggestions for the next field,
+operator or value, and errors pointed at the place.</p>
+<ul>
+<li><strong>Good:</strong> fastest for experts, most compact, any depth, and easy to paste, share and
+keep in notes. What you see is exactly what the API receives.</li>
+<li><strong>Bad:</strong> a blank box gives beginners nothing to start from; the suggestions help, but
+learning the syntax is still a cost. Typing on an iPad&#39;s on-screen keyboard is slow, and
+some mobile keyboards fight overlay highlighting. A half-typed query is invalid, so the
+results stay on the last valid one, which can mislead.</li>
+<li><strong>Verdict:</strong> an expert mode beside a visual editor, sharing one model, as Kibana and
+Jira both do. Not a replacement.</li>
+</ul>
+<h3 id="4-filterflow">4. Filter/flow</h3>
+<p><em>After Young and Shneiderman (1993).</em> Rows flow from &quot;All rows&quot; to &quot;Matches&quot;. Filters in
+series are AND, parallel branches are OR, and a red NOT frame passes what its contents stop.
+Each pipe is drawn as thick as the rows still in it, with the count below.</p>
+<ul>
+<li><strong>Good:</strong> the only design that shows <em>why</em> rows drop out: you see which filter removes
+most of them. AND and OR become pictures rather than words, which helps people who are
+unsure about Boolean logic.</li>
+<li><strong>Bad:</strong> wide. Three levels deep needs side-scrolling on an iPad. Editing is slower
+than in the other designs (select, then act), and NOT within a flow is still abstract.
+Not a familiar pattern, so it needs explaining. Accessibility is the hardest of the five.</li>
+<li><strong>Verdict:</strong> a strong <em>explainer</em>, and possibly a read-only &quot;where did my rows go?&quot; view.
+Probably not the main editor.</li>
+</ul>
+<h3 id="5-facets">5. Facets</h3>
+<p><em>After dynamic queries, HomeFinder and Spotfire; embarjo&#39;s slider panel (FR-33) is one.</em> A
+range slider or a set of toggles per field. Each histogram shows the rows the other facets
+let through, so you can see what a move would do before making it.</p>
+<ul>
+<li><strong>Good:</strong> the fastest way to explore; no syntax and no logic to learn; excellent on
+touch; immediate feedback.</li>
+<li><strong>Bad:</strong> can&#39;t express OR between fields, NOT, nesting, empty checks or the same field
+twice. In the lab, three of the five examples cannot be shown at all. It also takes a
+panel per field, which doesn&#39;t scale to many parameters.</li>
+<li><strong>Verdict:</strong> keep for exploration, as FR-33 already does, and be honest when a query
+outgrows it.</li>
+</ul>
+<h3 id="side-by-side">Side by side</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Chips</th>
+<th>Rule groups</th>
+<th>Typed query</th>
+<th>Filter/flow</th>
+<th>Facets</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Can show any query</td>
+<td>yes, one level at a time</td>
+<td><strong>yes</strong></td>
+<td><strong>yes</strong></td>
+<td>yes, but wide</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Space used</td>
+<td><strong>least</strong></td>
+<td>most</td>
+<td><strong>least</strong></td>
+<td>a lot</td>
+<td>a lot</td>
+</tr>
+<tr>
+<td>Easy for beginners</td>
+<td>good</td>
+<td>fair</td>
+<td>poor</td>
+<td>good once explained</td>
+<td><strong>best</strong></td>
+</tr>
+<tr>
+<td>Fast for experts</td>
+<td>fair</td>
+<td>fair</td>
+<td><strong>best</strong></td>
+<td>poor</td>
+<td>good for ranges</td>
+</tr>
+<tr>
+<td>On an iPad</td>
+<td>good</td>
+<td>fair</td>
+<td>poor (typing)</td>
+<td>fair (scrolling)</td>
+<td><strong>best</strong></td>
+</tr>
+<tr>
+<td>Shows why rows drop out</td>
+<td>no</td>
+<td>no</td>
+<td>no</td>
+<td><strong>yes</strong></td>
+<td>partly (histograms)</td>
+</tr>
+<tr>
+<td>Effort to build well</td>
+<td>low</td>
+<td>medium</td>
+<td>high (parser, completion)</td>
+<td>high</td>
+<td>medium</td>
+</tr>
+</tbody></table>
+<h3 id="considered-and-not-built">Considered and not built</h3>
+<ul>
+<li><strong>Query by Example</strong> (Zloof, 1977; Microsoft Access&#39;s design grid): rows are OR, columns
+are AND. Expressive for flat queries, but needs a wide grid and doesn&#39;t suit touch.</li>
+<li><strong>Blocks</strong> (Blockly): expressive, but bulky, and reads as a toy to analysts.</li>
+<li><strong>Sentence builders</strong> (&quot;Show rows where depth is more than 100…&quot;): a friendly variant of
+rule groups, with the same nesting problem.</li>
+<li><strong>Natural language turned into a query by a language model:</strong> ruled out because embarjo
+runs offline, and its results could not be checked against the query people meant
+without one of the views above anyway.</li>
+</ul>
+<h2 id="what-embarjo-chose">What embarjo chose</h2>
+<p>The post first recommended a mix: chips as the summary, rule groups in the popup, typed
+CQL2 as an expert mode and filter/flow as an explainer. The owner chose a simpler path:
+<strong>chips throughout</strong>, as the lab&#39;s chips design draws them:</p>
+<ul>
+<li>a group is one chip, drawn as a bracketed row of its conditions;</li>
+<li>tapping a group opens its own line of chips, one level at a time.</li>
+</ul>
+<p>The choice keeps the most compact view, which works well on touch and is what analysts
+already know, and removes the one-level limit. It accepts the costs listed under
+design 1. The facets of the slider panel (FR-33) stay as they are. Rule groups, typed
+query and filter/flow are not adopted. Decision record
+<code>docs/decisions/0005-filter-builder-chips.md</code> has the details. The app&#39;s Filter Builder
+now works this way. Its popup edits the filter as chips, and a group opens one level at a
+time.</p>
+<h2 id="how-the-lab-works-and-its-limits">How the lab works, and its limits</h2>
+<p>The lab is a third page of the client build (<code>client/querylab.html</code>), with no backend: the
+code is in <code>client/src/querylab/</code>. All five designs edit one query tree; their rules reuse
+the Filter Builder&#39;s operators and checks from <code>client/src/shell/filterQuery.ts</code>. The tree
+renders to CQL2 text, CQL2-JSON and SQL, and the text parser reads it back; a test checks
+that every example survives the round trip.</p>
+<p>Its limits, so the comparison is read fairly:</p>
+<ul>
+<li>It has no spatial or temporal operators, no undo and no keyboard shortcuts beyond the
+typed query&#39;s.</li>
+<li>The chips&#39; edit card sits below the row rather than next to the chip.</li>
+<li>The facet sliders&#39; two handles can overlap at the same value.</li>
+<li>Accessibility has not been audited, and none of the designs has been tried by an analyst.</li>
+<li>The 2,400 rows are synthetic, generated in the browser with a fixed seed.</li>
+</ul>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://react-querybuilder.js.org/docs/tips/comparison">react-querybuilder: comparison with other libraries</a></li>
+<li><a href="https://querybuilder.js.org/">jQuery QueryBuilder</a></li>
+<li><a href="https://github.com/ukrbublik/react-awesome-query-builder">react-awesome-query-builder</a></li>
+<li><a href="https://www.elastic.co/blog/building-a-better-search-experience-in-kibana">Elastic: Building a better search experience in Kibana</a></li>
+<li><a href="https://confluence.atlassian.com/jirasoftware/basic-searching-1528533146.html">Atlassian: Jira basic searching</a></li>
+<li><a href="https://www.cs.umd.edu/~ben/papers/Shneiderman1994Dynamic.pdf">Shneiderman, Dynamic queries for visual information seeking (1994)</a></li>
+<li><a href="https://www.cs.umd.edu/users/ben/papers/Williamson1992dynamic.pdf">Williamson and Shneiderman, The dynamic HomeFinder (1992)</a></li>
+<li><a href="https://www.cs.umd.edu/projects/hcil/spotfire">HCIL: Dynamic queries, starfield displays, and the path to Spotfire</a></li>
+<li>Young and Shneiderman, A graphical filter/flow representation of Boolean queries, JASIS 44(6), 1993</li>
+<li>Zloof, Query-by-Example: a data base language, IBM Systems Journal 16(4), 1977</li>
+<li><a href="https://docs.ogc.org/is/21-065r2/21-065r2.html">OGC CQL2 standard</a></li>
+<li><a href="https://geoserver.org/tutorials/2024/11/11/geospatial-techno.html">GeoServer: CQL and ECQL filtering</a></li>
+</ul>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/62093fb7af865a312105ddb7430672b96a07c741/docs/blog/query-builders.md"><code>docs/blog/query-builders.md</code></a> at <code>62093fb</code></p></main></body></html>

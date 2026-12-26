@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>e2e/ · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../../">embarjo</a> <span class="muted">· pr-51</span></b><a href="../../../pr-51/">App preview</a><a href="../../../pr-51/docs/">Documentation</a><a href="../../../pr-51/docs/#blog">Blog</a><a href="../../../pr-51/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="e2e">e2e/</h1>
+<p>Playwright journeys (SRD V-06): the analyst&#39;s work from start to finish, in a real
+browser. All data is SYNTHETIC, written by the synthetic trip generator.</p>
+<p>The same journeys run against two targets:</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Command (from the repository root)</th>
+<th>What runs</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>The mock</td>
+<td><code>pnpm --filter @embarjo/e2e test</code></td>
+<td>The client built with the in-browser mock, one fresh mock per test</td>
+</tr>
+<tr>
+<td>The real service</td>
+<td><code>uv sync</code>, then <code>pnpm --filter @embarjo/e2e test:service</code></td>
+<td>The client served by the real service at <code>/app/</code>, one fresh service per test</td>
+</tr>
+</tbody></table>
+<pre class="mermaid">flowchart LR
+  T[tests/*.spec.ts] --&gt; M[Client + mock in the browser]
+  T --&gt; S[Client served by the real service]
+  X[tests/service/*.spec.ts] --&gt; S
+  X --&gt; C[Command line, launcher, user data folder]</pre>
+<h2 id="layout">Layout</h2>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>e2e/tests/*.spec.ts</code></td>
+<td>Journeys that run on both targets</td>
+</tr>
+<tr>
+<td><code>e2e/tests/service/</code></td>
+<td>Journeys that need the real service, the scientist&#39;s command line, the launcher or the user data folder on disk; real service only</td>
+</tr>
+<tr>
+<td><code>e2e/tests/fixtures.ts</code></td>
+<td>The <code>test</code> every journey imports: the backend for the target, the offline check, shared steps</td>
+</tr>
+<tr>
+<td><code>e2e/service/harness.ts</code></td>
+<td>Starts and stops the real service, the command line and the launcher</td>
+</tr>
+<tr>
+<td><code>e2e/service/global-setup.ts</code></td>
+<td>Builds the client, writes the demo trips, imports them once</td>
+</tr>
+<tr>
+<td><code>e2e/playwright.config.ts</code>, <code>e2e/playwright.service.config.ts</code></td>
+<td>One configuration per target</td>
+</tr>
+</tbody></table>
+<h2 id="rules-for-a-journey">Rules for a journey</h2>
+<ul>
+<li>Import <code>test</code> and <code>expect</code> from <code>e2e/tests/fixtures.ts</code>, never from <code>@playwright/test</code>, so
+that the journey gets its backend and the offline check.</li>
+<li>Open the app with <code>home(page)</code> (three demo trips imported) or <code>home(page, &#39;empty&#39;)</code>,
+and name a trip folder with <code>tripFolder(page, name)</code>. The mock and the real service
+name folders differently.</li>
+<li>Every journey fails if the page asks any host other than <code>127.0.0.1</code> for anything
+(NFR-04).</li>
+<li>Cite the requirement IDs a journey proves in its title.</li>
+</ul>
+<h2 id="on-the-real-service">On the real service</h2>
+<p>Each test starts its own service on a copy of a prepared user data folder (or an empty
+one) and on its own port from 8760, so tests do not share state and can run in parallel.
+The upgrade journey is the exception: it uses the launcher, which always takes port 8743,
+so that port must be free.</p>
+<p>Not run on the real service: the reset demo button (D-12) and the stakeholder walkthrough
+(D-13), which exist only in the mock build.</p>
+<p><code>EMBARJO_E2E_SKIP_BUILD=1</code> reuses the client build from an earlier run instead of building it again.</p>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/62093fb7af865a312105ddb7430672b96a07c741/e2e/README.md"><code>e2e/README.md</code></a> at <code>62093fb</code></p></main><script src="../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

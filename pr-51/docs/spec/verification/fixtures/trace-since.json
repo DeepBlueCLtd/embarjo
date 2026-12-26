@@ -1,0 +1,186 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "traceSince",
+  "description": "traceSince(added, since, limit): record `added` events on an empty event list, then read it as GET /_trace?since=&limit= does. The result gives the seq of each event returned (`seqs`), `next` and `dropped`.",
+  "cases": [
+    {
+      "id": "TS-01",
+      "rules": [
+        "VE-06"
+      ],
+      "status": "required",
+      "title": "Nothing recorded yet",
+      "given": {
+        "added": 0,
+        "since": 0,
+        "limit": 1000
+      },
+      "expect": {
+        "result": {
+          "seqs": [],
+          "next": 0,
+          "dropped": 0
+        }
+      }
+    },
+    {
+      "id": "TS-02",
+      "rules": [
+        "VE-06"
+      ],
+      "status": "required",
+      "title": "The first page",
+      "given": {
+        "added": 5,
+        "since": 0,
+        "limit": 2
+      },
+      "expect": {
+        "result": {
+          "seqs": [
+            1,
+            2
+          ],
+          "next": 2,
+          "dropped": 0
+        }
+      }
+    },
+    {
+      "id": "TS-03",
+      "rules": [
+        "VE-06"
+      ],
+      "status": "required",
+      "title": "The next page",
+      "given": {
+        "added": 5,
+        "since": 2,
+        "limit": 2
+      },
+      "expect": {
+        "result": {
+          "seqs": [
+            3,
+            4
+          ],
+          "next": 4,
+          "dropped": 0
+        }
+      }
+    },
+    {
+      "id": "TS-04",
+      "rules": [
+        "VE-06"
+      ],
+      "status": "required",
+      "title": "Up to date",
+      "given": {
+        "added": 5,
+        "since": 5,
+        "limit": 1000
+      },
+      "expect": {
+        "result": {
+          "seqs": [],
+          "next": 5,
+          "dropped": 0
+        }
+      }
+    },
+    {
+      "id": "TS-05",
+      "rules": [
+        "VE-07"
+      ],
+      "status": "required",
+      "title": "A reader from an earlier run starts again",
+      "given": {
+        "added": 5,
+        "since": 99,
+        "limit": 2
+      },
+      "expect": {
+        "result": {
+          "seqs": [
+            1,
+            2
+          ],
+          "next": 2,
+          "dropped": 0
+        }
+      }
+    },
+    {
+      "id": "TS-06",
+      "rules": [
+        "VE-05",
+        "VE-06"
+      ],
+      "status": "required",
+      "title": "A slow reader is told what it missed",
+      "given": {
+        "added": 5010,
+        "since": 0,
+        "limit": 3
+      },
+      "expect": {
+        "result": {
+          "seqs": [
+            11,
+            12,
+            13
+          ],
+          "next": 13,
+          "dropped": 10
+        }
+      }
+    },
+    {
+      "id": "TS-07",
+      "rules": [
+        "VE-05",
+        "VE-06"
+      ],
+      "status": "required",
+      "title": "Dropped counts only events after since",
+      "given": {
+        "added": 5010,
+        "since": 4,
+        "limit": 1
+      },
+      "expect": {
+        "result": {
+          "seqs": [
+            11
+          ],
+          "next": 11,
+          "dropped": 6
+        }
+      }
+    },
+    {
+      "id": "TS-08",
+      "rules": [
+        "VE-05"
+      ],
+      "status": "required",
+      "title": "Nothing was missed",
+      "given": {
+        "added": 5010,
+        "since": 10,
+        "limit": 1
+      },
+      "expect": {
+        "result": {
+          "seqs": [
+            11
+          ],
+          "next": 11,
+          "dropped": 0
+        }
+      }
+    }
+  ]
+}
