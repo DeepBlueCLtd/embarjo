@@ -1,8 +1,8 @@
 {
   "target": "pr-52",
   "pr": 52,
-  "title": "Test what the client does by itself, and the panels no journey opened",
-  "sha": "263957521f149c0b9158381d8a79352de8356bcb",
-  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51956765742",
-  "updated": "2026-12-26T13:58:49.854Z"
+  "title": "Test what the client does by itself, the panels no journey opened, and the clauses no test reached",
+  "sha": "4c314ccfe9fefc23ebac59a174c94f70aa6b818a",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51957883191",
+  "updated": "2026-12-26T14:09:42.287Z"
 }
