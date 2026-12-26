@@ -37,7 +37,10 @@ The other four designs are **not adopted**:
 - **Filter/flow:** not adopted for the Filter Builder.
 - **Facets:** remain only as they already exist in the parameter slider panel (FR-33).
 
-The query lab stays published with the blog post, so any of the four can be revisited.
+The query lab stays published with the blog post, as the retained preview of the pull
+request that built it, so any of the four can be revisited. Its code left the main branch
+on 26 December 2026, once the choice was built into the app; commit `82acf21` is the last
+that holds it.
 
 ## Consequences
 

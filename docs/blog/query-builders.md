@@ -4,8 +4,10 @@
 designs over one query. All data in it is synthetic.*
 
 > **Outcome:** the owner chose **chips**, extended to nested groups (decision record
-> `docs/decisions/0005-filter-builder-chips.md`). The lab stays here so the other four can
-> be revisited.
+> `docs/decisions/0005-filter-builder-chips.md`). The lab below is the retained preview of
+> the pull request that built it, so the other four can still be tried. Its code was
+> removed from the main branch on 26 December 2026; commit `82acf21` is the last that
+> holds it.
 
 embarjo's Filter Builder shows the current query as a row of chips, and builds each chip in
 a popup. It works, but it has two known limits: a chip can hold only one level of AND or OR
@@ -194,8 +196,9 @@ time.
 
 ## How the lab works, and its limits
 
-The lab is a third page of the client build (`client/querylab.html`), with no backend: the
-code is in `client/src/querylab/`. All five designs edit one query tree; their rules reuse
+The lab was a third page of the client build, with no backend (to read its code, check
+out commit `82acf21` and look for `querylab` under the client's sources). All five
+designs edit one query tree; their rules reuse
 the Filter Builder's operators and checks from `client/src/shell/filterQuery.ts`. The tree
 renders to CQL2 text, CQL2-JSON and SQL, and the text parser reads it back; a test checks
 that every example survives the round trip.
