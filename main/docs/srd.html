@@ -36,7 +36,7 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 <body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· main</span></b><a href="../../main/">App preview</a><a href="../../main/docs/">Documentation</a><a href="../../main/docs/#blog">Blog</a><a href="../../main/report/">Release report</a></nav></header>
 <div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
 <main><h1 id="software-requirements-document">Software Requirements Document</h1>
-<h2 id="uuv-display-retrofit--version-11-draft">UUV Display Retrofit — Version 1.1 (draft)</h2>
+<h2 id="uuv-display-retrofit--version-12-draft">UUV Display Retrofit — Version 1.2 (draft)</h2>
 <p><strong>Status:</strong> Founding draft for the repository, 10 December 2026; v1.1, 19 December 2026,
 applies decision record 0007 (one row per sensor pack; models align packs). FR-58 added
 19 December 2026 (decision record 0008, awaiting sign-off). FR-13, FR-29, FR-30, FR-32,
@@ -51,11 +51,18 @@ as a requirement marked [proposed] (sections 5.13 and 5.14, NFR-15, V-13, V-14).
 25 December 2026: the owner answered each of those in turn. Confirmed: FR-62 to FR-66,
 FR-68, FR-70, FR-71, FR-78, V-13, V-14. Withdrawn: FR-79, NFR-15. The rest stay
 [proposed], each saying who or what it waits for; the 31 days of FR-34 are reopened.
+v1.2, 26 December 2026: section 11 gives every functional, non-functional and operational
+requirement a <strong>[proposed] priority</strong> (must, should, could), regraded the same day from
+the owner&#39;s answers in an interview, and its <strong>source</strong>; screen
+design that FR-13, FR-29, FR-30, FR-32, FR-33 and FR-35 had fixed moved to
+<code>docs/design-notes.md</code>, leaving the need in the requirement. No behaviour changed.
+Awaiting sign-off.
 Pre-contract.
 <strong>Owner:</strong> project tech lead.
 <strong>Related documents:</strong> API contract <code>docs/api-contract.md</code> (v0.13);
 decision records <code>docs/decisions/</code>; delivery plan <code>docs/delivery-plan.md</code>;
-verification and validation strategy <code>docs/vv-strategy.md</code>; <code>CONTRIBUTING.md</code>.
+verification and validation strategy <code>docs/vv-strategy.md</code>; design notes
+<code>docs/design-notes.md</code> (how the screen meets the requirements); <code>CONTRIBUTING.md</code>.
 Pre-1.0 history is summarised in <code>docs/history.md</code>; after that, see the git log.</p>
 <p><strong>ID rules.</strong> Requirement IDs are permanent. Within each section they appear in ID order.
 A withdrawn requirement keeps its ID, marked &quot;withdrawn&quot;; IDs are never reused. Tests
@@ -368,11 +375,10 @@ derived at ingest for each measured parameter with a climatology counterpart. <s
 packs and their time spans, models (name, version and code hash) and reference-data versions, state
 (ready, partial, stale, building, failed, deleted with annotations retained) and disk
 usage. Analysts can view one dataset or several at once (one per context). The
-catalogue is shown in a <strong>Datasets browser</strong>, a page opened with <strong>Load data</strong> at the
-top of the contexts rail, not as a panel: choosing data is separate from analysing it.
+catalogue is shown in a <strong>Datasets browser</strong>, apart from the analysis panels: choosing
+data is separate from analysing it (decision record 0009; design note DN-01).
 Each dataset is also <strong>loaded</strong> or <strong>not loaded</strong> for the session; only loaded datasets
-are offered in a context&#39;s dataset list, and the loaded list is saved with the view
-(decision record 0009).</li>
+are offered in a context&#39;s dataset list, and the loaded list is saved with the view.</li>
 <li id="FR-14" class="req"><a class="anchor" href="#FR-14" aria-label="Link to FR-14">#</a><strong>FR-14 Relabel and delete.</strong> Analysts can relabel and delete datasets. Deleting removes
 the dataset file but <strong>keeps its manual annotations</strong> (keyed by source file hashes),
 shown as &quot;deleted, annotations retained&quot;; they reattach if the trip is re-imported
@@ -487,31 +493,26 @@ removed when their dataset is rebuilt or deleted.</li>
 <h3 id="55-exploration-and-display">5.5 Exploration and display</h3>
 <ul>
 <li id="FR-29" class="req"><a class="anchor" href="#FR-29" aria-label="Link to FR-29">#</a><strong>FR-29 Contexts.</strong> Contexts hold dataset, time window, filters, selection and run
-variant. Each context has <strong>one card in a rail at the left</strong> holding all of these, so a
-context&#39;s state is in one place. Panels bind to one context, shown by a <strong>frame in the
-context&#39;s colour</strong> and its name. Context colour is never used for lines or points:
-colour inside a panel stays free for data (packs, a colour scale). Contexts are
+variant. A context&#39;s whole state is shown <strong>in one place</strong>, and every panel is bound to
+one context and <strong>shows which</strong> (decision record 0009; design note DN-02). Colour
+inside a panel stays free for data (packs, a colour scale). Contexts are
 absolute or relative (absolute parent only).</li>
 <li id="FR-30" class="req"><a class="anchor" href="#FR-30" aria-label="Link to FR-30">#</a><strong>FR-30 Time window.</strong> Time is the window, not a filter: chosen with a zoomable range
 slider, typed times or a saved data-of-interest record. The overview strip shows
-coverage and annotations, with an optional parameter. One <strong>time strip</strong> along the
-bottom holds a lane for each context; <strong>replay controls sit on the time strip, once</strong>,
-because one clock drives every context (FR-41). On the time strip the window can be
-dragged, and dragging on the current-time marker moves the current time within the
-window. The <strong>mouse wheel belongs to time wherever the pointer is</strong>: the wheel pans the
-window, Ctrl+wheel zooms it and Shift+wheel moves the current time (the map and
-scrolling lists keep the wheel for themselves). When a window changes so that the
+coverage and annotations, with an optional parameter. Every context&#39;s window is shown
+on one <strong>time strip</strong>, where the window and the current time can also be moved
+<strong>directly, by dragging and with the mouse wheel</strong>; replay is controlled in one place,
+because one clock drives every context (FR-41). Which gesture does what is design
+note DN-03. When a window changes so that the
 current time falls outside it, the current time is moved to the nearer end of the
 window.</li>
 <li id="FR-31" class="req"><a class="anchor" href="#FR-31" aria-label="Link to FR-31">#</a><strong>FR-31 Resolution display.</strong> Panels state their resolution (raw or overview level) and
 keep the y-axis range when switching.</li>
-<li id="FR-32" class="req"><a class="anchor" href="#FR-32" aria-label="Link to FR-32">#</a><strong>FR-32 Filter Builder.</strong> Graphical CQL2 builder. The current query is shown as
-<strong>filter chips on each context&#39;s card</strong>, always visible while the rail is open, each
-chip drawn as its parts (parameter, operator, value, AND/OR/NOT), with small controls to
-edit (also by double-click) and remove it; building and editing happen in a popup,
-which shows the filter as chips too. A filter may hold <strong>groups</strong> to any depth, each
-with its own AND/OR and NOT; a group is drawn as one bracketed chip and opened for
-editing one level at a time (decision record 0005).
+<li id="FR-32" class="req"><a class="anchor" href="#FR-32" aria-label="Link to FR-32">#</a><strong>FR-32 Filter Builder.</strong> Graphical CQL2 builder (decision record 0005). Each
+context&#39;s current filter is <strong>always visible while its context is shown</strong>, part by part
+(parameter, operator, value, AND/OR/NOT), and each part can be edited or removed. A
+filter may hold <strong>groups</strong> to any depth, each with its own AND/OR and NOT. How the
+filter is drawn and edited (chips and a popup) is design note DN-04.
 Results are a <strong>mask</strong>; lines are never drawn across excluded data. On overview levels
 a filter selects whole buckets and may over-include, and the panel says so. <strong>[S 1, 3]</strong>
 A comparison with a <strong>missing value never matches</strong>, and NOT does not turn it into a
@@ -519,21 +520,21 @@ match (as in SQL): <code>NOT temperature &gt; 15</code> leaves out rows with no 
 filters are <strong>refused with a clear error</strong>, never guessed at: an AND or OR of fewer
 than two conditions, a value list with an empty entry, and less-than or greater-than
 comparisons on text (text is compared with equals and lists only).</li>
-<li id="FR-33" class="req"><a class="anchor" href="#FR-33" aria-label="Link to FR-33">#</a><strong>FR-33 Parameter slider panel.</strong> A tall, narrow vertical panel holding <strong>any number of
-range sliders side by side</strong> (the panel widens as sliders are added). Each slider has a
+<li id="FR-33" class="req"><a class="anchor" href="#FR-33" aria-label="Link to FR-33">#</a><strong>FR-33 Parameter slider panel.</strong> A panel holding <strong>any number of range sliders</strong>.
+Each slider has a
 parameter drop-down, a small histogram of that parameter and a remove button. Sliders
-combine with AND; dragging a slider updates its own filter chip in the Filter Builder.
-OR and other logic stay in the full builder. The same sliders can be opened on the
-context&#39;s card, without adding a panel.</li>
+combine with AND; dragging a slider updates its own part of the context&#39;s filter
+(FR-32). OR and other logic stay in the full builder. The panel&#39;s shape, and the
+sliders&#39; second home beside the context, are design note DN-05.</li>
 <li id="FR-34" class="req"><a class="anchor" href="#FR-34" aria-label="Link to FR-34">#</a><strong>FR-34 Exact filtering on overview levels.</strong> Exact filtering (contract <code>raw-filter</code>,
 in SQLite) is offered for windows up to 31 days; beyond that the panel
 states that bucket filtering is in use.</li>
 <li id="FR-35" class="req"><a class="anchor" href="#FR-35" aria-label="Link to FR-35">#</a><strong>FR-35 Panels.</strong> Any number of panels of each type, linked selection by default.
 The app opens with <strong>no analysis panels</strong>: a start screen offers each panel type and
-the stored layouts, and <strong>Add panel</strong> stays prominent in the top bar.
-A panel&#39;s settings fold behind a <strong>Settings</strong> control so that a panel header is one
-row; tools stay visible. Actions on the selection (zoom to it, annotate it, clear it)
-sit on the frame of every panel of that context.<ul>
+the stored layouts, and adding a panel is always one action away.
+Actions on the selection (zoom to it, annotate it, clear it) are offered by every
+panel of that context. Where a panel&#39;s settings, tools and these actions sit is design
+note DN-06.<ul>
 <li><strong>Timeline:</strong> everything plotted against time. Each parameter is a lane with its own
 y-axis, stacked on one shared time axis and cursor; error bars on overview levels;
 lines coloured by pack or, across all lanes, by a chosen third parameter (Z);
@@ -545,9 +546,8 @@ its own because it is the one axis every pack, model and annotation shares
 grouped into measured and derived, with recently used parameters first. A <strong>pack
 selector</strong> chooses which packs are shown; colour by pack is the default. Plotting
 one pack against another uses a multi-pack model&#39;s outputs.</li>
-<li><strong>Map:</strong> projection and overlays in its settings, with <strong>Draw area</strong> always
-visible; runtime-switchable
-projections incl. polar; track; climatology heatmap as polygons; annotations;
+<li><strong>Map:</strong> runtime-switchable
+projections incl. polar; drawing an area (FR-45); track; climatology heatmap as polygons; annotations;
 basemap; canvas fallback without WebGL. <strong>[S 7]</strong></li>
 <li><strong>Annotations Gantt</strong> with a list for non-temporal annotations.</li>
 <li><strong>Data table:</strong> exact values, linked selection, a pack column and pack selector.</li>
@@ -934,8 +934,9 @@ analysts.</li>
 <li>Relative-context chains: deferred.</li>
 <li>All [proposed] values to be confirmed by the owner; reference hardware (NFR-01) and
 support term (NFR-13) to be set.</li>
-<li>Traceability to sources: each requirement to gain a &quot;source&quot; reference (decision,
-spike or journey) in a later revision.</li>
+<li>Traceability to sources: section 11 names each requirement&#39;s source. Requirements
+whose only source is the founding draft are still to be confirmed with an analyst or a
+scientist, and every priority there is [proposed].</li>
 </ul>
 <h2 id="10-deliberate-exclusions">10. Deliberate exclusions</h2>
 <p>Live ingest; security and authentication; multi-user access; full-resolution display of
@@ -945,4 +946,875 @@ sandboxing of scientist models (scientists are trusted); GDAL; DuckDB; segment s
 observation data; IE11 and Edge Legacy; CSV upload or drag-and-drop import; a
 diagnostics-bundle button; capturing browser errors into server logs; analysts editing
 model annotations; automatic backups.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/34fd63bc22252247f49967f62dacc88115e1ba63/docs/srd.md"><code>docs/srd.md</code></a> at <code>34fd63b</code></p></main></body></html>
+<hr>
+<h2 id="11-priorities-and-sources">11. Priorities and sources</h2>
+<p><strong>Every priority in this section is [proposed]</strong> until the owner signs it off. None has
+been reviewed by an analyst or a scientist. The section covers the functional,
+non-functional and operational requirements. Constraints (CON) are given, architecture
+items (AR) are design decisions traced to decision records and spikes, and verification
+requirements (V) are about how the work is checked; none of those is prioritised here.</p>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Meaning</th>
+<th>Count</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Must</td>
+<td>Without it an analyst cannot find and characterise features in a trip, a scientist cannot add a model, or data could be wrong or lost</td>
+<td>65</td>
+</tr>
+<tr>
+<td>Should</td>
+<td>Clear value, but the work can go on without it; the first place to simplify</td>
+<td>28</td>
+</tr>
+<tr>
+<td>Could</td>
+<td>Convenience or polish; a candidate to remove if it costs upkeep</td>
+<td>4</td>
+</tr>
+</tbody></table>
+<p><strong>What the owner said</strong> (interview, 26 December 2026). The priorities were first
+proposed without the owner, then regraded from five answers:</p>
+<ol>
+<li>Analysts doing real work, scientists running models, the whole path end to end and
+the company trusting the result are <strong>all essential</strong> for the first release.</li>
+<li>Presets, saved queries, data-of-interest records and session restore are <strong>all
+wanted</strong>; none is to be given up for another.</li>
+<li>Asked what they would be least sorry to lose, the owner chose the <strong>demonstration
+tools</strong>, over onboarding and polish, and over analysis in the browser.</li>
+<li>On months of data, <strong>speed comes first</strong>: bucket filtering is enough for long
+periods, and exact filtering keeps its 31-day limit.</li>
+<li>Models change <strong>a few times a year</strong>: versions and checks before a model is accepted
+are essential; partial builds are not.</li>
+</ol>
+<p>The trend: <strong>the owner values the features.</strong> Savings are to be found in demonstration
+tools, simpler code, documents and tests, and not by removing what analysts and
+scientists use. The &quot;Basis&quot; column says how far each priority rests on those answers:</p>
+<table>
+<thead>
+<tr>
+<th>Basis</th>
+<th>Meaning</th>
+<th>Count</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Owner, answer n</td>
+<td>The answer speaks to this requirement</td>
+<td>11</td>
+</tr>
+<tr>
+<td>Follows the owner&#39;s trend</td>
+<td>Not asked about, but graded as the answers point: a feature a user would use is at least Should</td>
+<td>7</td>
+</tr>
+<tr>
+<td>Proposed</td>
+<td>The author&#39;s judgement alone</td>
+<td>79</td>
+</tr>
+</tbody></table>
+<p>A requirement that bundles parts of different priority takes the priority of its main
+part, and the note names the part that differs. Such requirements are candidates to
+split; a split adds new IDs and keeps the old one.</p>
+<p><strong>Sources.</strong> &quot;Founding draft&quot; is version 1.0 of this document (10 December 2026), written
+from design work and two reviews before any analyst or scientist had used the software
+(<code>docs/history.md</code>). A requirement whose only source is the founding draft <strong>has not been
+traced to a user</strong>: 46 of the 97 below are in that position, and 5 more
+came from a review for gaps and were raised by no user. &quot;Owner&quot; is a dated decision of the project owner.
+&quot;System specification&quot; means the behaviour was first written down in <code>docs/spec/</code> from
+what the software did. Spikes are in <code>docs/delivery-plan.md</code> §6.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Requirement</th>
+<th>Priority</th>
+<th>Basis of the priority</th>
+<th>Source</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>FR-01</td>
+<td>Choosing a trip</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Owner, 18 December 2026 (browse anywhere on the PC)</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-02</td>
+<td>Trip preview</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Owner, 21 December 2026 (quick look)</td>
+<td>The size estimate and the free-space warning are Should.</td>
+</tr>
+<tr>
+<td>FR-03</td>
+<td>Trip identity and duplicates</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-04</td>
+<td>Import pipeline</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Spike 4</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-05</td>
+<td>Sensor packs</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Decision record 0007 (owner)</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-06</td>
+<td>Row quarantine</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-07</td>
+<td>Source retention</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-08</td>
+<td>Completion never takes the screen</td>
+<td>Should</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td>The need is to learn that an import ended; how it is announced is free.</td>
+</tr>
+<tr>
+<td>FR-09</td>
+<td>Job control</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td>Cancel is Must for long trips. Queuing a second build is Should.</td>
+</tr>
+<tr>
+<td>FR-10</td>
+<td>Builds and partial builds</td>
+<td>Should</td>
+<td>Owner, answer 5</td>
+<td>Founding draft</td>
+<td>Models change a few times a year.</td>
+</tr>
+<tr>
+<td>FR-11</td>
+<td>Stale datasets</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Owner, 24 December 2026 (which datasets a registry change marks)</td>
+<td>Follows from &quot;nothing is changed silently&quot;.</td>
+</tr>
+<tr>
+<td>FR-12</td>
+<td>Climatology comparison</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Spike 8</td>
+<td>Named in the purpose.</td>
+</tr>
+<tr>
+<td>FR-13</td>
+<td>Dataset catalogue</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Decision record 0009 (owner)</td>
+<td>Loaded or not loaded is Should.</td>
+</tr>
+<tr>
+<td>FR-14</td>
+<td>Relabel and delete</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td>Keeping annotations of a deleted dataset is Should.</td>
+</tr>
+<tr>
+<td>FR-15</td>
+<td>Backup and restore</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Owner, 24 December 2026</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-16</td>
+<td>Climatology</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Spike 8</td>
+<td>Reload without a restart is Could.</td>
+</tr>
+<tr>
+<td>FR-17</td>
+<td>Parameter mapping</td>
+<td>Should</td>
+<td>Proposed</td>
+<td>Founding draft; Owner, 17 December 2026 (no unit conversion)</td>
+<td>The owner expects sensors and media to change little, so editing the mapping will be rare.</td>
+</tr>
+<tr>
+<td>FR-18</td>
+<td>Basemap</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-19</td>
+<td>Model descriptor and provenance</td>
+<td>Must</td>
+<td>Owner, answer 5</td>
+<td>Founding draft; Owner, 24 December 2026</td>
+<td>Versions and checks before a model is accepted.</td>
+</tr>
+<tr>
+<td>FR-20</td>
+<td>Registration and registry changes</td>
+<td>Must</td>
+<td>Owner, answer 5</td>
+<td>Founding draft; Owner, 24 December 2026</td>
+<td>Reverting to an earlier registered version is Could (proposed): re-registering the old script does the same.</td>
+</tr>
+<tr>
+<td>FR-21</td>
+<td>Registration isolation and timing</td>
+<td>Must</td>
+<td>Owner, answer 5</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-22</td>
+<td>Chunked execution and scope</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Decision record 0007 (owner)</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-23</td>
+<td>Data passing and alignment</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Decision record 0007 (owner)</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-24</td>
+<td>When models run</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td>Cold start as a trigger follows FR-28.</td>
+</tr>
+<tr>
+<td>FR-25</td>
+<td>Isolation</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Spike 5</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-26</td>
+<td>Model development</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-27</td>
+<td>Reference data for models</td>
+<td>Should</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td>Models must reach climatology. That it is through the EDR interface is a design choice.</td>
+</tr>
+<tr>
+<td>FR-28</td>
+<td>Cold start</td>
+<td>Could</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td>Not covered by the interview. With models changing a few times a year, rerunning from a chosen time will be rare. It is the widest optional feature: the variant runs through queries, the catalogue, jobs and every panel.</td>
+</tr>
+<tr>
+<td>FR-29</td>
+<td>Contexts</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Decision record 0009 (owner)</td>
+<td>Relative contexts are Could: chains are already deferred, and a second absolute context covers most comparisons.</td>
+</tr>
+<tr>
+<td>FR-30</td>
+<td>Time window</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Decision record 0009 (owner); Owner, 24 December 2026 (gestures)</td>
+<td>Typed times and the slider are Must. Wheel and drag gestures are Should.</td>
+</tr>
+<tr>
+<td>FR-31</td>
+<td>Resolution display</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td>An analyst must know when values are summaries.</td>
+</tr>
+<tr>
+<td>FR-32</td>
+<td>Filter Builder</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Decision record 0005 and Decision record 0009 (owner); Owner, 24 December 2026 (missing values, invalid filters); Spikes 1 and 3</td>
+<td>Groups to any depth are Should.</td>
+</tr>
+<tr>
+<td>FR-33</td>
+<td>Parameter slider panel</td>
+<td>Should</td>
+<td>Proposed</td>
+<td>Founding draft; Decision record 0009 (owner)</td>
+<td>A quicker way to do what FR-32 already does.</td>
+</tr>
+<tr>
+<td>FR-34</td>
+<td>Exact filtering on overview levels</td>
+<td>Should</td>
+<td>Owner, answer 4</td>
+<td>Founding draft; Owner, 24 December 2026; reopened by the owner, 25 December 2026</td>
+<td>Speed first: bucket filtering is enough for long periods, and exact filtering keeps its 31-day limit.</td>
+</tr>
+<tr>
+<td>FR-35</td>
+<td>Panels</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Decision record 0009 and Decision record 0010 (owner); Spike 7</td>
+<td>Timeline, Scatter plot, Map, Data table and Annotations are Must. Statistics follows FR-43. Canvas fallback is Could.</td>
+</tr>
+<tr>
+<td>FR-36</td>
+<td>Derived parameters</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td>Named in the purpose: models become first-class data.</td>
+</tr>
+<tr>
+<td>FR-37</td>
+<td>Display conventions</td>
+<td>Should</td>
+<td>Follows the owner&#39;s trend</td>
+<td>Founding draft; Owner, 24 December 2026 (zone-less times are UTC)</td>
+<td>Units and UTC are Must.</td>
+</tr>
+<tr>
+<td>FR-38</td>
+<td>Undo</td>
+<td>Should</td>
+<td>Follows the owner&#39;s trend</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-39</td>
+<td>Keyboard shortcuts</td>
+<td>Should</td>
+<td>Follows the owner&#39;s trend</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-40</td>
+<td>Guided walkthroughs</td>
+<td>Should</td>
+<td>Follows the owner&#39;s trend</td>
+<td>Founding draft</td>
+<td>The completeness test makes every panel change touch a tour; that test is a candidate to simplify, the tours are not.</td>
+</tr>
+<tr>
+<td>FR-41</td>
+<td>Replay</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td>Named in the purpose.</td>
+</tr>
+<tr>
+<td>FR-42</td>
+<td>Replay display</td>
+<td>Should</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-43</td>
+<td>Browser enrichments</td>
+<td>Should</td>
+<td>Follows the owner&#39;s trend</td>
+<td>Founding draft; Spike 9</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-44</td>
+<td>Contiguous runs</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td>A correctness rule wherever FR-43 exists.</td>
+</tr>
+<tr>
+<td>FR-45</td>
+<td>Creating annotations</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Spike 1</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-46</td>
+<td>Notes and tags</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Owner, 24 December 2026 (tag case)</td>
+<td>Rename and merge are Could.</td>
+</tr>
+<tr>
+<td>FR-47</td>
+<td>Model annotations</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-48</td>
+<td>Presets</td>
+<td>Should</td>
+<td>Owner, answer 2</td>
+<td>Founding draft</td>
+<td>The owner wants presets, saved queries, data-of-interest records and session restore all kept. Whether the three tasks fit presets is still open (section 9).</td>
+</tr>
+<tr>
+<td>FR-49</td>
+<td>Browser persistence</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td>Export and import are the only backup of browser-held work.</td>
+</tr>
+<tr>
+<td>FR-50</td>
+<td>Status footer</td>
+<td>Should</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td>What it shows with several contexts is open (section 9).</td>
+</tr>
+<tr>
+<td>FR-51</td>
+<td>Status panel</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td>The only view of a long build.</td>
+</tr>
+<tr>
+<td>FR-52</td>
+<td>Server logs</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-53</td>
+<td>Client errors</td>
+<td>Should</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-54</td>
+<td>Copy state</td>
+<td>Should</td>
+<td>Follows the owner&#39;s trend</td>
+<td>Founding draft</td>
+<td>A fifth way to keep a view, beside the four of FR-48.</td>
+</tr>
+<tr>
+<td>FR-55</td>
+<td>Panel images</td>
+<td>Should</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-56</td>
+<td>Annotation export</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td>The only way results leave the app. One of the two formats would do.</td>
+</tr>
+<tr>
+<td>FR-57</td>
+<td>No observation export</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td>A boundary, not a feature.</td>
+</tr>
+<tr>
+<td>FR-58</td>
+<td>Trace events and inspect routes</td>
+<td>Could</td>
+<td>Owner, answer 3</td>
+<td>Decision record 0008 (awaiting sign-off); Owner, 19 December 2026</td>
+<td>The owner ranks demonstration tools lowest. Serves demonstration and review, not analysis.</td>
+</tr>
+<tr>
+<td>FR-59</td>
+<td>Saved queries (favourites)</td>
+<td>Should</td>
+<td>Owner, answer 2</td>
+<td>Owner, 24 December 2026 (decided in discussion)</td>
+<td>See FR-48.</td>
+</tr>
+<tr>
+<td>FR-60</td>
+<td>Data-of-interest records</td>
+<td>Should</td>
+<td>Owner, answer 2</td>
+<td>Owner, 24 December 2026 (decided in discussion)</td>
+<td>See FR-48.</td>
+</tr>
+<tr>
+<td>FR-61</td>
+<td>Session restore</td>
+<td>Should</td>
+<td>Owner, answer 2</td>
+<td>Owner, 24 December 2026 (decided in discussion)</td>
+<td>See FR-48.</td>
+</tr>
+<tr>
+<td>FR-62</td>
+<td>Window bounds</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>System specification; confirmed by the owner, 25 December 2026</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-63</td>
+<td>Overview buckets</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>System specification; confirmed by the owner, 25 December 2026</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-64</td>
+<td>Bucket position</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>System specification; confirmed by the owner, 25 December 2026</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-65</td>
+<td>Circular and categorical statistics</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>System specification; confirmed by the owner, 25 December 2026</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-66</td>
+<td>Bucket filtering</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>System specification; confirmed by the owner, 25 December 2026</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-67</td>
+<td>Climatology lookup and anomaly</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>System specification; waits for the scientists</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-68</td>
+<td>Gaps</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>System specification; confirmed by the owner, 25 December 2026</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-69</td>
+<td>Trip file layout</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>System specification; waits for real files</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-70</td>
+<td>Resolution of last resort</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>System specification; confirmed by the owner, 25 December 2026</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-71</td>
+<td>Alignment details</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>System specification; confirmed by the owner, 25 December 2026</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-72</td>
+<td>Enrichment definitions</td>
+<td>Should</td>
+<td>Proposed</td>
+<td>System specification; waits for the scientists</td>
+<td>Follows FR-43, part by part.</td>
+</tr>
+<tr>
+<td>FR-73</td>
+<td>Size limits</td>
+<td>Should</td>
+<td>Proposed</td>
+<td>System specification; waits for real data and hardware</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-74</td>
+<td>Measuring the exact-filter limit</td>
+<td>Should</td>
+<td>Owner, answer 4</td>
+<td>System specification; waits for FR-34</td>
+<td>Follows FR-34.</td>
+</tr>
+<tr>
+<td>FR-75</td>
+<td>Checking the clock assumption</td>
+<td>Should</td>
+<td>Proposed</td>
+<td>Gap review, 24 December 2026 (not raised by a user); waits for real data</td>
+<td>Not built.</td>
+</tr>
+<tr>
+<td>FR-76</td>
+<td>Implausible positions</td>
+<td>Could</td>
+<td>Proposed</td>
+<td>Gap review, 24 December 2026 (not raised by a user); waits for real data</td>
+<td>Not built.</td>
+</tr>
+<tr>
+<td>FR-77</td>
+<td>Annotation content</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Gap review, 24 December 2026 (not raised by a user); Owner, 25 December 2026 (area in the CSV); waits for the analysts</td>
+<td></td>
+</tr>
+<tr>
+<td>FR-78</td>
+<td>Local time</td>
+<td>Should</td>
+<td>Follows the owner&#39;s trend</td>
+<td>Gap review, 24 December 2026 (not raised by a user); confirmed by the owner, 25 December 2026</td>
+<td>Not built. Follows the local-time switch of FR-37.</td>
+</tr>
+<tr>
+<td>FR-80</td>
+<td>Housekeeping</td>
+<td>Could</td>
+<td>Proposed</td>
+<td>Gap review, 24 December 2026 (not raised by a user); waits for the lab PC</td>
+<td>Partly built.</td>
+</tr>
+<tr>
+<td>NFR-01</td>
+<td>Reference configuration</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>NFR-02</td>
+<td>Window performance</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Spikes 1, 2, 3 and 6</td>
+<td></td>
+</tr>
+<tr>
+<td>NFR-03</td>
+<td>Import performance</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Spikes 3 and 5</td>
+<td>Written for a year in one trip; the owner now expects trips of several months.</td>
+</tr>
+<tr>
+<td>NFR-04</td>
+<td>Offline portable install</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Spike 10</td>
+<td></td>
+</tr>
+<tr>
+<td>NFR-05</td>
+<td>User data survives upgrades</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>NFR-06</td>
+<td>Model resilience</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>NFR-07</td>
+<td>Determinism</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>NFR-08</td>
+<td>Browser support</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td>Canvas fallback without WebGL is Could.</td>
+</tr>
+<tr>
+<td>NFR-09</td>
+<td>Local binding</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>NFR-10</td>
+<td>Port in use</td>
+<td>Should</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>NFR-11</td>
+<td>Local-request guard</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>NFR-12</td>
+<td>Pinned dependencies</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft; Owner, 25 December 2026</td>
+<td></td>
+</tr>
+<tr>
+<td>NFR-13</td>
+<td>Runtime lifetime</td>
+<td>Should</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>NFR-14</td>
+<td>Performance as a tracked risk</td>
+<td>Should</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>OPS-01</td>
+<td>Portable app folder</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>OPS-02</td>
+<td>User data folder</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>OPS-03</td>
+<td>Launcher</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td></td>
+</tr>
+<tr>
+<td>OPS-04</td>
+<td>Upgrade and rollback</td>
+<td>Must</td>
+<td>Proposed</td>
+<td>Founding draft</td>
+<td>The &quot;reset browser data&quot; launcher option is Should.</td>
+</tr>
+</tbody></table>
+<p>Withdrawn requirements (FR-79, NFR-15) have no priority.</p>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/82acf210000f14284d3fa7a208ee92c79add432a/docs/srd.md"><code>docs/srd.md</code></a> at <code>82acf21</code></p></main></body></html>
