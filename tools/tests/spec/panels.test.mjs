@@ -10,7 +10,7 @@ import { runSlice } from '../../spec/run.mjs';
 
 const nums = (xs) => Float64Array.from(xs, (x) => (x === null ? NaN : x));
 
-runSlice('panels', '[FR-31] [FR-33] [FR-35] [FR-37] [FR-44]', {
+runSlice('panels', '[FR-31] [FR-33] [FR-35] [FR-37] [FR-44] [FR-68]', {
   histogram: ({ values, bins }) => histogram(nums(values), bins),
   sliderExpression: ({ parameter, lo, hi }) => sliderExpr(parameter, lo, hi),
   contiguousRuns: ({ time, step }) => contiguousRuns(nums(time), step),

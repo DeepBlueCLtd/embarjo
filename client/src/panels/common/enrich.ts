@@ -89,21 +89,30 @@ export function rollingMean(
   const out = new Float64Array(values.length).fill(NaN);
   for (const [a, b] of runs) {
     let lo = a;
+    // The running sum carries what each addition rounded away (Neumaier), so one wild
+    // reading passing through the window leaves no error behind in the later means.
     let sum = 0;
+    let carry = 0;
     let n = 0;
+    const add = (v: number) => {
+      const t = sum + v;
+      carry += Math.abs(sum) >= Math.abs(v) ? sum - t + v : v - t + sum;
+      sum = t;
+    };
     for (let i = a; i < b; i++) {
       if (ok(values[i])) {
-        sum += values[i]!;
+        add(values[i]!);
         n++;
       }
       while (time[lo]! < time[i]! - windowSeconds) {
         if (ok(values[lo])) {
-          sum -= values[lo]!;
+          add(-values[lo]!);
           n--;
         }
         lo++;
       }
-      out[i] = n > 0 ? sum / n : NaN;
+      if (n === 0) sum = carry = 0;
+      out[i] = n > 0 ? (sum + carry) / n : NaN;
     }
   }
   return out;
