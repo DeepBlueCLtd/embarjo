@@ -1,0 +1,8 @@
+{
+  "target": "pr-49",
+  "pr": 49,
+  "title": "Remove the query lab from the main branch",
+  "sha": "c590606fe4e44f8de52e8e769b5137610b05c5a1",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/51941150365",
+  "updated": "2026-12-26T11:35:59.743Z"
+}
