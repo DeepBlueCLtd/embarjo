@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import io
 import socket
+import time
 from pathlib import Path
 from typing import Any
 
@@ -716,3 +717,59 @@ def test_nothing_installed_needs_gdal_duckdb_or_pygeoapi() -> None:
     assert len(names) > 20
     banned = {"gdal", "fiona", "rasterio", "pyogrio", "geopandas", "duckdb", "pygeoapi"}
     assert names & banned == set()
+
+
+def _held_by_windows(monkeypatch: pytest.MonkeyPatch, refusals: int) -> list[str]:
+    """Make every removal of a file fail as Windows makes it fail while another process,
+    such as a worker stopped a moment ago, still holds the file: ``refusals`` times each."""
+    real = Path.unlink
+    tries: dict[str, int] = {}
+    asked: list[str] = []
+
+    def unlink(self: Path, missing_ok: bool = False) -> None:
+        asked.append(self.name)
+        tries[self.name] = tries.get(self.name, 0) + 1
+        if self.exists() and tries[self.name] <= refusals:
+            raise PermissionError(
+                13, "The process cannot access the file because it is being used", str(self)
+            )
+        real(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", unlink)
+    return asked
+
+
+def test_a_stopped_build_s_files_are_removed_once_windows_lets_go(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """[FR-25] [NFR-06] [FR-09] after a hung model's worker is stopped, Windows may hold
+    the part-built dataset file a moment longer; the removal waits for it instead of
+    failing the build that is about to run again without that model."""
+    from embarjo_service import jobs
+
+    out = tmp_path / "ds-1.next"
+    part = out.with_suffix(".part")
+    part.write_bytes(b"SYNTHETIC part-built file")
+    asked = _held_by_windows(monkeypatch, refusals=3)
+    jobs._remove_partial(out)
+    assert not part.exists()
+    assert asked.count(part.name) == 4
+
+
+def test_a_file_that_stays_held_fails_the_build_with_its_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """[FR-25] [NFR-06] a file still held when the wait runs out is not ignored: the error
+    names it, so the build fails with a reason instead of writing over a file in use."""
+    from embarjo_service import jobs
+
+    out = tmp_path / "ds-1.next"
+    part = out.with_suffix(".part")
+    part.write_bytes(b"SYNTHETIC part-built file")
+    _held_by_windows(monkeypatch, refusals=10_000)
+    monkeypatch.setattr(jobs, "RELEASE_WAIT_SECONDS", 0.3)
+    began = time.monotonic()
+    with pytest.raises(PermissionError, match=part.name):
+        jobs._remove_partial(out)
+    assert 0.3 <= time.monotonic() - began < 5
+    assert part.exists()

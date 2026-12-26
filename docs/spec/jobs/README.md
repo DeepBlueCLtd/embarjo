@@ -94,7 +94,10 @@ stateDiagram-v2
   (FR-07; the message names each such file); the worker stops unexpectedly.
 - **JOB-11 [Required]** A model that reports no progress for the hang limit (120 s,
   proposed) is *hung*: the worker is killed and the build restarts without it, the model
-  recorded as failed with "made no progress … (hung)". A model that raises an error fails
+  recorded as failed with "made no progress … (hung)". What the killed worker had part
+  written is removed before the restart; where the operating system still holds such a
+  file for a moment after the worker has ended, the removal waits for it (up to 10 s,
+  **[Incidental]**) and only then fails the build, naming the file. A model that raises an error fails
   alone; models that depend on it are skipped (see models).
 - **JOB-12 [Required]** On start, the service marks jobs that were running or accepted as
   `failed` ("interrupted by a restart; the previous dataset version is unchanged"),
