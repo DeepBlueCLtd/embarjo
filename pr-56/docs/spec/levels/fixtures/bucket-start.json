@@ -1,0 +1,67 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "bucketStart",
+  "description": "bucketStart(t, seconds): start of the bucket holding time t (seconds since 1970). expect.result is the start.",
+  "cases": [
+    {
+      "id": "BS-01",
+      "rules": [
+        "LVL-02"
+      ],
+      "status": "required",
+      "title": "Aligned to the epoch",
+      "given": {
+        "t": 1772431205,
+        "seconds": 10
+      },
+      "expect": {
+        "result": 1772431200
+      }
+    },
+    {
+      "id": "BS-02",
+      "rules": [
+        "LVL-02"
+      ],
+      "status": "required",
+      "title": "Exactly on a boundary",
+      "given": {
+        "t": 1772431200,
+        "seconds": 3600
+      },
+      "expect": {
+        "result": 1772431200
+      }
+    },
+    {
+      "id": "BS-03",
+      "rules": [
+        "LVL-02"
+      ],
+      "status": "required",
+      "title": "Fractional time",
+      "given": {
+        "t": 59.9,
+        "seconds": 60
+      },
+      "expect": {
+        "result": 0
+      }
+    },
+    {
+      "id": "BS-04",
+      "rules": [
+        "LVL-02"
+      ],
+      "status": "required",
+      "title": "Before 1970",
+      "given": {
+        "t": -5,
+        "seconds": 10
+      },
+      "expect": {
+        "result": -10
+      }
+    }
+  ]
+}

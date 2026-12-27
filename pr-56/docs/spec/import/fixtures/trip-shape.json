@@ -1,0 +1,146 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "tripShape",
+  "description": "tripShape(files): refusals checked before any row is read, at preview, import and build. expect.result is null when the folder is acceptable, otherwise the error code (HTTP 400 at preview and import; a failed job at build).",
+  "cases": [
+    {
+      "id": "TS-01",
+      "rules": [
+        "IMP-10"
+      ],
+      "status": "required",
+      "title": "Two packs with the same columns are accepted",
+      "given": {
+        "files": [
+          {
+            "name": "pack1_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,50.1,-16.2,10.5\n"
+          },
+          {
+            "name": "pack2_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,50.1,-16.2,10.5\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "TS-02",
+      "rules": [
+        "IMP-10"
+      ],
+      "status": "required",
+      "title": "Three packs are accepted",
+      "given": {
+        "files": [
+          {
+            "name": "pack1_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,50.1,-16.2,10.5\n"
+          },
+          {
+            "name": "pack2_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,50.1,-16.2,10.5\n"
+          },
+          {
+            "name": "pack3_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,50.1,-16.2,10.5\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": null
+      },
+      "note": "Any number of packs is accepted (decision record 0007; replaces the earlier refusal of a third sensor)."
+    },
+    {
+      "id": "TS-03",
+      "rules": [
+        "IMP-10",
+        "API-12"
+      ],
+      "status": "required",
+      "title": "Two columns that become one name are refused",
+      "given": {
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Température,Temperature\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": "ParameterNameClash"
+      },
+      "note": "OQ-06 decided: both become temperature."
+    },
+    {
+      "id": "TS-04",
+      "rules": [
+        "IMP-10",
+        "API-12"
+      ],
+      "status": "required",
+      "title": "An accented column alone is accepted",
+      "given": {
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "text": "Time,Latitude,Longitude,Température,Salinité\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "TS-05",
+      "rules": [
+        "IMP-10"
+      ],
+      "status": "required",
+      "title": "Packs with different columns are refused",
+      "given": {
+        "files": [
+          {
+            "name": "pack1_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature\n2026-03-02T06:00:00Z,50.1,-16.2,10.5\n"
+          },
+          {
+            "name": "pack2_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature,Salinity\n2026-03-02T06:00:00Z,50.1,-16.2,10.5,35\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": "PackColumnsDiffer"
+      },
+      "note": "Every pack carries the same instruments (CON-03); the message names both packs and the columns only one has."
+    },
+    {
+      "id": "TS-06",
+      "rules": [
+        "IMP-10"
+      ],
+      "status": "required",
+      "title": "Column order does not matter between packs",
+      "given": {
+        "files": [
+          {
+            "name": "pack1_1.csv",
+            "text": "Time,Latitude,Longitude,Temperature,Depth\n"
+          },
+          {
+            "name": "pack2_1.csv",
+            "text": "Time,Latitude,Longitude,Depth,Temperature\n"
+          }
+        ]
+      },
+      "expect": {
+        "result": null
+      }
+    }
+  ]
+}

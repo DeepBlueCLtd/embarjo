@@ -1,0 +1,105 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "formatNumber",
+  "description": "Numbers as shown with the default 3 digits (PAN-09).",
+  "cases": [
+    {
+      "id": "FN-01",
+      "rules": [
+        "PAN-09"
+      ],
+      "status": "incidental",
+      "title": "Five significant figures",
+      "given": {
+        "x": 3.14159
+      },
+      "expect": {
+        "result": "3.1416"
+      }
+    },
+    {
+      "id": "FN-02",
+      "rules": [
+        "PAN-09"
+      ],
+      "status": "incidental",
+      "title": "Large but under a million",
+      "given": {
+        "x": 1234.5678
+      },
+      "expect": {
+        "result": "1234.6"
+      }
+    },
+    {
+      "id": "FN-03",
+      "rules": [
+        "PAN-09"
+      ],
+      "status": "incidental",
+      "title": "Small values in exponent form",
+      "given": {
+        "x": 0.0001234
+      },
+      "expect": {
+        "result": "1.23e-4"
+      }
+    },
+    {
+      "id": "FN-04",
+      "rules": [
+        "PAN-09"
+      ],
+      "status": "incidental",
+      "title": "A million in exponent form",
+      "given": {
+        "x": 1000000.0
+      },
+      "expect": {
+        "result": "1.00e+6"
+      }
+    },
+    {
+      "id": "FN-05",
+      "rules": [
+        "PAN-09"
+      ],
+      "status": "incidental",
+      "title": "Zero",
+      "given": {
+        "x": 0
+      },
+      "expect": {
+        "result": "0"
+      }
+    },
+    {
+      "id": "FN-06",
+      "rules": [
+        "PAN-09"
+      ],
+      "status": "incidental",
+      "title": "Trailing zeros dropped",
+      "given": {
+        "x": 2.5
+      },
+      "expect": {
+        "result": "2.5"
+      }
+    },
+    {
+      "id": "FN-07",
+      "rules": [
+        "PAN-09"
+      ],
+      "status": "incidental",
+      "title": "Missing",
+      "given": {
+        "x": null
+      },
+      "expect": {
+        "result": "—"
+      }
+    }
+  ]
+}

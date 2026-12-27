@@ -1,0 +1,571 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "verificationExchange",
+  "description": "verificationExchange(method, path, headers, body?): as httpExchange, against a service holding no datasets that was started WITH the verification extension and the default reference data.",
+  "cases": [
+    {
+      "id": "VX-01",
+      "rules": [
+        "VE-01"
+      ],
+      "status": "required",
+      "title": "The landing page says the extension is on",
+      "given": {
+        "method": "GET",
+        "path": "/",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "contains": {
+            "x-uuv-verification": true
+          }
+        }
+      }
+    },
+    {
+      "id": "VX-02",
+      "rules": [
+        "VE-06"
+      ],
+      "status": "required",
+      "title": "A trace read answers events, next and dropped",
+      "given": {
+        "method": "GET",
+        "path": "/_trace?since=0&limit=1",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "contains": {
+            "dropped": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "VX-03",
+      "rules": [
+        "VE-06"
+      ],
+      "status": "required",
+      "title": "since must be a whole number",
+      "given": {
+        "method": "GET",
+        "path": "/_trace?since=x",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "VX-04",
+      "rules": [
+        "VE-06"
+      ],
+      "status": "required",
+      "title": "limit above 1000",
+      "given": {
+        "method": "GET",
+        "path": "/_trace?limit=1001",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "VX-05",
+      "rules": [
+        "VE-06"
+      ],
+      "status": "required",
+      "title": "wait above 25 seconds",
+      "given": {
+        "method": "GET",
+        "path": "/_trace?wait=26",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "VX-06",
+      "rules": [
+        "VE-03"
+      ],
+      "status": "required",
+      "title": "The guard refuses a wrong Host",
+      "given": {
+        "method": "GET",
+        "path": "/_trace",
+        "headers": {
+          "host": "localhost:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 421,
+          "code": "MisdirectedRequest"
+        }
+      }
+    },
+    {
+      "id": "VX-07",
+      "rules": [
+        "VE-03"
+      ],
+      "status": "required",
+      "title": "The guard refuses SQL from a foreign Origin",
+      "given": {
+        "method": "POST",
+        "path": "/_inspect/sql",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "origin": "http://evil.example"
+        },
+        "body": {
+          "root": "user",
+          "path": "mapping.csv",
+          "sql": "SELECT 1"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 403,
+          "code": "ForbiddenOrigin"
+        }
+      }
+    },
+    {
+      "id": "VX-08",
+      "rules": [
+        "VE-14"
+      ],
+      "status": "required",
+      "title": "Roots start with the user data folder and the trip folder",
+      "given": {
+        "method": "GET",
+        "path": "/_inspect/files",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "contains": {
+            "roots": [
+              {
+                "id": "user"
+              },
+              {
+                "id": "trips-1"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "VX-09",
+      "rules": [
+        "VE-16"
+      ],
+      "status": "required",
+      "title": "The user data folder lists the mapping file",
+      "given": {
+        "method": "GET",
+        "path": "/_inspect/files?root=user",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "contains": {
+            "root": "user",
+            "path": "",
+            "entries": [
+              {
+                "name": "mapping.csv",
+                "path": "mapping.csv",
+                "kind": "file"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "VX-10",
+      "rules": [
+        "VE-15"
+      ],
+      "status": "required",
+      "title": "Unknown root",
+      "given": {
+        "method": "GET",
+        "path": "/_inspect/files?root=nowhere",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "code": "NoSuchRoot"
+        }
+      }
+    },
+    {
+      "id": "VX-11",
+      "rules": [
+        "VE-15"
+      ],
+      "status": "required",
+      "title": "A path that climbs out of its root",
+      "given": {
+        "method": "GET",
+        "path": "/_inspect/files?root=user&path=../x",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "OutsideRoot"
+        }
+      }
+    },
+    {
+      "id": "VX-12",
+      "rules": [
+        "VE-15"
+      ],
+      "status": "required",
+      "title": "A path from the file system root",
+      "given": {
+        "method": "GET",
+        "path": "/_inspect/file?root=user&path=/etc/hosts",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "OutsideRoot"
+        }
+      }
+    },
+    {
+      "id": "VX-13",
+      "rules": [
+        "VE-15"
+      ],
+      "status": "required",
+      "title": "Climbing out is refused before the file is looked for",
+      "given": {
+        "method": "GET",
+        "path": "/_inspect/file?root=user&path=a/../../b",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "OutsideRoot"
+        }
+      }
+    },
+    {
+      "id": "VX-14",
+      "rules": [
+        "VE-15"
+      ],
+      "status": "required",
+      "title": "Missing file",
+      "given": {
+        "method": "GET",
+        "path": "/_inspect/file?root=user&path=missing.txt",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "code": "NoSuchFile"
+        }
+      }
+    },
+    {
+      "id": "VX-15",
+      "rules": [
+        "VE-16"
+      ],
+      "status": "required",
+      "title": "Listing a file",
+      "given": {
+        "method": "GET",
+        "path": "/_inspect/files?root=user&path=mapping.csv",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "NotAFolder"
+        }
+      }
+    },
+    {
+      "id": "VX-16",
+      "rules": [
+        "VE-17"
+      ],
+      "status": "required",
+      "title": "Reading a folder",
+      "given": {
+        "method": "GET",
+        "path": "/_inspect/file?root=user",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "NotAFile"
+        }
+      }
+    },
+    {
+      "id": "VX-17",
+      "rules": [
+        "VE-17"
+      ],
+      "status": "required",
+      "title": "The first bytes of the mapping file",
+      "given": {
+        "method": "GET",
+        "path": "/_inspect/file?root=user&path=mapping.csv&limit=9",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "contains": {
+            "root": "user",
+            "path": "mapping.csv",
+            "offset": 0,
+            "length": 9,
+            "text": "parameter",
+            "eof": false
+          }
+        }
+      }
+    },
+    {
+      "id": "VX-18",
+      "rules": [
+        "VE-17"
+      ],
+      "status": "required",
+      "title": "limit above 1 048 576",
+      "given": {
+        "method": "GET",
+        "path": "/_inspect/file?root=user&path=mapping.csv&limit=1048577",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "VX-19",
+      "rules": [
+        "VE-19",
+        "VE-22"
+      ],
+      "status": "required",
+      "title": "SQL on a text file",
+      "given": {
+        "method": "POST",
+        "path": "/_inspect/sql",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        },
+        "body": {
+          "root": "user",
+          "path": "mapping.csv",
+          "sql": "SELECT 1"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "NotSqlite"
+        }
+      }
+    },
+    {
+      "id": "VX-20",
+      "rules": [
+        "VE-19"
+      ],
+      "status": "required",
+      "title": "SQL without a statement",
+      "given": {
+        "method": "POST",
+        "path": "/_inspect/sql",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        },
+        "body": {
+          "root": "user",
+          "path": "mapping.csv"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "VX-21",
+      "rules": [
+        "VE-19"
+      ],
+      "status": "required",
+      "title": "SQL limit above 1000",
+      "given": {
+        "method": "POST",
+        "path": "/_inspect/sql",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        },
+        "body": {
+          "root": "user",
+          "path": "mapping.csv",
+          "sql": "SELECT 1",
+          "limit": 1001
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "VX-22",
+      "rules": [
+        "VE-19",
+        "VE-15"
+      ],
+      "status": "required",
+      "title": "SQL on a missing file",
+      "given": {
+        "method": "POST",
+        "path": "/_inspect/sql",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        },
+        "body": {
+          "root": "user",
+          "path": "none.sqlite",
+          "sql": "SELECT 1"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "code": "NoSuchFile"
+        }
+      }
+    },
+    {
+      "id": "VX-23",
+      "rules": [
+        "VE-20",
+        "VE-22"
+      ],
+      "status": "required",
+      "title": "NetCDF description of a text file",
+      "given": {
+        "method": "GET",
+        "path": "/_inspect/netcdf?root=user&path=mapping.csv",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "NotNetcdf"
+        }
+      }
+    },
+    {
+      "id": "VX-24",
+      "rules": [
+        "VE-20",
+        "VE-15"
+      ],
+      "status": "required",
+      "title": "NetCDF description of a missing file",
+      "given": {
+        "method": "GET",
+        "path": "/_inspect/netcdf?root=user&path=none.nc",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "code": "NoSuchFile"
+        }
+      }
+    }
+  ]
+}
