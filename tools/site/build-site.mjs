@@ -515,8 +515,7 @@ const WELCOME = 'docs/welcome.md';
 /**
  * The site's front page begins with the welcome: what the tool is, a picture, how to try
  * it, how to check it, how it was built, what is not done, and where developers go next.
- * Links lead into `base`, the target a first-time reader should see: main when it is
- * published, else this target.
+ * Links lead into `base`, the target a first-time reader should see.
  */
 function welcome(base) {
   const md = readFileSync(join(root, WELCOME), 'utf8');
@@ -572,7 +571,8 @@ function buildLanding() {
   };
   const main = targets.filter((t) => !/^pr-/.test(t.d));
   const prs = targets.filter((t) => /^pr-/.test(t.d));
-  const base = targets.some((t) => t.d === 'main') ? 'main' : target;
+  // Main, once it has been published with the welcome; until then, this target.
+  const base = existsSync(join(site, 'main', docMap.get(WELCOME))) ? 'main' : target;
   const body = `<div class="welcome">${welcome(base)}</div>
 <h2 id="previews">Everything published here</h2>
 <p>The current version: the app on an in-browser mock backend with synthetic data, the documentation rendered from that commit, and the release report that matches every requirement to its test evidence from that build's checks.</p>
