@@ -1,0 +1,80 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "modeWithCounts",
+  "description": "modeWithCounts(values): most common value and counts, ignoring null and the empty string. expect.result is {mode, counts}.",
+  "cases": [
+    {
+      "id": "MO-01",
+      "rules": [
+        "LVL-06"
+      ],
+      "status": "required",
+      "title": "Most common",
+      "given": {
+        "values": [
+          "a",
+          "b",
+          "b",
+          null,
+          ""
+        ]
+      },
+      "expect": {
+        "result": {
+          "mode": "b",
+          "counts": {
+            "a": 1,
+            "b": 2
+          }
+        }
+      }
+    },
+    {
+      "id": "MO-02",
+      "rules": [
+        "LVL-06"
+      ],
+      "status": "required",
+      "title": "Tie goes to the first by character code",
+      "given": {
+        "values": [
+          "survey",
+          "Transit",
+          "transit",
+          "survey",
+          "Transit"
+        ]
+      },
+      "expect": {
+        "result": {
+          "mode": "Transit",
+          "counts": {
+            "survey": 2,
+            "Transit": 2,
+            "transit": 1
+          }
+        }
+      }
+    },
+    {
+      "id": "MO-03",
+      "rules": [
+        "LVL-06"
+      ],
+      "status": "required",
+      "title": "Nothing to count",
+      "given": {
+        "values": [
+          null,
+          ""
+        ]
+      },
+      "expect": {
+        "result": {
+          "mode": null,
+          "counts": {}
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,255 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "isStale",
+  "description": "isStale(builtWith, parameters, active, current): whether a built dataset is stale (CAT-11, MOD-17). builtWith and current are fingerprints models|map:…|clim:…|fmt:…, where models joins name@version#code_hash, sorted, with commas; parameters are the dataset's parameter names; active lists the active models now, each with its key and inputs. expect.result is true or false.",
+  "cases": [
+    {
+      "id": "ST-01",
+      "rules": [
+        "CAT-11",
+        "MOD-17"
+      ],
+      "status": "required",
+      "title": "Nothing changed",
+      "given": {
+        "builtWith": "a@1#h1|map:map-1|clim:c-1|fmt:3",
+        "parameters": [
+          "nav_speed",
+          "nav_heading",
+          "a__o"
+        ],
+        "active": [
+          {
+            "key": "a@1#h1",
+            "inputs": [
+              "nav_speed"
+            ]
+          }
+        ],
+        "current": "a@1#h1|map:map-1|clim:c-1|fmt:3"
+      },
+      "expect": {
+        "result": false
+      }
+    },
+    {
+      "id": "ST-02",
+      "rules": [
+        "CAT-11",
+        "MOD-17"
+      ],
+      "status": "required",
+      "title": "Never built",
+      "given": {
+        "builtWith": "",
+        "parameters": [
+          "nav_speed",
+          "nav_heading",
+          "a__o"
+        ],
+        "active": [
+          {
+            "key": "a@1#h1",
+            "inputs": [
+              "nav_speed"
+            ]
+          }
+        ],
+        "current": "a@1#h1|map:map-1|clim:c-1|fmt:3"
+      },
+      "expect": {
+        "result": false
+      }
+    },
+    {
+      "id": "ST-03",
+      "rules": [
+        "CAT-11",
+        "MOD-17"
+      ],
+      "status": "required",
+      "title": "A new mapping makes it stale",
+      "given": {
+        "builtWith": "a@1#h1|map:map-1|clim:c-1|fmt:3",
+        "parameters": [
+          "nav_speed",
+          "nav_heading",
+          "a__o"
+        ],
+        "active": [
+          {
+            "key": "a@1#h1",
+            "inputs": [
+              "nav_speed"
+            ]
+          }
+        ],
+        "current": "a@1#h1|map:map-2|clim:c-1|fmt:3"
+      },
+      "expect": {
+        "result": true
+      }
+    },
+    {
+      "id": "ST-04",
+      "rules": [
+        "CAT-11",
+        "MOD-17"
+      ],
+      "status": "required",
+      "title": "A model it was built with changed",
+      "given": {
+        "builtWith": "a@1#h1|map:map-1|clim:c-1|fmt:3",
+        "parameters": [
+          "nav_speed",
+          "nav_heading",
+          "a__o"
+        ],
+        "active": [
+          {
+            "key": "a@2#h9",
+            "inputs": [
+              "nav_speed"
+            ]
+          }
+        ],
+        "current": "a@2#h9|map:map-1|clim:c-1|fmt:3"
+      },
+      "expect": {
+        "result": true
+      },
+      "note": "OQ-15 decided."
+    },
+    {
+      "id": "ST-05",
+      "rules": [
+        "CAT-11",
+        "MOD-17"
+      ],
+      "status": "required",
+      "title": "A model it was built with was disabled or removed",
+      "given": {
+        "builtWith": "a@1#h1|map:map-1|clim:c-1|fmt:3",
+        "parameters": [
+          "nav_speed",
+          "nav_heading",
+          "a__o"
+        ],
+        "active": [],
+        "current": "|map:map-1|clim:c-1|fmt:3"
+      },
+      "expect": {
+        "result": true
+      },
+      "note": "OQ-15 decided."
+    },
+    {
+      "id": "ST-06",
+      "rules": [
+        "CAT-11",
+        "MOD-17"
+      ],
+      "status": "required",
+      "title": "A new model whose inputs it holds",
+      "given": {
+        "builtWith": "a@1#h1|map:map-1|clim:c-1|fmt:3",
+        "parameters": [
+          "nav_speed",
+          "nav_heading",
+          "a__o"
+        ],
+        "active": [
+          {
+            "key": "a@1#h1",
+            "inputs": [
+              "nav_speed"
+            ]
+          },
+          {
+            "key": "b@1#h2",
+            "inputs": [
+              "nav_heading"
+            ]
+          }
+        ],
+        "current": "a@1#h1,b@1#h2|map:map-1|clim:c-1|fmt:3"
+      },
+      "expect": {
+        "result": true
+      },
+      "note": "OQ-15 decided."
+    },
+    {
+      "id": "ST-07",
+      "rules": [
+        "CAT-11",
+        "MOD-17"
+      ],
+      "status": "required",
+      "title": "A new model whose inputs it lacks leaves it alone",
+      "given": {
+        "builtWith": "a@1#h1|map:map-1|clim:c-1|fmt:3",
+        "parameters": [
+          "nav_speed",
+          "nav_heading",
+          "a__o"
+        ],
+        "active": [
+          {
+            "key": "a@1#h1",
+            "inputs": [
+              "nav_speed"
+            ]
+          },
+          {
+            "key": "b@1#h2",
+            "inputs": [
+              "ctd_temperature"
+            ]
+          }
+        ],
+        "current": "a@1#h1,b@1#h2|map:map-1|clim:c-1|fmt:3"
+      },
+      "expect": {
+        "result": false
+      },
+      "note": "OQ-15 decided: other datasets are not stale."
+    },
+    {
+      "id": "ST-08",
+      "rules": [
+        "CAT-11",
+        "MOD-17"
+      ],
+      "status": "required",
+      "title": "A new model reading another model's output it holds",
+      "given": {
+        "builtWith": "a@1#h1|map:map-1|clim:c-1|fmt:3",
+        "parameters": [
+          "nav_speed",
+          "nav_heading",
+          "a__o"
+        ],
+        "active": [
+          {
+            "key": "a@1#h1",
+            "inputs": [
+              "nav_speed"
+            ]
+          },
+          {
+            "key": "b@1#h2",
+            "inputs": [
+              "a__o"
+            ]
+          }
+        ],
+        "current": "a@1#h1,b@1#h2|map:map-1|clim:c-1|fmt:3"
+      },
+      "expect": {
+        "result": true
+      },
+      "note": "OQ-15 decided."
+    }
+  ]
+}

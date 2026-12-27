@@ -1,0 +1,8 @@
+{
+  "target": "pr-55",
+  "pr": 55,
+  "title": "Keep a panel's failure in its panel; report trip files that are not UTF-8",
+  "sha": "ac73d6dfff30285b4334f549f75883178b3bdcf3",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/52083871818",
+  "updated": "2026-12-27T08:59:55.096Z"
+}

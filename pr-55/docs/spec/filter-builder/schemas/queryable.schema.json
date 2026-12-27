@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "queryable.schema.json",
+  "title": "QueryableProperty",
+  "description": "One property of a trip's queryables, as the service publishes them. The builder uses only 'type' and 'title' (FB-01, FB-02); 'x-uuv-unit' is shown as a hint.",
+  "type": "object",
+  "required": ["type", "title"],
+  "properties": {
+    "type": { "enum": ["number", "integer", "string", "boolean"] },
+    "title": { "type": "string" },
+    "x-uuv-unit": { "type": "string" },
+    "x-uuv-kind": { "enum": ["continuous", "categorical", "circular", "text"] }
+  }
+}
