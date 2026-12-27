@@ -55,6 +55,28 @@ def _text(raw: bytes) -> str:
     return raw.decode("utf-8", errors="replace").rstrip("\r\n")
 
 
+def _utf8(raw: bytes) -> str | None:
+    """The bytes as text, or ``None`` when they are not UTF-8 or hold U+FFFD, the mark an
+    earlier tool leaves for a character it could not read. Such text is reported, never
+    read with changed characters (FR-69)."""
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    return None if "\ufffd" in text else text
+
+
+def _header_problem(path: Path) -> tuple[str, str] | None:
+    with path.open("rb") as f:
+        if _utf8(f.readline()) is not None:
+            return None
+    return (
+        "NotUtf8",
+        f"{path.name}: the header line is not UTF-8 text, so its column names cannot be "
+        "read; save the file as UTF-8 and import it again",
+    )
+
+
 def _header_names(path: Path) -> list[tuple[str, str]]:
     with path.open("rb") as f:  # the first line only: files may be long
         first = _text(f.readline())
@@ -63,9 +85,14 @@ def _header_names(path: Path) -> list[tuple[str, str]]:
 
 
 def trip_shape_problem(paths: list[Path]) -> tuple[str, str] | None:
-    """Refusals checked before any row is read (preview, import and build alike): two
-    columns with one name (OQ-06), or packs that do not share the same columns (FR-02).
-    Any number of packs is accepted (decision record 0007)."""
+    """Refusals checked before any row is read (preview, import and build alike): a
+    header line that is not UTF-8 (FR-69), two columns with one name (OQ-06), or packs
+    that do not share the same columns (FR-02). Any number of packs is accepted
+    (decision record 0007)."""
+    for files in group_files(paths).values():
+        for f in files:
+            if problem := _header_problem(f):
+                return problem
     columns: dict[str, set[str]] = {}
     for pack, files in group_files(paths).items():
         names: set[str] = set()
@@ -143,13 +170,13 @@ def _time(cell: str) -> float | None:
 BATCH_ROWS = 50_000
 
 
-def _line(raw: bytes) -> str:
-    """One line of a file as text, without its line ending."""
+def _line(raw: bytes) -> str | None:
+    """One line of a file as text, without its line ending; ``None`` if it is not UTF-8."""
     if raw.endswith(b"\n"):
         raw = raw[:-1]
         if raw.endswith(b"\r"):
             raw = raw[:-1]
-    return raw.decode("utf-8", errors="replace")
+    return _utf8(raw)
 
 
 def _pack_columns(files: list[Path], mapping: dict[str, MappingEntry]) -> dict[str, bool]:
@@ -208,18 +235,21 @@ def read_pack(
         with f.open("rb") as stream:
             first = stream.readline()
             digest.update(first)
-            header = [h.strip() for h in next(csv.reader([_line(first)]))]
+            header = [h.strip() for h in next(csv.reader([_text(first)]))]
             cols = [(measured_name(h), all_cols[measured_name(h)]) for h in header[3:]]
             for line, raw_bytes in enumerate(stream, start=2):
                 digest.update(raw_bytes)
                 raw = _line(raw_bytes)
-                if not raw.strip():
-                    continue
-                cells = next(csv.reader([raw]))
 
                 def reject(reason: str, line: int = line, name: str = f.name) -> None:
                     trip.quarantined.append({"file": name, "line": line, "reason": reason})
 
+                if raw is None:
+                    reject("line is not UTF-8 text")
+                    continue
+                if not raw.strip():
+                    continue
+                cells = next(csv.reader([raw]))
                 if len(cells) != len(header):
                     reject(f"expected {len(header)} fields, found {len(cells)}")
                     continue

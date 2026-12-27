@@ -11,6 +11,15 @@ import {
 } from '../../../mock/src/ingest.ts';
 import { runSlice } from '../../spec/run.mjs';
 
+/**
+ * A fixture file as the mock holds it: text. A file given as hex (not UTF-8 text) is read
+ * the way a browser reads one, which leaves U+FFFD wherever the bytes are not UTF-8.
+ */
+const asText = (f) =>
+  'hex' in f
+    ? { name: f.name, text: new TextDecoder().decode(Uint8Array.from(Buffer.from(f.hex, 'hex'))) }
+    : f;
+
 const nullIfNaN = (v) => (typeof v === 'number' && Number.isNaN(v) ? null : v);
 
 /** A pack holding only its times. */
@@ -34,13 +43,13 @@ runSlice('import', '[FR-02] [FR-03] [FR-04] [FR-05] [FR-06]', {
       ]),
     ),
   datasetId: ({ hashes }) => datasetId(hashes),
-  tripShape: ({ files }) => tripShapeProblem(files)?.code ?? null,
+  tripShape: ({ files }) => tripShapeProblem(files.map(asText))?.code ?? null,
   parsePack: async ({ pack, files, kinds }) => {
     const mapping = new Map(Object.entries(kinds).map(([k, kind]) => [k, { kind }]));
     const q = [];
     const d = [];
     const b = [];
-    const s = await parsePack(pack, files, mapping, q, d, b);
+    const s = await parsePack(pack, files.map(asText), mapping, q, d, b);
     return {
       times: [...s.time].map(toIso),
       quarantined: q.map((x) => [x.file, x.line]),

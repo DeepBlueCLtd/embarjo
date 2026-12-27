@@ -1,4 +1,4 @@
-# UUV Display Retrofit — API contract (draft v0.14)
+# UUV Display Retrofit — API contract (draft v0.15)
 
 **Status:** Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
@@ -9,7 +9,7 @@ our own implementation too.** The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to `docs/srd.md` v1.1.
 **Base URL:** `http://127.0.0.1:8743/` (fixed origin). All responses JSON unless stated.
-**API version:** reported in the landing page as `x-uuv-api-version: 0.14`.
+**API version:** reported in the landing page as `x-uuv-api-version: 0.15`.
 
 Items marked **[vendor]** are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked **[verify]** are details to confirm in the
@@ -231,7 +231,7 @@ never by the analyst client (FR-20).
 | Process | Caller | Mode | Inputs | Result |
 |---|---|---|---|---|
 | `fs-list` | client | sync | `path` (or none: configured roots and recent folders) | Folders and files at path, its `parent`, plus `roots`, `drives` (the PC's filesystem roots) and `recent`. Any folder on the PC may be listed; an unreadable one gives 403 `NotReadable` |
-| `trip-preview` | client | sync | `folder` | A quick look: only the first and last timed line of each file is read. `packs`: per pack in id order its `id`, files in order, `time_start`, `time_end` and `estimated_rows` (each file's span at the 1 Hz recorder interval); `boundaries`: gaps and overlaps in seconds between one file's last time and the next file's first; estimated size, free disk space, `low_disk_warning` (free space after the import would be under 2 GB), Quarantined rows and exact repeats are not reported here: the import finds them (§2.1 `quarantined`, `dropped_repeats`). Any number of packs. 400 `PackColumnsDiffer` (packs without the same columns, naming both packs and the columns) or `ParameterNameClash`; `trip-import` refuses the same folders. **Already imported:** after those refusals the files are hashed, and if the file set is a dataset whose status is not `deleted_annotations_retained`, the response is only `{folder, existing_dataset: {id, status}}`: no row is read and every other field is left out. Otherwise (a new file set, or a deleted dataset) the quick look is returned and `existing_dataset` is null or the deleted dataset |
+| `trip-preview` | client | sync | `folder` | A quick look: only the first and last timed line of each file is read. `packs`: per pack in id order its `id`, files in order, `time_start`, `time_end` and `estimated_rows` (each file's span at the 1 Hz recorder interval); `boundaries`: gaps and overlaps in seconds between one file's last time and the next file's first; estimated size, free disk space, `low_disk_warning` (free space after the import would be under 2 GB), Quarantined rows and exact repeats are not reported here: the import finds them (§2.1 `quarantined`, `dropped_repeats`). Any number of packs. 400 `PackColumnsDiffer` (packs without the same columns, naming both packs and the columns) `ParameterNameClash`, or `NotUtf8` (a file whose header line is not UTF-8 text or holds U+FFFD, naming the file); `trip-import` refuses the same folders. A data line that is not UTF-8 is quarantined by the import, never read with changed characters. **Already imported:** after those refusals the files are hashed, and if the file set is a dataset whose status is not `deleted_annotations_retained`, the response is only `{folder, existing_dataset: {id, status}}`: no row is read and every other field is left out. Otherwise (a new file set, or a deleted dataset) the quick look is returned and `existing_dataset` is null or the deleted dataset |
 | `trip-import` | client | async | `folder`, `label`, `on_existing` (`open` · `rebuild`) | Dataset id |
 | `dataset-rebuild` | client | async | `dataset` | Dataset id |
 | `build-resolve` | client | sync | `dataset`, `choice` (`keep` · `discard`) | New status |
@@ -470,3 +470,9 @@ text and no SQLite or NetCDF file, so there `sql` and `netcdf` can answer only
   `data_queries`. Nothing in the analyst client uses them yet. The details of each (the
   units accepted, great-circle distance to cell centres, one value per point with no
   interpolation, an untimed path needing one month) are proposals awaiting sign-off.
+- **v0.15** (27 December 2026, proposed, awaiting sign-off): text that is not UTF-8 is
+  reported instead of being read with changed characters (FR-69). `trip-preview` and
+  `trip-import` refuse a folder in which a file's header line is not UTF-8, or holds the
+  replacement character U+FFFD, with 400 `NotUtf8` naming the file; a build of such a
+  folder fails with the same message. A data line of that kind is quarantined with the
+  reason "line is not UTF-8 text" and the import carries on.

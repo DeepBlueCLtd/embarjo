@@ -170,6 +170,12 @@ flowchart LR
   Each opens as a Timeline with the same parameters as its lanes, the same packs and the
   same error-bar choice, and takes the Timeline's name. A plot that was a scatter opens
   as a Scatter plot. Nothing is rewritten until the analyst changes the panel.
+- **PAN-23 [Required]** A panel that fails. If a panel fails while drawing, only that
+  panel is affected. Its frame, with its context name and its buttons, stays; in place of
+  its content the frame says that the panel (by its name) could not be drawn, that the
+  other panels are not affected, and the reason given by the failure, and offers "Try
+  again", which draws the panel afresh. Every other panel, the filter bar and the time
+  bar carry on working. Wording **[Incidental]**.
 - **PAN-20 [Required]** Frames. Every panel is framed in its context's colour and names
   the context in its header. Context colour is never used for a line, a point or a
   track; colour inside a panel belongs to the data. Packs are coloured in id order from

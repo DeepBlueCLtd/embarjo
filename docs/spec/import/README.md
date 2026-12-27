@@ -42,7 +42,11 @@ flowchart TD
 
 ## Reading a file
 
-- **IMP-04 [Required]** Files are UTF-8 text. Line ends are LF or CRLF. Line 1 is the
+- **IMP-04 [Required]** Files are UTF-8 text, and text that is not is reported, never
+  read with changed characters. A line is *not UTF-8* when its bytes are not valid
+  UTF-8, or when it holds the replacement character U+FFFD (the mark an earlier tool
+  leaves for a character it could not read). A header line that is not UTF-8 refuses the
+  folder (IMP-21); a data line that is not UTF-8 is quarantined (IMP-06). Line ends are LF or CRLF. Line 1 is the
   header; lines are numbered from 1. Blank (all white space) lines are skipped. Fields
   are comma-separated; a field in double quotes may contain commas, and `""` inside quotes
   is one quote.
@@ -55,18 +59,20 @@ flowchart TD
 - **IMP-06 [Required]** A data row is checked in this order; the first failure
   quarantines it with its file name, line number and a reason (wording **[Incidental]**):
 
-  1. Field count differs from the header's → "expected N fields, found M".
-  2. Time is not an ISO 8601 UTC timestamp ending in `Z` → "time "…" is not a UTC
+  1. The line is not UTF-8 (IMP-04) → "line is not UTF-8 text". This is checked before a
+     line is judged blank.
+  2. Field count differs from the header's → "expected N fields, found M".
+  3. Time is not an ISO 8601 UTC timestamp ending in `Z` → "time "…" is not a UTC
      timestamp". Accepted: `YYYY-MM-DDTHH:MM:SS` with optional fraction, then `Z`, for
      a date and time that exist. Nothing looser is read as a time (no space or lower-case
      `t` for the `T`, no missing punctuation or seconds, no offset, no hour 24): a line
      read as a later time than it holds would quarantine the good lines after it.
-  3. Time is not later than the pack's previous accepted time (across its files) → either
+  4. Time is not later than the pack's previous accepted time (across its files) → either
      an **exact repeat** (IMP-07) or "time … does not increase".
-  4. Latitude or longitude is empty (after trimming) or not a finite number, or
+  5. Latitude or longitude is empty (after trimming) or not a finite number, or
      |latitude| > 90, or |longitude| > 180 → "latitude or longitude is not a valid WGS84
      position". An empty position is never read as 0.
-  5. A numeric parameter's field (trimmed) is not empty and not a finite number → "<header>
+  6. A numeric parameter's field (trimmed) is not empty and not a finite number → "<header>
      value "…" is not a number", naming the first such column.
 
   An empty numeric field is a missing value; an empty text field (after trimming) is a
@@ -97,6 +103,12 @@ flowchart TD
      `ParameterNameClash`, naming the file, both headers and the name.
 
   There is no limit on the number of packs.
+- **IMP-21 [Required]** Before the refusals of IMP-10, a folder is refused with
+  `NotUtf8` when the header line of any of its trip files is not UTF-8 (IMP-04), naming
+  the first such file in pack id order, then file order. The message says to save the
+  file as UTF-8 and import it again (wording **[Incidental]**). Only header lines are
+  examined, so the check costs the same however long the trip. As with IMP-10: 400 at
+  preview and import, a failed job at build.
 
 ## One row per pack reading
 
@@ -202,7 +214,7 @@ flowchart TD
 |---|---|
 | [file-names.json](fixtures/file-names.json) | `groupFiles(names)`: `result` maps pack id to its file names in order |
 | [dataset-id.json](fixtures/dataset-id.json) | `datasetId(hashes)` |
-| [parse-pack.json](fixtures/parse-pack.json) | `parsePack(pack, files, kinds)`: `files` is a list of `{name, text}`, `kinds` maps parameter to kind. `result` gives accepted `times`, `quarantined` lines `[file, line]`, `dropped` lines, `boundaries`, per-file `rows`, and named `columns` of values |
+| [parse-pack.json](fixtures/parse-pack.json) | `parsePack(pack, files, kinds)`: `files` is a list of `{name, text}`, or `{name, hex}` (the file's bytes in hexadecimal) for a file that is not UTF-8 text; `kinds` maps parameter to kind. `result` gives accepted `times`, `quarantined` lines `[file, line]`, `dropped` lines, `boundaries`, per-file `rows`, and named `columns` of values |
 | [combine.json](fixtures/combine.json) | `combinePacks(packs)`: `packs` maps pack id to its accepted times in seconds; `result` gives `rows` as `[pack, time]` in stored order and `spans` per pack in id order |
 | [quick-look.json](fixtures/quick-look.json) | `quickLook(files)`: `files` is a list of `{name, text}`; `result` gives `packs` (per pack in id order: `id`, `files`, `time_start`, `time_end`, `estimated_rows`) and `boundaries` (IMP-20) |
-| [trip-shape.json](fixtures/trip-shape.json) | `tripShape(files)`: `files` is a list of `{name, text}`; `result` is `null` or the refusal code (IMP-10) |
+| [trip-shape.json](fixtures/trip-shape.json) | `tripShape(files)`: `files` is a list of `{name, text}` or `{name, hex}` (the file's bytes in hexadecimal); `result` is `null` or the refusal code (IMP-10, IMP-21) |

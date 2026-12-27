@@ -23,7 +23,7 @@ design that FR-13, FR-29, FR-30, FR-32, FR-33 and FR-35 had fixed moved to
 Awaiting sign-off.
 Pre-contract.
 **Owner:** project tech lead.
-**Related documents:** API contract `docs/api-contract.md` (v0.14);
+**Related documents:** API contract `docs/api-contract.md` (v0.15);
 decision records `docs/decisions/`; delivery plan `docs/delivery-plan.md`;
 verification and validation strategy `docs/vv-strategy.md`; design notes
 `docs/design-notes.md` (how the screen meets the requirements); `CONTRIBUTING.md`.
@@ -210,6 +210,7 @@ Three parts on one PC, one origin:
   number of packs is accepted. A
   folder whose packs do not all have the same columns, or with two columns that get the
   same parameter name, is refused at preview and import with a message naming the cause.
+  So is a folder with a file whose header line is not UTF-8 text (FR-69).
   Parameter names are made from the column headers with accented letters converted to
   plain letters ("Température" becomes `temperature`), so two headers that differ only by
   accent clash and are refused.
@@ -613,7 +614,12 @@ not settled until the mark is removed.
   one column per parameter. Time is an ISO 8601 UTC timestamp ending in `Z`
   (`YYYY-MM-DDTHH:MM:SS`, optional fraction); any other form quarantines the row (FR-06),
   as does a latitude beyond ±90 or a longitude beyond ±180. An empty measurement is a
-  missing value, never 0. To be replaced by the real layout when it is known (§9).
+  missing value, never 0. Text that is not UTF-8 is never read with changed characters:
+  a header line that is not UTF-8, or that holds the replacement character U+FFFD (the
+  mark an earlier tool leaves for a character it could not read), refuses the folder at
+  preview and import with a message naming the file; a data line of that kind is
+  quarantined (FR-06) _(added 27 December 2026, awaiting sign-off)_. To be replaced by
+  the real layout when it is known (§9).
 - **FR-70 Resolution of last resort.** If even the 1 h overview level holds more
   than 200 000 buckets for a window (AR-05), the 1 h level is used all the same.
 - **FR-71 Alignment details.** In `align` (FR-23) a reading exactly at the tolerance
@@ -726,6 +732,12 @@ on 25 December 2026: FR-78 is confirmed, FR-79 is withdrawn, and those still mar
 - _Withdrawn:_ **NFR-15** (25 December 2026, owner). It was proposed and never
   confirmed: a timed comparison with the legacy display. Speed is judged by NFR-02 and
   NFR-03.
+- **NFR-16 Panel resilience.** **[proposed]** A panel that fails while drawing does not
+  take the rest of the screen with it: its frame stays and says that the panel could not
+  be drawn, why, and that the other panels are unaffected, and offers another try. The
+  other panels, the filter bar and the time bar carry on working. _Added 27 December
+  2026 after a test showed one panel's failure emptied the whole screen; for the owner
+  to confirm._
 
 ---
 
@@ -997,6 +1009,7 @@ what the software did. Spikes are in `docs/delivery-plan.md` §6.
 | NFR-12 | Pinned dependencies | Must | Proposed | Founding draft; Owner, 25 December 2026 |  |
 | NFR-13 | Runtime lifetime | Should | Proposed | Founding draft |  |
 | NFR-14 | Performance as a tracked risk | Should | Proposed | Founding draft |  |
+| NFR-16 | Panel resilience | Must | Proposed | Client tests, 26 December 2026 (not raised by a user) |  |
 | OPS-01 | Portable app folder | Must | Proposed | Founding draft |  |
 | OPS-02 | User data folder | Must | Proposed | Founding draft |  |
 | OPS-03 | Launcher | Must | Proposed | Founding draft |  |

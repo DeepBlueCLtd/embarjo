@@ -1,8 +1,10 @@
 /**
  * Common frame around every panel: context badge (FR-29), help button for the panel's
- * own tour (FR-40), save as PNG with the status footer burned in (FR-55).
+ * own tour (FR-40), save as PNG with the status footer burned in (FR-55). A panel that
+ * fails while drawing is kept inside its frame (NFR-16).
  */
-import { useRef, useState } from 'react';
+import { Component as ReactComponent, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { PanelDefinition } from '../panels/registry';
 import { updateContext, useStore } from '../state/store';
 import { formatDuration } from '../util/format';
@@ -41,6 +43,35 @@ export function ContextBadge({
       </select>
     </label>
   );
+}
+
+/**
+ * Keeps a drawing failure inside the panel it happened in (NFR-16). Without it React
+ * removes everything on the screen when any one panel throws while drawing.
+ */
+class PanelBoundary extends ReactComponent<
+  { title: string; children: ReactNode },
+  { error: Error | null }
+> {
+  override state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: unknown) {
+    return { error: error instanceof Error ? error : new Error(String(error)) };
+  }
+
+  override render() {
+    const { error } = this.state;
+    if (!error) return this.props.children;
+    return (
+      <div className="panel-failed" role="alert">
+        <p>
+          <strong>{this.props.title} could not be drawn.</strong> The other panels are not affected.
+        </p>
+        <p className="muted small">{error.message || 'No reason was given.'}</p>
+        <button onClick={() => this.setState({ error: null })}>Try again</button>
+      </div>
+    );
+  }
 }
 
 /** Panels whose toolbar is settings (chosen once), so the frame can fold it away. */
@@ -147,7 +178,9 @@ export function PanelFrame({
         </button>
       </div>
       <div className="panel-body">
-        <Component panelId={panelId} contextId={contextId} />
+        <PanelBoundary key={def.type} title={def.title}>
+          <Component panelId={panelId} contextId={contextId} />
+        </PanelBoundary>
       </div>
     </div>
   );
