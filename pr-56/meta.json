@@ -1,8 +1,8 @@
 {
   "target": "pr-56",
   "pr": 56,
-  "title": "Rewrite the README for a first-time reviewer",
-  "sha": "f1d2885c8a2002d17f4195eeaf051b7fcc2814db",
-  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/52124798976",
-  "updated": "2026-12-27T14:51:50.470Z"
+  "title": "Welcome reviewers on the project site; make the README developer-oriented",
+  "sha": "1937a67f8f55b86c5959a483f387c68f74931a4e",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/52124876542",
+  "updated": "2026-12-27T14:55:54.254Z"
 }
