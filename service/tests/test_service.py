@@ -425,3 +425,62 @@ def test_preview_of_an_imported_trip_reads_no_rows(
     after = execute(client, "trip-preview", {"folder": folder}).json()
     assert after["existing_dataset"] == {"id": d["id"], "status": "deleted_annotations_retained"}
     assert after["packs"] == before["packs"]
+
+
+_NOT_UTF8_HEADER = "Time,Latitude,Longitude,Température,Mode"
+_ROW = "48.5,-16.2,10.5,41.4,10.1,250,1.5,20.0"
+_UTF8_HEADER = "Time,Latitude,Longitude,Temperature,Conductivity,Pressure,Heading,Speed,Depth,Mode"
+
+
+def _encoded_trip(root: Path, name: str, header: bytes, lines: list[bytes]) -> Path:
+    """One pack, one file, written as the bytes given. SYNTHETIC data."""
+    folder = root / name
+    folder.mkdir(parents=True)
+    (folder / "README.txt").write_text("SYNTHETIC test trip; not real data\n", encoding="utf-8")
+    (folder / "P1_1.csv").write_bytes(b"\n".join([header, *lines]) + b"\n")
+    return folder
+
+
+def test_header_that_is_not_utf8_is_refused(client: TestClient, trips: Path) -> None:
+    """[FR-69] [FR-02] a trip file whose header line is not UTF-8 is refused at preview and
+    at import, naming the file: its column names are never read with changed characters."""
+    folder = _encoded_trip(
+        trips,
+        "single-byte-header",
+        _NOT_UTF8_HEADER.encode("cp1252"),
+        [b"2026-03-02T06:00:00Z,48.5,-16.2,10.5,ok"],
+    )
+    for process in ("trip-preview", "trip-import"):
+        r = execute(client, process, {"folder": str(folder), "label": "Synthetic"})
+        assert r.status_code == 400, r.text
+        assert r.json()["code"] == "NotUtf8"
+        assert "P1_1.csv" in r.json()["description"]
+    listed = client.get("/collections/datasets/items").json()["features"]
+    assert listed == []
+
+
+def test_line_that_is_not_utf8_is_quarantined(client: TestClient, trips: Path) -> None:
+    """[FR-69] [FR-06] a data line that is not UTF-8 is quarantined and reported with its
+    file and line; UTF-8 lines beside it keep their accented text exactly."""
+    folder = _encoded_trip(
+        trips,
+        "single-byte-line",
+        _UTF8_HEADER.encode("utf-8"),
+        [
+            f"2026-03-02T06:00:00Z,{_ROW},café".encode(),
+            f"2026-03-02T06:00:01Z,{_ROW},café".encode("cp1252"),
+            f"2026-03-02T06:00:02Z,{_ROW},plain".encode(),
+        ],
+    )
+    r = execute(client, "trip-import", {"folder": str(folder), "label": "Synthetic"})
+    assert r.status_code == 201, r.text
+    job = wait(client, r.headers["location"])
+    assert job["status"] == "successful", job["message"]
+    props = client.get(f"/collections/datasets/items/{job['dataset']}").json()["properties"]
+    assert props["quarantined"] == [
+        {"file": "P1_1.csv", "line": 3, "reason": "line is not UTF-8 text"}
+    ]
+    rows = client.get("/collections/observations/items", params={"dataset": job["dataset"]}).json()[
+        "features"
+    ]
+    assert [f["properties"]["mode"] for f in rows] == ["café", "plain"]

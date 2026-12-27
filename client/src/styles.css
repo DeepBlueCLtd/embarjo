@@ -672,6 +672,13 @@ input[type='checkbox'] {
   padding: 16px;
   color: var(--danger);
 }
+.panel-failed {
+  padding: 16px;
+  overflow: auto;
+}
+.panel-failed p {
+  margin: 0 0 8px;
+}
 .context-badge {
   display: inline-flex;
   align-items: center;

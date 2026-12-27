@@ -42,6 +42,7 @@ marked `open` until they are settled.
 | **OQ-25** | How is a sensor pack identified in real trip files? | The lower-cased file-name prefix before the sequence number (IMP-01), assumed until real files arrive. | A header line, a column or the folder name. |
 | **OQ-26** | Does an annotation belong to a pack? | A per-pack model's annotations carry their pack; a multi-pack model's and manual annotations carry none (MOD-07). | Manual annotations may name a pack; the annotations panel filters by pack. |
 | **OQ-27** | May a filter ever compare packs (for example pack 1 warmer than pack 2)? | No: a filter tests one row, and a row is one pack's reading (FB-31). Comparing packs needs a multi-pack model's output. | A filter over aligned packs, which would need a new query shape. |
+| **OQ-30** | What happens to a trip file that is not UTF-8 text? | A header line that is not UTF-8 refuses the folder, naming the file (IMP-21); a data line that is not UTF-8 is quarantined and the import carries on (IMP-06). Nothing is read with changed characters. | Refuse the folder for any such line; or accept a named single-byte encoding and convert it; to settle when real files arrive. |
 
 ## As asked
 

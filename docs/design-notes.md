@@ -70,3 +70,6 @@ at the top of the contexts rail. It is not a panel.
 - Actions on the selection (zoom to it, annotate it, clear it) sit on the frame of every
   panel of that context.
 - Map: projection and overlays are in its settings; **Draw area** is always visible.
+- A panel that fails while drawing keeps its frame, which says the panel could not be
+  drawn, why, and that the other panels are not affected, with a **Try again** button
+  (NFR-16). The rest of the screen is untouched.

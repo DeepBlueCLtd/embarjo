@@ -161,6 +161,11 @@ flowchart LR
   F --> G["New dataset version<br/>replace, or await keep/discard"]
 ```
 
+Trip files are UTF-8 (FR-69). Text that is not is reported, never read with changed
+characters: a header line that is not UTF-8 refuses the folder before any row is read
+(`NotUtf8`, at preview, import and build), and a data line that is not is quarantined like
+any other unreadable row.
+
 A build never holds the whole trip (decision record 0011), so its memory does not grow
 with the trip's length. The first pass (A to C) reads each pack a batch at a time, merges
 the packs in time order and sets the rows aside in a scratch file beside the dataset

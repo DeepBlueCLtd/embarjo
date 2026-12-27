@@ -47,11 +47,28 @@ const headerNames = (file: TripFile) =>
     .map((h) => ({ header: h, name: measuredName(h) }));
 
 /**
- * Refusals checked before any row is read (preview, import and build alike): two columns
- * that normalise to one name (OQ-06), or packs that do not share the same columns (FR-02).
- * Any number of packs is accepted (decision record 0007).
+ * The mock holds files as text, so a file that is not UTF-8 reaches it with U+FFFD where
+ * a byte could not be read. That character marks text to report (FR-69), as it does when
+ * a UTF-8 file holds it.
+ */
+const notUtf8 = (line: string) => line.includes('\uFFFD');
+
+/**
+ * Refusals checked before any row is read (preview, import and build alike): a header
+ * line that is not UTF-8 (FR-69), two columns that normalise to one name (OQ-06), or
+ * packs that do not share the same columns (FR-02). Any number of packs is accepted
+ * (decision record 0007).
  */
 export function tripShapeProblem(files: TripFile[]): { code: string; message: string } | null {
+  for (const list of groupFiles(files).values())
+    for (const file of list)
+      if (notUtf8(file.text.split('\n', 1)[0] ?? ''))
+        return {
+          code: 'NotUtf8',
+          message:
+            `${file.name}: the header line is not UTF-8 text, so its column names cannot be ` +
+            'read; save the file as UTF-8 and import it again',
+        };
   const columns = new Map<string, Set<string>>();
   for (const [pack, list] of groupFiles(files)) {
     const names = new Set<string>();
@@ -162,10 +179,14 @@ export async function parsePack(
     const tail: string[] = [];
     for (let i = 1; i < lines.length; i++) {
       const raw = lines[i]!;
-      if (raw.trim() === '') continue;
       const line = i + 1;
-      const cells = splitCsvLine(raw);
       const reject = (reason: string) => quarantined.push({ file: file.name, line, reason });
+      if (notUtf8(raw)) {
+        reject('line is not UTF-8 text');
+        continue;
+      }
+      if (raw.trim() === '') continue;
+      const cells = splitCsvLine(raw);
       if (cells.length !== header.length) {
         reject(`expected ${header.length} fields, found ${cells.length}`);
         continue;

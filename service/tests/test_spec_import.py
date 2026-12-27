@@ -31,6 +31,11 @@ from .spec_fixtures import cases
 DIVERGES: dict[str, str] = {}
 
 
+def _bytes(f: dict[str, str]) -> bytes:
+    """A fixture file's bytes: given as text, or as hex when it is not UTF-8 text."""
+    return bytes.fromhex(f["hex"]) if "hex" in f else f["text"].encode()
+
+
 def _none(v: Any) -> Any:
     return None if isinstance(v, float) and math.isnan(v) else v
 
@@ -51,11 +56,12 @@ def test_dataset_id(case: dict[str, Any]) -> None:
 
 @pytest.mark.parametrize("case", cases("import", "tripShape"))
 def test_trip_shape(case: dict[str, Any], tmp_path: Path) -> None:
-    """[FR-02] [FR-05] refusals before reading: packs' columns and name clashes (IMP-10)."""
+    """[FR-02] [FR-05] [FR-69] refusals before reading: packs' columns, name clashes and a
+    header that is not UTF-8 (IMP-10, IMP-21)."""
     paths = []
     for f in case["given"]["files"]:
         p = tmp_path / f["name"]
-        p.write_bytes(f["text"].encode())
+        p.write_bytes(_bytes(f))
         paths.append(p)
     problem = trip_shape_problem(paths)
     assert {"result": problem[0] if problem else None} == case["expect"]
@@ -72,7 +78,7 @@ def test_quick_look(
     paths = []
     for f in case["given"]["files"]:
         p = tmp_path / f["name"]
-        p.write_bytes(f["text"].encode())
+        p.write_bytes(_bytes(f))
         paths.append(p)
     packs, boundaries = quick_look(paths)
     assert {"result": {"packs": packs, "boundaries": boundaries}} == case["expect"]
@@ -85,7 +91,7 @@ def test_parse_pack(case: dict[str, Any], tmp_path: Path) -> None:
     paths = []
     for f in g["files"]:
         p = tmp_path / f["name"]
-        p.write_bytes(f["text"].encode())
+        p.write_bytes(_bytes(f))
         paths.append(p)
     mapping = {k: MappingEntry(k, k, "", kind, "", "") for k, kind in g["kinds"].items()}
     trip = ParsedTrip()
