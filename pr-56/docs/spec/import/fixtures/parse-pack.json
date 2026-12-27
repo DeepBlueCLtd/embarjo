@@ -1,7 +1,7 @@
 {
   "$schema": "../../fixture.schema.json",
   "operation": "parsePack",
-  "description": "parsePack(pack, files, kinds): read one sensor pack's file sequence. expect.result: accepted times (UTC text), quarantined and dropped lines as [file, line], boundary issues, accepted rows per file, and each parameter's values (null for missing).",
+  "description": "parsePack(pack, files, kinds): read one sensor pack's file sequence. expect.result: accepted times (UTC text), quarantined and dropped lines as [file, line], boundary issues, accepted rows per file, and each parameter's values (null for missing). A file is given as text, or as hex: its bytes in hexadecimal, for a file that is not UTF-8 text.",
   "cases": [
     {
       "id": "PS-01",
@@ -520,6 +520,62 @@
         }
       },
       "note": "Lines 3 to 10: a space or a lower-case t for the T, no punctuation, no seconds, an offset for the Z, a lower-case z, 30 February and hour 24. Each would be a later time than the good lines after it, so reading any of them as a time would quarantine those good lines instead."
+    },
+    {
+      "id": "PS-10",
+      "rules": [
+        "IMP-06",
+        "IMP-04"
+      ],
+      "status": "required",
+      "title": "A line that is not UTF-8 is quarantined, never read with changed characters",
+      "given": {
+        "pack": "ctd",
+        "files": [
+          {
+            "name": "ctd_1.csv",
+            "hex": "54696d652c4c617469747564652c4c6f6e6769747564652c54656d70657261747572652c4e6f74650a323032362d30332d30325430363a30303a30305a2c34382e352c2d31362e322c31302e352c636166c3a90a323032362d30332d30325430363a30303a30315a2c34382e352c2d31362e322c31302e362c636166e90a323032362d30332d30325430363a30303a30325a2c34382e352c2d31362e322c31302e372c636166efbfbd0a323032362d30332d30325430363a30303a30335a2c34382e352c2d31362e322c31302e382c706c61696e0a"
+          }
+        ],
+        "kinds": {
+          "temperature": "continuous",
+          "note": "text"
+        }
+      },
+      "expect": {
+        "result": {
+          "times": [
+            "2026-03-02T06:00:00Z",
+            "2026-03-02T06:00:03Z"
+          ],
+          "quarantined": [
+            [
+              "ctd_1.csv",
+              3
+            ],
+            [
+              "ctd_1.csv",
+              4
+            ]
+          ],
+          "dropped": [],
+          "boundaries": [],
+          "rows": {
+            "ctd_1.csv": 2
+          },
+          "columns": {
+            "temperature": [
+              10.5,
+              10.8
+            ],
+            "note": [
+              "café",
+              "plain"
+            ]
+          }
+        }
+      },
+      "note": "Line 2 is UTF-8 and kept as written. Line 3 holds the lone byte E9 (a single-byte encoding). Line 4 is valid UTF-8 but holds the replacement character U+FFFD, the mark of a character already lost."
     }
   ]
 }

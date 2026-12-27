@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>embarjo · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}img{max-width:100%;height:auto}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+.welcome{max-width:900px}.welcome img{border:1px solid var(--line);border-radius:6px}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· pr-56</span></b><a href="../../pr-56/">App preview</a><a href="../../pr-56/docs/">Documentation</a><a href="../../pr-56/docs/#blog">Blog</a><a href="../../pr-56/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="embarjo">embarjo</h1>
+<p><strong>An offline desktop tool for exploring recorded underwater-vehicle sensor data.</strong>
+Scientists load a trip&#39;s recordings, replay and filter them, compare them with
+climatology, mark what they find, and add their own analysis models in Python.</p>
+<p><strong>Status:</strong> pre-release. Built and tested on synthetic data only. Not yet used on real
+data or by its intended users.</p>
+<p><img src="images/app-front-survey.png" alt="The app showing a synthetic six-hour trip: temperature and its gradient over time, the vehicle&#39;s track on a map, and two fronts found by an example model"></p>
+<p><em>Every value in this picture is synthetic.</em></p>
+<h2 id="try-it">Try it</h2>
+<p><strong><a href="https://deepbluecltd.github.io/embarjo/main/">Open the app in your browser</a></strong>. There is
+nothing to install and no account. It runs on three synthetic trips, entirely inside the
+browser tab. Choose <strong>Load data</strong>, load a trip, then pick a stored layout such as
+&quot;Front survey&quot;.</p>
+<h2 id="what-it-does">What it does</h2>
+<table>
+<thead>
+<tr>
+<th>For an analyst</th>
+<th>For a scientist</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Import a trip from a folder of recorder files</td>
+<td>Write a model as an ordinary Python file</td>
+</tr>
+<tr>
+<td>See months of data at once, or every reading in a short window</td>
+<td>Test it from the command line, through the same runner an import uses</td>
+</tr>
+<tr>
+<td>Filter by any measured or derived value</td>
+<td>Register it; its outputs appear as new parameters</td>
+</tr>
+<tr>
+<td>Replay a trip on the timeline, map and table together</td>
+<td>Have it mark features, such as fronts, as annotations</td>
+</tr>
+<tr>
+<td>Compare measurements with climatology</td>
+<td>Change it later: affected trips are flagged, never silently rebuilt</td>
+</tr>
+<tr>
+<td>Annotate findings and export them</td>
+<td></td>
+</tr>
+</tbody></table>
+<p>It is designed to run on one Windows laptop with no network connection and no installer.</p>
+<h2 id="how-you-can-check-it">How you can check it</h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Where the answer is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>What must it do?</td>
+<td><a href="srd.html">Requirements</a>, each with a priority and a source</td>
+</tr>
+<tr>
+<td>Is each requirement tested?</td>
+<td><a href="https://deepbluecltd.github.io/embarjo/main/report/">Release report</a>: every requirement, its test evidence, and the gaps</td>
+</tr>
+<tr>
+<td>Are its answers right?</td>
+<td>Expected values are worked out separately from the software and compared (<a href="vv-strategy.html">verification strategy</a>, VV-15)</td>
+</tr>
+<tr>
+<td>What stops a bad change?</td>
+<td>Seven automated checks must pass before anything reaches the main branch (<a href="quality-plan.html">quality plan</a>, one page)</td>
+</tr>
+<tr>
+<td>How is the project run?</td>
+<td><a href="project-plan.html">Project plan</a>, one page</td>
+</tr>
+<tr>
+<td>Why is it built this way?</td>
+<td><a href="architecture.html">Architecture</a> and the <a href="https://github.com/DeepBlueCLtd/embarjo/tree/f1d2885c8a2002d17f4195eeaf051b7fcc2814db/docs/decisions/">decision records</a></td>
+</tr>
+<tr>
+<td>Can I see it working inside?</td>
+<td><a href="https://deepbluecltd.github.io/embarjo/main/verify/">The real service running in a browser tab</a>, step by step</td>
+</tr>
+</tbody></table>
+<h2 id="how-it-was-built">How it was built</h2>
+<p>The code, tests and documents were <strong>drafted by an AI coding assistant, directed by the
+project&#39;s owner, who reviews and merges each change</strong>. People make the decisions: requirements, interfaces,
+anything touching user data, and releases. What the AI may and may not do, and each
+occasion a person checked its work, is recorded in
+<a href="ai-contributions.html">AI contributions and human verification</a>.</p>
+<h2 id="what-is-not-done-yet">What is not done yet</h2>
+<ul>
+<li>No analyst or scientist has used it. The priorities in the requirements are proposals.</li>
+<li>It has not been run on real recordings or on the laptops it is meant for.</li>
+<li>Changes are not yet required to be reviewed by a second person.</li>
+<li>No licence has been chosen. Until one is, all rights are reserved.</li>
+</ul>
+<p>The <a href="quality-plan.html">quality plan</a> lists each open gap and what would close it.</p>
+<h2 id="for-developers-and-maintainers">For developers and maintainers</h2>
+<table>
+<thead>
+<tr>
+<th>If you want to</th>
+<th>Start at</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Get the code and run it</td>
+<td><a href="README.html">Source repository and quick start</a></td>
+</tr>
+<tr>
+<td>Understand the whole system quickly</td>
+<td><a href="overview.html">Two-page overview</a>, then the <a href="architecture.html">architecture</a></td>
+</tr>
+<tr>
+<td>Know how changes are made and reviewed</td>
+<td><a href="CONTRIBUTING.html">How we work</a>; the rules AI coding agents follow are in <a href="AGENTS.html">AGENTS.md</a></td>
+</tr>
+<tr>
+<td>Build against its interface</td>
+<td><a href="api-contract.html">API contract</a></td>
+</tr>
+<tr>
+<td>Rebuild it without the source</td>
+<td><a href="spec/README.html">System specification</a>, written to stand alone</td>
+</tr>
+<tr>
+<td>Use it</td>
+<td><a href="analyst-guide.html">Analyst guide</a>, <a href="scientist-guide.html">Scientist guide</a>, <a href="glossary.html">Glossary</a></td>
+</tr>
+</tbody></table>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/f1d2885c8a2002d17f4195eeaf051b7fcc2814db/docs/welcome.md"><code>docs/welcome.md</code></a> at <code>f1d2885</code></p></main></body></html>

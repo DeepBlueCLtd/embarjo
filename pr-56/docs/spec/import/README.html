@@ -9,7 +9,7 @@ header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:
 header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
 .banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
 main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
-a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+a{color:var(--accent)}img{max-width:100%;height:auto}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
 code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
 pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
 pre.mermaid{background:none;text-align:center}
@@ -31,6 +31,7 @@ li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-d
 .filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
 iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
 .post{max-width:780px}.post table{font-size:.9rem}
+.welcome{max-width:900px}.welcome img{border:1px solid var(--line);border-radius:6px}
 details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
 </style></head>
 <body><header><nav><b><a href="../../../../">embarjo</a> <span class="muted">· pr-56</span></b><a href="../../../../pr-56/">App preview</a><a href="../../../../pr-56/docs/">Documentation</a><a href="../../../../pr-56/docs/#blog">Blog</a><a href="../../../../pr-56/report/">Release report</a></nav></header>
@@ -73,7 +74,11 @@ and label do not affect it.</li>
 </ul>
 <h2 id="reading-a-file">Reading a file</h2>
 <ul>
-<li id="IMP-04" class="req"><p><a class="anchor" href="#IMP-04" aria-label="Link to IMP-04">#</a><strong>IMP-04 [Required]</strong> Files are UTF-8 text. Line ends are LF or CRLF. Line 1 is the
+<li id="IMP-04" class="req"><p><a class="anchor" href="#IMP-04" aria-label="Link to IMP-04">#</a><strong>IMP-04 [Required]</strong> Files are UTF-8 text, and text that is not is reported, never
+read with changed characters. A line is <em>not UTF-8</em> when its bytes are not valid
+UTF-8, or when it holds the replacement character U+FFFD (the mark an earlier tool
+leaves for a character it could not read). A header line that is not UTF-8 refuses the
+folder (IMP-21); a data line that is not UTF-8 is quarantined (IMP-06). Line ends are LF or CRLF. Line 1 is the
 header; lines are numbered from 1. Blank (all white space) lines are skipped. Fields
 are comma-separated; a field in double quotes may contain commas, and <code>&quot;&quot;</code> inside quotes
 is one quote.</p>
@@ -88,6 +93,8 @@ circular parameters are numeric; categorical and text parameters are text.</p>
 <li id="IMP-06" class="req"><p><a class="anchor" href="#IMP-06" aria-label="Link to IMP-06">#</a><strong>IMP-06 [Required]</strong> A data row is checked in this order; the first failure
 quarantines it with its file name, line number and a reason (wording <strong>[Incidental]</strong>):</p>
 <ol>
+<li>The line is not UTF-8 (IMP-04) → &quot;line is not UTF-8 text&quot;. This is checked before a
+line is judged blank.</li>
 <li>Field count differs from the header&#39;s → &quot;expected N fields, found M&quot;.</li>
 <li>Time is not an ISO 8601 UTC timestamp ending in <code>Z</code> → &quot;time &quot;…&quot; is not a UTC
 timestamp&quot;. Accepted: <code>YYYY-MM-DDTHH:MM:SS</code> with optional fraction, then <code>Z</code>, for
@@ -134,6 +141,13 @@ both packs and the columns that differ; every pack must carry the same instrumen
 <code>ParameterNameClash</code>, naming the file, both headers and the name.</li>
 </ol>
 <p>There is no limit on the number of packs.</p>
+</li>
+<li id="IMP-21" class="req"><p><a class="anchor" href="#IMP-21" aria-label="Link to IMP-21">#</a><strong>IMP-21 [Required]</strong> Before the refusals of IMP-10, a folder is refused with
+<code>NotUtf8</code> when the header line of any of its trip files is not UTF-8 (IMP-04), naming
+the first such file in pack id order, then file order. The message says to save the
+file as UTF-8 and import it again (wording <strong>[Incidental]</strong>). Only header lines are
+examined, so the check costs the same however long the trip. As with IMP-10: 400 at
+preview and import, a failed job at build.</p>
 </li>
 </ul>
 <h2 id="one-row-per-pack-reading">One row per pack reading</h2>
@@ -227,7 +241,7 @@ climatology is in the parameter&#39;s unit.</li>
 </ul>
 <h2 id="trips-of-any-length">Trips of any length</h2>
 <ul>
-<li id="IMP-21" class="req"><a class="anchor" href="#IMP-21" aria-label="Link to IMP-21">#</a><strong>IMP-21 [Required]</strong> The memory an import needs does not grow with the length of the
+<li><strong>IMP-21 [Required]</strong> The memory an import needs does not grow with the length of the
 trip: a trip of several months is imported on the same machine as a trip of a day. The
 trip is handled a slice at a time, and no result depends on where the slices fall: the
 accepted rows and their order (IMP-11), quarantine, repeats and boundaries (IMP-06 to
@@ -256,7 +270,7 @@ ends.</li>
 </tr>
 <tr>
 <td><a href="fixtures/parse-pack.json">parse-pack.json</a></td>
-<td><code>parsePack(pack, files, kinds)</code>: <code>files</code> is a list of <code>{name, text}</code>, <code>kinds</code> maps parameter to kind. <code>result</code> gives accepted <code>times</code>, <code>quarantined</code> lines <code>[file, line]</code>, <code>dropped</code> lines, <code>boundaries</code>, per-file <code>rows</code>, and named <code>columns</code> of values</td>
+<td><code>parsePack(pack, files, kinds)</code>: <code>files</code> is a list of <code>{name, text}</code>, or <code>{name, hex}</code> (the file&#39;s bytes in hexadecimal) for a file that is not UTF-8 text; <code>kinds</code> maps parameter to kind. <code>result</code> gives accepted <code>times</code>, <code>quarantined</code> lines <code>[file, line]</code>, <code>dropped</code> lines, <code>boundaries</code>, per-file <code>rows</code>, and named <code>columns</code> of values</td>
 </tr>
 <tr>
 <td><a href="fixtures/combine.json">combine.json</a></td>
@@ -268,7 +282,7 @@ ends.</li>
 </tr>
 <tr>
 <td><a href="fixtures/trip-shape.json">trip-shape.json</a></td>
-<td><code>tripShape(files)</code>: <code>files</code> is a list of <code>{name, text}</code>; <code>result</code> is <code>null</code> or the refusal code (IMP-10)</td>
+<td><code>tripShape(files)</code>: <code>files</code> is a list of <code>{name, text}</code> or <code>{name, hex}</code> (the file&#39;s bytes in hexadecimal); <code>result</code> is <code>null</code> or the refusal code (IMP-10, IMP-21)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4705deb939da902313ae5b7d443a3d487941cdd2/docs/spec/import/README.md"><code>docs/spec/import/README.md</code></a> at <code>4705deb</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/f1d2885c8a2002d17f4195eeaf051b7fcc2814db/docs/spec/import/README.md"><code>docs/spec/import/README.md</code></a> at <code>f1d2885</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
