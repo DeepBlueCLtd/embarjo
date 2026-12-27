@@ -352,6 +352,15 @@ function buildDocs() {
     return `<h2 id="${name.toLowerCase().replace(/\W+/g, '-')}">${esc(name)}</h2><ul>${items}</ul>`;
   });
   buildSpecAssets();
+  // Pictures the documents show. A document under docs/ names one as `images/x.png`; the
+  // README, at the repository root, as `docs/images/x.png`, and its page sits in docs/ too.
+  const images = join(root, 'docs/images');
+  if (existsSync(images))
+    for (const name of readdirSync(images))
+      for (const to of ['docs/images', 'docs/docs/images']) {
+        mkdirSync(join(out, to), { recursive: true });
+        copyFileSync(join(images, name), join(out, to, name));
+      }
   const zip = existsSync(join(out, 'docs/spec/embarjo-spec.zip'))
     ? `<p>The system specification as one folder, for handing over: <a href="spec/embarjo-spec.zip">embarjo-spec.zip</a>.</p>`
     : '';
