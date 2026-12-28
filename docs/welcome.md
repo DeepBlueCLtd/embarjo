@@ -56,6 +56,7 @@ occasion a person checked its work, is recorded in
 - No analyst or scientist has used it. The priorities in the requirements are proposals.
 - It has not been run on real recordings or on the laptops it is meant for.
 - Changes are not yet required to be reviewed by a second person.
+- No licence has been chosen. Until one is, all rights are reserved.
 
 The [quality plan](quality-plan.md) lists each open gap and what would close it.
 
@@ -66,7 +67,6 @@ The [quality plan](quality-plan.md) lists each open gap and what would close it.
 | Get the code and run it | [Source repository and quick start](../README.md) |
 | Understand the whole system quickly | [Two-page overview](overview.md), then the [architecture](architecture.md) |
 | Know how changes are made and reviewed | [How we work](../CONTRIBUTING.md); the rules AI coding agents follow are in [AGENTS.md](../AGENTS.md) |
-| Use, change or pass it on | It is released under the Apache License 2.0, a permissive licence: the `LICENSE` and `NOTICE` files in the source repository |
 | Build against its interface | [API contract](api-contract.md) |
 | Rebuild it without the source | [System specification](spec/README.md), written to stand alone |
 | Use it | [Analyst guide](analyst-guide.md), [Scientist guide](scientist-guide.md), [Glossary](glossary.md) |
