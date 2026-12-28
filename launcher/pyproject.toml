@@ -1,6 +1,7 @@
 [project]
 name = "embarjo-launcher"
 version = "0.1.0"
+license = "Apache-2.0"
 description = "Launcher for the portable app folder (C-13, OPS-01 to OPS-04)"
 requires-python = ">=3.12"
 dependencies = ["embarjo-service"]

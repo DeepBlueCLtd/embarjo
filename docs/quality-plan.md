@@ -37,7 +37,7 @@ must remember. **Not yet** means nothing enforces it today.
 | Risks are reviewed | `docs/delivery-plan.md` §7 | By hand; no review date kept |
 | Timing meets its targets on the real laptop | Check before each release | **Not yet**: no reference laptop |
 | Analysts and scientists accept it | Task presets as acceptance tests; feedback table | **Not yet**: no user has tried it |
-| The licence and ownership are stated | A licence file | **Not yet**: none in the repository |
+| The licence and ownership are stated | `LICENSE` (Apache License 2.0) and `NOTICE`, copied into every released app folder | By hand: the owner chose the licence and named the copyright holder (28 December 2026) |
 
 ## 3. Measures to close the gaps
 
@@ -47,7 +47,7 @@ must remember. **Not yet** means nothing enforces it today.
 - [ ] Add a line to `docs/ai-contributions.md` for every merged pull request a person reviewed, and have CI flag a release whose log is older than its last change
 - [ ] Track every defect and feedback item as an issue; bug fixes stay test-first
 - [ ] Date each review of the risks
-- [ ] Settle ownership and licence in writing before anything is published
+- [x] Settle ownership and licence: Apache License 2.0, stated in `LICENSE` and `NOTICE` (done 28 December 2026)
 
 ## 4. When something is wrong
 

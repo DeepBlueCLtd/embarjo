@@ -23,7 +23,8 @@ flowchart LR
   `/app/` on the same origin) and the shipped reference data. No installer, no
   administrator rights, no network access at run time: it starts, and serves the API
   and the app, on a PC from which no other host can be reached. Third-party packages are pinned
-  and hash-locked, and the folder carries a bill of materials.
+  and hash-locked, and the folder carries a bill of materials, the text of the licence
+  the app is released under and its notice of third-party material.
 - **OPR-02 [Required]** Settings come from `embarjo-settings.toml` in the app folder.
   Every key is optional: `user_data` (default: the per-user local application data
   folder + `embarjo`), `data_roots` (data folders the trip picker offers as starting points; default

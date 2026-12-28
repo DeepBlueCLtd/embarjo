@@ -79,6 +79,8 @@ def build(version: str, out: Path, python: str) -> Path:
     )
     (app / "embarjo-settings.example.toml").write_text(SETTINGS_EXAMPLE, encoding="utf-8")
     (app / "VERSION").write_text(version + "\n", encoding="utf-8")
+    for notice in ("LICENSE", "NOTICE"):  # the licence travels with every copy
+        shutil.copy2(ROOT / notice, app / notice)
     (app / "Embarjo.cmd").write_text(
         '@echo off\r\nset "EMBARJO_APP_FOLDER=%~dp0."\r\n'
         '"%~dp0runtime\\python.exe" -m embarjo_launcher %*\r\n',

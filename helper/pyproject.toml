@@ -1,6 +1,7 @@
 [project]
 name = "embarjo-helper"
 version = "0.1.0"
+license = "Apache-2.0"
 description = "Model helper library and command-line tool for UUV trip models (C-12)"
 requires-python = ">=3.12"
 # Pure Python plus packages Pyodide ships (AGENTS.md): NumPy only; pandas is optional.

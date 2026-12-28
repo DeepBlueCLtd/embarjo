@@ -1,0 +1,15 @@
+embarjo
+Copyright 2026 Ian Mayo
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes third-party material:
+
+- uPlot 1.6.32, Copyright (c) 2022 Leon Sorokin, MIT License. Vendored unchanged in
+  client/src/vendor/uplot/ with its licence text.
+- Natural Earth coastline and land outlines (contracts/reference/). Public domain;
+  made with Natural Earth, naturalearthdata.com.
+
+A released app folder also carries a Python runtime and third-party packages, each
+under its own licence. The bill of materials and licence scan published with every
+release list them.
