@@ -1,0 +1,110 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "histogram",
+  "description": "Slider histogram (PAN-16) of `values` (null is missing) in `bins` equal bins.",
+  "cases": [
+    {
+      "id": "HG-01",
+      "rules": [
+        "PAN-16"
+      ],
+      "status": "required",
+      "title": "Four bins",
+      "given": {
+        "values": [
+          0.0,
+          1.0,
+          2.0,
+          3.0,
+          4.0
+        ],
+        "bins": 4
+      },
+      "expect": {
+        "result": {
+          "lo": 0.0,
+          "hi": 4.0,
+          "counts": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "missing": 0
+        }
+      }
+    },
+    {
+      "id": "HG-02",
+      "rules": [
+        "PAN-16"
+      ],
+      "status": "required",
+      "title": "The maximum falls in the last bin; missing values are counted",
+      "given": {
+        "values": [
+          0.0,
+          null,
+          10.0,
+          5.0
+        ],
+        "bins": 2
+      },
+      "expect": {
+        "result": {
+          "lo": 0.0,
+          "hi": 10.0,
+          "counts": [
+            1,
+            2
+          ],
+          "missing": 1
+        }
+      }
+    },
+    {
+      "id": "HG-03",
+      "rules": [
+        "PAN-16"
+      ],
+      "status": "required",
+      "title": "One distinct value spans one unit",
+      "given": {
+        "values": [
+          7.0,
+          7.0
+        ],
+        "bins": 3
+      },
+      "expect": {
+        "result": {
+          "lo": 7.0,
+          "hi": 8.0,
+          "counts": [
+            2,
+            0,
+            0
+          ],
+          "missing": 0
+        }
+      }
+    },
+    {
+      "id": "HG-04",
+      "rules": [
+        "PAN-16"
+      ],
+      "status": "required",
+      "title": "No values: no histogram",
+      "given": {
+        "values": [
+          null
+        ],
+        "bins": 3
+      },
+      "expect": {
+        "result": null
+      }
+    }
+  ]
+}
