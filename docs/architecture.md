@@ -84,7 +84,7 @@ The three ideas that shape everything else:
 | `verify/` | The verification environment's backend (ADR 0008): the real service and build worker in two Pyodide interpreters, offered to a page as a transport; a small page that proves it on a device. Site only, never in the portable app | TypeScript, Vite; Pyodide vendored at build time by `tools/pyodide/` | — |
 | `synth/` | Synthetic trip generator with planted features and ground truth; runs in the browser (mock, stakeholder walkthrough) and from Node (CSV folders for Python tests) | TypeScript | — |
 | `e2e/` | Playwright journeys (V-06) and the off-browser journeys that drive launcher, CLI and file system (V-11) | TypeScript | — |
-| `tools/` | Requirement-to-test matrix generator (VV-08), docs path check (D-07); `tools/release/` builds the portable folder, bill of materials, licence scan and release report (WP-63); `tools/site/` builds the project site: rendered docs, the release report with each requirement's evidence, and the landing page, which opens with the welcome for stakeholders and reviewers in `docs/welcome.md` (D-02, VV-13) | Python / TS | — |
+| `tools/` | Requirement-to-test matrix generator (VV-08), docs path check (D-07); `tools/release/` builds the portable folder, bill of materials, licence scan and release report (WP-63); `tools/site/` builds the project site: rendered docs, the release report with each requirement's evidence, and the front page, which opens with the welcome for stakeholders and reviewers in `docs/welcome.md`. Only main's build writes the front page; a pull request's build changes its own preview folder and the list of previews the front page reads (`previews.json`), and `tools/site/check-publish.mjs` refuses a publish that changes anything else (D-02, VV-13) | Python / TS | — |
 | `docs/` | SRD, contract, plans, ADRs, this document, subsystem documents | Markdown + Mermaid | — |
 
 **Workspaces.** TypeScript packages (`client`, `mock`, `synth`, `verify`, and any TS parts of `contracts`,
@@ -443,6 +443,7 @@ recorded as an ADR in `docs/decisions/`.
 | How models and the build read climatology (FR-27) | `helper/src/embarjo_helper/climatology.py`; the collection itself is `service/src/embarjo_service/routes/reference.py` |
 | Packaging, upgrade, rollback | `launcher/`, `tools/release/` |
 | The project site (GitHub Pages) | `tools/site/build-site.mjs`, `.github/workflows/pages.yml` (called from `.github/workflows/ci.yml`) |
+| What a pull request may change on the site | `tools/site/check-publish.mjs`, `tools/site/previews.mjs`, `tools/tests/site-publish.test.mjs` |
 | Trace events or the inspect routes (FR-58) | `docs/api-contract.md` §9, then `service/src/embarjo_service/trace.py` and `routes/verification.py`, `mock/src/trace.ts` and `mock/src/routes/verification.ts`, the suite's `verification` area, and `docs/spec/verification/README.md` |
 | How a build worker is started and read | `service/src/embarjo_service/runner.py` (PC), `service/src/embarjo_service/hosted.py` (browser) |
 | The service in the browser, its page, the Pyodide version | `verify/README.md`, `tools/pyodide/lock.json` |
