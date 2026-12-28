@@ -67,4 +67,5 @@ service and the portable build, is in the table in [AGENTS.md](AGENTS.md).
 
 ## Licence
 
-No licence has been chosen. Until one is, all rights are reserved.
+Apache License 2.0: see `LICENSE`, and `NOTICE` for the copyright line and the
+third-party material in this repository.
