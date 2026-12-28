@@ -68,7 +68,7 @@ header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:
 header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
 .banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
 main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
-a{color:var(--accent)}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+a{color:var(--accent)}img{max-width:100%;height:auto}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
 code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
 pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
 pre.mermaid{background:none;text-align:center}
@@ -90,6 +90,7 @@ li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-d
 .filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
 iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
 .post{max-width:780px}.post table{font-size:.9rem}
+.welcome{max-width:900px}.welcome img{border:1px solid var(--line);border-radius:6px}
 details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
 `;
 
@@ -275,7 +276,7 @@ function buildSpecAssets() {
 
 // Groups for the documentation index, in order; anything else goes under "Other".
 const GROUPS = [
-  ['Start here', ['README.md', 'docs/glossary.md', 'docs/history.md']],
+  ['Start here', ['docs/welcome.md', 'README.md', 'docs/glossary.md', 'docs/history.md']],
   // D-03: a post for each large feature; each embeds the build it describes.
   ['Blog', [/^docs\/blog\//]],
   [
@@ -352,6 +353,15 @@ function buildDocs() {
     return `<h2 id="${name.toLowerCase().replace(/\W+/g, '-')}">${esc(name)}</h2><ul>${items}</ul>`;
   });
   buildSpecAssets();
+  // Pictures the documents show. A document under docs/ names one as `images/x.png`; the
+  // README, at the repository root, as `docs/images/x.png`, and its page sits in docs/ too.
+  const images = join(root, 'docs/images');
+  if (existsSync(images))
+    for (const name of readdirSync(images))
+      for (const to of ['docs/images', 'docs/docs/images']) {
+        mkdirSync(join(out, to), { recursive: true });
+        copyFileSync(join(images, name), join(out, to, name));
+      }
   const zip = existsSync(join(out, 'docs/spec/embarjo-spec.zip'))
     ? `<p>The system specification as one folder, for handing over: <a href="spec/embarjo-spec.zip">embarjo-spec.zip</a>.</p>`
     : '';
@@ -498,9 +508,28 @@ function writeMeta() {
   write(join(out, 'meta.json'), JSON.stringify(meta, null, 2) + '\n');
 }
 
+// The welcome for a first-time reader who is not here to work on the code. It is also
+// rendered as a document, like any other.
+const WELCOME = 'docs/welcome.md';
+
+/**
+ * The site's front page begins with the welcome: what the tool is, a picture, how to try
+ * it, how to check it, how it was built, what is not done, and where developers go next.
+ * Links lead into `base`, the target a first-time reader should see.
+ */
+function welcome(base) {
+  const md = readFileSync(join(root, WELCOME), 'utf8');
+  const { html } = renderMarkdown(md, WELCOME, 'index.html', docMap);
+  const [owner, name] = repo.split('/');
+  const live = `https://${owner.toLowerCase()}.github.io/${name}/`;
+  const local = '(?![a-z]+:|#|/)';
+  return html
+    .replace(new RegExp(`\\bhref="${local}`, 'gi'), `href="${base}/`)
+    .replace(new RegExp(`\\bsrc="${local}`, 'gi'), `src="${base}/docs/`)
+    .replaceAll(`href="${live}`, 'href="');
+}
+
 function buildLanding() {
-  const readme = readFileSync(join(root, 'README.md'), 'utf8');
-  const intro = /^#.*\n+([\s\S]*?)\n\n/.exec(readme)?.[1] ?? '';
   const targets = readdirSync(site)
     .filter((d) => d === 'main' || d === 'local' || /^pr-\d+$/.test(d))
     .map((d) => {
@@ -542,10 +571,13 @@ function buildLanding() {
   };
   const main = targets.filter((t) => !/^pr-/.test(t.d));
   const prs = targets.filter((t) => /^pr-/.test(t.d));
-  const body = `<h1>embarjo</h1><p>${esc(intro.replace(/\n/g, ' '))}</p>
-<p>Each preview below has the app running on an in-browser mock backend with synthetic data, the project documentation rendered from that commit, and the release report that matches every requirement to its test evidence from that build's CI run.</p>
-<h2>Latest</h2><div class="cards">${main.map(card).join('')}</div>
-${prs.length ? `<h2>Pull request previews</h2><p class="muted">Kept after merge so blog posts can embed them (delivery plan D-03).</p><div class="cards">${prs.map(card).join('')}</div>` : ''}
+  // Main, once it has been published with the welcome; until then, this target.
+  const base = existsSync(join(site, 'main', docMap.get(WELCOME))) ? 'main' : target;
+  const body = `<div class="welcome">${welcome(base)}</div>
+<h2 id="previews">Everything published here</h2>
+<p>The current version: the app on an in-browser mock backend with synthetic data, the documentation rendered from that commit, and the release report that matches every requirement to its test evidence from that build's checks.</p>
+<div class="cards">${main.map(card).join('')}</div>
+${prs.length ? `<details><summary>Previews of ${prs.length} individual changes (pull requests)</summary><p class="muted">Kept after merge so blog posts can embed them (delivery plan D-03).</p><div class="cards">${prs.map(card).join('')}</div></details>` : ''}
 <p class="muted">Source: <a href="${server}/${repo}">${esc(repo)}</a>.</p>`;
   write(join(site, 'index.html'), page({ title: 'Project site', body, up: '', nav: false }));
   write(join(site, '.nojekyll'), '');

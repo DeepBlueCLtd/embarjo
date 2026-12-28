@@ -84,7 +84,7 @@ The three ideas that shape everything else:
 | `verify/` | The verification environment's backend (ADR 0008): the real service and build worker in two Pyodide interpreters, offered to a page as a transport; a small page that proves it on a device. Site only, never in the portable app | TypeScript, Vite; Pyodide vendored at build time by `tools/pyodide/` | — |
 | `synth/` | Synthetic trip generator with planted features and ground truth; runs in the browser (mock, stakeholder walkthrough) and from Node (CSV folders for Python tests) | TypeScript | — |
 | `e2e/` | Playwright journeys (V-06) and the off-browser journeys that drive launcher, CLI and file system (V-11) | TypeScript | — |
-| `tools/` | Requirement-to-test matrix generator (VV-08), docs path check (D-07); `tools/release/` builds the portable folder, bill of materials, licence scan and release report (WP-63); `tools/site/` builds the project site: rendered docs, the release report with each requirement's evidence, and the landing page (D-02, VV-13) | Python / TS | — |
+| `tools/` | Requirement-to-test matrix generator (VV-08), docs path check (D-07); `tools/release/` builds the portable folder, bill of materials, licence scan and release report (WP-63); `tools/site/` builds the project site: rendered docs, the release report with each requirement's evidence, and the landing page, which opens with the welcome for stakeholders and reviewers in `docs/welcome.md` (D-02, VV-13) | Python / TS | — |
 | `docs/` | SRD, contract, plans, ADRs, this document, subsystem documents | Markdown + Mermaid | — |
 
 **Workspaces.** TypeScript packages (`client`, `mock`, `synth`, `verify`, and any TS parts of `contracts`,
