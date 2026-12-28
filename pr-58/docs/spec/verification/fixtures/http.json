@@ -1,0 +1,98 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "httpExchange",
+  "description": "httpExchange(method, path, headers, body?): send one request to a service holding no datasets that was started WITHOUT the verification extension. expect.response gives the status, optionally the error code, and optionally 'contains', a JSON value the response body must contain.",
+  "cases": [
+    {
+      "id": "VO-01",
+      "rules": [
+        "VE-01"
+      ],
+      "status": "required",
+      "title": "The landing page says the extension is off",
+      "given": {
+        "method": "GET",
+        "path": "/",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "contains": {
+            "x-uuv-verification": false
+          }
+        }
+      }
+    },
+    {
+      "id": "VO-02",
+      "rules": [
+        "VE-02"
+      ],
+      "status": "required",
+      "title": "No trace path",
+      "given": {
+        "method": "GET",
+        "path": "/_trace",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "code": "NotFound"
+        }
+      }
+    },
+    {
+      "id": "VO-03",
+      "rules": [
+        "VE-02"
+      ],
+      "status": "required",
+      "title": "No inspect path",
+      "given": {
+        "method": "GET",
+        "path": "/_inspect/files",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "code": "NotFound"
+        }
+      }
+    },
+    {
+      "id": "VO-04",
+      "rules": [
+        "VE-02"
+      ],
+      "status": "required",
+      "title": "No SQL path",
+      "given": {
+        "method": "POST",
+        "path": "/_inspect/sql",
+        "headers": {
+          "host": "127.0.0.1:8743"
+        },
+        "body": {
+          "root": "user",
+          "path": "user.sqlite",
+          "sql": "SELECT 1"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 404,
+          "code": "NotFound"
+        }
+      }
+    }
+  ]
+}

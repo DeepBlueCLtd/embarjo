@@ -1,0 +1,400 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "checkCondition",
+  "description": "checkCondition(condition, numeric): null when the condition can be applied, otherwise the problem. expect.result is the message or null. Messages are incidental; which inputs are refused is required.",
+  "cases": [
+    {
+      "id": "CC-01",
+      "rules": [
+        "FB-09"
+      ],
+      "status": "required",
+      "title": "No parameter yet",
+      "given": {
+        "condition": {
+          "parameter": "",
+          "op": ">",
+          "value": "5",
+          "value2": ""
+        },
+        "numeric": true
+      },
+      "expect": {
+        "result": "Choose a parameter"
+      },
+      "note": "Wording incidental; refusal required."
+    },
+    {
+      "id": "CC-02",
+      "rules": [
+        "FB-09"
+      ],
+      "status": "required",
+      "title": "isNull needs no value",
+      "given": {
+        "condition": {
+          "parameter": "depth",
+          "op": "isNull",
+          "value": "",
+          "value2": ""
+        },
+        "numeric": true
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "CC-03",
+      "rules": [
+        "FB-09"
+      ],
+      "status": "required",
+      "title": "Empty value",
+      "given": {
+        "condition": {
+          "parameter": "depth",
+          "op": ">",
+          "value": "",
+          "value2": ""
+        },
+        "numeric": true
+      },
+      "expect": {
+        "result": "Enter a value"
+      },
+      "note": "Wording incidental; refusal required."
+    },
+    {
+      "id": "CC-04",
+      "rules": [
+        "FB-09"
+      ],
+      "status": "required",
+      "title": "Blank value is empty",
+      "given": {
+        "condition": {
+          "parameter": "label",
+          "op": "=",
+          "value": "   ",
+          "value2": ""
+        },
+        "numeric": false
+      },
+      "expect": {
+        "result": "Enter a value"
+      },
+      "note": "Wording incidental; refusal required."
+    },
+    {
+      "id": "CC-05",
+      "rules": [
+        "FB-09",
+        "FB-10"
+      ],
+      "status": "required",
+      "title": "Numeric value that is not a number",
+      "given": {
+        "condition": {
+          "parameter": "depth",
+          "op": ">",
+          "value": "deep",
+          "value2": ""
+        },
+        "numeric": true
+      },
+      "expect": {
+        "result": "The value must be a number"
+      },
+      "note": "Wording incidental; refusal required."
+    },
+    {
+      "id": "CC-06",
+      "rules": [
+        "FB-09"
+      ],
+      "status": "required",
+      "title": "Text parameter takes any text",
+      "given": {
+        "condition": {
+          "parameter": "label",
+          "op": "=",
+          "value": "deep",
+          "value2": ""
+        },
+        "numeric": false
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "CC-07",
+      "rules": [
+        "FB-10"
+      ],
+      "status": "required",
+      "title": "Decimal forms are numbers",
+      "given": {
+        "condition": {
+          "parameter": "depth",
+          "op": ">",
+          "value": " -1.5e2 ",
+          "value2": ""
+        },
+        "numeric": true
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "CC-08",
+      "rules": [
+        "FB-10"
+      ],
+      "status": "required",
+      "title": "Fraction without leading digit",
+      "given": {
+        "condition": {
+          "parameter": "depth",
+          "op": "<",
+          "value": ".5",
+          "value2": ""
+        },
+        "numeric": true
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "CC-09",
+      "rules": [
+        "FB-10"
+      ],
+      "status": "required",
+      "title": "Infinity is refused",
+      "given": {
+        "condition": {
+          "parameter": "depth",
+          "op": "<",
+          "value": "Infinity",
+          "value2": ""
+        },
+        "numeric": true
+      },
+      "expect": {
+        "result": "The value must be a number"
+      },
+      "note": "Wording incidental; refusal required."
+    },
+    {
+      "id": "CC-10",
+      "rules": [
+        "FB-10"
+      ],
+      "status": "incidental",
+      "title": "Hexadecimal is accepted today",
+      "given": {
+        "condition": {
+          "parameter": "depth",
+          "op": ">",
+          "value": "0x10",
+          "value2": ""
+        },
+        "numeric": true
+      },
+      "expect": {
+        "result": null
+      },
+      "note": "An implementation may refuse this."
+    },
+    {
+      "id": "CC-11",
+      "rules": [
+        "FB-09"
+      ],
+      "status": "required",
+      "title": "between needs an upper value",
+      "given": {
+        "condition": {
+          "parameter": "depth",
+          "op": "between",
+          "value": "1",
+          "value2": ""
+        },
+        "numeric": true
+      },
+      "expect": {
+        "result": "Enter an upper value"
+      },
+      "note": "Wording incidental; refusal required."
+    },
+    {
+      "id": "CC-12",
+      "rules": [
+        "FB-09"
+      ],
+      "status": "required",
+      "title": "between needs numbers",
+      "given": {
+        "condition": {
+          "parameter": "depth",
+          "op": "between",
+          "value": "1",
+          "value2": "x"
+        },
+        "numeric": true
+      },
+      "expect": {
+        "result": "Values must be numbers"
+      },
+      "note": "Wording incidental; refusal required."
+    },
+    {
+      "id": "CC-13",
+      "rules": [
+        "FB-09"
+      ],
+      "status": "required",
+      "title": "between lower above upper",
+      "given": {
+        "condition": {
+          "parameter": "depth",
+          "op": "between",
+          "value": "3",
+          "value2": "1"
+        },
+        "numeric": true
+      },
+      "expect": {
+        "result": "The lower value is above the upper"
+      },
+      "note": "Wording incidental; refusal required."
+    },
+    {
+      "id": "CC-14",
+      "rules": [
+        "FB-09"
+      ],
+      "status": "required",
+      "title": "between with equal bounds",
+      "given": {
+        "condition": {
+          "parameter": "depth",
+          "op": "between",
+          "value": "2",
+          "value2": "2"
+        },
+        "numeric": true
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "CC-15",
+      "rules": [
+        "FB-09"
+      ],
+      "status": "required",
+      "title": "Numeric in list with a non-number",
+      "given": {
+        "condition": {
+          "parameter": "depth",
+          "op": "in",
+          "value": "1, x",
+          "value2": ""
+        },
+        "numeric": true
+      },
+      "expect": {
+        "result": "Values must be numbers"
+      },
+      "note": "Wording incidental; refusal required."
+    },
+    {
+      "id": "CC-16",
+      "rules": [
+        "FB-09"
+      ],
+      "status": "required",
+      "title": "Numeric in list of numbers",
+      "given": {
+        "condition": {
+          "parameter": "depth",
+          "op": "in",
+          "value": "1, 2.5",
+          "value2": ""
+        },
+        "numeric": true
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "CC-17",
+      "rules": [
+        "FB-09"
+      ],
+      "status": "required",
+      "title": "Text in list",
+      "given": {
+        "condition": {
+          "parameter": "label",
+          "op": "in",
+          "value": "a, b",
+          "value2": ""
+        },
+        "numeric": false
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "CC-18",
+      "rules": [
+        "FB-09"
+      ],
+      "status": "required",
+      "title": "Numeric in list with an empty item",
+      "given": {
+        "condition": {
+          "parameter": "depth",
+          "op": "in",
+          "value": "1,,2",
+          "value2": ""
+        },
+        "numeric": true
+      },
+      "expect": {
+        "result": "Remove the empty item"
+      },
+      "note": "OQ-02 decided."
+    },
+    {
+      "id": "CC-19",
+      "rules": [
+        "FB-09"
+      ],
+      "status": "required",
+      "title": "Text in list with an empty item",
+      "given": {
+        "condition": {
+          "parameter": "label",
+          "op": "in",
+          "value": "a, ,b",
+          "value2": ""
+        },
+        "numeric": false
+      },
+      "expect": {
+        "result": "Remove the empty item"
+      },
+      "note": "OQ-02 decided."
+    }
+  ]
+}

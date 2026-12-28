@@ -1,0 +1,63 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "autoProjection",
+  "description": "The projection chosen for a trip from a latitude (PAN-12).",
+  "cases": [
+    {
+      "id": "AP-01",
+      "rules": [
+        "PAN-12"
+      ],
+      "status": "required",
+      "title": "Mid-latitude: Web Mercator",
+      "given": {
+        "lat": 48.5
+      },
+      "expect": {
+        "result": "EPSG:3857"
+      }
+    },
+    {
+      "id": "AP-02",
+      "rules": [
+        "PAN-12"
+      ],
+      "status": "required",
+      "title": "Above 75° north: polar north",
+      "given": {
+        "lat": 75.1
+      },
+      "expect": {
+        "result": "polar-north"
+      }
+    },
+    {
+      "id": "AP-03",
+      "rules": [
+        "PAN-12"
+      ],
+      "status": "required",
+      "title": "Exactly 75°: Web Mercator",
+      "given": {
+        "lat": 75.0
+      },
+      "expect": {
+        "result": "EPSG:3857"
+      }
+    },
+    {
+      "id": "AP-04",
+      "rules": [
+        "PAN-12"
+      ],
+      "status": "required",
+      "title": "Below 75° south: polar south",
+      "given": {
+        "lat": -80.0
+      },
+      "expect": {
+        "result": "polar-south"
+      }
+    }
+  ]
+}

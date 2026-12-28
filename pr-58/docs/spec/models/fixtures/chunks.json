@@ -1,0 +1,191 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "chunkSpans",
+  "description": "chunkSpans(rows, chunkRows): rows gives each row's time and pack, ordered by time then pack. expect.result: the chunks as [first row, end row) index pairs, cut by time so that no chunk holds more than chunkRows rows of any one pack and no time is split across chunks.",
+  "cases": [
+    {
+      "id": "CS-01",
+      "rules": [
+        "MOD-07"
+      ],
+      "status": "required",
+      "title": "One pack: plain row-count chunks",
+      "given": {
+        "rows": {
+          "time": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "pack": [
+            "a",
+            "a",
+            "a",
+            "a",
+            "a"
+          ]
+        },
+        "chunkRows": 2
+      },
+      "expect": {
+        "result": [
+          [
+            0,
+            2
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            5
+          ]
+        ]
+      }
+    },
+    {
+      "id": "CS-02",
+      "rules": [
+        "MOD-07"
+      ],
+      "status": "required",
+      "title": "Two packs at the same times: both packs' rows for a span travel together",
+      "given": {
+        "rows": {
+          "time": [
+            0,
+            0,
+            1,
+            1,
+            2,
+            2
+          ],
+          "pack": [
+            "a",
+            "b",
+            "a",
+            "b",
+            "a",
+            "b"
+          ]
+        },
+        "chunkRows": 2
+      },
+      "expect": {
+        "result": [
+          [
+            0,
+            4
+          ],
+          [
+            4,
+            6
+          ]
+        ]
+      }
+    },
+    {
+      "id": "CS-03",
+      "rules": [
+        "MOD-07"
+      ],
+      "status": "required",
+      "title": "A pack that starts late: the count is per pack",
+      "given": {
+        "rows": {
+          "time": [
+            0,
+            1,
+            2,
+            2,
+            3,
+            3
+          ],
+          "pack": [
+            "a",
+            "a",
+            "a",
+            "b",
+            "a",
+            "b"
+          ]
+        },
+        "chunkRows": 2
+      },
+      "expect": {
+        "result": [
+          [
+            0,
+            2
+          ],
+          [
+            2,
+            6
+          ]
+        ]
+      }
+    },
+    {
+      "id": "CS-04",
+      "rules": [
+        "MOD-07"
+      ],
+      "status": "required",
+      "title": "Offset clocks: the cut falls at the first row of the boundary time",
+      "given": {
+        "rows": {
+          "time": [
+            0,
+            0.4,
+            1,
+            1.4,
+            2,
+            2.4
+          ],
+          "pack": [
+            "a",
+            "b",
+            "a",
+            "b",
+            "a",
+            "b"
+          ]
+        },
+        "chunkRows": 2
+      },
+      "expect": {
+        "result": [
+          [
+            0,
+            4
+          ],
+          [
+            4,
+            6
+          ]
+        ]
+      }
+    },
+    {
+      "id": "CS-05",
+      "rules": [
+        "MOD-07"
+      ],
+      "status": "required",
+      "title": "No rows: no chunks",
+      "given": {
+        "rows": {
+          "time": [],
+          "pack": []
+        },
+        "chunkRows": 3
+      },
+      "expect": {
+        "result": []
+      }
+    }
+  ]
+}
