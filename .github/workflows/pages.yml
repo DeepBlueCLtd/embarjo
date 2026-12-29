@@ -3,7 +3,9 @@
 # pr-<number>/: the client on the mock backend with synthetic data (D-12), the real
 # service and build worker in the browser under verify/ (D-16, decision record 0008), the
 # documentation rendered from that commit, and the release report with each requirement's
-# test evidence from this CI run. The site root is a landing page listing every target.
+# test evidence from this CI run. The site root is the front page, which only main's
+# build writes; a pull request's build changes its own folder and the list of previews
+# the front page reads, and the publish is refused if it changes anything else.
 # PR previews are kept after merge so blog posts can embed them (D-03).
 name: pages
 on:
@@ -73,9 +75,6 @@ jobs:
           publish() {
             # Start from the published branch each time, so another target's publish is kept.
             git fetch -q origin gh-pages && git reset -q --hard origin/gh-pages && git clean -fdq
-            # Copies of repository files once committed at the site root; docs are now
-            # rendered per target.
-            git rm -rq --ignore-unmatch AGENTS.md CLAUDE.md CONTRIBUTING.md README.md docs
             rm -rf "$TARGET" && mkdir -p "$TARGET"
             cp -r "$GITHUB_WORKSPACE/client/dist/." "$TARGET/"
             rm -f "$TARGET"/assets/*.map
@@ -85,6 +84,8 @@ jobs:
             cp -n "$GITHUB_WORKSPACE"/pyodide-vendor/* "pyodide/$PYODIDE_VERSION/"
             (cd "$GITHUB_WORKSPACE" && node tools/site/build-site.mjs --site ../site --target "$TARGET" --reports reports)
             git add -A .
+            # A pull request may not change what main published (D-02): stop, do not retry.
+            (cd "$GITHUB_WORKSPACE" && node tools/site/check-publish.mjs --site ../site --target "$TARGET") || exit 1
             git commit -qm "Site $TARGET from ${GITHUB_SHA::7}" || return 0
             git push origin gh-pages
           }

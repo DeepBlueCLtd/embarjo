@@ -1,14 +1,20 @@
 #!/usr/bin/env node
 // D-02, VV-12, VV-13: the project site. For one target (main, pr-<n> or local) it renders
-// the repository's markdown as web pages and the release report with its evidence, then
-// rewrites the site's landing page. The app preview itself is copied in by the workflow.
+// the repository's markdown as web pages and the release report with its evidence, and
+// rewrites the list of previews. The app preview itself is copied in by the workflow.
+//
+// Only main's build (and a local one) writes the site's front page. A pull request's
+// build writes inside its own folder and the list of previews, nothing else, so unmerged
+// wording never reaches the page stakeholders read; tools/site/check-publish.mjs holds
+// the workflow to that.
 //
 //   node tools/site/build-site.mjs --site site --target local [--reports reports]
 //
 // The workflow also copies the verification environment's page to <site>/<target>/verify/
 // and one copy of Pyodide to <site>/pyodide/<version>/ (decision record 0008).
 // Writes <site>/<target>/docs/, <site>/<target>/report/, <site>/<target>/meta.json,
-// <site>/vendor/ and <site>/index.html. GitHub context comes from the usual Actions
+// <site>/vendor/, <site>/previews.json and, unless the target is a pull request,
+// <site>/index.html. GitHub context comes from the usual Actions
 // environment variables (GITHUB_REPOSITORY, GITHUB_SHA, GITHUB_RUN_ID), SITE_SHA and PR_TITLE.
 import { execFileSync } from 'node:child_process';
 import {
@@ -27,6 +33,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Marked } from 'marked';
 import { reqStatus, score } from '../req-matrix-lib.mjs';
+import { isPreview, listPreviews, showPreviews } from './previews.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const require = createRequire(import.meta.url);
@@ -493,7 +500,7 @@ const FILTER_JS = `(()=>{const bs=[...document.querySelectorAll('.filters button
 const apply=()=>{const t=q.value.toLowerCase();for(const r of rows)r.hidden=!((!f||r.dataset.s===f)&&(!t||r.dataset.q.includes(t)))};
 for(const b of bs)b.onclick=()=>{f=b.dataset.f;for(const x of bs)x.setAttribute('aria-pressed',x===b);apply()};q.oninput=apply})();`;
 
-// ---------- target metadata and landing page ----------
+// ---------- target metadata, front page and list of previews ----------
 
 function writeMeta() {
   const pr = /^pr-(\d+)$/.exec(target)?.[1];
@@ -531,7 +538,7 @@ function welcome(base) {
 
 function buildLanding() {
   const targets = readdirSync(site)
-    .filter((d) => d === 'main' || d === 'local' || /^pr-\d+$/.test(d))
+    .filter((d) => d === 'main' || d === 'local')
     .map((d) => {
       const metaFile = join(site, d, 'meta.json');
       const meta = existsSync(metaFile)
@@ -559,30 +566,39 @@ function buildLanding() {
       bench && `<a href="${d}/verify/bench.html">EDR query bench</a>`,
       filters && `<a href="${d}/verify/filters.html">Filter bench</a>`,
     ].filter(Boolean);
-    const pr = /^pr-(\d+)$/.exec(d)?.[1];
-    const heading = d === 'main' ? 'main' : pr ? `PR ${pr}` : d;
     const detail = [
-      meta.title && meta.title !== heading ? esc(meta.title) : null,
-      pr ? `<a href="${server}/${repo}/pull/${pr}">pull request</a>` : null,
+      meta.title && meta.title !== d ? esc(meta.title) : null,
       meta.sha ? `<code>${meta.sha.slice(0, 7)}</code>` : null,
       meta.updated ? `updated ${meta.updated.slice(0, 16).replace('T', ' ')} UTC` : null,
     ].filter(Boolean);
-    return `<div class="card"><h3>${heading}</h3><p class="muted">${detail.join(' · ')}</p><p class="links">${links.join('')}</p></div>`;
+    return `<div class="card"><h3>${d}</h3><p class="muted">${detail.join(' · ')}</p><p class="links">${links.join('')}</p></div>`;
   };
-  const main = targets.filter((t) => !/^pr-/.test(t.d));
-  const prs = targets.filter((t) => /^pr-/.test(t.d));
   // Main, once it has been published with the welcome; until then, this target.
   const base = existsSync(join(site, 'main', docMap.get(WELCOME))) ? 'main' : target;
+  // Pull requests' previews are not part of this page: the reader's browser reads the
+  // list of them and shows each as a card, its title as text.
   const body = `<div class="welcome">${welcome(base)}</div>
-<h2 id="previews">Everything published here</h2>
+<h2 id="everything">Everything published here</h2>
 <p>The current version: the app on an in-browser mock backend with synthetic data, the documentation rendered from that commit, and the release report that matches every requirement to its test evidence from that build's checks.</p>
-<div class="cards">${main.map(card).join('')}</div>
-${prs.length ? `<details><summary>Previews of ${prs.length} individual changes (pull requests)</summary><p class="muted">Kept after merge so blog posts can embed them (delivery plan D-03).</p><div class="cards">${prs.map(card).join('')}</div></details>` : ''}
+<div class="cards">${targets.map(card).join('')}</div>
+<details id="previews" hidden><summary></summary><p class="muted">Kept after merge so blog posts can embed them (delivery plan D-03).</p><div class="cards"></div></details>
 <p class="muted">Source: <a href="${server}/${repo}">${esc(repo)}</a>.</p>`;
-  write(join(site, 'index.html'), page({ title: 'Project site', body, up: '', nav: false }));
-  write(join(site, '.nojekyll'), '');
+  const scripts = `<script>(()=>{const show=${showPreviews};
+fetch('${PREVIEWS}',{cache:'no-cache'}).then((r)=>r.ok?r.json():null).then((d)=>d&&show(document,d,${JSON.stringify(`${server}/${repo}`)})).catch(()=>{})})();</script>`;
+  write(
+    join(site, 'index.html'),
+    page({ title: 'Project site', body, up: '', nav: false, scripts }),
+  );
 }
-const rank = (d) => (d === 'main' ? -1e9 : d === 'local' ? -1e9 + 1 : -Number(d.slice(3)));
+
+// The list of pull requests' previews, which the front page reads. Every build rewrites
+// it from each preview's own details.
+const PREVIEWS = 'previews.json';
+function writePreviews() {
+  write(join(site, PREVIEWS), JSON.stringify({ previews: listPreviews(site) }, null, 2) + '\n');
+  if (!existsSync(join(site, '.nojekyll'))) write(join(site, '.nojekyll'), '');
+}
+const rank = (d) => (d === 'main' ? 0 : 1);
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   rmSync(join(out, 'docs'), { recursive: true, force: true });
@@ -590,6 +606,10 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const n = buildDocs();
   buildReport();
   writeMeta();
-  buildLanding();
-  console.log(`site: ${relative(process.cwd(), out)} (${n} documents, report, landing page)`);
+  writePreviews();
+  const front = !isPreview(target);
+  if (front) buildLanding();
+  console.log(
+    `site: ${relative(process.cwd(), out)} (${n} documents, report, list of previews${front ? ', front page' : ''})`,
+  );
 }

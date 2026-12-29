@@ -23,7 +23,9 @@ on 26 December 2026. A reference elsewhere to "delivery plan §8", "§9" or "§1
   a **glossary**, the **SRD and decision records**, the **verification and validation
   strategy with the latest release report** (`docs/vv-strategy.md`), and a **blog** with
   a post for each large feature. Previews run on the **mock backend** with synthetic data,
-  labelled as such on every screen. Pages on a private repository needs a paid plan, and
+  labelled as such on every screen. The site's front page is written only by main's
+  build: a pull request's build changes its own preview and the list of previews, so
+  unmerged wording never reaches the front page. Pages on a private repository needs a paid plan, and
   the site itself may still be public; confirm before publishing. Documents are published
   only after a **content check** (no customer, programme or personal names, no real data)
   and owner approval.
