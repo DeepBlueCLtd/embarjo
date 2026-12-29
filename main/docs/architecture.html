@@ -165,7 +165,7 @@ models in one worker, in chunks. Replay and view-time enrichment never run model
 </tr>
 <tr>
 <td><code>tools/</code></td>
-<td>Requirement-to-test matrix generator (VV-08), docs path check (D-07); <code>tools/release/</code> builds the portable folder, bill of materials, licence scan and release report (WP-63); <code>tools/site/</code> builds the project site: rendered docs, the release report with each requirement&#39;s evidence, and the landing page, which opens with the welcome for stakeholders and reviewers in <code>docs/welcome.md</code> (D-02, VV-13)</td>
+<td>Requirement-to-test matrix generator (VV-08), docs path check (D-07); <code>tools/release/</code> builds the portable folder, bill of materials, licence scan and release report (WP-63); <code>tools/site/</code> builds the project site: rendered docs, the release report with each requirement&#39;s evidence, and the front page, which opens with the welcome for stakeholders and reviewers in <code>docs/welcome.md</code>. Only main&#39;s build writes the front page; a pull request&#39;s build changes its own preview folder and the list of previews the front page reads (<code>previews.json</code>), and <code>tools/site/check-publish.mjs</code> refuses a publish that changes anything else (D-02, VV-13)</td>
 <td>Python / TS</td>
 <td>—</td>
 </tr>
@@ -689,6 +689,10 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 <td><code>tools/site/build-site.mjs</code>, <code>.github/workflows/pages.yml</code> (called from <code>.github/workflows/ci.yml</code>)</td>
 </tr>
 <tr>
+<td>What a pull request may change on the site</td>
+<td><code>tools/site/check-publish.mjs</code>, <code>tools/site/previews.mjs</code>, <code>tools/tests/site-publish.test.mjs</code></td>
+</tr>
+<tr>
 <td>Trace events or the inspect routes (FR-58)</td>
 <td><code>docs/api-contract.md</code> §9, then <code>service/src/embarjo_service/trace.py</code> and <code>routes/verification.py</code>, <code>mock/src/trace.ts</code> and <code>mock/src/routes/verification.ts</code>, the suite&#39;s <code>verification</code> area, and <code>docs/spec/verification/README.md</code></td>
 </tr>
@@ -727,4 +731,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/0541e1fb664f4ec79440a993405d8a2e8deadd17/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>0541e1f</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3e298fd9b7e7e261322f257918442df17d296732/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>3e298fd</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
