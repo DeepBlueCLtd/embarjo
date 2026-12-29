@@ -14,19 +14,6 @@
       "filters": true
     },
     {
-      "target": "pr-57",
-      "pr": 57,
-      "title": "Proposal: release embarjo under the Apache License 2.0",
-      "sha": "35abdf944359af0b84595ff80d789e65c7dc9add",
-      "updated": "2026-12-28T08:22:36.879Z",
-      "app": true,
-      "docs": true,
-      "report": true,
-      "verify": true,
-      "bench": true,
-      "filters": true
-    },
-    {
       "target": "pr-56",
       "pr": 56,
       "title": "Welcome reviewers on the project site; make the README developer-oriented",
