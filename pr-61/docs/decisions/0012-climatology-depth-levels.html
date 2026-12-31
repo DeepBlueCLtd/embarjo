@@ -102,14 +102,18 @@ get the shallowest level, so existing models run unchanged.</li>
 <h2 id="consequences">Consequences</h2>
 <ul>
 <li>The collection, the build&#39;s read and the comparison handle one more axis. A build
-reads every level over the trip&#39;s box for each month, so a large box on a fine grid
-with many levels can pass the 500 000 values a query may return, and that build
-fails with the service&#39;s refusal. The 20 000 000 value limit on a file (OQ-24) bounds
-this; both limits want revisiting when the real grid is known.</li>
+reads the trip&#39;s box one month and one level at a time, so the number of levels does
+not bring an answer nearer the 500 000 values a query may return; a year-long trip on
+twelve levels makes 144 requests, and holds every level of its box in memory.</li>
 <li>Installing a climatology with levels marks existing datasets stale, as any install
 does; a rebuild then compares at depth.</li>
-<li>The mock serves only the synthetic surface field, so depth levels are exercised on
-the service (and on the service in the browser), not on the mock.</li>
+<li>The synthetic field has depth levels too (twelve, from the surface to 500 m), in the
+service and in the mock alike, added the same day at the owner&#39;s request that the
+mock have the correct shape. The two therefore still pass the same contract tests,
+the demo trips are compared at their own depths, and the app&#39;s preview on the mock
+shows the depth choice. A surface-only climatology is now reached only by installing
+a file without levels, which the service&#39;s own tests do; the mock cannot be surface
+only.</li>
 <li>The map&#39;s climatology overlay asks for one level, which the analyst chooses from the
 levels the collection lists. Nothing else in the analyst client uses <code>z</code>.</li>
 </ul>
@@ -117,4 +121,4 @@ levels the collection lists. Nothing else in the analyst client uses <code>z</co
 <p>The depth coordinate&#39;s name, units and direction in the real file; nearest level or
 interpolation; what a reading just below the deepest level should take; whether some
 variables have no depth; which recorded parameter is the vehicle&#39;s depth.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e601d6faf07037386debf09d31666cf1d875eeb2/docs/decisions/0012-climatology-depth-levels.md"><code>docs/decisions/0012-climatology-depth-levels.md</code></a> at <code>e601d6f</code></p></main><script src="../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/408d902df26fd683deccb0ee78524084e2051ab2/docs/decisions/0012-climatology-depth-levels.md"><code>docs/decisions/0012-climatology-depth-levels.md</code></a> at <code>408d902</code></p></main><script src="../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

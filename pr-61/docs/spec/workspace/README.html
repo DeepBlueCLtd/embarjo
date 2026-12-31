@@ -100,8 +100,9 @@ current time (WSP-05) by a fiftieth of the window&#39;s length, held inside the 
 and the window does not move. The window moved is that of the context whose lane or
 panel is under the pointer, otherwise the first context&#39;s; for a relative context,
 its parent&#39;s. The page itself neither scrolls nor zooms. Kept for themselves, so the
-wheel does none of this over them: the map (which zooms), dialogs and pop-ups, and
-any list or pane with more content than fits (which scrolls).</li>
+wheel does none of this over them: the map (which zooms), dialogs and pop-ups, the
+Datasets browser (choosing data is not about time), and any list or pane with more
+content than fits (which scrolls).</li>
 <li id="WSP-19" class="req"><a class="anchor" href="#WSP-19" aria-label="Link to WSP-19">#</a><strong>WSP-19 [Required]</strong> A lane marks the current time (WSP-05) with a line and a small
 grip. A press within six pixels of it, once replay has left the window&#39;s start, drags
 the current time: the replay position follows the pointer, held inside the window,
@@ -227,7 +228,14 @@ cards, add a context, add a context relative to the first, and saved queries. Th
 rail can be narrowed to a strip of context letters <strong>[Incidental]</strong>. The <strong>time
 strip</strong> along the bottom has one lane per context (WSP-04) and the replay controls
 once (WSP-05). The <strong>status footer</strong> is last (WSP-17). The dock of panels fills the
-rest. There is one layout only.</li>
+rest. There is one layout only. The screen is the size of the window and never
+scrolls as a whole, whatever its parts hold: a part with more than fits (the rail,
+the time strip, a list or pane of the Datasets browser) scrolls in its own box, so
+every part&#39;s controls stay reachable without scrolling the screen. The screen is as
+tall as the visible part of the window (where a browser&#39;s own bars come and go, the
+height with them showing), so the time strip and the status footer are always in
+view; when height is short the dock and the rail give way first, and a time strip
+taller than about a third of the screen scrolls its lanes <strong>[Incidental]</strong>.</li>
 </ul>
 <h2 id="fixtures">Fixtures</h2>
 <table>
@@ -258,4 +266,4 @@ rest. There is one layout only.</li>
 <td><code>nextAnnotation(windowStart, position, starts, direction)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e601d6faf07037386debf09d31666cf1d875eeb2/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>e601d6f</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/408d902df26fd683deccb0ee78524084e2051ab2/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>408d902</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

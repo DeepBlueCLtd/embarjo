@@ -143,14 +143,21 @@ with <code>mapping-update</code> (REF-05).</li>
 <h2 id="climatology">Climatology</h2>
 <ul>
 <li id="REF-06" class="req"><p><a class="anchor" href="#REF-06" aria-label="Link to REF-06">#</a><strong>REF-06 [Incidental]</strong> Until the scientists&#39; climatology file is installed, a
-synthetic climatology stands in (version <code>synthetic-clim-1</code>), with variables
-<code>temperature</code> (°C) and <code>salinity</code> (unit <code>1</code>). For latitude φ, longitude λ and month m
-(1 to 12), on the 1° cell centres φc = ⌊φ⌋ + 0.5 and λc = ⌊λ⌋ + 0.5, with
-s = cos(2π (m − 8) / 12) × (1 if φ ≥ 0 else −1):</p>
+synthetic climatology stands in (version <code>synthetic-clim-2</code>), with variables
+<code>temperature</code> (°C) and <code>salinity</code> (unit <code>1</code>), and with depth levels (REF-21) at 0, 5,
+10, 20, 30, 50, 75, 100, 150, 200, 300 and 500 m. For latitude φ, longitude λ and
+month m (1 to 12), on the 1° cell centres φc = ⌊φ⌋ + 0.5 and λc = ⌊λ⌋ + 0.5, with
+s = cos(2π (m − 8) / 12) × (1 if φ ≥ 0 else −1), the surface values are:</p>
 <pre><code>temperature = round3(max(−1.8, 28 − 0.3 |φc| + 2.5 s + 0.4 sin(π λc / 60)))
 salinity    = round3(34.5 + 0.6 cos(π φc / 90) + 0.1 s)
 round3(x)   = ⌊1000 x + 0.5⌋ / 1000</code></pre>
-<p>Any other variable has no value. The month of a time is its UTC calendar month.</p>
+<p>and the values at the level L metres down, from those surface values:</p>
+<pre><code>temperature(L) = round3(4 + (temperature − 4) e^(−L / 200))
+salinity(L)    = round3(salinity + 0.3 (1 − e^(−L / 300)))</code></pre>
+<p>except that where φc &gt; 60 there is no value at a level below 100 m, as over a shallow
+sea. Any other variable has no value. The month of a time is its UTC calendar month.
+The environment that stands in for the service in a browser holds the same field, so
+that it answers in the same shape.</p>
 </li>
 <li id="REF-07" class="req"><p><a class="anchor" href="#REF-07" aria-label="Link to REF-07">#</a><strong>REF-07 [Required]</strong> <code>GET /collections/climatology</code> describes an OGC API EDR
 collection: <code>id</code>, <code>title</code>, the whole globe as its extent (and, where the climatology has
@@ -171,11 +178,13 @@ steps of 1 while at most east + 0.5, and <code>y</code> likewise from south to n
 axes <code>t</code>, <code>y</code>, <code>x</code>, values in that order.</li>
 <li><code>radius</code> and <code>trajectory</code>: REF-18 and REF-19.
 Malformed <code>coords</code> or <code>bbox</code> → 400 <code>InvalidParameter</code>; more than 500 000 cells
-(columns × rows × months) → 400 <code>TooLarge</code>.</li>
+(columns × rows × months) → 400 <code>TooLarge</code>. These are the shapes of a climatology
+without depth levels; one with levels, the synthetic field included, adds a <code>z</code> to
+each (REF-22).</li>
 </ul>
 </li>
-<li id="REF-20" class="req"><p><a class="anchor" href="#REF-20" aria-label="Link to REF-20">#</a><strong>REF-20 [Required]</strong> A climatology without depth levels is surface only: the synthetic
-field, and any installed file without them. Its collection describes no vertical
+<li id="REF-20" class="req"><p><a class="anchor" href="#REF-20" aria-label="Link to REF-20">#</a><strong>REF-20 [Required]</strong> A climatology without depth levels is surface only: an installed
+file without them (the synthetic field has levels, REF-06). Its collection describes no vertical
 extent, its answers have no <code>z</code> axis, and a query of any type that carries a <code>z</code>
 parameter, whatever its value (one level, a range, a list, or nothing), answers 400
 <code>InvalidParameter</code>; it is never answered with surface values. A <code>bbox</code> that is not
@@ -391,4 +400,4 @@ graticule is drawn by the client.</li>
 <td><code>httpScenario</code> (<a href="../conventions.html#http-scenarios">conventions</a>)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e601d6faf07037386debf09d31666cf1d875eeb2/docs/spec/reference-data/README.md"><code>docs/spec/reference-data/README.md</code></a> at <code>e601d6f</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/408d902df26fd683deccb0ee78524084e2051ab2/docs/spec/reference-data/README.md"><code>docs/spec/reference-data/README.md</code></a> at <code>408d902</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

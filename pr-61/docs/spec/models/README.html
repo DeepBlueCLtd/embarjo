@@ -232,7 +232,9 @@ file. The lookup is built once per build, worker run or command-line test: on it
 first use it reads the collection description, then one <code>cube</code> query per calendar
 month that the run&#39;s times cover (<code>datetime</code> set to that month&#39;s time from the
 description, <code>bbox</code> the west, south, east and north of the run&#39;s finite positions,
-<code>parameter-name</code> every listed parameter), keeps the answers, and serves every later
+<code>parameter-name</code> every listed parameter; and, where the description lists depth
+levels, one such query for each level in turn, <code>z</code> set to that level, so that no
+answer grows with the number of levels), keeps the answers, and serves every later
 lookup from them. A run in which nothing asks for climatology still reads it for the
 climatology comparison of a build (<a href="../import/README.html">import</a>, IMP-18), from the
 same copy.
@@ -282,4 +284,4 @@ used.</li>
 in chunk number <code>atChunk</code>, counting from 1, otherwise outputs zeros), <code>annotate</code> (outputs
 zeros and emits one annotation of type <code>type</code> per chunk), <code>packSum</code> (a multi-pack model:
 for each timeline row, the sum of every pack&#39;s aligned <code>input</code>, missing values skipped).</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/e601d6faf07037386debf09d31666cf1d875eeb2/docs/spec/models/README.md"><code>docs/spec/models/README.md</code></a> at <code>e601d6f</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/408d902df26fd683deccb0ee78524084e2051ab2/docs/spec/models/README.md"><code>docs/spec/models/README.md</code></a> at <code>408d902</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
