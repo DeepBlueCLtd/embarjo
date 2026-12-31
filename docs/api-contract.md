@@ -1,4 +1,4 @@
-# UUV Display Retrofit — API contract (draft v0.16)
+# UUV Display Retrofit — API contract (draft v0.17)
 
 **Status:** Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
@@ -9,7 +9,7 @@ our own implementation too.** The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to `docs/srd.md` v1.1.
 **Base URL:** `http://127.0.0.1:8743/` (fixed origin). All responses JSON unless stated.
-**API version:** reported in the landing page as `x-uuv-api-version: 0.16`.
+**API version:** reported in the landing page as `x-uuv-api-version: 0.17`.
 
 Items marked **[vendor]** are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked **[verify]** are details to confirm in the
@@ -190,15 +190,36 @@ client-side.
   `parameter-name` (default all) and, except as said for `trajectory`, `datetime`
   (default all 12 months) apply to each. A malformed or missing parameter is 400
   `InvalidParameter`; more than 500 000 values per parameter is 400 `TooLarge`.
-- **Surface only.** The collection has no depth axis: it describes no vertical extent,
-  and every answer is the surface value. A query of any type that carries the EDR
-  parameter `z`, in any form (one level, a range, a list, or empty), is 400
-  `InvalidParameter` with a description saying the collection is surface only; it is
-  never answered with surface values. A `bbox` of six numbers is refused in the same
-  way as any other malformed box. Depth levels are an open question until the
-  scientists' file arrives.
+- **Depth levels.** An installed climatology may have depth levels: metres below the
+  sea surface, positive down, unevenly spaced if the file is. The collection then lists
+  them under `extent.vertical` (`interval`, `values`, and `vrs` saying how to read them),
+  and every query takes the EDR parameter `z`:
+
+  | `z` | Levels answered |
+  |---|---|
+  | one depth (`z=65`) or a list (`z=0,10,65`) | for each depth, the nearest level; a depth exactly between two levels takes the deeper, and a depth above the shallowest level takes the shallowest |
+  | a range (`z=10/100`) | the levels from the first depth to the second, both included |
+  | left out | `cube` and `area`: every level. `position`, `radius` and `trajectory`: the shallowest level |
+
+  `cube` and `area` answer a `Grid` with a `z` axis, values by month, then level, then
+  south to north, then west to east; the 500 000 limit counts levels too. `position`,
+  `radius` and `trajectory` answer one level only, and name it: a `z` axis of one value
+  for `position`, and a `z` as the last member of each tuple for the other two
+  (`[x, y, z]`, `[t, x, y, z]`). A depth below the deepest level, a range holding no
+  level, a malformed `z` (the repeating form `R…` included) or more than one level for a
+  query that takes one is 400 `InvalidParameter`, and the description lists the levels.
+  A depth is never answered with another level's values without the answer saying so.
+- **Surface only.** A climatology without depth levels (the synthetic field, and any
+  file without them) describes no vertical extent and answers no `z` axis. There a query
+  of any type that carries `z`, in any form, is 400 `InvalidParameter` with a
+  description saying the collection is surface only. A `bbox` of six numbers is always
+  refused, as any other malformed box. The mock serves only the synthetic field, so it
+  is always surface only.
 - Models and the ingest-time comparison read the same collection through `cube`, once
-  per build (FR-27).
+  per build (FR-27), every level of it where it has levels. The comparison takes for
+  each reading the level nearest the reading's own depth (its `depth` parameter, in
+  metres), by the rule above; a reading below the deepest level, or with no depth, has
+  no climatology value (FR-67).
 - Reloaded after `climatology-install` without restarting the service (FR-16).
 - `503 ClimatologyUnavailable` when the installed file is missing, unreadable or changed
   since it was installed; no other field is served in its place. `system-status` lists
@@ -486,3 +507,9 @@ text and no SQLite or NetCDF file, so there `sql` and `netcdf` can answer only
 - **v0.16** (31 December 2026, owner's choice): a climatology query that carries `z` is
   refused with 400 `InvalidParameter` instead of being answered with surface values as
   though the depth had been applied (§2.8). The collection is stated to be surface only.
+- **v0.17** (31 December 2026, owner's choice; the details are proposals awaiting
+  sign-off and the scientists' file): a climatology may have depth levels (§2.8).
+  `climatology-install` accepts a file whose variables lie on a depth coordinate as well;
+  the collection lists the levels, every query type takes `z`, and a build compares each
+  reading with the level nearest its depth. A climatology without levels behaves as in
+  v0.16.

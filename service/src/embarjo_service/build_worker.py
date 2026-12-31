@@ -314,18 +314,38 @@ def scratch_path(out: Path) -> Path:
     return out.with_suffix(".stage")
 
 
+#: The parameter that gives a row's depth in metres below the surface (FR-67).
+DEPTH_PARAMETER = "depth"
+
+
 @dataclass
 class Derived:
-    """Climatology comparison columns to add to each slice (FR-12)."""
+    """Climatology comparison columns to add to each slice (FR-12).
+
+    Where the climatology has depth levels, each row is compared with the level nearest
+    its own depth (FR-67): the row's value of the parameter ``depth``, in metres below
+    the surface. A row with no depth, or a trip with no such parameter, has no
+    climatology value there; nothing is assumed to be at the surface."""
 
     #: (parameter, climatology variable, climatology column, anomaly column)
     columns: list[tuple[str, str, str, str]]
     source: BuildClimatology
 
     def add(self, rows: Rows) -> None:
+        if not self.columns:
+            return
+        try:
+            deep = self.source.levels is not None
+        except ClimatologyError as e:
+            raise BuildFailed(f"climatology unavailable: {e}") from e
+        depth = None
+        if deep:
+            depth = rows.numeric.get(DEPTH_PARAMETER)
+            if depth is None:
+                depth = np.full(len(rows), np.nan)
         for parameter, variable, c_name, a_name in self.columns:
             try:
-                clim = self.source(variable, rows.lat, rows.lon, rows.time)
+                clim = self.source(variable, rows.lat, rows.lon, rows.time, depth)
             except ClimatologyError as e:
                 raise BuildFailed(f"climatology unavailable: {e}") from e
             rows.numeric[c_name] = clim

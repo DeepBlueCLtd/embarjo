@@ -3,7 +3,7 @@
 // service/tests/test_spec_reference_data.py and the HTTP fixtures in test_spec_http.py
 // and test_spec_scenarios.py.
 import { parseMapping } from '../../../contracts/src/mapping.ts';
-import { climatologyValue } from '../../../mock/src/climatology.ts';
+import { climatologyValue, nearestLevel } from '../../../mock/src/climatology.ts';
 import { mappingVersion } from '../../../mock/src/core.ts';
 import { httpExchange, httpScenario } from '../../spec/mock.mjs';
 import { runSlice } from '../../spec/run.mjs';
@@ -21,6 +21,7 @@ runSlice(
       const v = climatologyValue(variable, lat, lon, month);
       return Number.isNaN(v) ? null : v;
     },
+    nearestLevel: ({ levels, depth }) => nearestLevel(levels, depth),
     httpExchange,
     httpScenario,
   },

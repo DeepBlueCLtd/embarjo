@@ -23,7 +23,7 @@ design that FR-13, FR-29, FR-30, FR-32, FR-33 and FR-35 had fixed moved to
 Awaiting sign-off.
 Pre-contract.
 **Owner:** project tech lead.
-**Related documents:** API contract `docs/api-contract.md` (v0.16);
+**Related documents:** API contract `docs/api-contract.md` (v0.17);
 decision records `docs/decisions/`; delivery plan `docs/delivery-plan.md`;
 verification and validation strategy `docs/vv-strategy.md`; design notes
 `docs/design-notes.md` (how the screen meets the requirements); `CONTRIBUTING.md`.
@@ -602,7 +602,11 @@ not settled until the mark is removed.
 - **FR-67 Climatology lookup and anomaly.** **[proposed]** The climatology value for a row is that
   of the grid cell whose centre is nearest the row's position, for the calendar month of
   the row's UTC time, with no interpolation in space or time. The anomaly is the
-  measured value minus the climatology value. Only surface monthly means are used.
+  measured value minus the climatology value. Where the climatology has depth levels, the
+  value is that of the level nearest the row's depth (a depth exactly between two levels
+  takes the deeper; a row below the deepest level, or with no depth, has no value), with
+  no interpolation in depth; a climatology without levels is taken as it is, whatever the
+  row's depth.
   _For the scientists to confirm (owner, 25 December 2026)._
 - **FR-68 Gaps.** At a file boundary, any step other than exactly the recorder
   interval (1 s) is reported as a gap (longer) or an overlap (shorter). In panels and
@@ -826,8 +830,10 @@ the requirements on testing:
   whether a filter may ever compare packs (today a filter tests one row, so it cannot).
 - Climatology variables and definitions, from the scientists, before Spike 8.
 - Climatology depth: the owner expects analysts to ask for horizontal slices through the
-  ocean on the map, but a climatology with depth levels is refused today (surface monthly
-  means only). To settle with the scientists' file.
+  ocean on the map. From 31 December 2026 a climatology with depth levels is accepted,
+  served by level and compared by nearest level (FR-67, decision record 0012), built
+  ahead of the scientists' file on a synthetic one. The map does not yet draw slices,
+  and the file's real shape and the lookup rule are still to settle with the scientists.
 - Still [proposed] after the owner's review of 25 December 2026: for the scientists,
   FR-67 and FR-72; for the customer once real files arrive, FR-69; for real data and
   hardware, FR-73, FR-75, FR-76 and FR-80; for the analysts, FR-77.

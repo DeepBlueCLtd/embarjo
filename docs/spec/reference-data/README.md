@@ -64,7 +64,8 @@ The default mapping, for the synthetic demo sensor packs (every pack carries the
 
   Any other variable has no value. The month of a time is its UTC calendar month.
 - **REF-07 [Required]** `GET /collections/climatology` describes an OGC API EDR
-  collection: `id`, `title`, the whole globe as its extent, the 12 month times
+  collection: `id`, `title`, the whole globe as its extent (and, where the climatology has
+  depth levels, its vertical extent, REF-21), the 12 month times
   (`2000-MM-15T00:00:00Z`) as its temporal values, `x-uuv-climatology-version`,
   `data_queries` `position`, `radius`, `area`, `cube` and `trajectory`, in that order, `parameter_names` (each with its unit
   symbol and title) and `output_formats: ["CoverageJSON"]`.
@@ -80,13 +81,47 @@ The default mapping, for the synthetic demo sensor packs (every pack carries the
   - `radius` and `trajectory`: REF-18 and REF-19.
   Malformed `coords` or `bbox` → 400 `InvalidParameter`; more than 500 000 cells
   (columns × rows × months) → 400 `TooLarge`.
-- **REF-20 [Required]** The collection is surface only. It describes no vertical
-  extent, and a query of any type that carries a `z` parameter, whatever its value (one
-  level, a range, a list, or nothing), answers 400 `InvalidParameter`; it is never
-  answered with surface values. A `bbox` that is not exactly four numbers, six included,
-  is malformed (REF-08). The wording of the description is **[Incidental]**, save that
-  it says the collection is surface only. Whether a climatology may ever have depth
-  levels is open (OQ-23).
+- **REF-20 [Required]** A climatology without depth levels is surface only: the synthetic
+  field, and any installed file without them. Its collection describes no vertical
+  extent, its answers have no `z` axis, and a query of any type that carries a `z`
+  parameter, whatever its value (one level, a range, a list, or nothing), answers 400
+  `InvalidParameter`; it is never answered with surface values. A `bbox` that is not
+  exactly four numbers, six included, is always malformed (REF-08). The wording of the
+  description is **[Incidental]**, save that it says the collection is surface only.
+- **REF-21 [Required]** A climatology with depth levels (REF-13) has an ascending list of
+  levels, each a depth in metres below the sea surface, positive down; they need not be
+  evenly spaced. The **level for a depth** d is found so:
+
+  1. d is missing, or greater than the deepest level: there is no level, and so no value;
+  2. otherwise the level nearest d; if two are equally near, the deeper; a depth above
+     the shallowest level (a negative one included) therefore takes the shallowest.
+
+  Nothing is worked out between levels. Whether a depth just below the deepest level
+  should take that level, and whether values should be interpolated between levels, are
+  open (OQ-23).
+
+  The collection lists `extent.vertical`: `interval` `[[shallowest, deepest]]`, `values`
+  (every level, ascending) and `vrs`, a sentence saying the values are depths below the
+  sea surface in metres, positive down (its wording **[Incidental]**).
+- **REF-22 [Required]** On a climatology with depth levels, every query takes `z`:
+  - one depth, or several separated by commas: the level for each depth (REF-21),
+    without repeats, ascending;
+  - `min/max`: the levels from min to max, both included;
+  - absent: every level for `cube` and `area`; the shallowest level for `position`,
+    `radius` and `trajectory`.
+
+  400 `InvalidParameter` when a part is not a plain decimal number (an empty `z` and the
+  repeating form beginning `R` included), a range has min above max or more than two
+  parts or holds no level, a depth has no level, or more than one level results for
+  `position`, `radius` or `trajectory`. The description lists the levels (its wording
+  **[Incidental]**).
+
+  `cube` and `area` answer a `Grid` with a `z` axis between `y` and `t`, range axes `t`,
+  `z`, `y`, `x`, values in that order; the 500 000 limit of REF-08 counts columns × rows
+  × months × levels. `position` adds a `z` axis holding its one level. `radius` tuples
+  are `[x, y, z]` and `trajectory` tuples `[t, x, y, z]`, with coordinates named to
+  match, z being the one level. Every value is the file's own at that level, month and
+  cell, `null` where the file has none.
 - **REF-18 [Required]** `radius?coords=POINT(lon lat)&within=d&within-units=u` answers
   the cells whose centre is at most the distance d from the place. `within` is a plain
   decimal number above zero; `within-units` is `km` (1000 m), `m` or `nmi` (1852 m);
@@ -154,7 +189,8 @@ The default mapping, for the synthetic demo sensor packs (every pack carries the
   - it has a `time` coordinate whose values decode to dates, or an integer `month`
     coordinate, holding the 12 calendar months once each (in any order, any year);
   - every climatology variable the mapping in force names is a numeric variable on
-    exactly time (or month) × latitude × longitude, with a `units` attribute equal to the
+    exactly time (or month) × latitude × longitude, or, in a file with depth levels
+    (below), on exactly those and depth, with a `units` attribute equal to the
     unit of each parameter naming it, where spellings in this table count as the same
     unit:
 
@@ -165,8 +201,19 @@ The default mapping, for the synthetic demo sensor packs (every pack carries the
   - it serves at least one variable, and its served variables hold at most 20 000 000
     values in all **[Open]** (OQ-24).
 
-  Variables with other dimensions are not served; a file whose mapped variable has a
-  depth dimension is refused **[Open]** (OQ-23). The wording of reasons is
+  A file **has depth levels** when it has a depth coordinate (named `depth`, `deptht`,
+  `lev`, `level` or `z`, any case, or with attribute `axis` `Z` or `standard_name`
+  `depth`) and at least one numeric variable on exactly time × depth × latitude ×
+  longitude, in any order. Then it is valid only if, as well, the depth coordinate is
+  one-dimensional, its `units` are metres (`m`, `meter`, `meters`, `metre`, `metres`),
+  its attribute `positive` is not `up`, and its values are without missing values, none
+  below zero and none repeated; they may be in any order and unevenly spaced. Depths are
+  never converted or turned over. In such a file only the variables on all four
+  dimensions are served; a mapped variable without the depth dimension is a reason for
+  refusal. The names a depth coordinate may go by, and whether a file may mix variables
+  with and without depth, are **[Open]** (OQ-23) until a real file is seen.
+
+  Variables with other dimensions are not served. The wording of reasons is
   **[Incidental]**.
 - **REF-14 [Required]** The version of an installed file is its name without extension,
   lower-cased with each run of characters other than `a`–`z` and `0`–`9` replaced by one
@@ -175,7 +222,7 @@ The default mapping, for the synthetic demo sensor packs (every pack carries the
   same version. The file is copied into the user data folder and served from the next
   request on, without a restart; the previous installed copy is removed. Served values
   are the file's own, at the stored cell centres, ordered as in REF-13 (months 1–12, axes
-  ascending): a lookup takes the nearest cell centre (a position exactly between two
+  ascending, depth levels ascending where the file has them): a lookup takes the nearest cell centre (a position exactly between two
   centres takes the larger coordinate), not-a-number (JSON `null`) where the file has no
   value or the position is more than half a cell beyond the grid. The collection's
   extent is the grid's outer cell edges; its title names the version; each parameter's
