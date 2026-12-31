@@ -40,6 +40,7 @@ guided tours teach the screen; this guide explains the work.
 ## Datasets, rebuilds and models
 
 - **Load data** opens the **Datasets browser**. It lists every trip with two states: whether it is **loaded** for this session, and its build state (current, partial, stale, building, failed, or deleted with annotations retained). Only loaded datasets appear in a context's dataset list; **Load** adds one, and the first one loaded opens in Context A. Choose a row for its details and to rebuild, relabel or delete it.
+- On the **Map**, Settings offers a climatology overlay (temperature or salinity) for the month at the start of the window. If the installed climatology has depth levels, a second list beside it chooses the depth drawn; it starts at the shallowest.
 - A **stale** dataset was built with a superseded model, climatology, mapping or format. It stays viewable; you choose **Rebuild now** or later. Nothing is rebuilt silently.
 - If a model fails during a build, you choose to **keep** the partial build or **discard** it.
 - A **cold start** reruns the models from a chosen time with their state reset, stored as a run variant you can select per context.

@@ -60,7 +60,8 @@ flowchart LR
   does; a rebuild then compares at depth.
 - The mock serves only the synthetic surface field, so depth levels are exercised on
   the service (and on the service in the browser), not on the mock.
-- The analyst client does not use `z` yet: no panel draws a slice.
+- The map's climatology overlay asks for one level, which the analyst chooses from the
+  levels the collection lists. Nothing else in the analyst client uses `z`.
 
 ## To confirm with the scientists
 

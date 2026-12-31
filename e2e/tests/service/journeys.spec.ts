@@ -6,7 +6,7 @@
 import { appendFileSync, cpSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { modelCli } from '../../service/harness';
+import { execute, modelCli, syntheticDepthClimatology } from '../../service/harness';
 import {
   addPanel,
   annotateSelection,
@@ -279,4 +279,59 @@ test('back up the user data folder with the browser data in it, lose both, resto
   expect(errors).toEqual([]);
   await context.close();
   rmSync(backup, { recursive: true, force: true });
+});
+
+test('a climatology with depth levels: the map draws the level the analyst chooses [V-06] [FR-35] [FR-12] [FR-16]', async ({
+  page,
+  backend,
+}) => {
+  const errors = watchErrors(page);
+  await openWithDemo(page);
+  const service = backend.service()!;
+  // The scientist installs a climatology that has depth levels (SYNTHETIC, 0 to 500 m).
+  const installed = await execute(service.origin, 'climatology-install', {
+    path: syntheticDepthClimatology(service.userData),
+  });
+  expect(installed.ok, JSON.stringify(installed)).toBe(true);
+
+  await openTrip(page, SHORT);
+  await addPanel(page, 'Map');
+  const map = page.locator('.map-panel');
+  await page
+    .locator('.panel', { has: map })
+    .getByRole('button', { name: /Settings/ })
+    .click();
+  await expect(map.getByLabel('Climatology depth')).toHaveCount(0);
+  const surface = page.waitForRequest((r) => /climatology\/cube\?.*z=0(&|$)/.test(r.url()));
+  await map.getByLabel('Climatology overlay').selectOption('temperature');
+  await surface;
+  // The levels offered are the climatology's own, shallowest first and chosen.
+  const depth = map.getByLabel('Climatology depth');
+  await expect(depth.locator('option')).toHaveText([
+    'at 0 m',
+    'at 5 m',
+    'at 10 m',
+    'at 20 m',
+    'at 30 m',
+    'at 50 m',
+    'at 75 m',
+    'at 100 m',
+    'at 150 m',
+    'at 200 m',
+    'at 300 m',
+    'at 500 m',
+  ]);
+  await expect(depth).toHaveValue('0');
+  const legend = map.locator('.map-legend.clim');
+  await expect(legend).toContainText('Climatology temperature at 0 m');
+  const warmest = async () => Number(await legend.locator('span').nth(3).innerText());
+  const atSurface = await warmest();
+
+  const deep = page.waitForRequest((r) => /climatology\/cube\?.*z=200(&|$)/.test(r.url()));
+  await depth.selectOption('200');
+  await deep;
+  await expect(legend).toContainText('Climatology temperature at 200 m');
+  // The synthetic field cools with depth, so the slice drawn is a different one.
+  await expect.poll(warmest).toBeLessThan(atSurface);
+  expect(errors).toEqual([]);
 });

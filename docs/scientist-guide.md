@@ -136,7 +136,8 @@ uv run embarjo-model climatology-install climatology/new-climatology.nc
 ```
 
 The file must hold, for every climatology variable the mapping names, monthly values on
-time × latitude × longitude (no depth), in the parameter's unit (spellings such as
+time × latitude × longitude, or on time × depth × latitude × longitude with depths in
+metres below the surface (positive down, any spacing), in the parameter's unit (spellings such as
 `degC` for `°C` are accepted); a regular latitude/longitude grid (0–360 longitudes are
 fine); and the 12 calendar months once each. The app keeps its own copy in
 `climatology/` and serves it at once, without a restart.

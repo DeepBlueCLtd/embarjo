@@ -171,19 +171,39 @@ export async function getBasemap(
 }
 
 export interface Coverage {
-  domain: { axes: { x: { values: number[] }; y: { values: number[] }; t: { values: string[] } } };
+  domain: {
+    axes: {
+      x: { values: number[] };
+      y: { values: number[] };
+      /** The depth levels answered, where the climatology has them. */
+      z?: { values: number[] };
+      t: { values: string[] };
+    };
+  };
   ranges: Record<string, { shape: number[]; values: (number | null)[] }>;
 }
+/**
+ * The climatology's cells over a box for one parameter and time. `depth` asks for the
+ * level nearest that depth (metres); leave it out for a climatology without depth
+ * levels, which refuses one (contract §2.8).
+ */
 export const climatologyCube = (
   bbox: [number, number, number, number],
   parameter: string,
   datetime: string,
+  depth: number | null = null,
 ) =>
   getJson<Coverage>('/collections/climatology/cube', {
     bbox: bbox.join(','),
     'parameter-name': parameter,
     datetime,
+    ...(depth === null ? {} : { z: String(depth) }),
   });
+
+/** The climatology's depth levels in metres, shallowest first; none when it is surface only. */
+export const climatologyLevels = async (): Promise<number[]> =>
+  (await getJson<{ extent?: { vertical?: { values?: number[] } } }>('/collections/climatology'))
+    .extent?.vertical?.values ?? [];
 
 /** Columns decoded from Arrow: times in epoch seconds; numbers with NaN for missing. */
 export interface Columns {

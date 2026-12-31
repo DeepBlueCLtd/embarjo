@@ -19,7 +19,8 @@ import { Circle as CircleStyle, Fill, Stroke, Style, Text } from 'ol/style';
 import { transform } from 'ol/proj';
 import 'ol/ol.css';
 import type { Geometry } from '@embarjo/contracts';
-import { climatologyCube, getBasemap } from '../../api/api';
+import { climatologyCube, climatologyLevels, getBasemap } from '../../api/api';
+import { depthToAsk, heatmapCells } from './heatmap';
 import { contiguousRuns, useContextData } from '../../data/dataLayer';
 import { keepPacks, packColour, shownPacks, usePacks } from '../common/packs';
 import { usePanelExport } from '../../shell/png';
@@ -53,6 +54,8 @@ interface MapSettings {
   track: boolean;
   annotations: boolean;
   climatology: 'off' | 'temperature' | 'salinity';
+  /** The depth level of the climatology overlay, in metres; null is the shallowest. */
+  climatologyDepth: number | null;
   colourBy: string | null;
   /** The sensor pack whose track and values are drawn; null is the first in id order. */
   pack: string | null;
@@ -63,6 +66,7 @@ const DEFAULTS: MapSettings = {
   track: true,
   annotations: true,
   climatology: 'off',
+  climatologyDepth: null,
   colourBy: null,
   pack: null,
 };
@@ -150,6 +154,9 @@ function MapPanel({ panelId, contextId }: PanelProps) {
   const [drawing, setDrawing] = useState(false);
   const [gl] = useState(webglAvailable);
   const [climRange, setClimRange] = useState<[number, number] | null>(null);
+  /** The installed climatology's depth levels; none when it is surface only. */
+  const [climLevels, setClimLevels] = useState<number[] | null>(null);
+  const climDepth = climLevels ? depthToAsk(climLevels, settings.climatologyDepth ?? null) : null;
   const midLat = dataset?.bbox ? (dataset.bbox[1] + dataset.bbox[3]) / 2 : 0;
   const projection: ProjectionId = settings.projection ?? autoProjection(midLat);
   // Every pack rides on the same vehicle, so the map draws one pack's track (FR-05).
@@ -468,7 +475,7 @@ function MapPanel({ panelId, contextId }: PanelProps) {
     const src = layers.current.clim;
     if (!src) return;
     src.clear();
-    if (settings.climatology === 'off' || !dataset?.bbox || !window) return;
+    if (settings.climatology === 'off' || !dataset?.bbox || !window || !climLevels) return;
     const [w, s, e, n] = dataset.bbox;
     const bbox: [number, number, number, number] = [
       Math.floor(w) - 3,
@@ -481,34 +488,22 @@ function MapPanel({ panelId, contextId }: PanelProps) {
       bbox,
       settings.climatology,
       new Date(window[0] * 1000).toISOString().replace('.000Z', 'Z'),
+      climDepth,
     )
       .then((cov) => {
         if (cancelled) return;
-        const xs = cov.domain.axes.x.values;
-        const ys = cov.domain.axes.y.values;
-        const vals = cov.ranges[settings.climatology]?.values ?? [];
-        const ex = extent(vals.map((v) => v ?? NaN));
+        const cells = heatmapCells(cov, settings.climatology);
+        const ex = extent(cells.map((c) => c.value));
+        setClimRange(ex);
         if (!ex) return;
         const t = tf(projection);
-        const feats: Feature[] = [];
-        ys.forEach((y, j) =>
-          xs.forEach((x, i) => {
-            const v = vals[j * xs.length + i];
-            if (v == null) return;
-            const ring: [number, number][] = [
-              [x - 0.5, y - 0.5],
-              [x + 0.5, y - 0.5],
-              [x + 0.5, y + 0.5],
-              [x - 0.5, y + 0.5],
-              [x - 0.5, y - 0.5],
-            ];
-            const f = new Feature(new Polygon([ring.map(t)]));
-            f.set('colour', viridis((v - ex[0]) / (ex[1] - ex[0] || 1)));
-            feats.push(f);
+        src.addFeatures(
+          cells.map((c) => {
+            const f = new Feature(new Polygon([c.ring.map(t)]));
+            f.set('colour', viridis((c.value - ex[0]) / (ex[1] - ex[0] || 1)));
+            return f;
           }),
         );
-        src.addFeatures(feats);
-        setClimRange(ex);
       })
       .catch((err: Error) =>
         useStore.getState().notify('error', `Climatology failed: ${err.message}`),
@@ -517,7 +512,22 @@ function MapPanel({ panelId, contextId }: PanelProps) {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settings.climatology, dataset?.bbox, window?.[0], projection, theme]);
+  }, [settings.climatology, climLevels, climDepth, dataset?.bbox, window?.[0], projection, theme]);
+
+  // The depth levels of the climatology in use, read when the overlay is switched on and
+  // again when the trip in view changes or is marked stale (as an install marks it).
+  const overlay = settings.climatology !== 'off';
+  const builtOn = `${ctx?.dataset} ${feature?.properties.climatology_version} ${feature?.properties.stale}`;
+  useEffect(() => {
+    if (!overlay) return;
+    let cancelled = false;
+    climatologyLevels()
+      .then((levels) => !cancelled && setClimLevels(levels))
+      .catch(() => !cancelled && setClimLevels([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [overlay, builtOn]);
 
   // Draw an area to select (FR-45).
   useEffect(() => {
@@ -605,6 +615,19 @@ function MapPanel({ panelId, contextId }: PanelProps) {
             <option value="temperature">Climatology: temperature</option>
             <option value="salinity">Climatology: salinity</option>
           </select>
+          {settings.climatology !== 'off' && climDepth !== null && (
+            <select
+              value={String(climDepth)}
+              onChange={(e) => set({ climatologyDepth: Number(e.target.value) })}
+              aria-label="Climatology depth"
+            >
+              {climLevels!.map((level) => (
+                <option key={level} value={String(level)}>
+                  at {level} m
+                </option>
+              ))}
+            </select>
+          )}
         </span>
         <ParameterPicker
           label="Colour"
@@ -659,7 +682,10 @@ function MapPanel({ panelId, contextId }: PanelProps) {
         )}
         {settings.climatology !== 'off' && climRange && (
           <div className="colour-bar map-legend clim">
-            <span>Climatology {settings.climatology}</span>
+            <span>
+              Climatology {settings.climatology}
+              {climDepth !== null && ` at ${climDepth} m`}
+            </span>
             <span>{tickLabel(climRange[0])}</span>
             <span className="ramp" />
             <span>{tickLabel(climRange[1])}</span>

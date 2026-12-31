@@ -832,8 +832,8 @@ the requirements on testing:
 - Climatology depth: the owner expects analysts to ask for horizontal slices through the
   ocean on the map. From 31 December 2026 a climatology with depth levels is accepted,
   served by level and compared by nearest level (FR-67, decision record 0012), built
-  ahead of the scientists' file on a synthetic one. The map does not yet draw slices,
-  and the file's real shape and the lookup rule are still to settle with the scientists.
+  ahead of the scientists' file on a synthetic one. The map's climatology overlay draws
+  the level the analyst chooses. The file's real shape and the lookup rule are still to settle with the scientists.
 - Still [proposed] after the owner's review of 25 December 2026: for the scientists,
   FR-67 and FR-72; for the customer once real files arrive, FR-69; for real data and
   hardware, FR-73, FR-75, FR-76 and FR-80; for the analysts, FR-77.

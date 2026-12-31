@@ -129,6 +129,20 @@ export function modelCli(service: Service, args: string[]): CliResult {
   }
 }
 
+/**
+ * Write the SYNTHETIC climatology file that has depth levels (the verification
+ * environment's, `tools/pyodide/synthetic_netcdf.py --depth`) and return its path.
+ */
+export function syntheticDepthClimatology(folder: string): string {
+  const out = join(folder, 'synthetic-depth-climatology.nc');
+  execFileSync(
+    exe('python'),
+    [join(REPO, 'tools', 'pyodide', 'synthetic_netcdf.py'), '--depth', out],
+    { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'], timeout: 120_000 },
+  );
+  return out;
+}
+
 /** The service's and the build worker's log files, for a failing test's report. */
 export function serviceLog(userData: string): string {
   return ['service.log', 'build-worker.log']

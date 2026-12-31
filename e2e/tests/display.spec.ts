@@ -219,6 +219,9 @@ test('a whole session asks nothing of any other computer [V-06] [NFR-04]', async
     .click();
   await map.getByLabel('Climatology overlay').selectOption('temperature');
   await expect(map.locator('.map-status')).not.toContainText('loading');
+  // The synthetic climatology is surface only: a legend, and no depth to choose.
+  await expect(map.locator('.map-legend.clim')).toContainText('Climatology temperature');
+  await expect(map.getByLabel('Climatology depth')).toHaveCount(0);
   await addPanel(page, 'Timeline');
   await pickParams(page, 'timeline-params', [/^Temperature/]);
   await addPanel(page, 'Statistics');
