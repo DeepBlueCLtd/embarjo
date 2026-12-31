@@ -231,7 +231,11 @@ once (WSP-05). The <strong>status footer</strong> is last (WSP-17). The dock of 
 rest. There is one layout only. The screen is the size of the window and never
 scrolls as a whole, whatever its parts hold: a part with more than fits (the rail,
 the time strip, a list or pane of the Datasets browser) scrolls in its own box, so
-every part&#39;s controls stay reachable without scrolling the screen.</li>
+every part&#39;s controls stay reachable without scrolling the screen. The screen is as
+tall as the visible part of the window (where a browser&#39;s own bars come and go, the
+height with them showing), so the time strip and the status footer are always in
+view; when height is short the dock and the rail give way first, and a time strip
+taller than about a third of the screen scrolls its lanes <strong>[Incidental]</strong>.</li>
 </ul>
 <h2 id="fixtures">Fixtures</h2>
 <table>
@@ -262,4 +266,4 @@ every part&#39;s controls stay reachable without scrolling the screen.</li>
 <td><code>nextAnnotation(windowStart, position, starts, direction)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/5d80747956a98186defdccdcdf62ece8cf45877d/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>5d80747</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/a132d36559e03d7b06fc78b6c3b8ac7f48cafb26/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>a132d36</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
