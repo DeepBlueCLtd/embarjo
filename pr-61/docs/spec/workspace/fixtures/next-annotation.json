@@ -1,0 +1,90 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "nextAnnotation",
+  "description": "Jump the cursor to the next or previous annotation start (WSP-06) in the first context, whose window is `[windowStart, windowStart + 500]`. The result is the new replay position.",
+  "cases": [
+    {
+      "id": "NA-01",
+      "rules": [
+        "WSP-06"
+      ],
+      "status": "required",
+      "title": "Next annotation after the cursor",
+      "given": {
+        "windowStart": 1000,
+        "position": 0,
+        "starts": [
+          1010,
+          1100,
+          1300
+        ],
+        "direction": 1
+      },
+      "expect": {
+        "result": 10
+      }
+    },
+    {
+      "id": "NA-02",
+      "rules": [
+        "WSP-06"
+      ],
+      "status": "required",
+      "title": "Previous annotation before the cursor",
+      "given": {
+        "windowStart": 1000,
+        "position": 200,
+        "starts": [
+          1010,
+          1100,
+          1300
+        ],
+        "direction": -1
+      },
+      "expect": {
+        "result": 100
+      }
+    },
+    {
+      "id": "NA-03",
+      "rules": [
+        "WSP-06"
+      ],
+      "status": "required",
+      "title": "Annotations within half a second of the cursor are skipped",
+      "given": {
+        "windowStart": 1000,
+        "position": 10,
+        "starts": [
+          1010,
+          1010.4,
+          1100
+        ],
+        "direction": 1
+      },
+      "expect": {
+        "result": 100
+      }
+    },
+    {
+      "id": "NA-04",
+      "rules": [
+        "WSP-06"
+      ],
+      "status": "required",
+      "title": "Annotations outside the window are ignored; no target leaves the cursor",
+      "given": {
+        "windowStart": 1000,
+        "position": 50,
+        "starts": [
+          900,
+          1600
+        ],
+        "direction": 1
+      },
+      "expect": {
+        "result": 50
+      }
+    }
+  ]
+}

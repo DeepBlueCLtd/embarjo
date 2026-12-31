@@ -1,0 +1,81 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "groupFiles",
+  "description": "groupFiles(names): trip files grouped by pack id (packs in alphabetical order), each sequence ordered by its number; other names ignored. expect.result maps pack id to file names.",
+  "cases": [
+    {
+      "id": "FN-01",
+      "rules": [
+        "IMP-01",
+        "IMP-02"
+      ],
+      "status": "required",
+      "title": "Two packs, numeric order",
+      "given": {
+        "names": [
+          "NAV_10.csv",
+          "ctd_0001.csv",
+          "NAV_2.csv",
+          "CTD_0002.csv",
+          "readme.txt",
+          "nav_1.CSV"
+        ]
+      },
+      "expect": {
+        "result": {
+          "ctd": [
+            "ctd_0001.csv",
+            "CTD_0002.csv"
+          ],
+          "nav": [
+            "nav_1.CSV",
+            "NAV_2.csv",
+            "NAV_10.csv"
+          ]
+        }
+      }
+    },
+    {
+      "id": "FN-02",
+      "rules": [
+        "IMP-01"
+      ],
+      "status": "required",
+      "title": "Names that are not trip files",
+      "given": {
+        "names": [
+          "1ctd_1.csv",
+          "ctd-1.csv",
+          "ctd_1.csv.bak",
+          "ctd_.csv",
+          "ct d_1.csv"
+        ]
+      },
+      "expect": {
+        "result": {}
+      }
+    },
+    {
+      "id": "FN-03",
+      "rules": [
+        "IMP-01"
+      ],
+      "status": "required",
+      "title": "Digits in the pack id",
+      "given": {
+        "names": [
+          "adcp2_3.csv",
+          "adcp2_1.csv"
+        ]
+      },
+      "expect": {
+        "result": {
+          "adcp2": [
+            "adcp2_1.csv",
+            "adcp2_3.csv"
+          ]
+        }
+      }
+    }
+  ]
+}

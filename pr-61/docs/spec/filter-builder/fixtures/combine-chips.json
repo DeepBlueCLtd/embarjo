@@ -1,0 +1,257 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "combineChips",
+  "description": "combineChips(chips, contextId): the filter sent for a context, or null for none. expect.result is the expression or null.",
+  "cases": [
+    {
+      "id": "CB-01",
+      "rules": [
+        "FB-20"
+      ],
+      "status": "required",
+      "title": "No chips",
+      "given": {
+        "chips": [],
+        "contextId": "ctx-a"
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "CB-02",
+      "rules": [
+        "FB-20"
+      ],
+      "status": "required",
+      "title": "Only another context's chips",
+      "given": {
+        "chips": [
+          {
+            "id": "c2",
+            "context": "ctx-b",
+            "label": "c2",
+            "expr": {
+              "op": "=",
+              "args": [
+                {
+                  "property": "label"
+                },
+                "calm"
+              ]
+            },
+            "enabled": true,
+            "source": "builder"
+          }
+        ],
+        "contextId": "ctx-a"
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "CB-03",
+      "rules": [
+        "FB-20"
+      ],
+      "status": "required",
+      "title": "One enabled chip is sent as is",
+      "given": {
+        "chips": [
+          {
+            "id": "c1",
+            "context": "ctx-a",
+            "label": "c1",
+            "expr": {
+              "op": ">",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                20
+              ]
+            },
+            "enabled": true,
+            "source": "builder"
+          },
+          {
+            "id": "c2",
+            "context": "ctx-b",
+            "label": "c2",
+            "expr": {
+              "op": "=",
+              "args": [
+                {
+                  "property": "label"
+                },
+                "calm"
+              ]
+            },
+            "enabled": true,
+            "source": "builder"
+          },
+          {
+            "id": "c3",
+            "context": "ctx-a",
+            "label": "c3",
+            "expr": {
+              "op": "isNull",
+              "args": [
+                {
+                  "property": "temp"
+                }
+              ]
+            },
+            "enabled": false,
+            "source": "builder"
+          }
+        ],
+        "contextId": "ctx-a"
+      },
+      "expect": {
+        "result": {
+          "op": ">",
+          "args": [
+            {
+              "property": "depth"
+            },
+            20
+          ]
+        }
+      }
+    },
+    {
+      "id": "CB-04",
+      "rules": [
+        "FB-20"
+      ],
+      "status": "required",
+      "title": "Several chips AND together in order; disabled skipped",
+      "given": {
+        "chips": [
+          {
+            "id": "c1",
+            "context": "ctx-a",
+            "label": "c1",
+            "expr": {
+              "op": ">",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                20
+              ]
+            },
+            "enabled": true,
+            "source": "builder"
+          },
+          {
+            "id": "c2",
+            "context": "ctx-b",
+            "label": "c2",
+            "expr": {
+              "op": "=",
+              "args": [
+                {
+                  "property": "label"
+                },
+                "calm"
+              ]
+            },
+            "enabled": true,
+            "source": "builder"
+          },
+          {
+            "id": "c3",
+            "context": "ctx-a",
+            "label": "c3",
+            "expr": {
+              "op": "isNull",
+              "args": [
+                {
+                  "property": "temp"
+                }
+              ]
+            },
+            "enabled": false,
+            "source": "builder"
+          },
+          {
+            "id": "c4",
+            "context": "ctx-a",
+            "label": "c4",
+            "expr": {
+              "op": "=",
+              "args": [
+                {
+                  "property": "label"
+                },
+                "calm"
+              ]
+            },
+            "enabled": true,
+            "source": "slider"
+          }
+        ],
+        "contextId": "ctx-a"
+      },
+      "expect": {
+        "result": {
+          "op": "and",
+          "args": [
+            {
+              "op": ">",
+              "args": [
+                {
+                  "property": "depth"
+                },
+                20
+              ]
+            },
+            {
+              "op": "=",
+              "args": [
+                {
+                  "property": "label"
+                },
+                "calm"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "CB-05",
+      "rules": [
+        "FB-20"
+      ],
+      "status": "required",
+      "title": "Disabled chip only",
+      "given": {
+        "chips": [
+          {
+            "id": "c3",
+            "context": "ctx-a",
+            "label": "c3",
+            "expr": {
+              "op": "isNull",
+              "args": [
+                {
+                  "property": "temp"
+                }
+              ]
+            },
+            "enabled": false,
+            "source": "builder"
+          }
+        ],
+        "contextId": "ctx-a"
+      },
+      "expect": {
+        "result": null
+      }
+    }
+  ]
+}
