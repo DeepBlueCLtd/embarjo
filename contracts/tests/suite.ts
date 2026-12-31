@@ -913,6 +913,26 @@ export function defineContractTests(target: Target): void {
       expect(cov.type).toBe('Coverage');
       expect(cov.ranges.temperature.values).toHaveLength(12);
     });
+    test('[FR-12] climatology EDR is surface only: any query that names a depth is refused, not answered with surface values', async () => {
+      const at = '/collections/climatology';
+      for (const q of [
+        'position?coords=POINT(-16 48)&z=100',
+        'radius?coords=POINT(-16 48)&within=100&within-units=km&z=100',
+        'area?coords=POLYGON((-17 47,-15 47,-15 49,-17 49,-17 47))&z=0/100',
+        'cube?bbox=-17,47,-15,49&z=0',
+        'cube?bbox=-17,47,-15,49&z=',
+        'cube?bbox=-17,47,0,-15,49,100',
+        'trajectory?coords=LINESTRING(-17 47,-15 49)&datetime=2000-01-15T00:00:00Z&z=10,20',
+      ]) {
+        const res = await c.send('GET', `${at}/${q}`);
+        expect(res.status, q).toBe(400);
+        const body = await res.json();
+        expect(body.code, q).toBe('InvalidParameter');
+        if (q.includes('z=')) expect(body.description, q).toMatch(/surface/);
+      }
+      const meta = await c.getJson(at);
+      expect(meta.extent.vertical).toBeUndefined();
+    });
     test('[FR-12] climatology EDR radius: the cells whose centre is within the distance, south to north then west to east', async () => {
       const meta = await c.getJson('/collections/climatology');
       expect(Object.keys(meta.data_queries)).toEqual([

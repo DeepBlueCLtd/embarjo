@@ -128,6 +128,8 @@ service's reply, and the answer drawn. It is laid out for a phone first.
 
 - The request box can be edited by hand and sent, to try anything: a malformed box, an
   unknown parameter, months that run over the year end.
+- The climatology is surface only, and the page says so: no query takes a depth. A `z`
+  added to a request by hand is refused by the service, not answered with surface values.
 - Under each reply is the service's own trace event for the request (contract §9), as
   evidence that the answer came from the service's route.
 - The coastline is read from the service's basemap collection, and the dashed box is the

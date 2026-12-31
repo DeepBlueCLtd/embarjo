@@ -30,7 +30,13 @@ function months(datetime: string | null): number[] {
   return out;
 }
 
+/** The collection has no depth axis (REF-20): a query that names one is refused. */
+const SURFACE_ONLY = 'z is not accepted: the climatology is surface only and has no depth levels';
+
+/** The parameters a query asks for; every query type comes through here, so a depth is
+ * refused here too. */
 function params(url: URL): string[] {
+  if (url.searchParams.has('z')) throw new HttpError(400, 'InvalidParameter', SURFACE_ONLY);
   const p = url.searchParams.get('parameter-name');
   const names = p ? p.split(',') : Object.keys(CLIMATOLOGY_VARIABLES);
   for (const n of names)
@@ -333,7 +339,11 @@ export function registerReference(router: Router, core: MockCore): void {
   router.add('GET', '/collections/climatology/cube', (_r, _p, url) => {
     const bbox = (url.searchParams.get('bbox') ?? '').split(',').map(Number);
     if (bbox.length !== 4 || bbox.some(Number.isNaN))
-      throw new HttpError(400, 'InvalidParameter', 'bbox must be west,south,east,north');
+      throw new HttpError(
+        400,
+        'InvalidParameter',
+        'bbox must be west,south,east,north: four numbers, no depths',
+      );
     return json(
       grid(
         bbox as [number, number, number, number],

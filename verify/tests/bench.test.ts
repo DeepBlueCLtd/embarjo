@@ -145,6 +145,17 @@ describe('EDR query bench in the browser', () => {
         expect(a.status).toBe('400');
         expect(a.summary).toContain('bbox must be west,south,east,north');
 
+        // A depth added by hand: the climatology is surface only, so it is refused.
+        expect(await page.innerText('[data-testid=surface-only]')).toContain('surface only');
+        await page.fill(
+          '[data-testid=request]',
+          '/collections/climatology/cube?bbox=-30,48,-12,60&z=100',
+        );
+        await page.tap('#send');
+        a = await answered();
+        expect(a.status).toBe('400');
+        expect(a.summary).toContain('surface only');
+
         // The synthetic NetCDF file installed: a place outside its grid has no value.
         await page.tap('#install');
         await answered();

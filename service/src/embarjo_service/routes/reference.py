@@ -78,7 +78,15 @@ def months(datetime: str | None) -> list[int]:
         m = m % 12 + 1
 
 
+#: The collection has no depth axis (REF-20): a query that names one is refused.
+SURFACE_ONLY = "z is not accepted: the climatology is surface only and has no depth levels"
+
+
 def params(req: Request, f: Field) -> list[str]:
+    """The parameters a query asks for. Every query type comes through here, so this is
+    also where a depth is refused rather than answered with surface values."""
+    if "z" in req.query_params:
+        raise ApiError(400, "InvalidParameter", SURFACE_ONLY)
     p = req.query_params.get("parameter-name")
     names = p.split(",") if p else list(f.variables)
     for n in names:
@@ -319,7 +327,11 @@ def register(r: Routes, core: Core) -> None:
         except ValueError:
             bbox = []
         if len(bbox) != 4:
-            raise ApiError(400, "InvalidParameter", "bbox must be west,south,east,north")
+            raise ApiError(
+                400,
+                "InvalidParameter",
+                "bbox must be west,south,east,north: four numbers, no depths",
+            )
         f = current()
         return json_response(
             grid(f, bbox, params(req, f), months(req.query_params.get("datetime")))

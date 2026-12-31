@@ -1,4 +1,4 @@
-# UUV Display Retrofit — API contract (draft v0.15)
+# UUV Display Retrofit — API contract (draft v0.16)
 
 **Status:** Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
@@ -9,7 +9,7 @@ our own implementation too.** The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to `docs/srd.md` v1.1.
 **Base URL:** `http://127.0.0.1:8743/` (fixed origin). All responses JSON unless stated.
-**API version:** reported in the landing page as `x-uuv-api-version: 0.15`.
+**API version:** reported in the landing page as `x-uuv-api-version: 0.16`.
 
 Items marked **[vendor]** are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked **[verify]** are details to confirm in the
@@ -190,6 +190,13 @@ client-side.
   `parameter-name` (default all) and, except as said for `trajectory`, `datetime`
   (default all 12 months) apply to each. A malformed or missing parameter is 400
   `InvalidParameter`; more than 500 000 values per parameter is 400 `TooLarge`.
+- **Surface only.** The collection has no depth axis: it describes no vertical extent,
+  and every answer is the surface value. A query of any type that carries the EDR
+  parameter `z`, in any form (one level, a range, a list, or empty), is 400
+  `InvalidParameter` with a description saying the collection is surface only; it is
+  never answered with surface values. A `bbox` of six numbers is refused in the same
+  way as any other malformed box. Depth levels are an open question until the
+  scientists' file arrives.
 - Models and the ingest-time comparison read the same collection through `cube`, once
   per build (FR-27).
 - Reloaded after `climatology-install` without restarting the service (FR-16).
@@ -476,3 +483,6 @@ text and no SQLite or NetCDF file, so there `sql` and `netcdf` can answer only
   replacement character U+FFFD, with 400 `NotUtf8` naming the file; a build of such a
   folder fails with the same message. A data line of that kind is quarantined with the
   reason "line is not UTF-8 text" and the import carries on.
+- **v0.16** (31 December 2026, owner's choice): a climatology query that carries `z` is
+  refused with 400 `InvalidParameter` instead of being answered with surface values as
+  though the depth had been applied (§2.8). The collection is stated to be surface only.

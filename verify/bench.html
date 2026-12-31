@@ -18,6 +18,10 @@
       All data here is <strong>synthetic</strong>: a climatology made from a formula. This checks
       the service's logic, not the installed product: its Python libraries are Pyodide's builds.
     </p>
+    <p class="note" data-testid="surface-only">
+      The climatology is <strong>surface only</strong>: it has no depth levels, so no query here
+      takes a depth. Add <code>&amp;z=100</code> to a request by hand to see the service refuse it.
+    </p>
     <p id="state" data-testid="state">Starting Python…</p>
 
     <div class="layout">

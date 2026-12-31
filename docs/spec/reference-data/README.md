@@ -80,6 +80,13 @@ The default mapping, for the synthetic demo sensor packs (every pack carries the
   - `radius` and `trajectory`: REF-18 and REF-19.
   Malformed `coords` or `bbox` → 400 `InvalidParameter`; more than 500 000 cells
   (columns × rows × months) → 400 `TooLarge`.
+- **REF-20 [Required]** The collection is surface only. It describes no vertical
+  extent, and a query of any type that carries a `z` parameter, whatever its value (one
+  level, a range, a list, or nothing), answers 400 `InvalidParameter`; it is never
+  answered with surface values. A `bbox` that is not exactly four numbers, six included,
+  is malformed (REF-08). The wording of the description is **[Incidental]**, save that
+  it says the collection is surface only. Whether a climatology may ever have depth
+  levels is open (OQ-23).
 - **REF-18 [Required]** `radius?coords=POINT(lon lat)&within=d&within-units=u` answers
   the cells whose centre is at most the distance d from the place. `within` is a plain
   decimal number above zero; `within-units` is `km` (1000 m), `m` or `nmi` (1852 m);
