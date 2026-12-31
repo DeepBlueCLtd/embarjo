@@ -26,7 +26,8 @@
    holds, and a part with more than fits scrolls in its own box. */
 .app {
   grid-template-columns: minmax(0, 1fr);
-  overflow: hidden;
+  /* clip, not hidden: a hidden box can still be scrolled by focus moving inside it. */
+  overflow: clip;
 }
 .app-body {
   display: grid;
@@ -165,7 +166,9 @@
   border-top: 1px solid var(--border);
   border-bottom: none;
   min-width: 0;
-  overflow-x: auto;
+  /* Many contexts mean many lanes: past a third of the screen they scroll. */
+  max-height: 34vh;
+  overflow: auto;
 }
 .strip-lanes {
   flex: 1;

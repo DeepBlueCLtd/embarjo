@@ -400,3 +400,64 @@ test.describe('on a small, sharp screen', () => {
     expect(await spare()).toEqual({ x: 0, y: 0 });
   });
 });
+
+test.describe('on a short window', () => {
+  test.use({ viewport: { width: 1100, height: 420 } });
+
+  test('the time strip and the footer never leave the bottom of the screen; the middle shrinks and scrolls instead [V-06] [FR-30] [FR-50]', async ({
+    page,
+  }) => {
+    await openWithDemo(page);
+    const strip = page.locator('.time-strip');
+    const footer = page.locator('.status-footer');
+    const fits = async (when: string) => {
+      const spare = await page.evaluate(() => {
+        const e = document.scrollingElement!;
+        return { x: e.scrollWidth - e.clientWidth, y: e.scrollHeight - e.clientHeight };
+      });
+      expect(spare, when).toEqual({ x: 0, y: 0 });
+      // Nor may the shell be a box that can be scrolled: focus moving to something below
+      // its edge would slide the whole screen up and the bottom out of sight.
+      const shell = await page.locator('.app').evaluate((e) => {
+        e.scrollTop = 500;
+        const moved = e.scrollTop;
+        e.scrollTop = 0;
+        return { moved, overflow: getComputedStyle(e).overflowY };
+      });
+      expect(shell, when).toEqual({ moved: 0, overflow: 'clip' });
+      await expect(strip, when).toBeInViewport({ ratio: 1 });
+      await expect(footer, when).toBeInViewport({ ratio: 1 });
+      const top = (await page.locator('.top-bar').boundingBox())!;
+      expect(top.y, when).toBe(0);
+    };
+    await fits('in the Datasets browser');
+    await expect(
+      page.getByTestId('datasets-browser').getByRole('button', { name: 'Done' }),
+    ).toBeInViewport({ ratio: 1 });
+
+    await openTrip(page, 'far north');
+    await fits('with a trip open');
+
+    // Every context adds a card to the rail and a lane to the strip.
+    for (let i = 0; i < 3; i++) await page.getByRole('button', { name: '+ Context' }).click();
+    await expect(page.locator('.strip-lane')).toHaveCount(4);
+    await fits('with four contexts');
+    await addPanel(page, 'Data table');
+    await fits('with a panel added');
+
+    // On a tablet the browser's own bars come and go. The shell is as tall as what is
+    // visible (dvh), not as tall as the screen with the bars hidden (vh).
+    const heights = await page.evaluate(() =>
+      [...document.styleSheets]
+        .flatMap((sheet) => [...sheet.cssRules])
+        .filter((r): r is CSSStyleRule => r instanceof CSSStyleRule && r.selectorText === '.app')
+        .map((r) => r.style.height)
+        .filter(Boolean),
+    );
+    expect(heights).toEqual(['100dvh']);
+
+    // The window can go on shrinking: the bottom of the screen is the last thing to give.
+    await page.setViewportSize({ width: 1100, height: 300 });
+    await fits('at 300 pixels high');
+  });
+});

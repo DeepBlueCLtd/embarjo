@@ -204,7 +204,11 @@ flowchart TB
   rest. There is one layout only. The screen is the size of the window and never
   scrolls as a whole, whatever its parts hold: a part with more than fits (the rail,
   the time strip, a list or pane of the Datasets browser) scrolls in its own box, so
-  every part's controls stay reachable without scrolling the screen.
+  every part's controls stay reachable without scrolling the screen. The screen is as
+  tall as the visible part of the window (where a browser's own bars come and go, the
+  height with them showing), so the time strip and the status footer are always in
+  view; when height is short the dock and the rail give way first, and a time strip
+  taller than about a third of the screen scrolls its lanes **[Incidental]**.
 
 ## Fixtures
 
