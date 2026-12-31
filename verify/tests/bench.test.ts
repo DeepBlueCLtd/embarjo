@@ -145,6 +145,17 @@ describe('EDR query bench in the browser', () => {
         expect(a.status).toBe('400');
         expect(a.summary).toContain('bbox must be west,south,east,north');
 
+        // A depth added by hand: the climatology is surface only, so it is refused.
+        expect(await page.innerText('[data-testid=surface-only]')).toContain('surface only');
+        await page.fill(
+          '[data-testid=request]',
+          '/collections/climatology/cube?bbox=-30,48,-12,60&z=100',
+        );
+        await page.tap('#send');
+        a = await answered();
+        expect(a.status).toBe('400');
+        expect(a.summary).toContain('surface only');
+
         // The synthetic NetCDF file installed: a place outside its grid has no value.
         await page.tap('#install');
         await answered();
@@ -160,6 +171,49 @@ describe('EDR query bench in the browser', () => {
         expect(a.status).toBe('200');
         expect(a.notes).toContain('no cell of the grid holds this place');
         expect(a.notes).toContain('are null');
+
+        // The synthetic file with depth levels: the page offers a depth, the answer names
+        // its level, and the page's own nearest-level rule gives the same one.
+        expect(await page.isVisible('[data-testid=depth]')).toBe(false);
+        await page.tap('#install-depth');
+        await answered();
+        expect(await page.getAttribute('[data-testid=field]', 'data-version')).toContain(
+          'synthetic-depth-climatology',
+        );
+        expect(await page.innerText('[data-testid=levels]')).toContain(
+          'Levels: 0, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 500.',
+        );
+        expect(await page.isVisible('[data-testid=surface-only]')).toBe(false);
+        // No depth asked: a position is answered at the shallowest level, as the cube says too.
+        await page.tap('[data-type=position]');
+        a = await answered();
+        expect(a.status).toBe('200');
+        expect(a.notes).toContain('Answered at 0 m.');
+        expect(a.notes).toContain('the page expects the shallowest level: the same.');
+        expect(a.notes).toMatch(/Checked with .*cube.*values are the same\./);
+        // 65 m lies between the 50 m and 75 m levels, nearer 75.
+        await page.fill('[data-testid=depth]', '65');
+        await page.locator('[data-testid=depth]').blur();
+        a = await answered();
+        expect(await page.inputValue('[data-testid=request]')).toContain('&z=65');
+        expect(a.notes).toContain(
+          "Answered at 75 m. For z=65 the page's own working of the nearest-level rule gives 75 m: the same.",
+        );
+        expect(a.notes).toMatch(/Checked with .*z=65.*values are the same\./);
+        // A range on a cube: the levels within it, and the map draws the first.
+        await page.fill('[data-testid=depth]', '20/75');
+        await page.locator('[data-testid=depth]').blur();
+        a = await answered();
+        await page.tap('[data-type=cube]');
+        a = await answered();
+        expect(a.notes).toContain('Answered at 20 m, 30 m, 50 m, 75 m.');
+        expect(a.notes).toContain('gives 20 m, 30 m, 50 m, 75 m: the same. The map draws 20 m.');
+        // Below the deepest level the service refuses, and lists its levels.
+        await page.fill('[data-testid=depth]', '600');
+        await page.locator('[data-testid=depth]').blur();
+        a = await answered();
+        expect(a.status).toBe('400');
+        expect(a.summary).toContain('below the deepest level');
         expect(logs).toEqual([]);
       } finally {
         await browser.close();

@@ -2,6 +2,7 @@
  * The query bench's arithmetic (VV-14): the request each query type makes, the reading of
  * a CoverageJSON answer, and the observations made about an answer.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import {
   cellAt,
@@ -10,10 +11,12 @@ import {
   circleBox,
   colour,
   distance,
+  expectedLevels,
   gridWithin,
   extent,
   halfCell,
   inside,
+  nearestLevel,
   nullCount,
   readCoverage,
   requestPath,
@@ -39,6 +42,7 @@ const inputs: Inputs = {
   months: null,
   within: 120,
   units: 'km',
+  depth: '',
 };
 const base = '/collections/climatology';
 
@@ -230,5 +234,85 @@ describe('observations about an answer', () => {
     expect(colour(1, [1, 12])).toBe('rgb(68, 1, 84)');
     expect(colour(12, [1, 12])).toBe('rgb(253, 231, 37)');
     expect(colour(5, [5, 5])).toBe('rgb(33, 145, 140)');
+  });
+});
+
+describe('depth levels', () => {
+  const LEVELS = [0, 10, 30, 100];
+  test('[VV-14] [FR-67] the page\u2019s own nearest-level rule meets every case of the specification', () => {
+    const fixture = JSON.parse(
+      readFileSync(
+        new URL('../../../docs/spec/reference-data/fixtures/depth-level.json', import.meta.url),
+        'utf8',
+      ),
+    ) as {
+      cases: {
+        id: string;
+        given: { levels: number[]; depth: number | null };
+        expect: { result: number | null };
+      }[];
+    };
+    expect(fixture.cases.length).toBeGreaterThan(10);
+    for (const c of fixture.cases)
+      expect(nearestLevel(c.given.levels, c.given.depth ?? NaN), c.id).toBe(c.expect.result);
+  });
+  test('[VV-14] the levels expected for a depth, a list or a range as typed', () => {
+    expect(expectedLevels(LEVELS, '65')).toEqual([100]);
+    expect(expectedLevels(LEVELS, '100,0,9')).toEqual([0, 10, 100]);
+    expect(expectedLevels(LEVELS, '5/30')).toEqual([10, 30]);
+    expect(expectedLevels(LEVELS, '40/90')).toBeNull();
+    expect(expectedLevels(LEVELS, '30/10')).toBeNull();
+    expect(expectedLevels(LEVELS, '250')).toBeNull();
+    expect(expectedLevels(LEVELS, 'deep')).toBeNull();
+    expect(expectedLevels(LEVELS, '')).toBeNull();
+  });
+  test('[VV-14] a depth typed is sent as z; none typed sends none', () => {
+    expect(requestPath({ ...inputs, type: 'cube', depth: ' 10/100 ' })).toBe(
+      '/collections/climatology/cube?bbox=-30,48,-12,60&z=10/100',
+    );
+    expect(requestPath({ ...inputs, type: 'cube' })).not.toContain('z=');
+  });
+  test('[VV-14] a grid with levels is read in t, z, y, x order; places carry their one level', () => {
+    const grid = readCoverage({
+      type: 'Coverage',
+      domain: {
+        domainType: 'Grid',
+        axes: {
+          x: { values: [0.5, 1.5] },
+          y: { values: [10.5] },
+          z: { values: [0, 30] },
+          t: { values: ['2000-03-15T00:00:00Z', '2000-04-15T00:00:00Z'] },
+        },
+      },
+      ranges: { temperature: { values: [1, 2, 3, 4, 5, 6, 7, 8] } },
+    });
+    if (typeof grid === 'string') throw new Error(grid);
+    expect(grid.zs).toEqual([0, 30]);
+    expect(valueAt(grid, 'temperature', 0, 0, 1)).toBe(2);
+    expect(valueAt(grid, 'temperature', 0, 0, 1, 1)).toBe(4);
+    expect(valueAt(grid, 'temperature', 1, 0, 0, 1)).toBe(7);
+    const places = readCoverage({
+      type: 'Coverage',
+      domain: {
+        domainType: 'Trajectory',
+        axes: {
+          composite: {
+            coordinates: ['t', 'x', 'y', 'z'],
+            values: [
+              ['2000-03-15T00:00:00Z', 1, 2, 30],
+              ['2000-03-15T00:00:00Z', 3, 4, 30],
+            ],
+          },
+        },
+      },
+      ranges: { temperature: { values: [9, 8] } },
+    });
+    if (typeof places === 'string') throw new Error(places);
+    expect(places.zs).toEqual([30]);
+    expect(places.points).toEqual([
+      [1, 2],
+      [3, 4],
+    ]);
+    expect(valueAtPoint(places, 'temperature', 0, 1)).toBe(8);
   });
 });

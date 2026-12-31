@@ -37,7 +37,7 @@ marked `open` until they are settled.
 
 | ID | Question | Today | Alternative |
 |---|---|---|---|
-| **OQ-23** | May a climatology have depth levels? | Refused: only monthly surface means on time × latitude × longitude are accepted (REF-13). | Accept a depth axis and look up the level nearest each row's depth (needs the scientists' file, R-01). |
+| **OQ-23** | May a climatology have depth levels? | Yes (owner, 31 December 2026): a depth coordinate in metres, positive down, is accepted, queries take `z`, and each row is compared with the level nearest its depth (REF-13, REF-21, REF-22). The details are our proposals. | Still to settle with the scientists' file (R-01): the names and units a depth coordinate goes by; interpolation between levels instead of the nearest; whether a depth just below the deepest level takes it; files that mix variables with and without depth; a depth for each point of a path. |
 | **OQ-24** | How large may a climatology be? | At most 20 000 000 values across served variables (about 160 MB in memory) [proposed] (REF-13). | Another limit, once the scientists' grid is known. |
 | **OQ-25** | How is a sensor pack identified in real trip files? | The lower-cased file-name prefix before the sequence number (IMP-01), assumed until real files arrive. | A header line, a column or the folder name. |
 | **OQ-26** | Does an annotation belong to a pack? | A per-pack model's annotations carry their pack; a multi-pack model's and manual annotations carry none (MOD-07). | Manual annotations may name a pack; the annotations panel filters by pack. |

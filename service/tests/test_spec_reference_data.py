@@ -9,6 +9,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+from embarjo_helper.climatology import nearest_level
 from embarjo_service import climatology
 from embarjo_service.mapping import mapping_version, parse_mapping
 
@@ -41,3 +42,13 @@ def test_climatology_value(case: dict[str, Any]) -> None:
         )[0]
     )
     assert rounded({"result": None if math.isnan(v) else v}) == rounded(case["expect"])
+
+
+@pytest.mark.parametrize("case", cases("reference-data", "nearestLevel"))
+def test_nearest_level(case: dict[str, Any]) -> None:
+    """[FR-67] the level that answers for a depth (REF-21)."""
+    g = case["given"]
+    levels = np.array(g["levels"], dtype=np.float64)
+    depth = np.array([np.nan if g["depth"] is None else g["depth"]], dtype=np.float64)
+    idx, ok = nearest_level(levels, depth)
+    assert {"result": float(levels[idx[0]]) if ok[0] else None} == case["expect"]

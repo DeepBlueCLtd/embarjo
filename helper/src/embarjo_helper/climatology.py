@@ -11,6 +11,12 @@ Lookups take the value of the grid cell whose centre is nearest (ties go to the 
 the larger coordinate, so a point on a cell edge belongs to the cell above it), for the
 UTC calendar month of each time. Anything the grid does not cover answers NaN.
 
+A climatology may have depth levels (metres below the surface, positive down). A lookup
+then also takes a depth: the level nearest it (a depth exactly between two levels takes
+the deeper), the shallowest level for a depth above it, and no value for a depth below
+the deepest level or a missing depth (:func:`nearest_level`). A lookup that gives no
+depth takes the shallowest level.
+
 Pure Python and NumPy so it stays Pyodide-compatible; the HTTP transport is injectable.
 """
 
@@ -93,6 +99,28 @@ def _nearest(axis: FloatArray, v: FloatArray) -> tuple[np.ndarray[Any, Any], np.
     return idx, covered
 
 
+def nearest_level(
+    levels: FloatArray, depth: FloatArray
+) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any]]:
+    """Index of the depth level nearest each depth, and whether the depth has a level.
+
+    ``levels`` ascend (metres, positive down). A depth exactly between two levels takes
+    the deeper; a depth above the shallowest level takes the shallowest; a depth below
+    the deepest level, or one that is missing, has none. The service's EDR collection and
+    the build's comparison both use this one rule."""
+    d = np.asarray(depth, dtype=np.float64)
+    if levels.size == 1:
+        idx = np.zeros(d.shape, dtype=np.int64)
+    else:
+        right = np.clip(np.searchsorted(levels, d, side="right"), 1, levels.size - 1)
+        left = right - 1
+        with np.errstate(invalid="ignore"):
+            idx = np.where((d - levels[left]) >= (levels[right] - d), right, left)
+    with np.errstate(invalid="ignore"):
+        covered = np.isfinite(d) & (d <= levels[-1])
+    return idx.astype(np.int64), covered
+
+
 class EdrClimatology:
     """A CoverageJSON grid from the EDR ``cube`` query, answering point lookups."""
 
@@ -107,18 +135,26 @@ class EdrClimatology:
         except (KeyError, TypeError, ValueError) as e:
             raise ClimatologyError(f"the climatology answer is not a CoverageJSON grid: {e}") from e
         self.version = version
+        #: Depth levels (metres, positive down, ascending); None for a surface climatology.
+        self.levels: FloatArray | None = _axis(axes["z"]["values"], "z") if "z" in axes else None
         #: Month (1-12) to position on the t axis.
         self.month_index = {m: i for i, m in enumerate(months)}
+        #: Each parameter as [t, z, y, x]; a surface climatology has one z.
         self.grids: dict[str, FloatArray] = {}
-        want = ("t", "y", "x")
-        shape = (len(months), self.y.size, self.x.size)
+        full = ("t", "z", "y", "x")
+        want = full if self.levels is not None else ("t", "y", "x")
+        nz = 1 if self.levels is None else self.levels.size
+        size = {"t": len(months), "z": nz, "y": self.y.size, "x": self.x.size}
         for name, r in ranges.items():
             names = tuple(r.get("axisNames", want))
             if sorted(names) != sorted(want):
-                raise ClimatologyError(f"parameter {name} has axes {names}, expected t, y, x")
+                raise ClimatologyError(
+                    f"parameter {name} has axes {names}, expected {', '.join(want)}"
+                )
             raw = [math.nan if v is None else v for v in r["values"]]
-            arr = np.asarray(raw, dtype=np.float64).reshape([shape[want.index(a)] for a in names])
-            self.grids[name] = np.transpose(arr, [names.index(a) for a in want])
+            arr = np.asarray(raw, dtype=np.float64).reshape([size[a] for a in names])
+            arr = np.transpose(arr, [names.index(a) for a in want])
+            self.grids[name] = arr.reshape([size[a] for a in full])
 
     @classmethod
     def merge(cls, parts: Sequence[EdrClimatology], version: str = "") -> EdrClimatology:
@@ -127,13 +163,16 @@ class EdrClimatology:
             raise ClimatologyError("no climatology months to merge")
         first = parts[0]
         for p in parts[1:]:
-            if not (np.array_equal(p.x, first.x) and np.array_equal(p.y, first.y)):
+            same_levels = (p.levels is None) == (first.levels is None) and (
+                p.levels is None or first.levels is None or np.array_equal(p.levels, first.levels)
+            )
+            if not (np.array_equal(p.x, first.x) and np.array_equal(p.y, first.y) and same_levels):
                 raise ClimatologyError("per-month answers have different grids")
         out = cls.__new__(cls)
-        out.x, out.y, out.version = first.x, first.y, version
+        out.x, out.y, out.version, out.levels = first.x, first.y, version, first.levels
         months = [m for p in parts for m in sorted(p.month_index, key=p.month_index.__getitem__)]
         out.month_index = {m: i for i, m in enumerate(months)}
-        shape = (first.y.size, first.x.size)
+        shape = (1 if first.levels is None else first.levels.size, first.y.size, first.x.size)
 
         def block(p: EdrClimatology, name: str) -> FloatArray:
             g = p.grids.get(name)
@@ -148,14 +187,28 @@ class EdrClimatology:
         return sorted(self.grids)
 
     def __call__(
-        self, variable: str, lat: FloatArray, lon: FloatArray, time: FloatArray
+        self,
+        variable: str,
+        lat: FloatArray,
+        lon: FloatArray,
+        time: FloatArray,
+        depth: FloatArray | None = None,
     ) -> FloatArray:
-        return self.at_months(variable, lat, lon, months_of(time))
+        return self.at_months(variable, lat, lon, months_of(time), depth)
 
     def at_months(
-        self, variable: str, lat: FloatArray, lon: FloatArray, month: FloatArray
+        self,
+        variable: str,
+        lat: FloatArray,
+        lon: FloatArray,
+        month: FloatArray,
+        depth: FloatArray | None = None,
     ) -> FloatArray:
-        """Values at positions for calendar months (1-12); NaN where not covered."""
+        """Values at positions for calendar months (1-12); NaN where not covered.
+
+        ``depth`` (metres, positive down) chooses the level of a climatology that has
+        depth levels (:func:`nearest_level`); None takes its shallowest level. A surface
+        climatology takes no notice of it."""
         la = np.asarray(lat, dtype=np.float64)
         lo = np.asarray(lon, dtype=np.float64)
         mo = np.asarray(month, dtype=np.float64)
@@ -170,7 +223,11 @@ class EdrClimatology:
         for m, i in self.month_index.items():
             ti[mo == m] = i
         ok = y_ok & x_ok & (ti >= 0)
-        out[ok] = grid[ti[ok], yi[ok], xi[ok]]
+        zi = np.zeros(la.shape, dtype=np.int64)
+        if self.levels is not None and depth is not None:
+            zi, z_ok = nearest_level(self.levels, np.broadcast_to(depth, la.shape))
+            ok = ok & z_ok
+        out[ok] = grid[ti[ok], zi[ok], yi[ok], xi[ok]]
         return out
 
 
@@ -300,7 +357,17 @@ class BuildClimatology:
                 raise
         return self._grid
 
+    @property
+    def levels(self) -> FloatArray | None:
+        """The climatology's depth levels (read on first use); None when it has none."""
+        return self.grid.levels
+
     def __call__(
-        self, variable: str, lat: FloatArray, lon: FloatArray, time: FloatArray
+        self,
+        variable: str,
+        lat: FloatArray,
+        lon: FloatArray,
+        time: FloatArray,
+        depth: FloatArray | None = None,
     ) -> FloatArray:
-        return self.grid(variable, lat, lon, time)
+        return self.grid(variable, lat, lon, time, depth)

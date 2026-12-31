@@ -203,6 +203,11 @@ flowchart LR
   takes the larger coordinate) for the UTC calendar month of the time; positions more
   than half a cell outside the grid, months not read, unknown variables and missing
   values answer not-a-number. Values are never filled or interpolated.
+  Where the climatology has depth levels the read holds every level, and the function
+  takes a fifth argument, `depth` (metres below the surface, one per row): each row then
+  takes the level for its depth ([reference data](../reference-data/README.md), REF-21),
+  not-a-number where there is none. Without the fifth argument every row takes the
+  shallowest level. A climatology without levels takes no notice of it.
 - **MOD-21 [Required]** If the description's `x-uuv-climatology-version` is not the
   version the build started with, or the collection cannot be read, the read fails and
   is not retried within the run. A model whose lookup fails fails alone (MOD-07, MOD-09);

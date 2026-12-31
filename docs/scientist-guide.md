@@ -60,6 +60,10 @@ def process(chunk: Chunk, state: dict, ctx: Context) -> Result:
 - **Reference data**: `ctx.units` gives units from the mapping.
   `ctx.climatology(variable, lat, lon, time)` gives climatology values at each row's
   position and UTC month (nearest grid cell; NaN where the climatology has no value).
+  If the installed climatology has depth levels, pass each row's depth in metres as a
+  fifth argument, `ctx.climatology(variable, lat, lon, time, depth)`: each row takes the
+  level nearest its depth (the deeper of two equally near; NaN below the deepest level
+  or where the depth is missing). Without it you get the shallowest level.
   It reads the app's climatology EDR collection (`/collections/climatology`) once per
   build and keeps it in memory, so call it as often as you like. Never open a
   climatology file yourself (FR-27). `embarjo-model test` reads it from the running app
