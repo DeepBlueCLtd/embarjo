@@ -52,14 +52,18 @@ flowchart LR
 ## Consequences
 
 - The collection, the build's read and the comparison handle one more axis. A build
-  reads every level over the trip's box for each month, so a large box on a fine grid
-  with many levels can pass the 500 000 values a query may return, and that build
-  fails with the service's refusal. The 20 000 000 value limit on a file (OQ-24) bounds
-  this; both limits want revisiting when the real grid is known.
+  reads the trip's box one month and one level at a time, so the number of levels does
+  not bring an answer nearer the 500 000 values a query may return; a year-long trip on
+  twelve levels makes 144 requests, and holds every level of its box in memory.
 - Installing a climatology with levels marks existing datasets stale, as any install
   does; a rebuild then compares at depth.
-- The mock serves only the synthetic surface field, so depth levels are exercised on
-  the service (and on the service in the browser), not on the mock.
+- The synthetic field has depth levels too (twelve, from the surface to 500 m), in the
+  service and in the mock alike, added the same day at the owner's request that the
+  mock have the correct shape. The two therefore still pass the same contract tests,
+  the demo trips are compared at their own depths, and the app's preview on the mock
+  shows the depth choice. A surface-only climatology is now reached only by installing
+  a file without levels, which the service's own tests do; the mock cannot be surface
+  only.
 - The map's climatology overlay asks for one level, which the analyst chooses from the
   levels the collection lists. Nothing else in the analyst client uses `z`.
 

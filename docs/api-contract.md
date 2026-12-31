@@ -1,4 +1,4 @@
-# UUV Display Retrofit — API contract (draft v0.17)
+# UUV Display Retrofit — API contract (draft v0.18)
 
 **Status:** Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
@@ -9,7 +9,7 @@ our own implementation too.** The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to `docs/srd.md` v1.1.
 **Base URL:** `http://127.0.0.1:8743/` (fixed origin). All responses JSON unless stated.
-**API version:** reported in the landing page as `x-uuv-api-version: 0.17`.
+**API version:** reported in the landing page as `x-uuv-api-version: 0.18`.
 
 Items marked **[vendor]** are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked **[verify]** are details to confirm in the
@@ -190,8 +190,11 @@ client-side.
   `parameter-name` (default all) and, except as said for `trajectory`, `datetime`
   (default all 12 months) apply to each. A malformed or missing parameter is 400
   `InvalidParameter`; more than 500 000 values per parameter is 400 `TooLarge`.
-- **Depth levels.** An installed climatology may have depth levels: metres below the
-  sea surface, positive down, unevenly spaced if the file is. The collection then lists
+- **Depth levels.** A climatology may have depth levels: metres below the sea surface,
+  positive down, unevenly spaced if the file is. The synthetic field has twelve, from
+  the surface to 500 m, so that the shape is exercised before a real file arrives, and
+  the mock holds the same field. The tables above give the answers of a climatology
+  without levels; with levels each gains a `z`, as said here. The collection then lists
   them under `extent.vertical` (`interval`, `values`, and `vrs` saying how to read them),
   and every query takes the EDR parameter `z`:
 
@@ -209,14 +212,14 @@ client-side.
   level, a malformed `z` (the repeating form `R…` included) or more than one level for a
   query that takes one is 400 `InvalidParameter`, and the description lists the levels.
   A depth is never answered with another level's values without the answer saying so.
-- **Surface only.** A climatology without depth levels (the synthetic field, and any
-  file without them) describes no vertical extent and answers no `z` axis. There a query
-  of any type that carries `z`, in any form, is 400 `InvalidParameter` with a
-  description saying the collection is surface only. A `bbox` of six numbers is always
-  refused, as any other malformed box. The mock serves only the synthetic field, so it
-  is always surface only.
+- **Surface only.** A climatology without depth levels (an installed file without them)
+  describes no vertical extent and answers no `z` axis. There a query of any type that
+  carries `z`, in any form, is 400 `InvalidParameter` with a description saying the
+  collection is surface only. A `bbox` of six numbers is always refused, as any other
+  malformed box. The mock serves only the synthetic field, so it always has levels.
 - Models and the ingest-time comparison read the same collection through `cube`, once
-  per build (FR-27), every level of it where it has levels. The comparison takes for
+  per build (FR-27): one request for each month and, where it has levels, each level,
+  so that no answer passes the limit however many levels there are. The comparison takes for
   each reading the level nearest the reading's own depth (its `depth` parameter, in
   metres), by the rule above; a reading below the deepest level, or with no depth, has
   no climatology value (FR-67).
@@ -513,3 +516,10 @@ text and no SQLite or NetCDF file, so there `sql` and `netcdf` can answer only
   the collection lists the levels, every query type takes `z`, and a build compares each
   reading with the level nearest its depth. A climatology without levels behaves as in
   v0.16.
+- **v0.18** (31 December 2026, the owner asked for depth levels in the mock; that the
+  service's synthetic field has them too is a proposal awaiting sign-off): the synthetic
+  field, in the service and in the mock alike, has twelve depth levels from the surface
+  to 500 m (version `synthetic-clim-2`), so its collection lists a vertical extent, its
+  answers carry `z`, and builds on it compare each reading at its own depth. Only an
+  installed file without levels is surface only now. A build reads the collection one
+  level at a time.

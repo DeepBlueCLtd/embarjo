@@ -59,7 +59,7 @@ const trip = (
   models: [{ name: 'front_detector', version: '1.2.0', code_hash: HASH, outcome: 'ok' }],
   variants: [],
   format_version: '3',
-  climatology_version: 'synthetic-clim-1',
+  climatology_version: 'synthetic-clim-2',
   mapping_version: 'map-7',
   size_bytes: 42_300_000,
   ...over,
@@ -150,7 +150,7 @@ describe('Datasets browser [FR-13]', () => {
     expect(detail).toContain('pack2: 3,500 rows, 90 min');
     expect(detail).toContain('pack1 1 · pack2 2');
     expect(detail).toContain('1 quarantined · 0 repeats dropped');
-    expect(detail).toContain('format 3 · mapping map-7 · climatology synthetic-clim-1');
+    expect(detail).toContain('format 3 · mapping map-7 · climatology synthetic-clim-2');
     expect(detail).toContain(`front_detector 1.2.0 (code ${HASH.slice(0, 12)})`);
     expect(detail).toContain('D:\\trips\\partial');
     expect(detail).toContain('42.3 MB');

@@ -3,7 +3,12 @@ import COASTLINE from '@embarjo/contracts/reference/ne-coastline.geojson?raw';
 import LAND from '@embarjo/contracts/reference/ne-land.geojson?raw';
 import { toIso } from '@embarjo/contracts';
 import type { MockCore } from '../core';
-import { CLIMATOLOGY_VARIABLES, climatologyValue } from '../climatology';
+import {
+  CLIMATOLOGY_LEVELS,
+  CLIMATOLOGY_VARIABLES,
+  climatologyValue,
+  nearestLevel,
+} from '../climatology';
 import type { Router } from '../http';
 import { HttpError, json } from '../http';
 
@@ -14,6 +19,8 @@ function basemap(id: string) {
   if (!parsed.has(id)) parsed.set(id, JSON.parse(BASEMAPS[id]!));
   return parsed.get(id)!;
 }
+
+const NUMBER = /^-?\d+(\.\d+)?$/;
 
 function months(datetime: string | null): number[] {
   if (!datetime) return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -30,13 +37,60 @@ function months(datetime: string | null): number[] {
   return out;
 }
 
-/** The collection has no depth axis (REF-20): a query that names one is refused. */
-const SURFACE_ONLY = 'z is not accepted: the climatology is surface only and has no depth levels';
+/** The vertical reference of the depth levels: metres below the sea surface, positive down. */
+const VERTICAL = 'Depth below the sea surface in metres, positive down';
 
-/** The parameters a query asks for; every query type comes through here, so a depth is
- * refused here too. */
+/**
+ * The depth levels a query asks for with `z`, ascending (REF-22): one depth, a list
+ * `a,b,c` (each takes the nearest level, as a lookup does) or a range `min/max` (the
+ * levels within it, ends included). Without `z`: every level, or for a query that takes
+ * `one` level, the shallowest.
+ */
+function depths(url: URL, one = false): number[] {
+  const z = url.searchParams.get('z');
+  const levels = CLIMATOLOGY_LEVELS;
+  if (z === null) return one ? [levels[0]!] : [...levels];
+  const listed = levels.join(', ');
+  const parts = z.split('/');
+  if (parts.length > 2 || !parts.every((p) => p.split(',').every((w) => NUMBER.test(w))))
+    throw new HttpError(
+      400,
+      'InvalidParameter',
+      'z must be one depth in metres, a list (a,b,c) or a range (min/max)',
+    );
+  let found: number[];
+  if (parts.length === 2) {
+    const [lo, hi] = parts.map(Number) as [number, number];
+    if (z.includes(',') || lo > hi)
+      throw new HttpError(400, 'InvalidParameter', 'a z range must be min/max');
+    found = levels.filter((v) => v >= lo && v <= hi);
+    if (!found.length)
+      throw new HttpError(
+        400,
+        'InvalidParameter',
+        `no depth level lies in ${z}; the levels are ${listed}`,
+      );
+  } else {
+    const chosen = new Set<number>();
+    for (const asked of z.split(',').map(Number)) {
+      const level = nearestLevel(levels, asked);
+      if (level === null)
+        throw new HttpError(
+          400,
+          'InvalidParameter',
+          `z ${asked} is below the deepest level; the levels are ${listed}`,
+        );
+      chosen.add(level);
+    }
+    found = levels.filter((v) => chosen.has(v));
+  }
+  if (one && found.length !== 1)
+    throw new HttpError(400, 'InvalidParameter', 'this query type takes one depth level');
+  return found;
+}
+
+/** The parameters a query asks for. */
 function params(url: URL): string[] {
-  if (url.searchParams.has('z')) throw new HttpError(400, 'InvalidParameter', SURFACE_ONLY);
   const p = url.searchParams.get('parameter-name');
   const names = p ? p.split(',') : Object.keys(CLIMATOLOGY_VARIABLES);
   for (const n of names)
@@ -76,7 +130,6 @@ function parsePolygonBbox(coords: string | null): [number, number, number, numbe
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 }
 
-const NUMBER = /^-?\d+(\.\d+)?$/;
 /** Mean radius of the Earth, in metres: distances are great circles on this sphere. */
 const EARTH_RADIUS_M = 6_371_008.8;
 const UNITS: Record<string, number> = { km: 1000, m: 1, nmi: 1852 };
@@ -139,25 +192,26 @@ function cellsWithin(x: number, y: number, metres: number): [number, number][] {
   return out;
 }
 
-function grid(bbox: [number, number, number, number], names: string[], ms: number[]) {
+function grid(bbox: [number, number, number, number], names: string[], ms: number[], zs: number[]) {
   const xs: number[] = [];
   const ys: number[] = [];
   for (let x = Math.floor(bbox[0]) + 0.5; x <= bbox[2] + 0.5; x++) xs.push(x);
   for (let y = Math.floor(bbox[1]) + 0.5; y <= bbox[3] + 0.5; y++) ys.push(y);
-  if (xs.length * ys.length * ms.length > 500_000)
+  if (xs.length * ys.length * ms.length * zs.length > MAX_CELLS)
     throw new HttpError(400, 'TooLarge', 'request covers too many cells');
   const ranges = Object.fromEntries(
     names.map((n) => {
       const values: number[] = [];
       for (const m of ms)
-        for (const y of ys) for (const x of xs) values.push(climatologyValue(n, y, x, m));
+        for (const z of zs)
+          for (const y of ys) for (const x of xs) values.push(climatologyValue(n, y, x, m, z));
       return [
         n,
         {
           type: 'NdArray',
           dataType: 'float',
-          axisNames: ['t', 'y', 'x'],
-          shape: [ms.length, ys.length, xs.length],
+          axisNames: ['t', 'z', 'y', 'x'],
+          shape: [ms.length, zs.length, ys.length, xs.length],
           values,
         },
       ];
@@ -168,7 +222,12 @@ function grid(bbox: [number, number, number, number], names: string[], ms: numbe
     domain: {
       type: 'Domain',
       domainType: 'Grid',
-      axes: { x: { values: xs }, y: { values: ys }, t: { values: ms.map(monthTime) } },
+      axes: {
+        x: { values: xs },
+        y: { values: ys },
+        z: { values: zs },
+        t: { values: ms.map(monthTime) },
+      },
       referencing: [],
     },
     parameters: parameterDefs(names),
@@ -195,6 +254,11 @@ export function registerReference(router: Router, core: MockCore): void {
       title: 'Climatology (synthetic in the mock)',
       extent: {
         spatial: { bbox: [[-180, -90, 180, 90]] },
+        vertical: {
+          interval: [[CLIMATOLOGY_LEVELS[0], CLIMATOLOGY_LEVELS[CLIMATOLOGY_LEVELS.length - 1]]],
+          values: CLIMATOLOGY_LEVELS,
+          vrs: VERTICAL,
+        },
         temporal: {
           interval: [['2000-01-15T00:00:00Z', '2000-12-15T00:00:00Z']],
           values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(monthTime),
@@ -210,13 +274,19 @@ export function registerReference(router: Router, core: MockCore): void {
   router.add('GET', '/collections/climatology/position', (_r, _p, url) => {
     const [x, y] = parsePoint(url.searchParams.get('coords'));
     const names = params(url);
+    const zs = depths(url, true);
     const ms = months(url.searchParams.get('datetime'));
     return json({
       type: 'Coverage',
       domain: {
         type: 'Domain',
         domainType: 'PointSeries',
-        axes: { x: { values: [x] }, y: { values: [y] }, t: { values: ms.map(monthTime) } },
+        axes: {
+          x: { values: [x] },
+          y: { values: [y] },
+          z: { values: zs },
+          t: { values: ms.map(monthTime) },
+        },
         referencing: [],
       },
       parameters: parameterDefs(names),
@@ -228,7 +298,7 @@ export function registerReference(router: Router, core: MockCore): void {
             dataType: 'float',
             axisNames: ['t'],
             shape: [ms.length],
-            values: ms.map((m) => climatologyValue(n, y, x, m)),
+            values: ms.map((m) => climatologyValue(n, y, x, m, zs[0]!)),
           },
         ]),
       ),
@@ -239,6 +309,7 @@ export function registerReference(router: Router, core: MockCore): void {
     const [x, y] = parsePoint(q.get('coords'));
     const metres = parseWithin(q.get('within'), q.get('within-units'));
     const names = params(url);
+    const z = depths(url, true)[0]!;
     const ms = months(q.get('datetime'));
     const cells = cellsWithin(x, y, metres);
     if (cells.length * ms.length > MAX_CELLS)
@@ -250,7 +321,11 @@ export function registerReference(router: Router, core: MockCore): void {
         domainType: 'MultiPointSeries',
         axes: {
           t: { values: ms.map(monthTime) },
-          composite: { dataType: 'tuple', coordinates: ['x', 'y'], values: cells },
+          composite: {
+            dataType: 'tuple',
+            coordinates: ['x', 'y', 'z'],
+            values: cells.map(([cx, cy]) => [cx, cy, z]),
+          },
         },
         referencing: [],
       },
@@ -263,7 +338,7 @@ export function registerReference(router: Router, core: MockCore): void {
             dataType: 'float',
             axisNames: ['t', 'composite'],
             shape: [ms.length, cells.length],
-            values: ms.flatMap((m) => cells.map(([cx, cy]) => climatologyValue(n, cy, cx, m))),
+            values: ms.flatMap((m) => cells.map(([cx, cy]) => climatologyValue(n, cy, cx, m, z))),
           },
         ]),
       ),
@@ -296,6 +371,7 @@ export function registerReference(router: Router, core: MockCore): void {
       times = ms.map(monthTime);
     }
     const names = params(url);
+    const z = depths(url, true)[0]!;
     if (points.length > MAX_CELLS)
       throw new HttpError(400, 'TooLarge', 'request covers too many cells');
     return json({
@@ -306,8 +382,8 @@ export function registerReference(router: Router, core: MockCore): void {
         axes: {
           composite: {
             dataType: 'tuple',
-            coordinates: ['t', 'x', 'y'],
-            values: points.map((p, i) => [times[i], p[0], p[1]]),
+            coordinates: ['t', 'x', 'y', 'z'],
+            values: points.map((p, i) => [times[i], p[0], p[1], z]),
           },
         },
         referencing: [],
@@ -321,7 +397,7 @@ export function registerReference(router: Router, core: MockCore): void {
             dataType: 'float',
             axisNames: ['composite'],
             shape: [points.length],
-            values: points.map((p, i) => climatologyValue(n, p[1]!, p[0]!, ms[i]!)),
+            values: points.map((p, i) => climatologyValue(n, p[1]!, p[0]!, ms[i]!, z)),
           },
         ]),
       ),
@@ -333,6 +409,7 @@ export function registerReference(router: Router, core: MockCore): void {
         parsePolygonBbox(url.searchParams.get('coords')),
         params(url),
         months(url.searchParams.get('datetime')),
+        depths(url),
       ),
     ),
   );
@@ -349,6 +426,7 @@ export function registerReference(router: Router, core: MockCore): void {
         bbox as [number, number, number, number],
         params(url),
         months(url.searchParams.get('datetime')),
+        depths(url),
       ),
     );
   });

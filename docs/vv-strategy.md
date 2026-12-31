@@ -106,7 +106,7 @@ features.
   since the same author wrote both; only a review of the requirements by the owner, or
   a calculator written by another party, closes that.
   `service/tests/test_independent_rules.py` extends it in the same way to: the dataset id
-  and the preview; the climatology value on every row (synthetic field, nearest cell,
+  and the preview; the climatology value on every row (synthetic field, nearest cell and depth level,
   UTC month, cell edges and the equator); the two example models that ship registered,
   worked out from their model documents (`docs/models/`), and their annotations;
   alignment of packs through a real build with a multi-pack model; annotation queries on

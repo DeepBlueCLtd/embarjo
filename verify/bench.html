@@ -21,7 +21,8 @@
     <p class="note" id="surface-only" data-testid="surface-only">
       The climatology is <strong>surface only</strong>: it has no depth levels, so no query here
       takes a depth. Add <code>&amp;z=100</code> to a request by hand to see the service refuse it.
-      To try depths, install the synthetic file with depth levels at the foot of the page.
+      To try depths, install the synthetic file with depth levels at the foot of the page, or reload
+      the page to go back to the formula, which has levels too.
     </p>
     <p id="state" data-testid="state">Starting Python…</p>
 
@@ -123,7 +124,9 @@
         <h2>Climatology in use</h2>
         <p id="field" data-testid="field" class="muted"></p>
         <div class="row">
-          <button id="install" hidden disabled>Install the synthetic NetCDF file</button>
+          <button id="install" hidden disabled>
+            Install the synthetic NetCDF file (surface only)
+          </button>
           <button id="install-depth" hidden disabled>
             Install the synthetic file with depth levels
           </button>

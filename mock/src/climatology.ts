@@ -1,7 +1,8 @@
 /**
- * SYNTHETIC climatology for the mock (FR-12, FR-16, contract §2.8): a smooth function of
- * latitude, longitude and month on a 1° grid, standing in for the scientists' NetCDF
- * until their variable list arrives (R-01).
+ * SYNTHETIC climatology for the mock (FR-12, FR-16, FR-67, contract §2.8): a smooth
+ * function of latitude, longitude, month and depth level on a 1° grid, standing in for
+ * the scientists' NetCDF until their variable list arrives (R-01). Being a function, the
+ * depth levels cost no stored data.
  */
 import type { MappingEntry, MappingError } from '@embarjo/contracts';
 
@@ -10,12 +11,34 @@ export const CLIMATOLOGY_VARIABLES: Record<string, { unit: string; title: string
   salinity: { unit: '1', title: 'Practical salinity (synthetic monthly mean)' },
 };
 
+/** Depth levels, in metres below the surface (positive down): unevenly spaced. */
+export const CLIMATOLOGY_LEVELS = [0, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 500];
+/** North of this latitude there is no value below SHELF_DEPTH metres, as over a shallow sea. */
+const SHELF_LAT = 60;
+const SHELF_DEPTH = 100;
+
+/**
+ * The value at the level nearest `depth` (REF-21; the shallowest when none is given): no
+ * value for a missing depth or one below the deepest level. Temperature falls towards
+ * 4 °C with a 200 m scale and salinity rises by up to 0.3 with a 300 m scale, from the
+ * surface value.
+ */
 export function climatologyValue(
   variable: string,
   lat: number,
   lon: number,
   month: number,
+  depth: number | null = CLIMATOLOGY_LEVELS[0]!,
 ): number {
+  const level = nearestLevel(CLIMATOLOGY_LEVELS, depth);
+  if (level === null) return NaN;
+  const surface = surfaceValue(variable, lat, lon, month);
+  if (Math.floor(lat) + 0.5 > SHELF_LAT && level > SHELF_DEPTH) return NaN;
+  if (variable === 'temperature') return round(4 + (surface - 4) * Math.exp(-level / 200));
+  return round(surface + 0.3 * (1 - Math.exp(-level / 300)));
+}
+
+function surfaceValue(variable: string, lat: number, lon: number, month: number): number {
   // Use the 1° cell centre, as a gridded product would.
   const la = Math.floor(lat) + 0.5;
   const lo = Math.floor(lon) + 0.5;
@@ -95,9 +118,7 @@ export function mappingProblems(
 /**
  * The level of a climatology with depth levels that answers for a depth (specification
  * REF-21): the nearest of the ascending `levels`, the deeper on a tie, the shallowest for
- * a depth above it, and none for a missing depth or one below the deepest level. The
- * mock's own field is surface only, so nothing here calls it; it is held to the
- * specification's fixtures so that the rule has a second implementation.
+ * a depth above it, and none for a missing depth or one below the deepest level.
  */
 export function nearestLevel(levels: number[], depth: number | null): number | null {
   if (depth === null || Number.isNaN(depth) || depth > levels[levels.length - 1]!) return null;

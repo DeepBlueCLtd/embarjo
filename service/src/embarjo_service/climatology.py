@@ -17,7 +17,7 @@ are never filled, interpolated or converted.
 An installed file may have depth levels (metres below the surface, positive down). Its
 field then holds every level, and a lookup takes the level nearest the depth asked for
 (``embarjo_helper.climatology.nearest_level``, the same rule a build uses); a lookup that
-gives no depth takes the shallowest level. The synthetic field has no levels.
+gives no depth takes the shallowest level. The synthetic field has twelve.
 """
 
 from __future__ import annotations
@@ -35,7 +35,7 @@ from embarjo_helper.climatology import nearest_level
 
 F64 = npt.NDArray[np.float64]
 
-SYNTHETIC_VERSION = "synthetic-clim-1"
+SYNTHETIC_VERSION = "synthetic-clim-2"
 #: Most values a NetCDF may hold, across its served variables [proposed]: about 160 MB.
 MAX_VALUES = 20_000_000
 
@@ -88,10 +88,22 @@ def _round(x: F64) -> F64:
     return np.floor(x * 1000 + 0.5) / 1000
 
 
+#: Depth levels of the synthetic field, in metres below the surface: unevenly spaced.
+SYNTHETIC_LEVELS = np.array(
+    [0.0, 5.0, 10.0, 20.0, 30.0, 50.0, 75.0, 100.0, 150.0, 200.0, 300.0, 500.0]
+)
+#: North of this latitude the synthetic field has nothing below SHELF_DEPTH metres, as
+#: over a shallow sea.
+SHELF_LAT, SHELF_DEPTH = 60.0, 100.0
+
+
 class SyntheticField:
+    """A formula of latitude, longitude, month and depth level; the mock holds the same
+    one (mock/src/climatology.ts)."""
+
     def __init__(self) -> None:
         self.version = SYNTHETIC_VERSION
-        self.levels: F64 | None = None
+        self.levels: F64 | None = SYNTHETIC_LEVELS
         self.variables: dict[str, dict[str, str]] = {
             "temperature": {
                 "unit": "°C",
@@ -106,6 +118,26 @@ class SyntheticField:
         return xs, ys
 
     def value(self, variable: str, lat: F64, lon: F64, month: F64, depth: F64 | None = None) -> F64:
+        """The value at the level nearest each depth (the shallowest without one):
+        temperature falls towards 4 °C with a 200 m scale and salinity rises by up to 0.3
+        with a 300 m scale, from the surface value; rounded to three decimals."""
+        surface = self.surface(variable, lat, lon, month)
+        if variable not in self.variables:
+            return surface
+        if depth is None:
+            level, covered = np.zeros(surface.shape), np.ones(surface.shape, dtype=bool)
+        else:
+            idx, covered = nearest_level(SYNTHETIC_LEVELS, np.broadcast_to(depth, surface.shape))
+            level = SYNTHETIC_LEVELS[idx]
+        if variable == "temperature":
+            v = 4.0 + (surface - 4.0) * np.exp(-level / 200.0)
+        else:
+            v = surface + 0.3 * (1.0 - np.exp(-level / 300.0))
+        la = np.floor(np.asarray(lat, dtype=np.float64)) + 0.5
+        return np.where(covered & ~((la > SHELF_LAT) & (level > SHELF_DEPTH)), _round(v), np.nan)
+
+    def surface(self, variable: str, lat: F64, lon: F64, month: F64) -> F64:
+        """The value at the surface."""
         lat = np.asarray(lat, dtype=np.float64)
         la = np.floor(lat) + 0.5
         lo = np.floor(np.asarray(lon, dtype=np.float64)) + 0.5
@@ -124,8 +156,8 @@ SYNTHETIC = SyntheticField()
 
 
 def value(variable: str, lat: F64, lon: F64, month: F64) -> F64:
-    """The synthetic field's value (kept for the spec fixtures, REF-06)."""
-    return SYNTHETIC.value(variable, lat, lon, month)
+    """The synthetic field's surface value (kept for the spec fixtures, REF-06)."""
+    return SYNTHETIC.surface(variable, lat, lon, month)
 
 
 def _nearest(axis: F64, half: float, v: F64) -> tuple[npt.NDArray[np.int64], npt.NDArray[Any]]:

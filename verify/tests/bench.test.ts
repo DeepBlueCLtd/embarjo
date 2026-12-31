@@ -145,16 +145,9 @@ describe('EDR query bench in the browser', () => {
         expect(a.status).toBe('400');
         expect(a.summary).toContain('bbox must be west,south,east,north');
 
-        // A depth added by hand: the climatology is surface only, so it is refused.
-        expect(await page.innerText('[data-testid=surface-only]')).toContain('surface only');
-        await page.fill(
-          '[data-testid=request]',
-          '/collections/climatology/cube?bbox=-30,48,-12,60&z=100',
-        );
-        await page.tap('#send');
-        a = await answered();
-        expect(a.status).toBe('400');
-        expect(a.summary).toContain('surface only');
+        // The built-in synthetic climatology has depth levels, so the page offers a depth.
+        expect(await page.isVisible('[data-testid=surface-only]')).toBe(false);
+        expect(await page.isVisible('[data-testid=depth]')).toBe(true);
 
         // The synthetic NetCDF file installed: a place outside its grid has no value.
         await page.tap('#install');
@@ -172,9 +165,21 @@ describe('EDR query bench in the browser', () => {
         expect(a.notes).toContain('no cell of the grid holds this place');
         expect(a.notes).toContain('are null');
 
-        // The synthetic file with depth levels: the page offers a depth, the answer names
-        // its level, and the page's own nearest-level rule gives the same one.
+        // That file has no depth levels. A depth added by hand: the climatology is surface
+        // only, so it is refused.
+        expect(await page.innerText('[data-testid=surface-only]')).toContain('surface only');
         expect(await page.isVisible('[data-testid=depth]')).toBe(false);
+        await page.fill(
+          '[data-testid=request]',
+          '/collections/climatology/cube?bbox=-30,48,-12,60&z=100',
+        );
+        await page.tap('#send');
+        a = await answered();
+        expect(a.status).toBe('400');
+        expect(a.summary).toContain('surface only');
+
+        // The synthetic file with depth levels: the page offers a depth again, the answer
+        // names its level, and the page's own nearest-level rule gives the same one.
         await page.tap('#install-depth');
         await answered();
         expect(await page.getAttribute('[data-testid=field]', 'data-version')).toContain(

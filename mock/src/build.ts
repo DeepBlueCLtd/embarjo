@@ -184,6 +184,9 @@ function describeParameters(
   return params;
 }
 
+/** The parameter that holds a reading's depth, in metres below the surface. */
+const DEPTH_PARAMETER = 'depth';
+
 /** FR-12: climatology value and anomaly along the track for parameters with a counterpart. */
 function addClimatology(
   core: MockCore,
@@ -194,11 +197,20 @@ function addClimatology(
     const variable = entry.climatology_variable;
     const values = rows.numeric[entry.parameter];
     if (!variable || !values) continue;
+    // FR-67: each reading is compared with the level nearest its own depth; a reading
+    // with no depth has no climatology value.
+    const depth = rows.numeric[DEPTH_PARAMETER];
     const clim = new Float64Array(values.length);
     const anomaly = new Float64Array(values.length);
     for (let i = 0; i < values.length; i++) {
       const month = new Date(rows.time[i]! * 1000).getUTCMonth() + 1;
-      clim[i] = climatologyValue(variable, rows.lat[i]!, rows.lon[i]!, month);
+      clim[i] = climatologyValue(
+        variable,
+        rows.lat[i]!,
+        rows.lon[i]!,
+        month,
+        depth ? depth[i]! : null,
+      );
       anomaly[i] = values[i]! - clim[i]!;
     }
     const v = core.state.climatology.version;

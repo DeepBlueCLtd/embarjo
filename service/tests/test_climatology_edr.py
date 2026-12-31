@@ -25,7 +25,7 @@ from embarjo_helper import Chunk, Context, Result
 DESCRIPTOR = {
     "name": "clim_echo",
     "version": "1.0.0",
-    "inputs": ["temperature"],
+    "inputs": ["temperature", "depth"],
     "outputs": [{"name": "clim", "unit": "°C", "kind": "continuous"}],
     "annotations": [],
     "seed": 0,
@@ -34,25 +34,37 @@ DESCRIPTOR = {
 
 def process(chunk: Chunk, state: dict, ctx: Context) -> Result:
     return Result(
-        outputs={"clim": ctx.climatology("temperature", chunk.lat, chunk.lon, chunk.time)}
+        outputs={
+            "clim": ctx.climatology(
+                "temperature", chunk.lat, chunk.lon, chunk.time, chunk["depth"]
+            )
+        }
     )
 """
 
 
 def test_edr_read_matches_the_installed_field(edr_url: str) -> None:
-    """[FR-27] [FR-12] the helper's EDR read gives the service's own values, cell edges,
-    both hemispheres and every month included."""
+    """[FR-27] [FR-12] [FR-67] the helper's EDR read gives the service's own values, cell
+    edges, both hemispheres, every month and every depth level included; the whole globe
+    is read a level at a time, so no answer passes the size limit."""
     rng = np.random.default_rng(7)
     lat = np.concatenate([rng.uniform(-60, 60, 400), [0.0, -1.0, 12.0, -0.5]])
     lon = np.concatenate([rng.uniform(-179, 179, 400), [0.0, -1.0, 179.0, -180.0]])
     month = np.concatenate([rng.integers(1, 13, 400), [1, 6, 12, 8]]).astype(np.float64)
+    depth = np.concatenate([rng.uniform(-5, 600, 400), [0.0, 2.5, 500.0, np.nan]])
     grid = fetch_climatology(edr_url, [-180.0, -60.0, 180.0, 60.0])
-    assert grid.version == "synthetic-clim-1"
+    assert grid.version == "synthetic-clim-2"
     for variable in climatology.SYNTHETIC.variables:
         np.testing.assert_array_equal(
             grid.at_months(variable, lat, lon, month),
             climatology.value(variable, lat, lon, month),
         )
+        at_depth = grid.at_months(variable, lat, lon, month, depth)
+        np.testing.assert_array_equal(
+            at_depth, climatology.SYNTHETIC.value(variable, lat, lon, month, depth)
+        )
+        assert np.isnan(at_depth[depth > 500]).all() and np.isnan(at_depth[-1])
+        assert np.isfinite(at_depth[:400][depth[:400] <= 500]).all()
 
 
 def test_models_and_comparison_use_the_edr_collection(

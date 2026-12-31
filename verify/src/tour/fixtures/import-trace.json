@@ -95,7 +95,7 @@
         "out": "/data/user/datasets/ds-6f4933972efeffa8.next.sqlite",
         "models": ["surface_temp", "front_detector"],
         "exclude": [],
-        "climatology_version": "synthetic-clim-1"
+        "climatology_version": "synthetic-clim-2"
       }
     },
     {
@@ -877,7 +877,7 @@
       "time": "2026-12-19T17:03:24.918Z",
       "source": "worker",
       "kind": "climatology",
-      "version": "synthetic-clim-1",
+      "version": "synthetic-clim-2",
       "url": "http://127.0.0.1:8743"
     },
     {
