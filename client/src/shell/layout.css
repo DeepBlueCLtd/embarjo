@@ -22,9 +22,16 @@
   margin: 2px 0;
 }
 
+/* The screen never scrolls as a whole: every track is sized by the window, not by what it
+   holds, and a part with more than fits scrolls in its own box. */
+.app {
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
 .app-body {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-width: 0;
   min-height: 0;
 }
 .app-main {
@@ -32,6 +39,8 @@
   min-width: 0;
   min-height: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
 }
 .app-main > .dock {
   grid-area: 1 / 1;
@@ -155,10 +164,12 @@
   gap: 12px;
   border-top: 1px solid var(--border);
   border-bottom: none;
+  min-width: 0;
+  overflow-x: auto;
 }
 .strip-lanes {
   flex: 1;
-  min-width: 0;
+  min-width: 420px;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -170,9 +181,11 @@
 }
 .strip-lane .overview {
   height: 26px;
-  flex: 1;
+  /* Width comes from the lane alone. The canvas's own pixel width must not count, or a
+     redraw on a sharp screen can widen the strip, which widens the next redraw. */
+  flex: 1 1 0;
   min-width: 0;
-  width: auto;
+  width: 0;
 }
 .strip-tag {
   width: 20px;
@@ -396,7 +409,8 @@
 }
 .db-list,
 .db-detail {
-  overflow-y: auto;
+  overflow: auto;
+  min-width: 0;
   min-height: 0;
 }
 .db-list table {

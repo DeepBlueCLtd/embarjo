@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import {
   addPanel,
   fromMenu,
+  openBrowser,
   openTrip,
   openWithDemo,
   pickParams,
@@ -328,4 +329,74 @@ test('a client error shows a visible notice the analyst can copy [V-06] [FR-53]'
   expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(
     /^\d{4}-\d\d-\d\dT.*Unexpected error: .*synthetic test failure/,
   );
+});
+
+// A sharp screen (more than one device pixel per CSS pixel) is where the time strip grew.
+test.describe('on a small, sharp screen', () => {
+  test.use({ viewport: { width: 1280, height: 640 }, deviceScaleFactor: 2 });
+
+  test('the Datasets browser stays on the screen: Done is always in view, the page never scrolls sideways and the wheel leaves time alone [V-06] [FR-13] [FR-30]', async ({
+    page,
+  }) => {
+    await openWithDemo(page);
+    await openTrip(page, 'far north');
+    await openBrowser(page);
+    const browser = page.getByTestId('datasets-browser');
+    const done = browser.getByRole('button', { name: 'Done' });
+    const spare = () =>
+      page.evaluate(() => {
+        const e = document.scrollingElement!;
+        return { x: e.scrollWidth - e.clientWidth, y: e.scrollHeight - e.clientHeight };
+      });
+    await expect(done).toBeInViewport({ ratio: 1 });
+    expect(await spare()).toEqual({ x: 0, y: 0 });
+
+    // Turning the wheel over the page is not a time gesture: the window stays as it was,
+    // and nothing grows.
+    const before = await windowInputs(page);
+    const strip = page.locator('.time-strip');
+    const width = (await strip.boundingBox())!.width;
+    await browser.locator('.db-list').hover();
+    for (let i = 0; i < 6; i++) await page.mouse.wheel(0, 120);
+    await page.keyboard.down('Control');
+    for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -120);
+    await page.keyboard.up('Control');
+    await page.waitForTimeout(300);
+    expect(await windowInputs(page)).toEqual(before);
+    expect((await strip.boundingBox())!.width).toBe(width);
+    expect(await spare()).toEqual({ x: 0, y: 0 });
+    await expect(done).toBeInViewport({ ratio: 1 });
+
+    // Whatever a part of the screen holds, it scrolls in its own box and the page keeps
+    // its size. Stand in for long content by making three parts far too wide.
+    const wide = await page.addStyleTag({
+      content:
+        '.time-strip .replay { min-width: 1600px } .db-detail dl { min-width: 1600px } .db-list table { min-width: 1600px }',
+    });
+    for (const part of ['.time-strip', '.db-detail', '.db-list']) {
+      const box = (await page.locator(part).boundingBox())!;
+      expect(box.x + box.width, part).toBeLessThanOrEqual(1280);
+      const inside = await page
+        .locator(part)
+        .evaluate((e) => e.scrollWidth > e.clientWidth && getComputedStyle(e).overflowX);
+      expect(inside, part).toBe('auto');
+    }
+    expect(await spare()).toEqual({ x: 0, y: 0 });
+    await expect(done).toBeInViewport({ ratio: 1 });
+    await wide.evaluate((e) => (e as HTMLElement).remove());
+
+    await done.click();
+    await expect(browser).toBeHidden();
+
+    // Back on the panels the wheel is a time gesture again, and the strip still fits.
+    await page.locator('.status-footer').hover();
+    await page.keyboard.down('Control');
+    for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -120);
+    await page.keyboard.up('Control');
+    await expect.poll(() => windowInputs(page)).not.toEqual(before);
+    for (let i = 0; i < 4; i++) await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(300);
+    expect((await strip.boundingBox())!.width).toBe(width);
+    expect(await spare()).toEqual({ x: 0, y: 0 });
+  });
 });
