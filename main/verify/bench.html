@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>embarjo verification environment: EDR query bench</title>
-    <script type="module" crossorigin src="./assets/bench-Bdmq4LnV.js"></script>
+    <script type="module" crossorigin src="./assets/bench-CMPG5DWg.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/host-CGvySX3_.js">
     <link rel="modulepreload" crossorigin href="./assets/page-CMCQm1yt.js">
     <link rel="stylesheet" crossorigin href="./assets/page-Ch3_Bi5A.css">
@@ -20,6 +20,11 @@
     <p class="note">
       All data here is <strong>synthetic</strong>: a climatology made from a formula. This checks
       the service's logic, not the installed product: its Python libraries are Pyodide's builds.
+    </p>
+    <p class="note" id="surface-only" data-testid="surface-only">
+      The climatology is <strong>surface only</strong>: it has no depth levels, so no query here
+      takes a depth. Add <code>&amp;z=100</code> to a request by hand to see the service refuse it.
+      To try depths, install the synthetic file with depth levels at the foot of the page.
     </p>
     <p id="state" data-testid="state">Starting Python…</p>
 
@@ -84,6 +89,17 @@
           <span class="muted">to</span>
           <select id="to" aria-label="Last month"></select>
         </div>
+        <div class="row" id="depth-row" hidden>
+          <label class="muted" for="depth">Depth (m)</label>
+          <input
+            id="depth"
+            data-testid="depth"
+            inputmode="decimal"
+            size="8"
+            placeholder="not sent"
+          />
+          <span class="muted" id="levels" data-testid="levels"></span>
+        </div>
         <textarea
           id="request"
           data-testid="request"
@@ -111,10 +127,15 @@
         <p id="field" data-testid="field" class="muted"></p>
         <div class="row">
           <button id="install" hidden disabled>Install the synthetic NetCDF file</button>
+          <button id="install-depth" hidden disabled>
+            Install the synthetic file with depth levels
+          </button>
         </div>
         <p class="muted" id="install-note" hidden>
           The file covers 30° to 85° N, 46° W to 16° E only, so queries outside it show how the
-          service answers where a grid has no cell. Reload the page to go back to the formula.
+          service answers where a grid has no cell. Reload the page to go back to the formula. The
+          file with depth levels covers the same area on twelve levels from the surface to 500 m,
+          with nothing below 100 m north of 60° N. Its shape is our guess at a real file.
         </p>
       </div>
     </div>

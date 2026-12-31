@@ -1,0 +1,260 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "nearestLevel",
+  "description": "The level of a climatology with depth levels that answers for a depth (REF-21): `levels` ascending in metres, `depth` in metres or null; the level's depth, or null when there is none.",
+  "cases": [
+    {
+      "id": "DL-01",
+      "rules": [
+        "REF-21"
+      ],
+      "status": "required",
+      "title": "A depth on a level takes that level",
+      "given": {
+        "levels": [
+          0,
+          10,
+          30,
+          100
+        ],
+        "depth": 10
+      },
+      "expect": {
+        "result": 10
+      }
+    },
+    {
+      "id": "DL-02",
+      "rules": [
+        "REF-21"
+      ],
+      "status": "required",
+      "title": "The nearest level, above",
+      "given": {
+        "levels": [
+          0,
+          10,
+          30,
+          100
+        ],
+        "depth": 12
+      },
+      "expect": {
+        "result": 10
+      }
+    },
+    {
+      "id": "DL-03",
+      "rules": [
+        "REF-21"
+      ],
+      "status": "required",
+      "title": "The nearest level, below",
+      "given": {
+        "levels": [
+          0,
+          10,
+          30,
+          100
+        ],
+        "depth": 25
+      },
+      "expect": {
+        "result": 30
+      }
+    },
+    {
+      "id": "DL-04",
+      "rules": [
+        "REF-21"
+      ],
+      "status": "required",
+      "title": "Exactly between two levels: the deeper",
+      "given": {
+        "levels": [
+          0,
+          10,
+          30,
+          100
+        ],
+        "depth": 5
+      },
+      "expect": {
+        "result": 10
+      }
+    },
+    {
+      "id": "DL-05",
+      "rules": [
+        "REF-21"
+      ],
+      "status": "required",
+      "title": "Exactly between two unevenly spaced levels: the deeper",
+      "given": {
+        "levels": [
+          0,
+          10,
+          30,
+          100
+        ],
+        "depth": 65
+      },
+      "expect": {
+        "result": 100
+      }
+    },
+    {
+      "id": "DL-06",
+      "rules": [
+        "REF-21"
+      ],
+      "status": "required",
+      "title": "Just short of half-way: the shallower",
+      "given": {
+        "levels": [
+          0,
+          10,
+          30,
+          100
+        ],
+        "depth": 64.9
+      },
+      "expect": {
+        "result": 30
+      }
+    },
+    {
+      "id": "DL-07",
+      "rules": [
+        "REF-21"
+      ],
+      "status": "required",
+      "title": "Above the shallowest level: the shallowest",
+      "given": {
+        "levels": [
+          5,
+          10,
+          30
+        ],
+        "depth": 2
+      },
+      "expect": {
+        "result": 5
+      }
+    },
+    {
+      "id": "DL-08",
+      "rules": [
+        "REF-21"
+      ],
+      "status": "required",
+      "title": "A negative depth: the shallowest",
+      "given": {
+        "levels": [
+          0,
+          10,
+          30,
+          100
+        ],
+        "depth": -3
+      },
+      "expect": {
+        "result": 0
+      }
+    },
+    {
+      "id": "DL-09",
+      "rules": [
+        "REF-21"
+      ],
+      "status": "required",
+      "title": "The deepest level itself",
+      "given": {
+        "levels": [
+          0,
+          10,
+          30,
+          100
+        ],
+        "depth": 100
+      },
+      "expect": {
+        "result": 100
+      }
+    },
+    {
+      "id": "DL-10",
+      "rules": [
+        "REF-21"
+      ],
+      "status": "required",
+      "title": "Below the deepest level: none",
+      "given": {
+        "levels": [
+          0,
+          10,
+          30,
+          100
+        ],
+        "depth": 100.5
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "DL-11",
+      "rules": [
+        "REF-21"
+      ],
+      "status": "required",
+      "title": "A missing depth: none",
+      "given": {
+        "levels": [
+          0,
+          10,
+          30,
+          100
+        ],
+        "depth": null
+      },
+      "expect": {
+        "result": null
+      }
+    },
+    {
+      "id": "DL-12",
+      "rules": [
+        "REF-21"
+      ],
+      "status": "required",
+      "title": "One level only, at or above it",
+      "given": {
+        "levels": [
+          20
+        ],
+        "depth": 3
+      },
+      "expect": {
+        "result": 20
+      }
+    },
+    {
+      "id": "DL-13",
+      "rules": [
+        "REF-21"
+      ],
+      "status": "required",
+      "title": "One level only, below it: none",
+      "given": {
+        "levels": [
+          20
+        ],
+        "depth": 20.5
+      },
+      "expect": {
+        "result": null
+      }
+    }
+  ]
+}

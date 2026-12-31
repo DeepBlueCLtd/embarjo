@@ -258,7 +258,7 @@ the browser and are tested under CPython.</li>
 </tr>
 <tr>
 <td>Climatology EDR</td>
-<td>Our own code at <code>/collections/climatology/**</code> (ADR 0006, the ADR 0001 fallback): the synthetic field until a NetCDF is installed, then the installed file read with xarray, validated against the mapping and held in memory</td>
+<td>Our own code at <code>/collections/climatology/**</code> (ADR 0006, the ADR 0001 fallback): the synthetic field until a NetCDF is installed, then the installed file read with xarray, validated against the mapping and held in memory. A file may have depth levels; queries then take <code>z</code> (ADR 0012)</td>
 <td>§2.8</td>
 <td>AR-01, C-08</td>
 </tr>
@@ -279,7 +279,10 @@ changed.</p>
 collection (FR-27). The worker is told the service&#39;s own address and, on first use, the
 helper library (<code>helper/src/embarjo_helper/climatology.py</code>) reads the collection over
 loopback HTTP with one <code>cube</code> query per month the trip covers, over the trip&#39;s bounding
-box, and keeps it for the rest of the run. A changed climatology version or an unreadable
+box, and keeps it for the rest of the run. Where the climatology has depth levels the
+read holds every level, and the comparison takes for each reading the level nearest its
+depth (<code>nearest_level</code> in the same file, which the service&#39;s collection uses too; ADR
+0012). A changed climatology version or an unreadable
 collection fails the read; no stand-in values are used. Swapping our synthetic field for
 the climatology therefore changes nothing on the build side.</p>
 <pre class="mermaid">flowchart LR
@@ -731,4 +734,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3e298fd9b7e7e261322f257918442df17d296732/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>3e298fd</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b4a93139882c00f9d046220d6c0137d5f46d9870/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>b4a9313</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

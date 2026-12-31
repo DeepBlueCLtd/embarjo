@@ -230,7 +230,11 @@ continuous (or categorical for text). A parameter describes the same measurement
 every pack; it names no pack.</li>
 <li id="IMP-18" class="req"><a class="anchor" href="#IMP-18" aria-label="Link to IMP-18">#</a><strong>IMP-18 [Required]</strong> Climatology comparison (FR-12): for each mapping entry with a
 climatology variable and a numeric measured column, two derived parameters are added,
-<code>climatology__&lt;parameter&gt;</code> (the climatology value at each row&#39;s position and UTC month)
+<code>climatology__&lt;parameter&gt;</code> (the climatology value at each row&#39;s position and UTC month,
+and, where the climatology has depth levels, at the level for the row&#39;s depth: the
+row&#39;s value of the parameter <code>depth</code>, in metres, by the rule of
+<a href="../reference-data/README.html">reference data</a> REF-21; a row with no depth, or a trip
+with no <code>depth</code> parameter, then has no climatology value)
 and <code>climatology__&lt;parameter&gt;_anomaly</code> (measured − climatology), both continuous, in the
 parameter&#39;s unit, titled &quot;<display name>: climatology&quot; and &quot;<display name>: anomaly&quot;,
 with model <code>climatology</code> and the climatology version. The values come from the same
@@ -285,4 +289,4 @@ ends.</li>
 <td><code>tripShape(files)</code>: <code>files</code> is a list of <code>{name, text}</code> or <code>{name, hex}</code> (the file&#39;s bytes in hexadecimal); <code>result</code> is <code>null</code> or the refusal code (IMP-10, IMP-21)</td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/3e298fd9b7e7e261322f257918442df17d296732/docs/spec/import/README.md"><code>docs/spec/import/README.md</code></a> at <code>3e298fd</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b4a93139882c00f9d046220d6c0137d5f46d9870/docs/spec/import/README.md"><code>docs/spec/import/README.md</code></a> at <code>b4a9313</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
