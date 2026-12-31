@@ -1,0 +1,8 @@
+{
+  "target": "pr-59",
+  "pr": 59,
+  "title": "Refuse a depth on climatology queries (surface only)",
+  "sha": "dee68787d06427f1d6f27f488d50dae293edad4b",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/52934137124",
+  "updated": "2026-12-31T08:58:48.347Z"
+}

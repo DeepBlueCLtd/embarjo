@@ -1,0 +1,49 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "encodeState",
+  "description": "Copy state (WSP-11): the string for a view. JSON keys in the order given, no spaces.",
+  "cases": [
+    {
+      "id": "SS-01",
+      "rules": [
+        "WSP-11"
+      ],
+      "status": "required",
+      "title": "A state string is the prefix and the base64 of the view's UTF-8 JSON",
+      "given": {
+        "view": {
+          "contexts": [
+            {
+              "id": "ctx-a",
+              "name": "Context A",
+              "colour": "#4e9af1",
+              "dataset": "ds-1",
+              "variant": null,
+              "window": [
+                1772431200,
+                1772434800
+              ],
+              "parent": null,
+              "offset": 0,
+              "selection": null,
+              "exactFilter": true
+            }
+          ],
+          "filters": [],
+          "sliders": [],
+          "layout": null,
+          "panelSettings": {},
+          "replay": {
+            "position": 0,
+            "speed": 60,
+            "mode": "whole"
+          },
+          "dataOfInterest": []
+        }
+      },
+      "expect": {
+        "result": "embarjo-state:1:eyJjb250ZXh0cyI6W3siaWQiOiJjdHgtYSIsIm5hbWUiOiJDb250ZXh0IEEiLCJjb2xvdXIiOiIjNGU5YWYxIiwiZGF0YXNldCI6ImRzLTEiLCJ2YXJpYW50IjpudWxsLCJ3aW5kb3ciOlsxNzcyNDMxMjAwLDE3NzI0MzQ4MDBdLCJwYXJlbnQiOm51bGwsIm9mZnNldCI6MCwic2VsZWN0aW9uIjpudWxsLCJleGFjdEZpbHRlciI6dHJ1ZX1dLCJmaWx0ZXJzIjpbXSwic2xpZGVycyI6W10sImxheW91dCI6bnVsbCwicGFuZWxTZXR0aW5ncyI6e30sInJlcGxheSI6eyJwb3NpdGlvbiI6MCwic3BlZWQiOjYwLCJtb2RlIjoid2hvbGUifSwiZGF0YU9mSW50ZXJlc3QiOltdfQ=="
+      }
+    }
+  ]
+}

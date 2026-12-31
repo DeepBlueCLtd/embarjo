@@ -1,0 +1,96 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "operatorsFor",
+  "description": "operatorsFor(numeric, advanced): the operators offered, in order. expect.result is the list.",
+  "cases": [
+    {
+      "id": "OF-01",
+      "rules": [
+        "FB-03"
+      ],
+      "status": "required",
+      "title": "Numeric with advanced comparison",
+      "given": {
+        "numeric": true,
+        "advanced": true
+      },
+      "expect": {
+        "result": [
+          ">",
+          ">=",
+          "<",
+          "<=",
+          "=",
+          "<>",
+          "between",
+          "isNull"
+        ]
+      },
+      "note": "The order is incidental; the set is required."
+    },
+    {
+      "id": "OF-02",
+      "rules": [
+        "FB-03"
+      ],
+      "status": "required",
+      "title": "Text with advanced comparison",
+      "given": {
+        "numeric": false,
+        "advanced": true
+      },
+      "expect": {
+        "result": [
+          "=",
+          "<>",
+          "in",
+          "like",
+          "isNull"
+        ]
+      },
+      "note": "The order is incidental; the set is required."
+    },
+    {
+      "id": "OF-03",
+      "rules": [
+        "FB-04"
+      ],
+      "status": "required",
+      "title": "Numeric without advanced comparison",
+      "given": {
+        "numeric": true,
+        "advanced": false
+      },
+      "expect": {
+        "result": [
+          ">",
+          ">=",
+          "<",
+          "<=",
+          "=",
+          "<>",
+          "isNull"
+        ]
+      }
+    },
+    {
+      "id": "OF-04",
+      "rules": [
+        "FB-04"
+      ],
+      "status": "required",
+      "title": "Text without advanced comparison",
+      "given": {
+        "numeric": false,
+        "advanced": false
+      },
+      "expect": {
+        "result": [
+          "=",
+          "<>",
+          "isNull"
+        ]
+      }
+    }
+  ]
+}

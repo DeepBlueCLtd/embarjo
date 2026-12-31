@@ -1,0 +1,233 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "combinePacks",
+  "description": "combinePacks(packs): packs maps a pack id to its accepted times in seconds. expect.result: rows as [pack, time] in stored order (time, then pack id), and spans per pack in id order as {id, first, last, rows} (first and last null for a pack without rows).",
+  "cases": [
+    {
+      "id": "CP-01",
+      "rules": [
+        "IMP-11"
+      ],
+      "status": "required",
+      "title": "One pack: its rows are the dataset's rows",
+      "given": {
+        "packs": {
+          "pack1": [
+            0,
+            1,
+            2
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "rows": [
+            [
+              "pack1",
+              0
+            ],
+            [
+              "pack1",
+              1
+            ],
+            [
+              "pack1",
+              2
+            ]
+          ],
+          "spans": [
+            {
+              "id": "pack1",
+              "first": 0,
+              "last": 2,
+              "rows": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "CP-02",
+      "rules": [
+        "IMP-11"
+      ],
+      "status": "required",
+      "title": "Two packs at the same times are never joined",
+      "given": {
+        "packs": {
+          "pack2": [
+            0,
+            1
+          ],
+          "pack1": [
+            0,
+            1
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "rows": [
+            [
+              "pack1",
+              0
+            ],
+            [
+              "pack2",
+              0
+            ],
+            [
+              "pack1",
+              1
+            ],
+            [
+              "pack2",
+              1
+            ]
+          ],
+          "spans": [
+            {
+              "id": "pack1",
+              "first": 0,
+              "last": 1,
+              "rows": 2
+            },
+            {
+              "id": "pack2",
+              "first": 0,
+              "last": 1,
+              "rows": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "CP-03",
+      "rules": [
+        "IMP-11",
+        "IMP-13"
+      ],
+      "status": "required",
+      "title": "A pack starting late and offset by 0.4 s keeps its own times",
+      "given": {
+        "packs": {
+          "pack1": [
+            0,
+            1,
+            2,
+            3
+          ],
+          "pack2": [
+            2.4,
+            3.4
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "rows": [
+            [
+              "pack1",
+              0
+            ],
+            [
+              "pack1",
+              1
+            ],
+            [
+              "pack1",
+              2
+            ],
+            [
+              "pack2",
+              2.4
+            ],
+            [
+              "pack1",
+              3
+            ],
+            [
+              "pack2",
+              3.4
+            ]
+          ],
+          "spans": [
+            {
+              "id": "pack1",
+              "first": 0,
+              "last": 3,
+              "rows": 4
+            },
+            {
+              "id": "pack2",
+              "first": 2.4,
+              "last": 3.4,
+              "rows": 2
+            }
+          ]
+        }
+      },
+      "note": "No offset is measured and nothing is matched; matching is done only by multi-pack models (models slice)."
+    },
+    {
+      "id": "CP-04",
+      "rules": [
+        "IMP-11"
+      ],
+      "status": "required",
+      "title": "Three packs",
+      "given": {
+        "packs": {
+          "a": [
+            1
+          ],
+          "c": [
+            0
+          ],
+          "b": [
+            1
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "rows": [
+            [
+              "c",
+              0
+            ],
+            [
+              "a",
+              1
+            ],
+            [
+              "b",
+              1
+            ]
+          ],
+          "spans": [
+            {
+              "id": "a",
+              "first": 1,
+              "last": 1,
+              "rows": 1
+            },
+            {
+              "id": "b",
+              "first": 1,
+              "last": 1,
+              "rows": 1
+            },
+            {
+              "id": "c",
+              "first": 0,
+              "last": 0,
+              "rows": 1
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

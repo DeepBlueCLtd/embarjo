@@ -1,0 +1,190 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "parameterName",
+  "description": "parameterName(kind, owner, raw): the parameter name. kind 'normalise' and 'measured' ignore owner (a measured name is the column's name, shared by every sensor pack); kind 'derived' uses owner as the model name. expect.result is the name.",
+  "cases": [
+    {
+      "id": "NM-01",
+      "rules": [
+        "API-12"
+      ],
+      "status": "required",
+      "title": "Normalise 'Temperature'",
+      "given": {
+        "kind": "normalise",
+        "raw": "Temperature"
+      },
+      "expect": {
+        "result": "temperature"
+      }
+    },
+    {
+      "id": "NM-02",
+      "rules": [
+        "API-12"
+      ],
+      "status": "required",
+      "title": "Normalise 'Cond. (mS/cm)'",
+      "given": {
+        "kind": "normalise",
+        "raw": "Cond. (mS/cm)"
+      },
+      "expect": {
+        "result": "cond_ms_cm"
+      }
+    },
+    {
+      "id": "NM-03",
+      "rules": [
+        "API-12"
+      ],
+      "status": "required",
+      "title": "Normalise '  Depth  m '",
+      "given": {
+        "kind": "normalise",
+        "raw": "  Depth  m "
+      },
+      "expect": {
+        "result": "depth_m"
+      }
+    },
+    {
+      "id": "NM-04",
+      "rules": [
+        "API-12"
+      ],
+      "status": "required",
+      "title": "Normalise 'Heading--deg'",
+      "given": {
+        "kind": "normalise",
+        "raw": "Heading--deg"
+      },
+      "expect": {
+        "result": "heading_deg"
+      }
+    },
+    {
+      "id": "NM-05",
+      "rules": [
+        "API-12"
+      ],
+      "status": "required",
+      "title": "Normalise 'PRESSURE_dbar'",
+      "given": {
+        "kind": "normalise",
+        "raw": "PRESSURE_dbar"
+      },
+      "expect": {
+        "result": "pressure_dbar"
+      }
+    },
+    {
+      "id": "NM-06",
+      "rules": [
+        "API-12"
+      ],
+      "status": "required",
+      "title": "Normalise '__x__'",
+      "given": {
+        "kind": "normalise",
+        "raw": "__x__"
+      },
+      "expect": {
+        "result": "x"
+      }
+    },
+    {
+      "id": "NM-07",
+      "rules": [
+        "API-12"
+      ],
+      "status": "required",
+      "title": "Normalise '2nd Probe'",
+      "given": {
+        "kind": "normalise",
+        "raw": "2nd Probe"
+      },
+      "expect": {
+        "result": "2nd_probe"
+      }
+    },
+    {
+      "id": "NM-08",
+      "rules": [
+        "API-12"
+      ],
+      "status": "required",
+      "title": "Accented letters become plain letters",
+      "given": {
+        "kind": "normalise",
+        "raw": "Température"
+      },
+      "expect": {
+        "result": "temperature"
+      },
+      "note": "OQ-06 decided."
+    },
+    {
+      "id": "NM-09",
+      "rules": [
+        "API-12"
+      ],
+      "status": "required",
+      "title": "Measured name (shared by every pack)",
+      "given": {
+        "kind": "measured",
+        "raw": "Cond. (mS/cm)"
+      },
+      "expect": {
+        "result": "cond_ms_cm"
+      }
+    },
+    {
+      "id": "NM-10",
+      "rules": [
+        "API-12"
+      ],
+      "status": "required",
+      "title": "Derived name uses a double underscore",
+      "given": {
+        "kind": "derived",
+        "owner": "Turn Rate",
+        "raw": "Rate (deg/s)"
+      },
+      "expect": {
+        "result": "turn_rate__rate_deg_s"
+      }
+    },
+    {
+      "id": "NM-11",
+      "rules": [
+        "API-12"
+      ],
+      "status": "required",
+      "title": "Letters that do not decompose",
+      "given": {
+        "kind": "normalise",
+        "raw": "Straße Øresund Ærø"
+      },
+      "expect": {
+        "result": "strasse_oresund_aero"
+      },
+      "note": "OQ-06 decided."
+    },
+    {
+      "id": "NM-12",
+      "rules": [
+        "API-12"
+      ],
+      "status": "required",
+      "title": "Non-Latin script has no plain letters",
+      "given": {
+        "kind": "normalise",
+        "raw": "Temp 温度"
+      },
+      "expect": {
+        "result": "temp"
+      }
+    }
+  ]
+}
