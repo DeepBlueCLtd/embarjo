@@ -13,6 +13,11 @@ value of a variable at positions for calendar months.
 Lookups take the nearest cell centre (a position exactly between two centres goes to the
 larger coordinate) and answer NaN outside the grid or where the file has no value. Values
 are never filled, interpolated or converted.
+
+An installed file may have depth levels (metres below the surface, positive down). Its
+field then holds every level, and a lookup takes the level nearest the depth asked for
+(``embarjo_helper.climatology.nearest_level``, the same rule a build uses); a lookup that
+gives no depth takes the shallowest level. The synthetic field has no levels.
 """
 
 from __future__ import annotations
@@ -26,6 +31,7 @@ from typing import Any, Protocol
 
 import numpy as np
 import numpy.typing as npt
+from embarjo_helper.climatology import nearest_level
 
 F64 = npt.NDArray[np.float64]
 
@@ -62,13 +68,19 @@ class Field(Protocol):
     version: str
     #: Served variables: name to ``{"unit", "title"}``.
     variables: dict[str, dict[str, str]]
+    #: Depth levels in metres, positive down, ascending; None for a surface climatology.
+    levels: F64 | None
 
     def cells(self, bbox: list[float]) -> tuple[F64, F64]:
         """Centres of the cells, x then y, whose extent meets ``bbox`` (west, south, east,
         north)."""
         ...
 
-    def value(self, variable: str, lat: F64, lon: F64, month: F64) -> F64: ...
+    def value(self, variable: str, lat: F64, lon: F64, month: F64, depth: F64 | None = None) -> F64:
+        """Values at positions for calendar months. ``depth`` chooses the level nearest
+        each depth where the field has levels (None: the shallowest); a surface field
+        takes no notice of it."""
+        ...
 
 
 def _round(x: F64) -> F64:
@@ -79,6 +91,7 @@ def _round(x: F64) -> F64:
 class SyntheticField:
     def __init__(self) -> None:
         self.version = SYNTHETIC_VERSION
+        self.levels: F64 | None = None
         self.variables: dict[str, dict[str, str]] = {
             "temperature": {
                 "unit": "°C",
@@ -92,7 +105,7 @@ class SyntheticField:
         ys = np.arange(np.floor(bbox[1]) + 0.5, bbox[3] + 0.5 + 1e-9, 1.0)
         return xs, ys
 
-    def value(self, variable: str, lat: F64, lon: F64, month: F64) -> F64:
+    def value(self, variable: str, lat: F64, lon: F64, month: F64, depth: F64 | None = None) -> F64:
         lat = np.asarray(lat, dtype=np.float64)
         la = np.floor(lat) + 0.5
         lo = np.floor(np.asarray(lon, dtype=np.float64)) + 0.5
@@ -128,13 +141,15 @@ def _nearest(axis: F64, half: float, v: F64) -> tuple[npt.NDArray[np.int64], npt
 
 @dataclass
 class GridField:
-    """An installed NetCDF climatology, held in memory: values[variable][month-1, y, x]."""
+    """An installed NetCDF climatology, held in memory: values[variable][month-1, y, x],
+    or [month-1, level, y, x] when it has depth levels."""
 
     version: str
     x: F64
     y: F64
     values: dict[str, F64]
     variables: dict[str, dict[str, str]] = field(default_factory=dict)
+    levels: F64 | None = None
 
     @property
     def half_x(self) -> float:
@@ -150,7 +165,7 @@ class GridField:
         ys = self.y[(self.y > bbox[1] - hy) & (self.y <= bbox[3] + hy)]
         return xs, ys
 
-    def value(self, variable: str, lat: F64, lon: F64, month: F64) -> F64:
+    def value(self, variable: str, lat: F64, lon: F64, month: F64, depth: F64 | None = None) -> F64:
         la, lo, mo = np.broadcast_arrays(
             np.asarray(lat, dtype=np.float64),
             np.asarray(lon, dtype=np.float64),
@@ -163,7 +178,14 @@ class GridField:
         yi, y_ok = _nearest(self.y, self.half_y, la)
         xi, x_ok = _nearest(self.x, self.half_x, lo)
         ok = y_ok & x_ok & np.isfinite(mo) & (mo >= 1) & (mo <= 12)
-        out[ok] = grid[mo[ok].astype(np.int64) - 1, yi[ok], xi[ok]]
+        if self.levels is None:
+            out[ok] = grid[mo[ok].astype(np.int64) - 1, yi[ok], xi[ok]]
+            return out
+        zi = np.zeros(la.shape, dtype=np.int64)
+        if depth is not None:
+            zi, z_ok = nearest_level(self.levels, np.broadcast_to(depth, la.shape))
+            ok = ok & z_ok
+        out[ok] = grid[mo[ok].astype(np.int64) - 1, zi[ok], yi[ok], xi[ok]]
         return out
 
 
@@ -193,6 +215,38 @@ def file_version(path: Path) -> str:
 
 _LAT = ("lat", "latitude", "nav_lat")
 _LON = ("lon", "longitude", "nav_lon")
+#: Names a depth coordinate goes by [proposed, until the scientists' file is seen].
+_DEPTH = ("depth", "deptht", "lev", "level", "z")
+#: Spellings of the metre: depths are metres below the surface and are never converted.
+_METRES = ("m", "meter", "meters", "metre", "metres")
+
+
+def _find_depth(ds: Any) -> str | None:
+    for name in ds.coords:
+        if str(name).lower() in _DEPTH:
+            return str(name)
+    for name, c in ds.coords.items():
+        if str(c.attrs.get("axis", "")).upper() == "Z" or c.attrs.get("standard_name") == "depth":
+            return str(name)
+    return None
+
+
+def _depth_levels(ds: Any, name: str) -> tuple[F64, list[str]]:
+    """A depth coordinate's values and what is wrong with them, if anything."""
+    c = ds[name]
+    zs = np.asarray(c.values, dtype=np.float64)
+    reasons: list[str] = []
+    if zs.ndim != 1 or zs.size == 0:
+        return zs, [f"{name} must be one-dimensional"]
+    units = str(c.attrs.get("units", "")).strip()
+    if units not in _METRES:
+        reasons.append(f"{name} must be in metres (units m); found {units or 'no units'}")
+    up = str(c.attrs.get("positive", "")).lower() == "up"
+    if up or not np.isfinite(zs).all() or zs.min() < 0:
+        reasons.append(f"{name} must be depths below the surface, positive down, none missing")
+    elif np.unique(zs).size != zs.size:
+        reasons.append(f"{name} must not repeat a level")
+    return zs, reasons
 
 
 def _find(ds: Any, names: Iterable[str], units: tuple[str, ...]) -> str | None:
@@ -278,14 +332,35 @@ def read_netcdf(
             raise InvalidClimatology(reasons)
         m_order = np.argsort(months)
 
+        # Depth levels: the file has them when a numeric variable lies on its depth
+        # coordinate as well. Then only such variables are served.
+        dims = {lat, lon, tname}
+        zname = _find_depth(ds)
+        if zname is not None and not any(
+            set(map(str, v.dims)) == dims | {zname} and np.issubdtype(v.dtype, np.number)
+            for v in ds.data_vars.values()
+        ):
+            zname = None
+        levels: F64 | None = None
+        if zname is not None:
+            zs, z_reasons = _depth_levels(ds, zname)
+            if z_reasons:
+                raise InvalidClimatology(z_reasons)
+            z_order = np.argsort(zs, kind="stable")
+            levels = zs[z_order]
+            dims = dims | {zname}
+
         served: dict[str, F64] = {}
         variables: dict[str, dict[str, str]] = {}
-        dims = {lat, lon, tname}
         for name, var in ds.data_vars.items():
             if set(map(str, var.dims)) != dims or not np.issubdtype(var.dtype, np.number):
                 continue
-            arr = np.asarray(var.transpose(tname, lat, lon).values, dtype=np.float64)
-            served[str(name)] = arr[m_order][:, y_order][:, :, x_order]
+            if zname is None:
+                arr = np.asarray(var.transpose(tname, lat, lon).values, dtype=np.float64)
+                served[str(name)] = arr[m_order][:, y_order][:, :, x_order]
+            else:
+                arr = np.asarray(var.transpose(tname, zname, lat, lon).values, dtype=np.float64)
+                served[str(name)] = arr[m_order][:, z_order][:, :, y_order][:, :, :, x_order]
             variables[str(name)] = {
                 "unit": str(var.attrs.get("units", "")),
                 "title": str(var.attrs.get("long_name") or var.attrs.get("standard_name") or name),
@@ -298,7 +373,12 @@ def read_netcdf(
             if name not in served:
                 reasons.append(
                     f"{name} has dimensions {', '.join(map(str, var.dims))}; expected exactly "
-                    f"{tname}, {lat} and {lon} (monthly surface means)"
+                    + (
+                        f"{tname}, {lat} and {lon} (monthly surface means)"
+                        if zname is None
+                        else f"{tname}, {zname}, {lat} and {lon}, as the file's other "
+                        "variables with depth levels have"
+                    )
                 )
                 continue
             have = variables[name]["unit"]
@@ -308,7 +388,7 @@ def read_netcdf(
                 elif not same_unit(have, u):
                     reasons.append(f"{name} is in {have}; the mapping says {u}")
         if not served:
-            reasons.append(f"no numeric variable on {tname}, {lat} and {lon}")
+            reasons.append(f"no numeric variable on {', '.join(sorted(dims))}")
         total = sum(a.size for a in served.values())
         if total > MAX_VALUES:
             reasons.append(
@@ -316,7 +396,7 @@ def read_netcdf(
             )
         if reasons:
             raise InvalidClimatology(reasons)
-    return GridField(version or file_version(path), x_sorted, y_sorted, served, variables)
+    return GridField(version or file_version(path), x_sorted, y_sorted, served, variables, levels)
 
 
 def expected_variables(mapping: Mapping[str, Any]) -> dict[str, list[str]]:

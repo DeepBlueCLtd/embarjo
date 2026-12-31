@@ -125,7 +125,7 @@ One FastAPI process bound to `127.0.0.1:8743` (NFR-09).
 | Query serialisation | One data query at a time | §6 | AR-08 |
 | Transactions | Part 4 create/replace/delete on manual annotations only | §2.4 | FR-45–47 |
 | Processes + job layer | Sync and async processes; one build at a time, queue, cancel, crash recovery, pending keep/discard | §4 | C-10, FR-09, FR-10 |
-| Climatology EDR | Our own code at `/collections/climatology/**` (ADR 0006, the ADR 0001 fallback): the synthetic field until a NetCDF is installed, then the installed file read with xarray, validated against the mapping and held in memory | §2.8 | AR-01, C-08 |
+| Climatology EDR | Our own code at `/collections/climatology/**` (ADR 0006, the ADR 0001 fallback): the synthetic field until a NetCDF is installed, then the installed file read with xarray, validated against the mapping and held in memory. A file may have depth levels; queries then take `z` (ADR 0012) | §2.8 | AR-01, C-08 |
 
 ### 3.2 Build side
 
@@ -146,7 +146,10 @@ Models and the climatology comparison reach the climatology only through the EDR
 collection (FR-27). The worker is told the service's own address and, on first use, the
 helper library (`helper/src/embarjo_helper/climatology.py`) reads the collection over
 loopback HTTP with one `cube` query per month the trip covers, over the trip's bounding
-box, and keeps it for the rest of the run. A changed climatology version or an unreadable
+box, and keeps it for the rest of the run. Where the climatology has depth levels the
+read holds every level, and the comparison takes for each reading the level nearest its
+depth (`nearest_level` in the same file, which the service's collection uses too; ADR
+0012). A changed climatology version or an unreadable
 collection fails the read; no stand-in values are used. Swapping our synthetic field for
 the climatology therefore changes nothing on the build side.
 

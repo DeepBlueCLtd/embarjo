@@ -16,6 +16,7 @@ from embarjo_helper.climatology import (
     fetch_climatology,
     http_get,
     months_of,
+    nearest_level,
     track_bbox,
 )
 from embarjo_helper.loader import Model
@@ -223,3 +224,89 @@ def test_a_failed_read_is_not_retried() -> None:
         with pytest.raises(ClimatologyError):
             clim("temperature", one, one, np.array([MARCH]))
     assert len(calls) == 1 and clim.fetches == 1 and clim.loaded is None
+
+
+# Depth levels ---------------------------------------------------------------------------
+
+LEVELS = [0.0, 10.0, 30.0, 100.0]
+
+
+def deep_coverage(months: list[int]) -> dict[str, Any]:
+    """A SYNTHETIC grid with depth levels: value = 1000 * month + level + 0.1 * x-index."""
+    xs, ys = [0.5, 1.5], [10.5]
+    values = [
+        1000.0 * m + z + 0.1 * i for m in months for z in LEVELS for _ in ys for i in range(len(xs))
+    ]
+    return {
+        "type": "Coverage",
+        "domain": {
+            "type": "Domain",
+            "domainType": "Grid",
+            "axes": {
+                "x": {"values": xs},
+                "y": {"values": ys},
+                "z": {"values": LEVELS},
+                "t": {"values": [f"2000-{m:02d}-15T00:00:00Z" for m in months]},
+            },
+        },
+        "ranges": {
+            "temperature": {
+                "type": "NdArray",
+                "axisNames": ["t", "z", "y", "x"],
+                "shape": [len(months), len(LEVELS), len(ys), len(xs)],
+                "values": values,
+            }
+        },
+    }
+
+
+def test_nearest_level_rule() -> None:
+    """[FR-67] nearest level; a tie goes deeper; above the top, the top; below the bottom, none."""
+    levels = np.array(LEVELS)
+    depth = np.array([-2.0, 0.0, 4.9, 5.0, 20.0, 64.9, 65.0, 100.0, 100.1, np.nan])
+    idx, ok = nearest_level(levels, depth)
+    assert idx[:8].tolist() == [0, 0, 0, 1, 2, 2, 3, 3]
+    assert ok.tolist() == [True] * 8 + [False, False]
+    one, ok1 = nearest_level(np.array([5.0]), np.array([0.0, 5.0, 6.0]))
+    assert one.tolist() == [0, 0, 0] and ok1.tolist() == [True, True, False]
+
+
+def test_lookup_takes_the_level_nearest_each_depth() -> None:
+    """[FR-67] [FR-27] a climatology with depth levels answers by the depth given."""
+    grid = EdrClimatology(deep_coverage([3]))
+    assert grid.levels is not None and grid.levels.tolist() == LEVELS
+    lat, lon, t = np.full(5, 10.5), np.full(5, 1.5), np.full(5, MARCH)
+    depth = np.array([0.0, 12.0, 65.0, 250.0, np.nan])
+    got = grid("temperature", lat, lon, t, depth)
+    np.testing.assert_allclose(got[:3], [3000.1, 3010.1, 3100.1])
+    assert np.isnan(got[3]) and np.isnan(got[4])
+    # No depth given: the shallowest level.
+    np.testing.assert_allclose(grid("temperature", lat, lon, t), 3000.1)
+
+
+def test_surface_climatology_takes_no_notice_of_depth() -> None:
+    """[FR-67] a climatology without depth levels answers the same whatever the depth."""
+    grid = EdrClimatology(coverage([0.5, 1.5], [10.5], [7]))
+    assert grid.levels is None
+    lat, lon, t = np.array([10.5]), np.array([1.5]), np.array([JULY])
+    with_depth = grid("temperature", lat, lon, t, np.array([np.nan]))
+    np.testing.assert_allclose(with_depth, grid("temperature", lat, lon, t))
+
+
+def test_months_with_depth_levels_merge_and_must_share_levels() -> None:
+    """[FR-27] per-month answers join into one grid; differing levels are refused."""
+    merged = EdrClimatology.merge(
+        [EdrClimatology(deep_coverage([3])), EdrClimatology(deep_coverage([7]))]
+    )
+    got = merged(
+        "temperature", np.array([10.5]), np.array([0.5]), np.array([JULY]), np.array([29.0])
+    )
+    np.testing.assert_allclose(got, [7030.0])
+    other = deep_coverage([7])
+    other["domain"]["axes"]["z"]["values"] = [0.0, 10.0, 30.0, 200.0]
+    with pytest.raises(ClimatologyError):
+        EdrClimatology.merge([EdrClimatology(deep_coverage([3])), EdrClimatology(other)])
+    with pytest.raises(ClimatologyError):
+        EdrClimatology.merge(
+            [EdrClimatology(deep_coverage([3])), EdrClimatology(coverage([0.5, 1.5], [10.5], [7]))]
+        )

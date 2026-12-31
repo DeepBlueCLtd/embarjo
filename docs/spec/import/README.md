@@ -186,7 +186,11 @@ flowchart TD
   every pack; it names no pack.
 - **IMP-18 [Required]** Climatology comparison (FR-12): for each mapping entry with a
   climatology variable and a numeric measured column, two derived parameters are added,
-  `climatology__<parameter>` (the climatology value at each row's position and UTC month)
+  `climatology__<parameter>` (the climatology value at each row's position and UTC month,
+  and, where the climatology has depth levels, at the level for the row's depth: the
+  row's value of the parameter `depth`, in metres, by the rule of
+  [reference data](../reference-data/README.md) REF-21; a row with no depth, or a trip
+  with no `depth` parameter, then has no climatology value)
   and `climatology__<parameter>_anomaly` (measured − climatology), both continuous, in the
   parameter's unit, titled "<display name>: climatology" and "<display name>: anomaly",
   with model `climatology` and the climatology version. The values come from the same

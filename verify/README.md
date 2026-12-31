@@ -128,6 +128,17 @@ service's reply, and the answer drawn. It is laid out for a phone first.
 
 - The request box can be edited by hand and sent, to try anything: a malformed box, an
   unknown parameter, months that run over the year end.
+- **Depth.** The synthetic field is surface only, and the page says so: a `z` added to
+  a request by hand is refused by the service, not answered with surface values.
+  **Install the synthetic file with depth levels** (a second `--user-file`, written by
+  `tools/pyodide/synthetic_netcdf.py --depth`) gives the collection twelve levels from
+  the surface to 500 m. The page then offers a depth box (one depth, a list or a range)
+  sent as `z`, and under each reply names the level or levels the answer was given at
+  beside the page's own working of the nearest-level rule from the levels the collection
+  lists. That working is held to the specification's fixtures by a unit test. The checks
+  against a second query carry the same level. A cube of several levels is drawn at its
+  first; north of 60° N the file holds nothing below 100 m, which shows as cells without
+  a value.
 - Under each reply is the service's own trace event for the request (contract §9), as
   evidence that the answer came from the service's route.
 - The coastline is read from the service's basemap collection, and the dashed box is the

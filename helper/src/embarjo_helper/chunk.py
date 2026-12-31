@@ -13,8 +13,10 @@ if TYPE_CHECKING:  # pragma: no cover
     import pandas as pd
 
 FloatArray = npt.NDArray[np.float64]
-#: ``climatology(variable, lat, lon, time) -> values`` (FR-27).
-ClimatologyFn = Callable[[str, FloatArray, FloatArray, FloatArray], FloatArray]
+#: ``climatology(variable, lat, lon, time) -> values`` (FR-27). Where the climatology has
+#: depth levels a fifth argument, ``depth`` (metres, positive down), chooses the level
+#: nearest each depth; without it the shallowest level answers.
+ClimatologyFn = Callable[..., FloatArray]
 #: Numeric columns are float64 with NaN for missing; categorical ones are object arrays
 #: of str or None.
 Column = npt.NDArray[Any]
@@ -110,7 +112,7 @@ class Context:
 
     seed: int
     units: Mapping[str, str]
-    #: ``climatology(variable, lat, lon, time) -> values``; None when not available.
+    #: ``climatology(variable, lat, lon, time[, depth]) -> values``; None when not available.
     climatology: ClimatologyFn | None = None
     rng: np.random.Generator = field(init=False)
 

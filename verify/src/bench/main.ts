@@ -25,6 +25,7 @@ import {
   num,
   QUERY_TYPES,
   readCoverage,
+  expectedLevels,
   requestPath,
   sameValues,
   UNITS,
@@ -67,11 +68,14 @@ const inputs: Inputs = {
   months: null,
   within: 300,
   units: 'km',
+  depth: '',
 };
 
 const view = { lon: -20, lat: 54, degPerPx: 0.12 };
 let host: VerifyHost | null = null;
 let gridExtent: number[] | null = null;
+/** The depth levels the collection lists; none for a surface climatology. */
+let levels: number[] = [];
 let coverage: Coverage | null = null;
 /** The shape or box the drawn answer was asked for, and the cell a check found. */
 let found: { x: number; y: number; hx: number; hy: number } | null = null;
@@ -166,10 +170,47 @@ function describe(c: Coverage, type: QueryType | undefined, shape: LonLat[]): vo
       else note('good', 'Every cell returned touches the shape.');
     }
   }
+  depthNote(c, type);
   const nulls = nullCount(c);
   if (nulls > 0)
     note('see', `${nulls} of the values are null: the climatology has no value there.`);
 }
+
+/**
+ * What the answer says of depth, against the page's own working: the level or levels it
+ * was answered at, and whether those are the ones the specification's rule gives for the
+ * depth in the request and the levels the collection lists.
+ */
+function depthNote(c: Coverage, type: QueryType | undefined): void {
+  if (!levels.length) {
+    if (c.zs.length) note('bad', 'The answer has depth levels, yet the collection lists none.');
+    return;
+  }
+  const typed = asked(el<HTMLTextAreaElement>('request').value.trim()).get('z');
+  const m = (v: number[]) => v.map((z) => `${num(z)} m`).join(', ');
+  if (!c.zs.length)
+    return note('bad', 'The collection lists depth levels, yet the answer names no level.');
+  const one = type === 'position' || type === 'radius' || type === 'trajectory';
+  const mine = typed === null ? (one ? [levels[0]!] : levels) : expectedLevels(levels, typed);
+  const same = mine !== null && mine.join() === c.zs.join();
+  const shown = c.kind === 'Grid' && c.zs.length > 1 ? ` The map draws ${m([c.zs[0]!])}.` : '';
+  note(
+    same ? 'good' : 'bad',
+    `Answered at ${m(c.zs)}.` +
+      (typed === null
+        ? ` No depth was asked for, so the page expects ${one ? 'the shallowest level' : 'every level'}: `
+        : ` For z=${typed} the page's own working of the nearest-level rule gives ${mine ? m(mine) : 'no level'}: `) +
+      (same ? 'the same.' : 'DIFFERENT.') +
+      shown,
+  );
+}
+
+/**
+ * For a check against a cube: a cube with no depth answers every level, so where the
+ * request named none, the cube is asked for the one level the answer says it used.
+ */
+const level = (c: Coverage, path: string) =>
+  c.zs.length === 1 && !/[?&]z=/.test(path) ? [`z=${num(c.zs[0]!)}`] : [];
 
 /**
  * A second question to the service about a position answer: the cube query for the same
@@ -180,7 +221,10 @@ async function crossCheck(c: Coverage, path: string, mine: number): Promise<void
   if (x === undefined || y === undefined) return;
   const rest = (path.split('?')[1] ?? '')
     .split('&')
-    .filter((p) => p.startsWith('parameter-name=') || p.startsWith('datetime='));
+    .filter(
+      (p) => p.startsWith('parameter-name=') || p.startsWith('datetime=') || p.startsWith('z='),
+    );
+  rest.push(...level(c, path));
   const cubePath = `${COLLECTION}/cube?${[`bbox=${[x, y, x, y].map(num).join(',')}`, ...rest].join('&')}`;
   const cube = readCoverage((await get(cubePath)).doc);
   if (mine !== sends) return;
@@ -240,7 +284,7 @@ async function radiusCheck(c: Coverage, path: string, mine: number): Promise<voi
       'see',
       'Not checked against a cube: the circle holds a pole or crosses the 180° meridian, so no one box holds it.',
     );
-  const cubePath = `${COLLECTION}/cube?${[`bbox=${box.map(num).join(',')}`, ...kept(path, 'parameter-name', 'datetime')].join('&')}`;
+  const cubePath = `${COLLECTION}/cube?${[`bbox=${box.map(num).join(',')}`, ...kept(path, 'parameter-name', 'datetime', 'z'), ...level(c, path)].join('&')}`;
   const reply = await get(cubePath);
   if (mine !== sends) return;
   const cube = readCoverage(reply.doc);
@@ -277,7 +321,7 @@ async function pathCheck(c: Coverage, path: string, mine: number): Promise<void>
   for (const [i, [x, y]] of c.points.entries()) {
     const query = [
       `coords=POINT(${num(x)} ${num(y)})`,
-      ...kept(path, 'parameter-name'),
+      ...kept(path, 'parameter-name', 'z'),
       `datetime=${c.pointTimes[i]}`,
     ];
     const point = readCoverage((await get(`${COLLECTION}/position?${query.join('&')}`)).doc);
@@ -694,6 +738,12 @@ function controls(): void {
   from.onchange = () => months(from);
   to.onchange = () => months(to);
 
+  const depth = el<HTMLInputElement>('depth');
+  depth.onchange = () => {
+    inputs.depth = depth.value.trim();
+    changed();
+  };
+
   const within = el<HTMLInputElement>('within');
   const units = el<HTMLSelectElement>('units');
   within.value = String(inputs.within);
@@ -743,7 +793,7 @@ function controls(): void {
 async function collection(): Promise<void> {
   const doc = (await get(COLLECTION)).doc as {
     title?: string;
-    extent?: { spatial?: { bbox?: number[][] } };
+    extent?: { spatial?: { bbox?: number[][] }; vertical?: { values?: number[]; vrs?: string } };
     parameter_names?: Record<string, unknown>;
     'x-uuv-climatology-version'?: string;
     description?: string;
@@ -755,6 +805,16 @@ async function collection(): Promise<void> {
       `(dashed on the map). Parameters: ${names.join(', ')}. Read from ${COLLECTION}.`
     : `The service has no climatology: ${doc?.description ?? 'no reply'}`;
   el('field').dataset.version = doc?.['x-uuv-climatology-version'] ?? '';
+  levels = doc?.extent?.vertical?.values ?? [];
+  el('depth-row').hidden = levels.length === 0;
+  el('surface-only').hidden = levels.length > 0;
+  el('levels').textContent = levels.length
+    ? `Levels: ${levels.map(num).join(', ')}. One depth, a list (0,50) or a range (10/100); empty sends none.`
+    : '';
+  if (!levels.length) {
+    inputs.depth = '';
+    el<HTMLInputElement>('depth').value = '';
+  }
   inputs.parameters = inputs.parameters.filter((n) => names.includes(n));
   el('params').replaceChildren(
     ...names.map((name) => {
@@ -778,9 +838,9 @@ async function collection(): Promise<void> {
   );
 }
 
-/** Install the bundle's synthetic NetCDF file as the command-line tool would (FR-16). */
-async function install(file: string): Promise<void> {
-  const button = el<HTMLButtonElement>('install');
+/** Install one of the bundle's synthetic NetCDF files as the command-line tool would (FR-16). */
+async function install(file: string, id: string): Promise<void> {
+  const button = el<HTMLButtonElement>(id);
   button.disabled = true;
   const out = await ask(
     host!,
@@ -795,7 +855,12 @@ async function install(file: string): Promise<void> {
     button.disabled = false;
     return;
   }
-  button.textContent = 'Synthetic NetCDF file installed';
+  for (const other of ['install', 'install-depth'])
+    if (other !== id && !el(other).hidden) {
+      el<HTMLButtonElement>(other).disabled = false;
+      el(other).textContent = el(other).dataset.label!;
+    }
+  button.textContent = 'Installed';
   await collection();
   changed();
 }
@@ -809,12 +874,22 @@ async function main(): Promise<void> {
   Object.assign(window, { embarjoBench: { host } });
   await collection();
   map.coastline = coastLines((await get('/collections/ne-coastline/items')).doc);
-  const file = host.manifest.userFiles.find((name) => name.endsWith('.nc'));
-  if (file) {
-    el('install').hidden = el('install-note').hidden = false;
-    el<HTMLButtonElement>('install').disabled = false;
-    el('install').onclick = () => void install(file);
-  }
+  const files = host.manifest.userFiles.filter((name) => name.endsWith('.nc'));
+  const offer = (id: string, file: string | undefined) => {
+    if (!file) return;
+    el(id).hidden = el('install-note').hidden = false;
+    el(id).dataset.label = el(id).textContent.trim();
+    el<HTMLButtonElement>(id).disabled = false;
+    el(id).onclick = () => void install(file, id);
+  };
+  offer(
+    'install',
+    files.find((name) => !name.includes('depth')),
+  );
+  offer(
+    'install-depth',
+    files.find((name) => name.includes('depth')),
+  );
   el<HTMLButtonElement>('send').disabled = false;
   changed();
 }

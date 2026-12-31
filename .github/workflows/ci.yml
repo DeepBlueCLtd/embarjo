@@ -177,7 +177,8 @@ jobs:
       - name: Bundle with the contract trips and a synthetic NetCDF file
         run: |
           uv run python tools/pyodide/synthetic_netcdf.py "$RUNNER_TEMP/climatology-synthetic.nc"
-          pnpm --filter @embarjo/verify bundle --trips 0,1:6 --user-file "$RUNNER_TEMP/climatology-synthetic.nc"
+          uv run python tools/pyodide/synthetic_netcdf.py --depth "$RUNNER_TEMP/synthetic-depth-climatology.nc"
+          pnpm --filter @embarjo/verify bundle --trips 0,1:6 --user-file "$RUNNER_TEMP/climatology-synthetic.nc" --user-file "$RUNNER_TEMP/synthetic-depth-climatology.nc"
           pnpm --filter @embarjo/verify build
       - name: Contract tests against the service in the browser
         env:

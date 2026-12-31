@@ -62,7 +62,8 @@ jobs:
           node tools/pyodide/fetch.mjs --out pyodide-vendor
           echo "PYODIDE_VERSION=$(node -p "require('./tools/pyodide/lock.json').version")" >> "$GITHUB_ENV"
           uv run python tools/pyodide/synthetic_netcdf.py "$RUNNER_TEMP/climatology-synthetic.nc"
-          pnpm --filter @embarjo/verify bundle --trips 0:2 --user-file "$RUNNER_TEMP/climatology-synthetic.nc"
+          uv run python tools/pyodide/synthetic_netcdf.py --depth "$RUNNER_TEMP/synthetic-depth-climatology.nc"
+          pnpm --filter @embarjo/verify bundle --trips 0:2 --user-file "$RUNNER_TEMP/climatology-synthetic.nc" --user-file "$RUNNER_TEMP/synthetic-depth-climatology.nc"
           VITE_PYODIDE_URL="../../pyodide/$(node -p "require('./tools/pyodide/lock.json').version")/" pnpm --filter @embarjo/verify build
       - name: Publish to gh-pages
         run: |

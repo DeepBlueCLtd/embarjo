@@ -945,6 +945,138 @@
           "code": "InvalidParameter"
         }
       }
+    },
+    {
+      "id": "RH-27",
+      "rules": [
+        "REF-20"
+      ],
+      "status": "required",
+      "title": "A cube that names a depth is refused",
+      "given": {
+        "method": "GET",
+        "path": "/collections/climatology/cube?bbox=-17,47,-15,49&z=100",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "RH-28",
+      "rules": [
+        "REF-20"
+      ],
+      "status": "required",
+      "title": "A position that names a depth range is refused",
+      "given": {
+        "method": "GET",
+        "path": "/collections/climatology/position?coords=POINT(-16%2048)&z=0/100",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "RH-29",
+      "rules": [
+        "REF-20"
+      ],
+      "status": "required",
+      "title": "An empty depth is refused as well",
+      "given": {
+        "method": "GET",
+        "path": "/collections/climatology/area?coords=POLYGON((-17%2047,-15%2047,-15%2049,-17%2049,-17%2047))&z=",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "RH-30",
+      "rules": [
+        "REF-20"
+      ],
+      "status": "required",
+      "title": "A radius that names a depth is refused",
+      "given": {
+        "method": "GET",
+        "path": "/collections/climatology/radius?coords=POINT(-16%2048)&within=100&z=5",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "RH-31",
+      "rules": [
+        "REF-20"
+      ],
+      "status": "required",
+      "title": "A path that names depths is refused",
+      "given": {
+        "method": "GET",
+        "path": "/collections/climatology/trajectory?coords=LINESTRING(-17%2047,-15%2049)&datetime=2000-01-15T00:00:00Z&z=10,20",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "RH-32",
+      "rules": [
+        "REF-20"
+      ],
+      "status": "required",
+      "title": "A box with six numbers is refused",
+      "given": {
+        "method": "GET",
+        "path": "/collections/climatology/cube?bbox=-17,47,0,-15,49,100",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
     }
   ]
 }

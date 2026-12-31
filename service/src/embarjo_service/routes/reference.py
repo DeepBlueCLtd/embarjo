@@ -18,6 +18,7 @@ from functools import cache
 from typing import Any
 
 import numpy as np
+from embarjo_helper.climatology import nearest_level
 from starlette.requests import Request
 from starlette.responses import Response
 
@@ -78,6 +79,56 @@ def months(datetime: str | None) -> list[int]:
         m = m % 12 + 1
 
 
+#: A climatology without depth levels (REF-20): a query that names a depth is refused.
+SURFACE_ONLY = "z is not accepted: the climatology is surface only and has no depth levels"
+
+
+def depths(req: Request, f: Field, *, one: bool = False) -> list[float] | None:
+    """The depth levels a query asks for with ``z``, ascending; None where the
+    climatology has none (and there a ``z`` is refused, never answered with surface
+    values). ``z`` is one depth, a list ``a,b,c`` (each takes the nearest level, as a
+    lookup does) or a range ``min/max`` (the levels within it, ends included). Without
+    ``z``: every level, or for a query that takes ``one`` level, the shallowest."""
+    z = req.query_params.get("z")
+    if f.levels is None:
+        if z is not None:
+            raise ApiError(400, "InvalidParameter", SURFACE_ONLY)
+        return None
+    levels = f.levels
+    if z is None:
+        return [float(levels[0])] if one else [float(v) for v in levels]
+    listed = ", ".join(f"{v:g}" for v in levels)
+    parts = z.split("/")
+    if len(parts) > 2 or not all(_NUMBER.match(w) for p in parts for w in p.split(",")):
+        raise ApiError(
+            400,
+            "InvalidParameter",
+            "z must be one depth in metres, a list (a,b,c) or a range (min/max)",
+        )
+    if len(parts) == 2:
+        lo, hi = float(parts[0]), float(parts[1])
+        if "," in z or lo > hi:
+            raise ApiError(400, "InvalidParameter", "a z range must be min/max")
+        found = levels[(levels >= lo) & (levels <= hi)]
+        if not found.size:
+            raise ApiError(
+                400, "InvalidParameter", f"no depth level lies in {z}; the levels are {listed}"
+            )
+    else:
+        asked = np.array([float(w) for w in z.split(",")])
+        idx, ok = nearest_level(levels, asked)
+        if not ok.all():
+            raise ApiError(
+                400,
+                "InvalidParameter",
+                f"z {asked[~ok][0]:g} is below the deepest level; the levels are {listed}",
+            )
+        found = levels[np.unique(idx)]
+    if one and found.size != 1:
+        raise ApiError(400, "InvalidParameter", "this query type takes one depth level")
+    return [float(v) for v in found]
+
+
 def params(req: Request, f: Field) -> list[str]:
     p = req.query_params.get("parameter-name")
     names = p.split(",") if p else list(f.variables)
@@ -98,6 +149,9 @@ def parameter_defs(f: Field, names: list[str]) -> dict[str, Any]:
         for n in names
     }
 
+
+#: How the collection's depths are to be read (its vertical reference).
+VERTICAL = "Depth below the sea surface in metres, positive down"
 
 #: FR-73 [proposed]: the most cells one climatology query returns.
 MAX_CELLS = 500_000
@@ -178,18 +232,30 @@ def cells_within(f: Field, x: float, y: float, metres: float) -> tuple[Any, Any]
     return xx[keep], yy[keep]
 
 
-def grid(f: Field, bbox: list[float], names: list[str], ms: list[int]) -> dict[str, Any]:
+def grid(
+    f: Field, bbox: list[float], names: list[str], ms: list[int], zs: list[float] | None
+) -> dict[str, Any]:
+    """The cells of a box for the months and, where the climatology has them, the depth
+    levels asked for: values by month, then level, then south to north, then west to east."""
     xs, ys = f.cells(bbox)
-    if len(xs) * len(ys) * len(ms) > MAX_CELLS:
+    if len(xs) * len(ys) * len(ms) * len(zs or [0]) > MAX_CELLS:
         raise ApiError(400, "TooLarge", "request covers too many cells")
-    mm, yy, xx = np.meshgrid(np.array(ms, dtype=np.float64), ys, xs, indexing="ij")
+    months_axis = np.array(ms, dtype=np.float64)
+    if zs is None:
+        mm, yy, xx = np.meshgrid(months_axis, ys, xs, indexing="ij")
+        zz = None
+        axis_names, shape = ["t", "y", "x"], [len(ms), len(ys), len(xs)]
+    else:
+        mm, zz, yy, xx = np.meshgrid(months_axis, np.array(zs), ys, xs, indexing="ij")
+        zz = zz.ravel()
+        axis_names, shape = ["t", "z", "y", "x"], [len(ms), len(zs), len(ys), len(xs)]
     ranges = {
         n: {
             "type": "NdArray",
             "dataType": "float",
-            "axisNames": ["t", "y", "x"],
-            "shape": [len(ms), len(ys), len(xs)],
-            "values": f.value(n, yy.ravel(), xx.ravel(), mm.ravel()).tolist(),
+            "axisNames": axis_names,
+            "shape": shape,
+            "values": f.value(n, yy.ravel(), xx.ravel(), mm.ravel(), zz).tolist(),
         }
         for n in names
     }
@@ -201,6 +267,7 @@ def grid(f: Field, bbox: list[float], names: list[str], ms: list[int]) -> dict[s
             "axes": {
                 "x": {"values": xs.tolist()},
                 "y": {"values": ys.tolist()},
+                **({} if zs is None else {"z": {"values": zs}}),
                 "t": {"values": [month_time(m) for m in ms]},
             },
             "referencing": [],
@@ -251,6 +318,17 @@ def register(r: Routes, core: Core) -> None:
                 "title": title,
                 "extent": {
                     "spatial": {"bbox": [bbox]},
+                    **(
+                        {}
+                        if f.levels is None
+                        else {
+                            "vertical": {
+                                "interval": [[float(f.levels[0]), float(f.levels[-1])]],
+                                "values": [float(v) for v in f.levels],
+                                "vrs": VERTICAL,
+                            }
+                        }
+                    ),
                     "temporal": {
                         "interval": [["2000-01-15T00:00:00Z", "2000-12-15T00:00:00Z"]],
                         "values": [month_time(m) for m in range(1, 13)],
@@ -275,8 +353,10 @@ def register(r: Routes, core: Core) -> None:
         f = current()
         x, y = parse_point(req.query_params.get("coords"))
         names = params(req, f)
+        zs = depths(req, f, one=True)
         ms = months(req.query_params.get("datetime"))
         m = np.array(ms, dtype=np.float64)
+        level = None if zs is None else np.full(len(ms), zs[0])
         return json_response(
             {
                 "type": "Coverage",
@@ -286,6 +366,7 @@ def register(r: Routes, core: Core) -> None:
                     "axes": {
                         "x": {"values": [x]},
                         "y": {"values": [y]},
+                        **({} if zs is None else {"z": {"values": zs}}),
                         "t": {"values": [month_time(v) for v in ms]},
                     },
                     "referencing": [],
@@ -297,7 +378,9 @@ def register(r: Routes, core: Core) -> None:
                         "dataType": "float",
                         "axisNames": ["t"],
                         "shape": [len(ms)],
-                        "values": f.value(n, np.full(len(ms), y), np.full(len(ms), x), m).tolist(),
+                        "values": f.value(
+                            n, np.full(len(ms), y), np.full(len(ms), x), m, level
+                        ).tolist(),
                     }
                     for n in names
                 },
@@ -309,7 +392,13 @@ def register(r: Routes, core: Core) -> None:
         f = current()
         q = req.query_params
         return json_response(
-            grid(f, parse_polygon_bbox(q.get("coords")), params(req, f), months(q.get("datetime")))
+            grid(
+                f,
+                parse_polygon_bbox(q.get("coords")),
+                params(req, f),
+                months(q.get("datetime")),
+                depths(req, f),
+            )
         )
 
     @r.get("/collections/climatology/cube")
@@ -319,10 +408,20 @@ def register(r: Routes, core: Core) -> None:
         except ValueError:
             bbox = []
         if len(bbox) != 4:
-            raise ApiError(400, "InvalidParameter", "bbox must be west,south,east,north")
+            raise ApiError(
+                400,
+                "InvalidParameter",
+                "bbox must be west,south,east,north: four numbers, no depths",
+            )
         f = current()
         return json_response(
-            grid(f, bbox, params(req, f), months(req.query_params.get("datetime")))
+            grid(
+                f,
+                bbox,
+                params(req, f),
+                months(req.query_params.get("datetime")),
+                depths(req, f),
+            )
         )
 
     @r.get("/collections/climatology/radius")
@@ -332,11 +431,14 @@ def register(r: Routes, core: Core) -> None:
         x, y = parse_point(q.get("coords"))
         metres = parse_within(q.get("within"), q.get("within-units"))
         names = params(req, f)
+        zs = depths(req, f, one=True)
         ms = months(q.get("datetime"))
         xs, ys = cells_within(f, x, y, metres)
         if xs.size * len(ms) > MAX_CELLS:
             raise ApiError(400, "TooLarge", "request covers too many cells")
         mm = np.repeat(np.array(ms, dtype=np.float64), xs.size)
+        level = None if zs is None else np.full(mm.size, zs[0])
+        places = np.column_stack([xs, ys] if zs is None else [xs, ys, np.full(xs.size, zs[0])])
         return json_response(
             {
                 "type": "Coverage",
@@ -347,8 +449,8 @@ def register(r: Routes, core: Core) -> None:
                         "t": {"values": [month_time(m) for m in ms]},
                         "composite": {
                             "dataType": "tuple",
-                            "coordinates": ["x", "y"],
-                            "values": np.column_stack([xs, ys]).tolist(),
+                            "coordinates": ["x", "y"] if zs is None else ["x", "y", "z"],
+                            "values": places.tolist(),
                         },
                     },
                     "referencing": [],
@@ -361,7 +463,7 @@ def register(r: Routes, core: Core) -> None:
                         "axisNames": ["t", "composite"],
                         "shape": [len(ms), int(xs.size)],
                         "values": f.value(
-                            n, np.tile(ys, len(ms)), np.tile(xs, len(ms)), mm
+                            n, np.tile(ys, len(ms)), np.tile(xs, len(ms)), mm, level
                         ).tolist(),
                     }
                     for n in names
@@ -395,10 +497,13 @@ def register(r: Routes, core: Core) -> None:
             ms = [_month(when)] * len(points)
             times = [month_time(m) for m in ms]
         names = params(req, f)
+        zs = depths(req, f, one=True)
         if len(points) > MAX_CELLS:
             raise ApiError(400, "TooLarge", "request covers too many cells")
         xs = np.array([p[0] for p in points])
         ys = np.array([p[1] for p in points])
+        level = None if zs is None else np.full(len(points), zs[0])
+        deep = [] if zs is None else [zs[0]]
         return json_response(
             {
                 "type": "Coverage",
@@ -408,8 +513,10 @@ def register(r: Routes, core: Core) -> None:
                     "axes": {
                         "composite": {
                             "dataType": "tuple",
-                            "coordinates": ["t", "x", "y"],
-                            "values": [[t, p[0], p[1]] for t, p in zip(times, points, strict=True)],
+                            "coordinates": ["t", "x", "y"] if zs is None else ["t", "x", "y", "z"],
+                            "values": [
+                                [t, p[0], p[1], *deep] for t, p in zip(times, points, strict=True)
+                            ],
                         },
                     },
                     "referencing": [],
@@ -421,7 +528,9 @@ def register(r: Routes, core: Core) -> None:
                         "dataType": "float",
                         "axisNames": ["composite"],
                         "shape": [len(points)],
-                        "values": f.value(n, ys, xs, np.array(ms, dtype=np.float64)).tolist(),
+                        "values": f.value(
+                            n, ys, xs, np.array(ms, dtype=np.float64), level
+                        ).tolist(),
                     }
                     for n in names
                 },

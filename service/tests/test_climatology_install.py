@@ -208,7 +208,7 @@ def test_rejected_files_change_nothing(live: Live, tmp_path: Path) -> None:
         "cannot read": garbage,
         "lacks": write_nc(tmp_path / "salt.nc", variable="salinity", unit="1"),
         "the mapping says °C": write_nc(tmp_path / "kelvin.nc", unit="K"),
-        "monthly surface means": write_nc(tmp_path / "depth.nc", depth=True),
+        "must be in metres": write_nc(tmp_path / "depth.nc", depth=True),
         "12 calendar months": write_nc(tmp_path / "eleven.nc", months=MONTHS[:11]),
         "regular": write_nc(tmp_path / "gappy.nc", lon=[-17.5, -16.5, -13.5]),
     }

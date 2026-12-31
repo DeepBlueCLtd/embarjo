@@ -49,6 +49,11 @@ export interface Inputs {
   /** The distance of a radius query, and its unit. */
   within: number;
   units: Unit;
+  /**
+   * The depth asked for, as typed: one depth, a list or a range in metres. Empty leaves
+   * `z` out, which is all a climatology without depth levels accepts.
+   */
+  depth: string;
 }
 
 /** The units of distance the service takes, in metres. */
@@ -107,6 +112,7 @@ export function requestPath(i: Inputs): string {
       const [a, b] = i.months;
       q.push(`datetime=${a === b ? monthTime(a) : `${monthTime(a)}/${monthTime(b)}`}`);
     }
+    if (i.depth.trim()) q.push(`z=${i.depth.trim()}`);
   }
   return `${COLLECTION}/${i.type}${q.length ? `?${q.join('&')}` : ''}`;
 }
@@ -124,11 +130,17 @@ export interface Coverage {
   /** The times of the answer and the calendar month of each (none for a Trajectory). */
   times: string[];
   months: number[];
+  /**
+   * The depth levels of the answer, in metres: a grid's `z` axis, or the one level a
+   * point series, a set of places or a path was answered at. Empty for a climatology
+   * without depth levels.
+   */
+  zs: number[];
   /** Parameter name to its unit and title. */
   parameters: Record<string, { unit: string; title: string }>;
   /**
-   * Parameter name to values: t, y, x order for a grid or a point series; t, place for a
-   * MultiPointSeries; place for a Trajectory.
+   * Parameter name to values: t, (z,) y, x order for a grid or a point series; t, place
+   * for a MultiPointSeries; place for a Trajectory.
    */
   values: Record<string, (number | null)[]>;
 }
@@ -163,17 +175,22 @@ export function readCoverage(doc: unknown): Coverage | string {
   const order = d.domain.axes.composite?.coordinates ?? [];
   const tuples = (listed ? axis('composite') : []) as unknown[][];
   const want = kind === 'Trajectory' ? ['t', 'x', 'y'] : ['x', 'y'];
-  if (listed && order.join() !== want.join())
+  // With depth levels each place carries the one level answered as a last member.
+  const deep = order[order.length - 1] === 'z';
+  if (listed && order.slice(0, deep ? -1 : undefined).join() !== want.join())
     return `the places are tuples of ${order.join(', ') || 'nothing'}, not ${want.join(', ')}`;
   const at = kind === 'Trajectory' ? 1 : 0;
   const points = tuples.map((v) => [v[at], v[at + 1]] as LonLat);
   const pointTimes = kind === 'Trajectory' ? tuples.map((v) => String(v[0])) : [];
+  const zs = listed
+    ? [...new Set(deep ? tuples.map((v) => Number(v[at + 2])) : [])]
+    : (axis('z') as number[]);
   const cells =
     kind === 'Trajectory'
       ? points.length
       : kind === 'MultiPointSeries'
         ? points.length * times.length
-        : xs.length * ys.length * times.length;
+        : xs.length * ys.length * times.length * (zs.length || 1);
   const values: Coverage['values'] = {};
   const parameters: Coverage['parameters'] = {};
   for (const [name, range] of Object.entries(d.ranges ?? {})) {
@@ -190,14 +207,49 @@ export function readCoverage(doc: unknown): Coverage | string {
     points,
     pointTimes,
     times,
+    zs,
     months: times.map((t) => Number(t.slice(5, 7))),
     parameters,
     values,
   };
 }
 
-export const valueAt = (c: Coverage, name: string, t: number, y: number, x: number) =>
-  c.values[name]?.[(t * c.ys.length + y) * c.xs.length + x] ?? null;
+/** A grid's value at a month, row and column, and at a level where it has several. */
+export const valueAt = (c: Coverage, name: string, t: number, y: number, x: number, z = 0) =>
+  c.values[name]?.[((t * (c.zs.length || 1) + z) * c.ys.length + y) * c.xs.length + x] ?? null;
+
+/**
+ * The page's own working of which depth level answers for a depth, from the levels the
+ * collection lists (ascending): the nearest, the deeper of two equally near, the
+ * shallowest for a depth above it, and none below the deepest. Written from the
+ * specification's rule, not taken from the service.
+ */
+export function nearestLevel(levels: number[], depth: number): number | null {
+  if (!levels.length || Number.isNaN(depth) || depth > levels[levels.length - 1]!) return null;
+  let best = levels[0]!;
+  for (const level of levels) if (Math.abs(level - depth) <= Math.abs(best - depth)) best = level;
+  return best;
+}
+
+/**
+ * The levels the page expects for a depth as typed (one depth, a list, or min/max) on a
+ * query that answers every level asked for; null when the page cannot say (a malformed
+ * depth, or one with no level, which the service should refuse).
+ */
+export function expectedLevels(levels: number[], typed: string): number[] | null {
+  const number = /^-?\d+(\.\d+)?$/;
+  const range = typed.split('/');
+  if (range.length === 2 && range.every((w) => number.test(w))) {
+    const [lo, hi] = range.map(Number) as [number, number];
+    const found = levels.filter((v) => v >= lo && v <= hi);
+    return lo <= hi && found.length ? found : null;
+  }
+  const words = typed.split(',');
+  if (!words.every((w) => number.test(w))) return null;
+  const found = words.map((w) => nearestLevel(levels, Number(w)));
+  if (found.some((v) => v === null)) return null;
+  return [...new Set(found as number[])].sort((a, b) => a - b);
+}
 
 /** A listed place's value: for a MultiPointSeries at a time index, for a Trajectory its own. */
 export const valueAtPoint = (c: Coverage, name: string, t: number, i: number) =>

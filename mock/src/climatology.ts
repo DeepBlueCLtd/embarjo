@@ -91,3 +91,17 @@ export function mappingProblems(
   }
   return errors;
 }
+
+/**
+ * The level of a climatology with depth levels that answers for a depth (specification
+ * REF-21): the nearest of the ascending `levels`, the deeper on a tie, the shallowest for
+ * a depth above it, and none for a missing depth or one below the deepest level. The
+ * mock's own field is surface only, so nothing here calls it; it is held to the
+ * specification's fixtures so that the rule has a second implementation.
+ */
+export function nearestLevel(levels: number[], depth: number | null): number | null {
+  if (depth === null || Number.isNaN(depth) || depth > levels[levels.length - 1]!) return null;
+  let best = levels[0]!;
+  for (const level of levels) if (Math.abs(level - depth) <= Math.abs(best - depth)) best = level;
+  return best;
+}
