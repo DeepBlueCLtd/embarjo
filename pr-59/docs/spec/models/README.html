@@ -240,7 +240,12 @@ same copy.
 cell whose centre is nearest to the position (a position exactly between two centres
 takes the larger coordinate) for the UTC calendar month of the time; positions more
 than half a cell outside the grid, months not read, unknown variables and missing
-values answer not-a-number. Values are never filled or interpolated.</li>
+values answer not-a-number. Values are never filled or interpolated.
+Where the climatology has depth levels the read holds every level, and the function
+takes a fifth argument, <code>depth</code> (metres below the surface, one per row): each row then
+takes the level for its depth (<a href="../reference-data/README.html">reference data</a>, REF-21),
+not-a-number where there is none. Without the fifth argument every row takes the
+shallowest level. A climatology without levels takes no notice of it.</li>
 <li id="MOD-21" class="req"><a class="anchor" href="#MOD-21" aria-label="Link to MOD-21">#</a><strong>MOD-21 [Required]</strong> If the description&#39;s <code>x-uuv-climatology-version</code> is not the
 version the build started with, or the collection cannot be read, the read fails and
 is not retried within the run. A model whose lookup fails fails alone (MOD-07, MOD-09);
@@ -277,4 +282,4 @@ used.</li>
 in chunk number <code>atChunk</code>, counting from 1, otherwise outputs zeros), <code>annotate</code> (outputs
 zeros and emits one annotation of type <code>type</code> per chunk), <code>packSum</code> (a multi-pack model:
 for each timeline row, the sum of every pack&#39;s aligned <code>input</code>, missing values skipped).</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/dee68787d06427f1d6f27f488d50dae293edad4b/docs/spec/models/README.md"><code>docs/spec/models/README.md</code></a> at <code>dee6878</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b6d4c4a0126704a1dbad4c50b11f2651b33fa678/docs/spec/models/README.md"><code>docs/spec/models/README.md</code></a> at <code>b6d4c4a</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

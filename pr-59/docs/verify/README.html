@@ -220,8 +220,17 @@ service&#39;s reply, and the answer drawn. It is laid out for a phone first.</p>
 <ul>
 <li>The request box can be edited by hand and sent, to try anything: a malformed box, an
 unknown parameter, months that run over the year end.</li>
-<li>The climatology is surface only, and the page says so: no query takes a depth. A <code>z</code>
-added to a request by hand is refused by the service, not answered with surface values.</li>
+<li><strong>Depth.</strong> The synthetic field is surface only, and the page says so: a <code>z</code> added to
+a request by hand is refused by the service, not answered with surface values.
+<strong>Install the synthetic file with depth levels</strong> (a second <code>--user-file</code>, written by
+<code>tools/pyodide/synthetic_netcdf.py --depth</code>) gives the collection twelve levels from
+the surface to 500 m. The page then offers a depth box (one depth, a list or a range)
+sent as <code>z</code>, and under each reply names the level or levels the answer was given at
+beside the page&#39;s own working of the nearest-level rule from the levels the collection
+lists. That working is held to the specification&#39;s fixtures by a unit test. The checks
+against a second query carry the same level. A cube of several levels is drawn at its
+first; north of 60° N the file holds nothing below 100 m, which shows as cells without
+a value.</li>
 <li>Under each reply is the service&#39;s own trace event for the request (contract §9), as
 evidence that the answer came from the service&#39;s route.</li>
 <li>The coastline is read from the service&#39;s basemap collection, and the dashed box is the
@@ -385,4 +394,4 @@ to the worker&#39;s and the dataset file copied back; nothing survives a reload.
 <li>A slow device is several times slower than a laptop; keep tour trips to an hour or two.</li>
 <li>The page must be cross-origin isolated, or a build cannot read climatology.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/dee68787d06427f1d6f27f488d50dae293edad4b/verify/README.md"><code>verify/README.md</code></a> at <code>dee6878</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b6d4c4a0126704a1dbad4c50b11f2651b33fa678/verify/README.md"><code>verify/README.md</code></a> at <code>b6d4c4a</code></p></main></body></html>

@@ -92,6 +92,10 @@ pack) and are regenerated on rebuild.</li>
 <li><strong>Reference data</strong>: <code>ctx.units</code> gives units from the mapping.
 <code>ctx.climatology(variable, lat, lon, time)</code> gives climatology values at each row&#39;s
 position and UTC month (nearest grid cell; NaN where the climatology has no value).
+If the installed climatology has depth levels, pass each row&#39;s depth in metres as a
+fifth argument, <code>ctx.climatology(variable, lat, lon, time, depth)</code>: each row takes the
+level nearest its depth (the deeper of two equally near; NaN below the deepest level
+or where the depth is missing). Without it you get the shallowest level.
 It reads the app&#39;s climatology EDR collection (<code>/collections/climatology</code>) once per
 build and keeps it in memory, so call it as often as you like. Never open a
 climatology file yourself (FR-27). <code>embarjo-model test</code> reads it from the running app
@@ -145,4 +149,4 @@ fine); and the 12 calendar months once each. The app keeps its own copy in
 <code>front_detector.py</code>, <code>turn_rate.py</code>, and two deliberately bad ones, <code>bad_crash.py</code> and
 <code>bad_hang.py</code>. Each of the first three has a model document in
 <code>docs/models/</code>.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/dee68787d06427f1d6f27f488d50dae293edad4b/docs/scientist-guide.md"><code>docs/scientist-guide.md</code></a> at <code>dee6878</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b6d4c4a0126704a1dbad4c50b11f2651b33fa678/docs/scientist-guide.md"><code>docs/scientist-guide.md</code></a> at <code>b6d4c4a</code></p></main></body></html>

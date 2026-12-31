@@ -3,7 +3,8 @@
   "trips": "trips.json",
   "tripRoot": "/data/trips",
   "userFiles": [
-    "climatology-synthetic.nc"
+    "climatology-synthetic.nc",
+    "synthetic-depth-climatology.nc"
   ],
   "packages": {
     "service": [

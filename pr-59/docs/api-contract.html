@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UUV Display Retrofit — API contract (draft v0.16) · embarjo</title><style>
+<title>UUV Display Retrofit — API contract (draft v0.17) · embarjo</title><style>
 :root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
 --ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
 *{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
@@ -36,7 +36,7 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 </style></head>
 <body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· pr-59</span></b><a href="../../pr-59/">App preview</a><a href="../../pr-59/docs/">Documentation</a><a href="../../pr-59/docs/#blog">Blog</a><a href="../../pr-59/report/">Release report</a></nav></header>
 <div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
-<main><h1 id="uuv-display-retrofit--api-contract-draft-v016">UUV Display Retrofit — API contract (draft v0.16)</h1>
+<main><h1 id="uuv-display-retrofit--api-contract-draft-v017">UUV Display Retrofit — API contract (draft v0.17)</h1>
 <p><strong>Status:</strong> Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
 against both. <strong>The climatology EDR collection keeps the shape of pygeoapi 0.24&#39;s xarray
@@ -46,7 +46,7 @@ our own implementation too.</strong> The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to <code>docs/srd.md</code> v1.1.
 <strong>Base URL:</strong> <code>http://127.0.0.1:8743/</code> (fixed origin). All responses JSON unless stated.
-<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.16</code>.</p>
+<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.17</code>.</p>
 <p>Items marked <strong>[vendor]</strong> are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked <strong>[verify]</strong> are details to confirm in the
 first contract tests.</p>
@@ -395,16 +395,51 @@ interpolated: a place takes the value of the cell that holds it.</p>
 (default all 12 months) apply to each. A malformed or missing parameter is 400
 <code>InvalidParameter</code>; more than 500 000 values per parameter is 400 <code>TooLarge</code>.</p>
 </li>
-<li><p><strong>Surface only.</strong> The collection has no depth axis: it describes no vertical extent,
-and every answer is the surface value. A query of any type that carries the EDR
-parameter <code>z</code>, in any form (one level, a range, a list, or empty), is 400
-<code>InvalidParameter</code> with a description saying the collection is surface only; it is
-never answered with surface values. A <code>bbox</code> of six numbers is refused in the same
-way as any other malformed box. Depth levels are an open question until the
-scientists&#39; file arrives.</p>
+<li><p><strong>Depth levels.</strong> An installed climatology may have depth levels: metres below the
+sea surface, positive down, unevenly spaced if the file is. The collection then lists
+them under <code>extent.vertical</code> (<code>interval</code>, <code>values</code>, and <code>vrs</code> saying how to read them),
+and every query takes the EDR parameter <code>z</code>:</p>
+<table>
+<thead>
+<tr>
+<th><code>z</code></th>
+<th>Levels answered</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>one depth (<code>z=65</code>) or a list (<code>z=0,10,65</code>)</td>
+<td>for each depth, the nearest level; a depth exactly between two levels takes the deeper, and a depth above the shallowest level takes the shallowest</td>
+</tr>
+<tr>
+<td>a range (<code>z=10/100</code>)</td>
+<td>the levels from the first depth to the second, both included</td>
+</tr>
+<tr>
+<td>left out</td>
+<td><code>cube</code> and <code>area</code>: every level. <code>position</code>, <code>radius</code> and <code>trajectory</code>: the shallowest level</td>
+</tr>
+</tbody></table>
+<p><code>cube</code> and <code>area</code> answer a <code>Grid</code> with a <code>z</code> axis, values by month, then level, then
+south to north, then west to east; the 500 000 limit counts levels too. <code>position</code>,
+<code>radius</code> and <code>trajectory</code> answer one level only, and name it: a <code>z</code> axis of one value
+for <code>position</code>, and a <code>z</code> as the last member of each tuple for the other two
+(<code>[x, y, z]</code>, <code>[t, x, y, z]</code>). A depth below the deepest level, a range holding no
+level, a malformed <code>z</code> (the repeating form <code>R…</code> included) or more than one level for a
+query that takes one is 400 <code>InvalidParameter</code>, and the description lists the levels.
+A depth is never answered with another level&#39;s values without the answer saying so.</p>
+</li>
+<li><p><strong>Surface only.</strong> A climatology without depth levels (the synthetic field, and any
+file without them) describes no vertical extent and answers no <code>z</code> axis. There a query
+of any type that carries <code>z</code>, in any form, is 400 <code>InvalidParameter</code> with a
+description saying the collection is surface only. A <code>bbox</code> of six numbers is always
+refused, as any other malformed box. The mock serves only the synthetic field, so it
+is always surface only.</p>
 </li>
 <li><p>Models and the ingest-time comparison read the same collection through <code>cube</code>, once
-per build (FR-27).</p>
+per build (FR-27), every level of it where it has levels. The comparison takes for
+each reading the level nearest the reading&#39;s own depth (its <code>depth</code> parameter, in
+metres), by the rule above; a reading below the deepest level, or with no depth, has
+no climatology value (FR-67).</p>
 </li>
 <li><p>Reloaded after <code>climatology-install</code> without restarting the service (FR-16).</p>
 </li>
@@ -879,5 +914,11 @@ reason &quot;line is not UTF-8 text&quot; and the import carries on.</li>
 <li><strong>v0.16</strong> (31 December 2026, owner&#39;s choice): a climatology query that carries <code>z</code> is
 refused with 400 <code>InvalidParameter</code> instead of being answered with surface values as
 though the depth had been applied (§2.8). The collection is stated to be surface only.</li>
+<li><strong>v0.17</strong> (31 December 2026, owner&#39;s choice; the details are proposals awaiting
+sign-off and the scientists&#39; file): a climatology may have depth levels (§2.8).
+<code>climatology-install</code> accepts a file whose variables lie on a depth coordinate as well;
+the collection lists the levels, every query type takes <code>z</code>, and a build compares each
+reading with the level nearest its depth. A climatology without levels behaves as in
+v0.16.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/dee68787d06427f1d6f27f488d50dae293edad4b/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>dee6878</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/b6d4c4a0126704a1dbad4c50b11f2651b33fa678/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>b6d4c4a</code></p></main></body></html>

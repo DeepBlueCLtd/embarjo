@@ -16,9 +16,9 @@
     {
       "target": "pr-59",
       "pr": 59,
-      "title": "Refuse a depth on climatology queries (surface only)",
-      "sha": "dee68787d06427f1d6f27f488d50dae293edad4b",
-      "updated": "2026-12-31T08:58:48.347Z",
+      "title": "Climatology depth: refuse z on a surface climatology, accept files with depth levels",
+      "sha": "b6d4c4a0126704a1dbad4c50b11f2651b33fa678",
+      "updated": "2026-12-31T09:23:03.609Z",
       "app": true,
       "docs": true,
       "report": true,
