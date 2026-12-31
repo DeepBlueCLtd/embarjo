@@ -92,8 +92,12 @@ export function wheelContext<C extends { id: string; parent: string | null }>(
   return hit?.parent ? (contexts.find((c) => c.id === hit.parent) ?? null) : hit;
 }
 
-/** Places that keep the wheel for themselves: the map zooms, pop-ups and dialogs scroll. */
-const KEEPS_WHEEL = '.map-panel, dialog, [role="dialog"], .param-popup, select, textarea';
+/**
+ * Places that keep the wheel for themselves: the map zooms, pop-ups and dialogs scroll,
+ * and a page that covers the panels (the Datasets browser) is not about time at all.
+ */
+const KEEPS_WHEEL =
+  '.map-panel, .app-page, dialog, [role="dialog"], .param-popup, select, textarea';
 
 /**
  * Whether something under the pointer already uses the wheel: the map, a dialog or

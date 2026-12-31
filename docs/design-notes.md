@@ -22,6 +22,13 @@ that requirement's ID.
 The catalogue is a page of its own, the **Datasets browser**, opened with **Load data**
 at the top of the contexts rail. It is not a panel.
 
+- The screen is always the size of the window and **never scrolls as a whole**, so the
+  page's **Done** button cannot leave the screen. A part with more than fits (the
+  dataset list, the details beside it, the contexts rail, the time strip) scrolls in
+  its own box.
+- The mouse wheel over the Datasets browser scrolls its lists; it does not move a
+  context's time window (DN-03).
+
 ## DN-02 Contexts rail and context colour
 
 - Each context has **one card in a rail at the left** holding its dataset, time window,
@@ -34,6 +41,10 @@ at the top of the contexts rail. It is not a panel.
 
 - One **time strip** along the bottom holds a lane for each context.
 - **Replay controls sit on the time strip, once.**
+- The time strip and the status footer **always stay at the bottom of the visible
+  screen**, on a tablet too, where the browser's own bars come and go. When there is too
+  little height the panels and the rail give way; with many contexts the lanes scroll
+  inside the strip once it reaches about a third of the screen's height.
 - The window can be dragged on its lane. Dragging on the current-time marker moves the
   current time within the window.
 - The **mouse wheel belongs to time wherever the pointer is**:
@@ -44,7 +55,7 @@ at the top of the contexts rail. It is not a panel.
   | Ctrl + wheel | Zooms the window |
   | Shift + wheel | Moves the current time |
 
-  The map and scrolling lists keep the wheel for themselves.
+  The map, scrolling lists and the Datasets browser keep the wheel for themselves.
 
 ## DN-04 Filter chips
 

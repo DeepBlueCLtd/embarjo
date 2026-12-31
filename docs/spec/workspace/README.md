@@ -69,8 +69,9 @@ flowchart TB
   and the window does not move. The window moved is that of the context whose lane or
   panel is under the pointer, otherwise the first context's; for a relative context,
   its parent's. The page itself neither scrolls nor zooms. Kept for themselves, so the
-  wheel does none of this over them: the map (which zooms), dialogs and pop-ups, and
-  any list or pane with more content than fits (which scrolls).
+  wheel does none of this over them: the map (which zooms), dialogs and pop-ups, the
+  Datasets browser (choosing data is not about time), and any list or pane with more
+  content than fits (which scrolls).
 - **WSP-19 [Required]** A lane marks the current time (WSP-05) with a line and a small
   grip. A press within six pixels of it, once replay has left the window's start, drags
   the current time: the replay position follows the pointer, held inside the window,
@@ -200,7 +201,14 @@ flowchart TB
   rail can be narrowed to a strip of context letters **[Incidental]**. The **time
   strip** along the bottom has one lane per context (WSP-04) and the replay controls
   once (WSP-05). The **status footer** is last (WSP-17). The dock of panels fills the
-  rest. There is one layout only.
+  rest. There is one layout only. The screen is the size of the window and never
+  scrolls as a whole, whatever its parts hold: a part with more than fits (the rail,
+  the time strip, a list or pane of the Datasets browser) scrolls in its own box, so
+  every part's controls stay reachable without scrolling the screen. The screen is as
+  tall as the visible part of the window (where a browser's own bars come and go, the
+  height with them showing), so the time strip and the status footer are always in
+  view; when height is short the dock and the rail give way first, and a time strip
+  taller than about a third of the screen scrolls its lanes **[Incidental]**.
 
 ## Fixtures
 
