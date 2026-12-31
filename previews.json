@@ -1,6 +1,19 @@
 {
   "previews": [
     {
+      "target": "pr-60",
+      "pr": 60,
+      "title": "Keep the Done button on screen: parts scroll, not the page",
+      "sha": "5d80747956a98186defdccdcdf62ece8cf45877d",
+      "updated": "2026-12-31T09:02:10.813Z",
+      "app": true,
+      "docs": true,
+      "report": true,
+      "verify": true,
+      "bench": true,
+      "filters": true
+    },
+    {
       "target": "pr-59",
       "pr": 59,
       "title": "Refuse a depth on climatology queries (surface only)",

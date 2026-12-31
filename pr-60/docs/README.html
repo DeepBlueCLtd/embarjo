@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>embarjo · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}img{max-width:100%;height:auto}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+.welcome{max-width:900px}.welcome img{border:1px solid var(--line);border-radius:6px}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+</style></head>
+<body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· pr-60</span></b><a href="../../pr-60/">App preview</a><a href="../../pr-60/docs/">Documentation</a><a href="../../pr-60/docs/#blog">Blog</a><a href="../../pr-60/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><h1 id="embarjo">embarjo</h1>
+<p>An offline, single-user desktop tool for exploring recorded underwater-vehicle sensor
+data: a React and TypeScript client in the browser, and a Python (FastAPI) service on
+<code>127.0.0.1</code>. Pre-release; built and tested on synthetic data only.</p>
+<p><strong>Not here to work on the code?</strong> The
+<a href="https://deepbluecltd.github.io/embarjo/">project site</a> introduces the tool, lets you try
+it in a browser, and shows how to check it. This page is for developers and maintainers.</p>
+<p><img src="docs/images/app-front-survey.png" alt="The app showing a synthetic six-hour trip"></p>
+<h2 id="quick-start">Quick start</h2>
+<p>You need Node 22 or later, pnpm 10, uv and Python 3.12 or later.</p>
+<pre><code>pnpm install &amp;&amp; uv sync
+pnpm --filter @embarjo/client dev:mock    # the app on a mock backend, synthetic trips
+uv run embarjo-service                    # the real service on 127.0.0.1:8743
+pnpm test &amp;&amp; uv run pytest                # unit and contract tests</code></pre>
+<p>Every command, including the end-to-end journeys, the contract tests against the real
+service and the portable build, is in the table in <a href="AGENTS.html">AGENTS.md</a>.</p>
+<h2 id="where-things-are">Where things are</h2>
+<table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>client/</code></td>
+<td>The app: React, TypeScript, Vite</td>
+</tr>
+<tr>
+<td><code>service/</code></td>
+<td>The real backend: FastAPI, build worker</td>
+</tr>
+<tr>
+<td><code>mock/</code></td>
+<td>A browser-only backend that implements the same API contract</td>
+</tr>
+<tr>
+<td><code>helper/</code></td>
+<td>Library and command-line tool for scientists&#39; models</td>
+</tr>
+<tr>
+<td><code>launcher/</code></td>
+<td>Starts the service and opens the browser on the user&#39;s PC</td>
+</tr>
+<tr>
+<td><code>contracts/</code></td>
+<td>Contract tests run against both backends</td>
+</tr>
+<tr>
+<td><code>e2e/</code></td>
+<td>Playwright journeys, on the mock and on the real service</td>
+</tr>
+<tr>
+<td><code>verify/</code></td>
+<td>The real service running in the browser, for demonstration and checking</td>
+</tr>
+<tr>
+<td><code>synth/</code></td>
+<td>Synthetic trip generator</td>
+</tr>
+<tr>
+<td><code>tools/</code></td>
+<td>Requirement matrix, document checks, release and site builders</td>
+</tr>
+<tr>
+<td><code>docs/</code></td>
+<td>Requirements, contract, architecture, decisions, plans, guides</td>
+</tr>
+</tbody></table>
+<h2 id="what-to-read">What to read</h2>
+<table>
+<thead>
+<tr>
+<th>Read</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="overview.html">Two-page overview</a></td>
+<td>The system in brief</td>
+</tr>
+<tr>
+<td><a href="architecture.html">Architecture</a></td>
+<td>Components, seams, and a &quot;Where to look&quot; table</td>
+</tr>
+<tr>
+<td><a href="srd.html">Requirements</a></td>
+<td>What it must do; each requirement has an ID, a priority and a source</td>
+</tr>
+<tr>
+<td><a href="api-contract.html">API contract</a></td>
+<td>The interface the service and the mock both implement</td>
+</tr>
+<tr>
+<td><a href="vv-strategy.html">Verification strategy</a></td>
+<td>How it is tested</td>
+</tr>
+<tr>
+<td><a href="https://github.com/DeepBlueCLtd/embarjo/tree/5d80747956a98186defdccdcdf62ece8cf45877d/docs/decisions/">Decision records</a></td>
+<td>Why things are as they are</td>
+</tr>
+<tr>
+<td><a href="spec/README.html">System specification</a></td>
+<td>Behaviour, described without reference to the code</td>
+</tr>
+<tr>
+<td><a href="glossary.html">Glossary</a></td>
+<td>Terms</td>
+</tr>
+</tbody></table>
+<h2 id="how-changes-are-made">How changes are made</h2>
+<ul>
+<li><a href="CONTRIBUTING.html">CONTRIBUTING.md</a> is how we work; <a href="AGENTS.html">AGENTS.md</a> holds the
+rules for AI coding agents. Much of the code was drafted by one, directed and reviewed
+by the owner (<a href="ai-contributions.html">record</a>).</li>
+<li>Changes reach <code>main</code> only by pull request, and only when the automated checks pass
+(<a href="quality-plan.html">quality plan</a>, <a href="project-plan.html">project plan</a>).</li>
+<li>Every test cites the requirement it covers. The
+<a href="https://deepbluecltd.github.io/embarjo/main/report/">release report</a> shows each
+requirement&#39;s evidence.</li>
+<li>Documentation changes travel in the same pull request as the code.</li>
+</ul>
+<h2 id="licence">Licence</h2>
+<p>No licence has been chosen. Until one is, all rights are reserved.</p>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/5d80747956a98186defdccdcdf62ece8cf45877d/README.md"><code>README.md</code></a> at <code>5d80747</code></p></main></body></html>

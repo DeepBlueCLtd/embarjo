@@ -1,0 +1,209 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "rollingMean",
+  "description": "Rolling mean (ENR-04) of `values` over a trailing window of `windowSeconds`, per contiguous run in `runs` ([start, end) row ranges).",
+  "cases": [
+    {
+      "id": "RM-01",
+      "rules": [
+        "ENR-04"
+      ],
+      "status": "required",
+      "title": "Trailing mean over 2 s, one run",
+      "given": {
+        "time": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "values": [
+          1.0,
+          2.0,
+          3.0,
+          4.0,
+          5.0
+        ],
+        "windowSeconds": 2,
+        "runs": [
+          [
+            0,
+            5
+          ]
+        ]
+      },
+      "expect": {
+        "result": [
+          1.0,
+          1.5,
+          2.0,
+          3.0,
+          4.0
+        ]
+      }
+    },
+    {
+      "id": "RM-02",
+      "rules": [
+        "ENR-04"
+      ],
+      "status": "required",
+      "title": "The mean restarts at each run and rows outside runs are missing",
+      "given": {
+        "time": [
+          0,
+          1,
+          2,
+          10,
+          11,
+          12
+        ],
+        "values": [
+          1.0,
+          2.0,
+          3.0,
+          10.0,
+          20.0,
+          30.0
+        ],
+        "windowSeconds": 5,
+        "runs": [
+          [
+            0,
+            3
+          ],
+          [
+            3,
+            6
+          ]
+        ]
+      },
+      "expect": {
+        "result": [
+          1.0,
+          1.5,
+          2.0,
+          10.0,
+          15.0,
+          20.0
+        ]
+      }
+    },
+    {
+      "id": "RM-03",
+      "rules": [
+        "ENR-04"
+      ],
+      "status": "required",
+      "title": "Missing values are skipped inside the window",
+      "given": {
+        "time": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "values": [
+          1.0,
+          null,
+          3.0,
+          null
+        ],
+        "windowSeconds": 10,
+        "runs": [
+          [
+            0,
+            4
+          ]
+        ]
+      },
+      "expect": {
+        "result": [
+          1.0,
+          1.0,
+          2.0,
+          2.0
+        ]
+      }
+    },
+    {
+      "id": "RM-04",
+      "rules": [
+        "ENR-04"
+      ],
+      "status": "required",
+      "title": "Rows outside every run are missing",
+      "given": {
+        "time": [
+          0,
+          1,
+          2
+        ],
+        "values": [
+          1.0,
+          2.0,
+          3.0
+        ],
+        "windowSeconds": 10,
+        "runs": [
+          [
+            1,
+            3
+          ]
+        ]
+      },
+      "expect": {
+        "result": [
+          null,
+          2.0,
+          2.5
+        ]
+      }
+    },
+    {
+      "id": "RM-05",
+      "rules": [
+        "ENR-04"
+      ],
+      "status": "required",
+      "title": "One very large value leaves no error behind once it has left the window",
+      "given": {
+        "time": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "values": [
+          1.25,
+          1e+30,
+          3.5,
+          5.25,
+          7.75,
+          2.25
+        ],
+        "windowSeconds": 1,
+        "runs": [
+          [
+            0,
+            6
+          ]
+        ]
+      },
+      "expect": {
+        "result": [
+          1.25,
+          5e+29,
+          5e+29,
+          4.375,
+          6.5,
+          5.0
+        ]
+      },
+      "note": "Each mean is that of the two values in its window. After row 2 the large value is outside the window, and the means are exact."
+    }
+  ]
+}
