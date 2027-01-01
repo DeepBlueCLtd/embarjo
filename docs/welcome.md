@@ -18,6 +18,9 @@ nothing to install and no account. It runs on three synthetic trips, entirely in
 browser tab. Choose **Load data**, load a trip, then pick a stored layout such as
 "Front survey".
 
+Short of time? **[embarjo in ten minutes](presentation.md)** is a slide deck for managers,
+analysts and scientists.
+
 ## What it does
 
 | For an analyst | For a scientist |

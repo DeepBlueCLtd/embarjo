@@ -99,7 +99,37 @@ iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8
 .post{max-width:780px}.post table{font-size:.9rem}
 .welcome{max-width:900px}.welcome img{border:1px solid var(--line);border-radius:6px}
 details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+.deck{font-size:clamp(1rem,1.9vw,1.45rem)}
+.slide{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:1.5rem 0;scroll-snap-align:start;border-bottom:1px solid var(--line)}
+.slide>*{flex:none}.slide h1{font-size:2.4em;margin:.2em 0}.slide h2{font-size:1.6em;border:0;margin:0 0 .5em}
+.slide img{display:block;max-height:56vh;width:auto;margin:0 auto;border:1px solid var(--line);border-radius:6px}
+.slide table{font-size:.85em}.slide li{margin:.3em 0}
+.deck-count{position:fixed;right:.8rem;bottom:.6rem;font-size:.85rem;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:.1rem .5rem}
+@media print{header,.banner,.deck-count{display:none}.deck{font-size:12pt}.slide{min-height:0;height:auto;padding:0;border:0;break-after:page;break-inside:avoid}.slide img{max-height:55vh}}
 `;
+
+// The slide deck (D-02). It is an ordinary document whose rules (`---`) separate slides;
+// its page shows one slide to a screen, and prints one to a page.
+const SLIDES = 'docs/presentation.md';
+
+/** Wraps a rendered document in one section per slide, cutting it at its rules. */
+function slides(html) {
+  const parts = html.split(/<hr\s*\/?>\s*/);
+  const sections = parts
+    .map((part, i) => `<section class="slide" id="slide-${i + 1}">\n${part.trim()}\n</section>`)
+    .join('\n');
+  return `<div class="deck">\n${sections}\n</div><div class="deck-count" aria-hidden="true">1 / ${parts.length}</div>`;
+}
+
+// Arrow keys, Page Up and Page Down move a slide at a time; the counter follows scrolling.
+const DECK_JS = `(()=>{const s=[...document.querySelectorAll('.slide')],c=document.querySelector('.deck-count');let at=0;
+document.documentElement.style.scrollSnapType='y proximity';
+const go=(i)=>s[Math.max(0,Math.min(s.length-1,i))].scrollIntoView({behavior:'smooth'});
+const o=new IntersectionObserver((es)=>{for(const e of es)if(e.isIntersecting){at=s.indexOf(e.target);c.textContent=(at+1)+' / '+s.length}},{threshold:.5});
+s.forEach((x)=>o.observe(x));
+addEventListener('keydown',(e)=>{if(e.target.closest('input,textarea,select'))return;
+if(['ArrowRight','ArrowDown','PageDown'].includes(e.key)){e.preventDefault();go(at+1)}
+if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(at-1)}})})();`;
 
 /** One page. `up` is the path from the page to the site root, ending in a slash or empty. */
 function page({ title, body, up, nav = true, scripts = '' }) {
@@ -283,7 +313,10 @@ function buildSpecAssets() {
 
 // Groups for the documentation index, in order; anything else goes under "Other".
 const GROUPS = [
-  ['Start here', ['docs/welcome.md', 'README.md', 'docs/glossary.md', 'docs/history.md']],
+  [
+    'Start here',
+    ['docs/welcome.md', 'docs/presentation.md', 'README.md', 'docs/glossary.md', 'docs/history.md'],
+  ],
   // D-03: a post for each large feature; each embeds the build it describes.
   ['Blog', [/^docs\/blog\//]],
   [
@@ -336,10 +369,13 @@ function buildDocs() {
     const { html, hasMermaid } = renderMarkdown(md, f, outPath, docMap);
     const up = '../'.repeat(outPath.split('/').length);
     const source = `<p class="muted">Source: <a href="${server}/${repo}/blob/${sha}/${f}"><code>${esc(f)}</code></a> at <code>${sha.slice(0, 7)}</code></p>`;
-    const scripts = hasMermaid
-      ? `<script src="${up}vendor/${MERMAID.file}"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script>`
-      : '';
-    write(join(out, outPath), page({ title, body: html + source, up, scripts }));
+    const deck = f === SLIDES;
+    const scripts =
+      (hasMermaid
+        ? `<script src="${up}vendor/${MERMAID.file}"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script>`
+        : '') + (deck ? `<script>${DECK_JS}</script>` : '');
+    const body = deck ? slides(html + source) : html + source;
+    write(join(out, outPath), page({ title, body, up, scripts }));
   }
   const used = new Set();
   const sections = [...GROUPS, ['Other', [/./]]].map(([name, rules]) => {
