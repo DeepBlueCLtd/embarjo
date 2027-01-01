@@ -1,0 +1,444 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "dropOutOfDate",
+  "description": "Opening a kept view (WSP-22). Given the view's contexts `{id, dataset}`, filter chips `{id, context, expr, source}`, sliders `{id, context, parameter}` (a slider's chip has the id `slider-` followed by the slider's id) and `parameters`, the known parameter names of each dataset whose queryables are loaded. The result is the ids of the chips and sliders kept, and the notice shown (null when nothing was removed).",
+  "cases": [
+    {
+      "id": "OD-01",
+      "rules": [
+        "WSP-22"
+      ],
+      "status": "required",
+      "title": "A chip naming a missing parameter is removed; the rest are kept",
+      "given": {
+        "contexts": [
+          {
+            "id": "a",
+            "dataset": "ds-1"
+          }
+        ],
+        "filters": [
+          {
+            "id": "f1",
+            "context": "a",
+            "expr": {
+              "op": ">",
+              "args": [
+                {
+                  "property": "temperature"
+                },
+                1
+              ]
+            },
+            "source": "builder"
+          },
+          {
+            "id": "f2",
+            "context": "a",
+            "expr": {
+              "op": ">",
+              "args": [
+                {
+                  "property": "old_pressure"
+                },
+                1
+              ]
+            },
+            "source": "builder"
+          }
+        ],
+        "sliders": [],
+        "parameters": {
+          "ds-1": [
+            "time",
+            "geometry",
+            "pack",
+            "temperature",
+            "depth"
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "filters": [
+            "f1"
+          ],
+          "sliders": [],
+          "notice": "Removed 1 filter that used a name this data no longer has: old_pressure"
+        }
+      }
+    },
+    {
+      "id": "OD-02",
+      "rules": [
+        "WSP-22"
+      ],
+      "status": "required",
+      "title": "A missing name anywhere in a chip's expression removes the whole chip",
+      "given": {
+        "contexts": [
+          {
+            "id": "a",
+            "dataset": "ds-1"
+          }
+        ],
+        "filters": [
+          {
+            "id": "f1",
+            "context": "a",
+            "expr": {
+              "op": "and",
+              "args": [
+                {
+                  "op": ">",
+                  "args": [
+                    {
+                      "property": "depth"
+                    },
+                    1
+                  ]
+                },
+                {
+                  "op": "or",
+                  "args": [
+                    {
+                      "op": ">",
+                      "args": [
+                        {
+                          "property": "temperature"
+                        },
+                        1
+                      ]
+                    },
+                    {
+                      "op": ">",
+                      "args": [
+                        {
+                          "property": "old_conductivity"
+                        },
+                        1
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            "source": "builder"
+          }
+        ],
+        "sliders": [],
+        "parameters": {
+          "ds-1": [
+            "time",
+            "geometry",
+            "pack",
+            "temperature",
+            "depth"
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "filters": [],
+          "sliders": [],
+          "notice": "Removed 1 filter that used a name this data no longer has: old_conductivity"
+        }
+      }
+    },
+    {
+      "id": "OD-03",
+      "rules": [
+        "WSP-22"
+      ],
+      "status": "required",
+      "title": "A slider on a missing parameter goes with its chip and is counted once; names are listed in order",
+      "given": {
+        "contexts": [
+          {
+            "id": "a",
+            "dataset": "ds-1"
+          }
+        ],
+        "filters": [
+          {
+            "id": "slider-s1",
+            "context": "a",
+            "expr": {
+              "op": ">",
+              "args": [
+                {
+                  "property": "old_pressure"
+                },
+                1
+              ]
+            },
+            "source": "slider"
+          },
+          {
+            "id": "f1",
+            "context": "a",
+            "expr": {
+              "op": ">",
+              "args": [
+                {
+                  "property": "old_conductivity"
+                },
+                1
+              ]
+            },
+            "source": "builder"
+          },
+          {
+            "id": "f2",
+            "context": "a",
+            "expr": {
+              "op": ">",
+              "args": [
+                {
+                  "property": "old_conductivity"
+                },
+                1
+              ]
+            },
+            "source": "builder"
+          }
+        ],
+        "sliders": [
+          {
+            "id": "s1",
+            "context": "a",
+            "parameter": "old_pressure"
+          },
+          {
+            "id": "s2",
+            "context": "a",
+            "parameter": "depth"
+          }
+        ],
+        "parameters": {
+          "ds-1": [
+            "time",
+            "geometry",
+            "pack",
+            "temperature",
+            "depth"
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "filters": [],
+          "sliders": [
+            "s2"
+          ],
+          "notice": "Removed 2 filters and 1 slider that used names this data no longer has: old_conductivity, old_pressure"
+        }
+      }
+    },
+    {
+      "id": "OD-04",
+      "rules": [
+        "WSP-22"
+      ],
+      "status": "required",
+      "title": "A context whose dataset's parameters are not known is left as it is",
+      "given": {
+        "contexts": [
+          {
+            "id": "a",
+            "dataset": "ds-1"
+          },
+          {
+            "id": "b",
+            "dataset": "ds-2"
+          },
+          {
+            "id": "c",
+            "dataset": null
+          }
+        ],
+        "filters": [
+          {
+            "id": "f1",
+            "context": "a",
+            "expr": {
+              "op": ">",
+              "args": [
+                {
+                  "property": "old_pressure"
+                },
+                1
+              ]
+            },
+            "source": "builder"
+          },
+          {
+            "id": "f2",
+            "context": "b",
+            "expr": {
+              "op": ">",
+              "args": [
+                {
+                  "property": "old_pressure"
+                },
+                1
+              ]
+            },
+            "source": "builder"
+          },
+          {
+            "id": "f3",
+            "context": "c",
+            "expr": {
+              "op": ">",
+              "args": [
+                {
+                  "property": "old_pressure"
+                },
+                1
+              ]
+            },
+            "source": "builder"
+          }
+        ],
+        "sliders": [
+          {
+            "id": "s1",
+            "context": "b",
+            "parameter": "old_pressure"
+          }
+        ],
+        "parameters": {
+          "ds-1": [
+            "time",
+            "geometry",
+            "pack",
+            "temperature"
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "filters": [
+            "f2",
+            "f3"
+          ],
+          "sliders": [
+            "s1"
+          ],
+          "notice": "Removed 1 filter that used a name this data no longer has: old_pressure"
+        }
+      }
+    },
+    {
+      "id": "OD-05",
+      "rules": [
+        "WSP-22"
+      ],
+      "status": "required",
+      "title": "Time, geometry and pack are parameters; an up-to-date view gives no notice",
+      "given": {
+        "contexts": [
+          {
+            "id": "a",
+            "dataset": "ds-1"
+          }
+        ],
+        "filters": [
+          {
+            "id": "f1",
+            "context": "a",
+            "expr": {
+              "op": "=",
+              "args": [
+                {
+                  "property": "pack"
+                },
+                "pack1"
+              ]
+            },
+            "source": "builder"
+          },
+          {
+            "id": "f2",
+            "context": "a",
+            "expr": {
+              "op": "s_intersects",
+              "args": [
+                {
+                  "property": "geometry"
+                },
+                {
+                  "type": "Polygon",
+                  "coordinates": [
+                    [
+                      [
+                        0,
+                        0
+                      ],
+                      [
+                        1,
+                        0
+                      ],
+                      [
+                        1,
+                        1
+                      ],
+                      [
+                        0,
+                        0
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            },
+            "source": "builder"
+          },
+          {
+            "id": "f3",
+            "context": "a",
+            "expr": {
+              "op": ">",
+              "args": [
+                {
+                  "property": "temperature"
+                },
+                1
+              ]
+            },
+            "source": "builder"
+          }
+        ],
+        "sliders": [
+          {
+            "id": "s1",
+            "context": "a",
+            "parameter": "temperature"
+          }
+        ],
+        "parameters": {
+          "ds-1": [
+            "time",
+            "geometry",
+            "pack",
+            "temperature"
+          ]
+        }
+      },
+      "expect": {
+        "result": {
+          "filters": [
+            "f1",
+            "f2",
+            "f3"
+          ],
+          "sliders": [
+            "s1"
+          ],
+          "notice": null
+        }
+      }
+    }
+  ]
+}

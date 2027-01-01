@@ -1,6 +1,7 @@
 /** Session restore and preferences (AR-06): the view and prefs survive a reload. */
 import { useStore } from '../state/store';
 import { dbGet, dbPut } from './db';
+import { withoutOutOfDate } from './outOfDate';
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -17,6 +18,16 @@ export async function restoreSession(): Promise<boolean> {
     /* fresh start */
   }
   return false;
+}
+
+/**
+ * Once the catalogue and queryables are loaded: remove what the restored view names that
+ * its data no longer has, and say so once. Not undoable; the tidied view is what is kept.
+ */
+export function tidyRestoredSession(): void {
+  const view = useStore.getState().view;
+  const tidy = withoutOutOfDate(view);
+  if (tidy !== view) useStore.setState({ view: tidy });
 }
 
 export function startSessionSaving(): void {

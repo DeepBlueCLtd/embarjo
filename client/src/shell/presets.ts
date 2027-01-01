@@ -4,6 +4,7 @@
  * The shipped presets are PROVISIONAL until the walkthrough with analysts (SRD §9;
  * delivery plan §10 item 6).
  */
+import { withoutOutOfDate } from '../persist/outOfDate';
 import type { View } from '../state/store';
 import { newContext, useStore } from '../state/store';
 import { addPanel, applyLayout, dockApi } from './Dock';
@@ -189,11 +190,12 @@ export function applyPreset(p: Preset, dataset?: string): void {
     store.session.datasets.find((d) => d.properties.status === 'ready')?.id ??
     null;
   if (p.view) {
-    const view = p.view;
-    store.setView(() => ({
-      ...view,
-      contexts: view.contexts.map((c, i) => (i === 0 && dataset ? { ...c, dataset } : c)),
-    }));
+    // An analyst's own preset can be older than the data it is opened on.
+    const view = withoutOutOfDate({
+      ...p.view,
+      contexts: p.view.contexts.map((c, i) => (i === 0 && dataset ? { ...c, dataset } : c)),
+    });
+    store.setView(() => view);
     applyLayout(view.layout);
   } else {
     const n = p.contexts ?? 1;

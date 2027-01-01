@@ -1,6 +1,7 @@
 // Workspace conformance fixtures (docs/spec/workspace/fixtures/) against the client's
 // view state, undo, copy state and annotation navigation. Client only: no service runner.
 import { decodeState, encodeState } from '../../../client/src/persist/copyState.ts';
+import { describeDropped, dropOutOfDate } from '../../../client/src/persist/outOfDate.ts';
 import { nextAnnotation, useAnnotations } from '../../../client/src/shell/annotationNav.ts';
 import {
   effectiveWindow,
@@ -17,7 +18,7 @@ function reset(view = initialView()) {
 
 runSlice(
   'workspace',
-  '[FR-29] [FR-38] [FR-39] [FR-54]',
+  '[FR-29] [FR-38] [FR-39] [FR-53] [FR-54] [FR-61]',
   {
     effectiveWindow: ({ contexts, context }) => {
       const view = { ...initialView(), contexts };
@@ -50,6 +51,23 @@ runSlice(
           error: /not a copied state/.test(e.message) ? 'NotAStateString' : 'DamagedStateString',
         };
       }
+    },
+    dropOutOfDate: ({ contexts, filters, sliders, parameters }) => {
+      const view = {
+        ...initialView(),
+        contexts: contexts.map((c, i) => ({ ...newContext(i), ...c })),
+        filters: filters.map((f) => ({ ...f, label: f.id, enabled: true })),
+        sliders: sliders.map((s) => ({ ...s, lo: null, hi: null })),
+      };
+      const known = Object.fromEntries(
+        Object.entries(parameters).map(([dataset, names]) => [dataset, new Set(names)]),
+      );
+      const { view: tidy, dropped } = dropOutOfDate(view, known);
+      return {
+        filters: tidy.filters.map((f) => f.id),
+        sliders: tidy.sliders.map((s) => s.id),
+        notice: describeDropped(dropped),
+      };
     },
     nextAnnotation: ({ windowStart, position, starts, direction }) => {
       const ctx = { ...newContext(0), dataset: 'ds-1', window: [windowStart, windowStart + 500] };

@@ -51,6 +51,7 @@ guided tours teach the screen; this guide explains the work.
 - The app opens with no panels. Its start screen offers every panel type and the stored layouts; **Add panel** in the top bar adds any panel later. A panel's settings are behind its **⚙ Settings** button; when something is selected, **Zoom** and **Annotate…** appear on the frame of every panel of that context.
 - **Presets** (stored layouts) bundle layout, panels, parameters, filters and contexts. Four are shipped (marked provisional until the analyst walkthrough); use **Save as** for your own.
 - Presets, layouts, saved queries and data-of-interest records live in this browser. Before backing up the user data folder, use **Export all / import browser data** in the **⋯** menu.
+- A kept view (the last session, your own preset, a saved query, a copied state) can be older than the data: a parameter may have been renamed or withdrawn since. When such a view is opened, the filters, sliders and panel choices that used a missing name are removed, and one message says how many and which names. The rest of the view is kept.
 - **Copy state** puts a string on the clipboard that restores the full session on any installation holding the same datasets.
 
 ## Reporting a problem

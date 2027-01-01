@@ -7,6 +7,7 @@
  */
 import type { FilterChip } from '../state/store';
 import { useStore } from '../state/store';
+import { withoutOutOfDate } from '../persist/outOfDate';
 import { deleteQuery, saveQuery, useSavedPresets } from '../persist/presetsStore';
 import { askText } from './Ask';
 import type { Condition, Query } from './filterQuery';
@@ -188,18 +189,22 @@ export function SavedQueries() {
         } else if (kind === 'del' && queryId) void deleteQuery(queryId);
         else if (kind === 'load' && ctxId) {
           const q = queries.find((x) => x.id === queryId);
-          if (q)
-            setView((vw) => ({
-              ...vw,
+          if (q) {
+            const now = useStore.getState().view;
+            // A query saved by an earlier version can name parameters that are gone.
+            const next = withoutOutOfDate({
+              ...now,
               filters: [
-                ...vw.filters.filter((f) => f.context !== ctxId),
+                ...now.filters.filter((f) => f.context !== ctxId),
                 ...q.filters.map((f) => ({
                   ...f,
                   id: `${f.id}-${Date.now().toString(36)}`,
                   context: ctxId,
                 })),
               ],
-            }));
+            });
+            setView(() => next);
+          }
         }
       }}
     >
