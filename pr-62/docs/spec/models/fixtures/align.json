@@ -1,0 +1,211 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "nearest",
+  "description": "nearest(target, source, tolerance): for each target time, the index in source (ascending times, seconds) of the nearest reading within tolerance seconds, the earlier reading on a tie; null where none is within tolerance. expect.result: one index or null per target.",
+  "cases": [
+    {
+      "id": "AL-01",
+      "rules": [
+        "MOD-24"
+      ],
+      "status": "required",
+      "title": "Same times match one to one",
+      "given": {
+        "target": [
+          0,
+          1,
+          2
+        ],
+        "source": [
+          0,
+          1,
+          2
+        ],
+        "tolerance": 0.5
+      },
+      "expect": {
+        "result": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "AL-02",
+      "rules": [
+        "MOD-24"
+      ],
+      "status": "required",
+      "title": "The nearest reading within the tolerance is taken",
+      "given": {
+        "target": [
+          10,
+          11
+        ],
+        "source": [
+          9.7,
+          10.2,
+          10.9,
+          11.6
+        ],
+        "tolerance": 0.5
+      },
+      "expect": {
+        "result": [
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "AL-03",
+      "rules": [
+        "MOD-24"
+      ],
+      "status": "required",
+      "title": "A tie goes to the earlier reading",
+      "given": {
+        "target": [
+          5
+        ],
+        "source": [
+          4.5,
+          5.5
+        ],
+        "tolerance": 0.5
+      },
+      "expect": {
+        "result": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "AL-04",
+      "rules": [
+        "MOD-24"
+      ],
+      "status": "required",
+      "title": "Exactly the tolerance away still matches",
+      "given": {
+        "target": [
+          5
+        ],
+        "source": [
+          5.5
+        ],
+        "tolerance": 0.5
+      },
+      "expect": {
+        "result": [
+          0
+        ]
+      }
+    },
+    {
+      "id": "AL-05",
+      "rules": [
+        "MOD-24"
+      ],
+      "status": "required",
+      "title": "Nothing within the tolerance leaves a gap; nothing is interpolated",
+      "given": {
+        "target": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "source": [
+          0.1,
+          2.9
+        ],
+        "tolerance": 0.5
+      },
+      "expect": {
+        "result": [
+          0,
+          null,
+          null,
+          1
+        ]
+      }
+    },
+    {
+      "id": "AL-06",
+      "rules": [
+        "MOD-24"
+      ],
+      "status": "required",
+      "title": "A pack that starts late has gaps before its first reading",
+      "given": {
+        "target": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "source": [
+          2.4,
+          3.4
+        ],
+        "tolerance": 0.5
+      },
+      "expect": {
+        "result": [
+          null,
+          null,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "id": "AL-07",
+      "rules": [
+        "MOD-24"
+      ],
+      "status": "required",
+      "title": "One reading may match two targets",
+      "given": {
+        "target": [
+          0,
+          0.6
+        ],
+        "source": [
+          0.3
+        ],
+        "tolerance": 0.5
+      },
+      "expect": {
+        "result": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "AL-08",
+      "rules": [
+        "MOD-24"
+      ],
+      "status": "required",
+      "title": "An empty source matches nothing",
+      "given": {
+        "target": [
+          0,
+          1
+        ],
+        "source": [],
+        "tolerance": 0.5
+      },
+      "expect": {
+        "result": [
+          null,
+          null
+        ]
+      }
+    }
+  ]
+}

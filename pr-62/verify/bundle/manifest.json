@@ -1,0 +1,25 @@
+{
+  "code": "code.json",
+  "trips": "trips.json",
+  "tripRoot": "/data/trips",
+  "userFiles": [
+    "climatology-synthetic.nc",
+    "synthetic-depth-climatology.nc"
+  ],
+  "packages": {
+    "service": [
+      "fastapi",
+      "pydantic",
+      "numpy",
+      "pandas",
+      "pyarrow",
+      "xarray",
+      "netcdf4"
+    ],
+    "worker": [
+      "numpy",
+      "pandas"
+    ]
+  },
+  "pyodideVersion": "314.0.8"
+}

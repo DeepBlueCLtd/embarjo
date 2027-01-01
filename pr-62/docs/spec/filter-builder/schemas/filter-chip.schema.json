@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "filter-chip.schema.json",
+  "title": "FilterChip",
+  "description": "One filter in the line across the top of the window (FB-17).",
+  "type": "object",
+  "required": ["id", "context", "label", "expr", "enabled", "source"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "description": "Unique within the view." },
+    "context": { "type": "string", "description": "The id of the context it filters." },
+    "label": { "type": "string", "description": "Plain-text description (FB-14)." },
+    "expr": { "$ref": "expression.schema.json" },
+    "enabled": { "type": "boolean" },
+    "source": {
+      "enum": ["builder", "slider"],
+      "description": "Which tool made it; only 'builder' chips reopen in the builder."
+    }
+  }
+}

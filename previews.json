@@ -1,6 +1,19 @@
 {
   "previews": [
     {
+      "target": "pr-62",
+      "pr": 62,
+      "title": "Drop out-of-date saved filters and panel choices on opening, with one message",
+      "sha": "4337bb19e6315ed031d8baa6ca8956deccfb7b8b",
+      "updated": "2027-01-01T09:08:45.219Z",
+      "app": true,
+      "docs": true,
+      "report": true,
+      "verify": true,
+      "bench": true,
+      "filters": true
+    },
+    {
       "target": "pr-61",
       "pr": 61,
       "title": "Depth levels in the mock and the synthetic climatology; choose the map overlay's depth",

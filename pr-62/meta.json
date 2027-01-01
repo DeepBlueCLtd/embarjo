@@ -1,0 +1,8 @@
+{
+  "target": "pr-62",
+  "pr": 62,
+  "title": "Drop out-of-date saved filters and panel choices on opening, with one message",
+  "sha": "4337bb19e6315ed031d8baa6ca8956deccfb7b8b",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/53116161350",
+  "updated": "2027-01-01T09:08:45.219Z"
+}
