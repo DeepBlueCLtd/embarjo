@@ -19,7 +19,8 @@ on 26 December 2026. A reference elsewhere to "delivery plan §8", "§9" or "§1
   of all commits from the first commit, because the whole history becomes public. The
   content check in D-02 applies to every document before its first commit.
 - **D-02 Project site (GitHub Pages)** for the customer's analysts and scientists and for
-  the team and stakeholders: the project's aims, **PR previews**, a preview of **main**,
+  the team and stakeholders: the project's aims, a short **slide deck**
+  (`docs/presentation.md`), **PR previews**, a preview of **main**,
   a **glossary**, the **SRD and decision records**, the **verification and validation
   strategy with the latest release report** (`docs/vv-strategy.md`), and a **blog** with
   a post for each large feature. Previews run on the **mock backend** with synthetic data,

@@ -74,6 +74,24 @@ describe('main’s build writes the front page [D-02]', () => {
   });
 });
 
+describe('the slide deck [D-02]', () => {
+  test('its page has one slide for each part between rules, and the welcome leads to it [D-02]', () => {
+    const site = newSite();
+    build(site, 'main');
+    const parts = read(root, 'docs/presentation.md').split(/^---$/m).length;
+    expect(parts).toBeGreaterThan(5);
+    const deck = read(site, 'main/docs/presentation.html');
+    expect(deck.match(/<section class="slide"/g)).toHaveLength(parts);
+    expect(deck).not.toContain('<hr');
+    // Pictures and links resolve beside the other documents.
+    expect(deck).toContain('src="images/app-front-survey.png"');
+    expect(deck).toContain('href="srd.html"');
+    expect(read(site, 'index.html')).toContain('href="main/docs/presentation.html"');
+    // Other documents are not cut into slides.
+    expect(read(site, 'main/docs/welcome.html')).not.toContain('class="slide"');
+  });
+});
+
 describe('the list of previews [D-02, D-03]', () => {
   test('every build lists each pull request’s preview, newest first [D-02, D-03]', () => {
     const site = newSite();
