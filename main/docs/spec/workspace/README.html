@@ -43,7 +43,7 @@ data-of-interest records, copy state, browser persistence, shortcuts, tours and 
 status footer. Everything here is held in the browser; the server is only read. Panels
 are in <a href="../panels/README.html">panels</a>; filters in the
 <a href="../filter-builder/README.html">filter builder</a>.</p>
-<p>Traces to FR-15, FR-29, FR-30, FR-38 to FR-42, FR-48 to FR-51, FR-53, FR-54, AR-06, AR-08.</p>
+<p>Traces to FR-15, FR-29, FR-30, FR-38 to FR-42, FR-48 to FR-51, FR-53, FR-54, FR-59, FR-61, AR-06, AR-08.</p>
 <pre class="mermaid">flowchart TB
   subgraph View[View: undoable, saved, copyable]
     C[Contexts: dataset, variant, window, parent + offset, selection, exact filter]
@@ -136,7 +136,8 @@ context&#39;s effective window, choosing raw rows or an overview level by LVL-08
 context&#39;s filter (the AND of its enabled chips) and exact filtering when the context
 asks for it and the window is at most the exact-filter limit (31 days). Queries go one at
 a time, in context order; a result that went out of date while loading is discarded
-and the query repeated. A failed query shows an error notice.</li>
+and the query repeated. A failed query shows an error notice; a query that is tried
+again and fails the same way does not repeat the notice.</li>
 </ul>
 <h2 id="undo-and-notices">Undo and notices</h2>
 <ul>
@@ -150,15 +151,16 @@ notices show at once. Nothing takes over the screen.</li>
 </ul>
 <h2 id="copy-state-presets-and-persistence">Copy state, presets and persistence</h2>
 <ul>
-<li id="WSP-11" class="req"><a class="anchor" href="#WSP-11" aria-label="Link to WSP-11">#</a><strong>WSP-11 [Required]</strong> Copy state puts on the clipboard <code>embarjo-state:1:</code> followed by
+<li id="WSP-11" class="req"><p><a class="anchor" href="#WSP-11" aria-label="Link to WSP-11">#</a><strong>WSP-11 [Required]</strong> Copy state puts on the clipboard <code>embarjo-state:1:</code> followed by
 the base64 of the view&#39;s UTF-8 JSON. Restoring trims white space, refuses text without
 the prefix (&quot;not a copied state string&quot;) or a view without a contexts list (&quot;damaged&quot;),
 replaces the view and layout, and names any datasets this installation lacks; text
 that is refused changes nothing. Preferences (theme, time zone) are not part of the
 state. Dataset
 ids derive from file hashes (CAT-04), so a state string works on another installation
-holding the same trips.</li>
-<li id="WSP-12" class="req"><a class="anchor" href="#WSP-12" aria-label="Link to WSP-12">#</a><strong>WSP-12 [Required]</strong> Presets bundle layout, panel settings, parameters, filters and
+holding the same trips.</p>
+</li>
+<li id="WSP-12" class="req"><p><a class="anchor" href="#WSP-12" aria-label="Link to WSP-12">#</a><strong>WSP-12 [Required]</strong> Presets bundle layout, panel settings, parameters, filters and
 contexts. Shipped presets are read-only recipes (panels with their context, settings
 and placement right of, below or within the previous one; the number of contexts; for
 two, whether the second is relative to the first by one hour). Applying one keeps
@@ -167,16 +169,39 @@ opens the chosen dataset (or the first context&#39;s, or the first ready one). A
 &quot;save as&quot; their own presets, which hold a full copy of the view. The shipped presets
 are <strong>[Incidental]</strong> (provisional until analysts review them): trip overview
 (temperature timeline, map), front survey, climatology comparison, compare two
-windows.</li>
-<li id="WSP-13" class="req"><a class="anchor" href="#WSP-13" aria-label="Link to WSP-13">#</a><strong>WSP-13 [Required]</strong> A saved query is a named copy of one context&#39;s filter chips;
+windows.</p>
+</li>
+<li id="WSP-13" class="req"><p><a class="anchor" href="#WSP-13" aria-label="Link to WSP-13">#</a><strong>WSP-13 [Required]</strong> A saved query is a named copy of one context&#39;s filter chips;
 loading it into a context replaces that context&#39;s chips. A data-of-interest record is
-<code>{id, label, dataset, window}</code>.</li>
-<li id="WSP-14" class="req"><a class="anchor" href="#WSP-14" aria-label="Link to WSP-14">#</a><strong>WSP-14 [Required]</strong> Browser persistence: presets, saved queries and data-of-interest
+<code>{id, label, dataset, window}</code>.</p>
+</li>
+<li id="WSP-14" class="req"><p><a class="anchor" href="#WSP-14" aria-label="Link to WSP-14">#</a><strong>WSP-14 [Required]</strong> Browser persistence: presets, saved queries and data-of-interest
 records are kept in the browser&#39;s database; the view and preferences (theme, time
 zone) survive a reload. &quot;Export all&quot; writes <code>{kind: &quot;embarjo-browser-data&quot;, version, exported, presets, savedQueries, dataOfInterest, prefs, tours}</code> to a file; importing
 refuses another <code>kind</code> or a newer <code>version</code>, then adds or replaces items by id. A
 reset request in the app&#39;s address (from the launcher&#39;s rollback, <a href="../operations/README.html">operations</a>) deletes
-the browser database before anything opens it.</li>
+the browser database before anything opens it.</p>
+</li>
+<li id="WSP-22" class="req"><p><a class="anchor" href="#WSP-22" aria-label="Link to WSP-22">#</a><strong>WSP-22 [Required]</strong> A kept view can name parameters its data no longer has: names
+change between versions of the system, and a model can be withdrawn. Whenever a kept
+view is opened (the view restored on starting the app, an analyst&#39;s own preset, a saved
+query loaded into a context, a restored state string), each context whose dataset&#39;s
+parameters are known (the names its queryables declare, including time, geometry and
+pack) is checked, and what names a parameter outside that set is removed:
+a filter chip whose expression refers to one anywhere (the whole chip), a slider on
+one together with its chip, and each such parameter chosen in a panel showing that
+context or as the context&#39;s time-strip overview (the panel stays, with its other
+choices; a kept axis range goes with its lane, and saved cluster centres are cleared
+when the parameters they were computed over change). A context whose dataset&#39;s
+parameters are not known (no such dataset, not yet built, server unreachable) is left
+as it is. When anything was removed, one information notice says so in one sentence:
+the number of filters, sliders and panel choices, in that order and leaving out a zero
+count, and the missing names in alphabetical order, for example &quot;Removed 2 filters and 1 panel
+choice that used names this data no longer has: a, b&quot; (&quot;a name&quot; for one name). The
+exact wording is <strong>[Incidental]</strong>. On starting the app the removal is not an undo
+step and the tidied view is the one kept; elsewhere it is part of the step that opened
+the view. Stored presets and saved queries are not rewritten.</p>
+</li>
 </ul>
 <h2 id="shortcuts-tours-and-the-footer">Shortcuts, tours and the footer</h2>
 <ul>
@@ -265,5 +290,9 @@ taller than about a third of the screen scrolls its lanes <strong>[Incidental]</
 <td><a href="fixtures/next-annotation.json">next-annotation.json</a></td>
 <td><code>nextAnnotation(windowStart, position, starts, direction)</code></td>
 </tr>
+<tr>
+<td><a href="fixtures/out-of-date.json">out-of-date.json</a></td>
+<td><code>dropOutOfDate(contexts, filters, sliders, parameters)</code>: the ids kept and the notice</td>
+</tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/08438e39ca7245393af1a69ded0a72d0e210162e/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>08438e3</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4e6bcfdb42fe2f0c00124137c1a9a719a46b9d89/docs/spec/workspace/README.md"><code>docs/spec/workspace/README.md</code></a> at <code>4e6bcfd</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

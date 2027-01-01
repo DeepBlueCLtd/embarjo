@@ -507,8 +507,8 @@ values, division by zero, areas on levels).</p>
 </tr>
 <tr>
 <td>Client persistence</td>
-<td>IndexedDB with versioned migrations, <code>persist()</code>, export/import of all browser-held data</td>
-<td>C-05, FR-15, FR-49</td>
+<td>IndexedDB with versioned migrations, <code>persist()</code>, export/import of all browser-held data. A kept view is not migrated when parameter names change: on opening it, what names a parameter its data no longer has is removed and reported once (<code>client/src/persist/outOfDate.ts</code>)</td>
+<td>C-05, FR-15, FR-49, FR-61</td>
 </tr>
 </tbody></table>
 <p>Each panel ships with its own tour (FR-40); a test fails if a panel has none.</p>
@@ -734,4 +734,4 @@ recorded as an ADR in <code>docs/decisions/</code>.</p>
 </tbody></table>
 <p>Subsystem architecture documents and navigation help (delivery plan D-07) are added
 beside this one as subsystems are built, and linked from this table.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/08438e39ca7245393af1a69ded0a72d0e210162e/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>08438e3</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/4e6bcfdb42fe2f0c00124137c1a9a719a46b9d89/docs/architecture.md"><code>docs/architecture.md</code></a> at <code>4e6bcfd</code></p></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
