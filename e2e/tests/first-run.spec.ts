@@ -38,7 +38,7 @@ test('first run: empty catalogue, the app tour leads into loading data [V-06] [F
   // The picker opens on a folder by itself; wait for it before typing a path over it.
   await expect(dialog.getByRole('list', { name: 'Folder contents' })).toBeVisible();
   await dialog.getByLabel('Folder path').fill(tripFolder(page, 'north-atlantic-short'));
-  await dialog.getByRole('button', { name: 'Go' }).click();
+  await dialog.getByRole('button', { name: 'Go', exact: true }).click();
   const preview = dialog.getByTestId('trip-preview');
   // A quick look (FR-02): spans and estimated rows; rows are checked by the import.
   await expect(preview).toContainText('Rows (estimated)');
@@ -65,7 +65,7 @@ test('importing the same file set again offers to open the existing dataset [V-0
   // The picker opens on a folder by itself; wait for it before typing a path over it.
   await expect(dialog.getByRole('list', { name: 'Folder contents' })).toBeVisible();
   await dialog.getByLabel('Folder path').fill(tripFolder(page, 'far-north'));
-  await dialog.getByRole('button', { name: 'Go' }).click();
+  await dialog.getByRole('button', { name: 'Go', exact: true }).click();
   await expect(dialog.getByTestId('trip-preview')).toContainText('already imported');
   await dialog.getByRole('button', { name: 'Open existing' }).click();
   await expect(page.locator('.status-footer')).toContainText('far north');
