@@ -1,0 +1,96 @@
+{
+  "$schema": "../../fixture.schema.json",
+  "operation": "sliderExpression",
+  "description": "The filter a slider's range makes (PAN-16).",
+  "cases": [
+    {
+      "id": "SE-01",
+      "rules": [
+        "PAN-16"
+      ],
+      "status": "required",
+      "title": "Both handles set",
+      "given": {
+        "parameter": "t",
+        "lo": 1,
+        "hi": 2
+      },
+      "expect": {
+        "result": {
+          "op": "between",
+          "args": [
+            {
+              "property": "t"
+            },
+            1,
+            2
+          ]
+        }
+      }
+    },
+    {
+      "id": "SE-02",
+      "rules": [
+        "PAN-16"
+      ],
+      "status": "required",
+      "title": "Only the lower handle",
+      "given": {
+        "parameter": "t",
+        "lo": 1,
+        "hi": null
+      },
+      "expect": {
+        "result": {
+          "op": ">=",
+          "args": [
+            {
+              "property": "t"
+            },
+            1
+          ]
+        }
+      }
+    },
+    {
+      "id": "SE-03",
+      "rules": [
+        "PAN-16"
+      ],
+      "status": "required",
+      "title": "Only the upper handle",
+      "given": {
+        "parameter": "t",
+        "lo": null,
+        "hi": 2
+      },
+      "expect": {
+        "result": {
+          "op": "<=",
+          "args": [
+            {
+              "property": "t"
+            },
+            2
+          ]
+        }
+      }
+    },
+    {
+      "id": "SE-04",
+      "rules": [
+        "PAN-16"
+      ],
+      "status": "required",
+      "title": "Neither handle: no chip",
+      "given": {
+        "parameter": "t",
+        "lo": null,
+        "hi": null
+      },
+      "expect": {
+        "result": null
+      }
+    }
+  ]
+}

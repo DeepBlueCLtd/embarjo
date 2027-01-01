@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>embarjo in ten minutes · embarjo</title><style>
+:root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
+--ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
+header{border-bottom:1px solid var(--line);background:var(--soft)}
+header nav{max-width:1100px;margin:0 auto;padding:.7rem 1.2rem;display:flex;gap:1.2rem;align-items:center;flex-wrap:wrap}
+header nav b{margin-right:auto}header a{color:var(--fg);text-decoration:none}header a:hover{color:var(--accent)}
+.banner{background:#fff4d6;color:#5c4400;text-align:center;font-size:.85rem;padding:.3rem}
+main{max-width:1100px;margin:0 auto;padding:1.2rem 1.2rem 4rem}
+a{color:var(--accent)}img{max-width:100%;height:auto}h1,h2,h3{line-height:1.25}h2{border-bottom:1px solid var(--line);padding-bottom:.2rem;margin-top:2rem}
+code{background:var(--soft);padding:.1em .3em;border-radius:3px;font-size:.9em}
+pre{background:var(--soft);padding:.8rem;overflow:auto;border-radius:4px}pre code{background:none;padding:0}
+pre.mermaid{background:none;text-align:center}
+table{border-collapse:collapse;margin:1rem 0;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--soft)}blockquote{margin:0;padding-left:1rem;border-left:3px solid var(--line);color:var(--muted)}
+.muted{color:var(--muted);font-size:.9rem}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1rem}
+.card{border:1px solid var(--line);border-radius:6px;padding:1rem}.card h3{margin:.1rem 0 .4rem}
+.links a{margin-right:1rem}
+.st{display:inline-block;padding:0 .45rem;border-radius:3px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.st-passed{background:#dff3e4;color:var(--ok)}.st-failed,.st-failing{background:#fbe3e1;color:var(--bad)}
+.st-skipped,.st-partly-skipped{background:#fff1cc;color:var(--warn)}.st-not-run{background:#ececf2;color:var(--muted)}
+.st-no-test{background:#efe7fa;color:var(--none)}
+#reqs{display:table;width:100%}#reqs td:first-child{white-space:nowrap}
+.req{scroll-margin-top:1rem}.req:target{background:#fff4d6;outline:3px solid #fff4d6}
+li.req{position:relative}.anchor{position:absolute;left:-1.6rem;opacity:0;text-decoration:none;color:var(--muted)}li.req:hover .anchor,.anchor:focus{opacity:1}
+.stmt{font-size:.9rem;color:var(--fg);margin-top:.3rem}.stmt p{margin:.2rem 0}.stmt ul{margin:.2rem 0;padding-left:1.1rem}
+.filters button{border:1px solid var(--line);background:var(--bg);border-radius:4px;padding:.25rem .6rem;cursor:pointer;margin:0 .3rem .3rem 0}
+.filters button[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.filters input{padding:.3rem .5rem;border:1px solid var(--line);border-radius:4px;min-width:16rem}
+iframe.demo{width:100%;height:720px;border:1px solid var(--line);border-radius:8px;background:#f5f6fa}
+.post{max-width:780px}.post table{font-size:.9rem}
+.welcome{max-width:900px}.welcome img{border:1px solid var(--line);border-radius:6px}
+details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;font-size:.9rem}
+.deck{font-size:clamp(1rem,1.9vw,1.45rem)}
+.slide{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:1.5rem 0;scroll-snap-align:start;border-bottom:1px solid var(--line)}
+.slide>*{flex:none}.slide h1{font-size:2.4em;margin:.2em 0}.slide h2{font-size:1.6em;border:0;margin:0 0 .5em}
+.slide img{display:block;max-height:56vh;width:auto;margin:0 auto;border:1px solid var(--line);border-radius:6px}
+.slide table{font-size:.85em}.slide li{margin:.3em 0}
+.deck-count{position:fixed;right:.8rem;bottom:.6rem;font-size:.85rem;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:.1rem .5rem}
+@media print{header,.banner,.deck-count{display:none}.deck{font-size:12pt}.slide{min-height:0;height:auto;padding:0;border:0;break-after:page;break-inside:avoid}.slide img{max-height:55vh}}
+</style></head>
+<body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· pr-63</span></b><a href="../../pr-63/">App preview</a><a href="../../pr-63/docs/">Documentation</a><a href="../../pr-63/docs/#blog">Blog</a><a href="../../pr-63/report/">Release report</a></nav></header>
+<div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
+<main><div class="deck">
+<section class="slide" id="slide-1">
+<h1 id="embarjo-in-ten-minutes">embarjo in ten minutes</h1>
+<p><strong>A slide deck for managers, analysts and scientists.</strong> On the project site, move with
+the arrow keys or by swiping; print it to get one slide per page.</p>
+<p><strong>An offline desktop tool for exploring recorded underwater-vehicle sensor data.</strong></p>
+<p><strong>Status:</strong> pre-release. Built and tested on synthetic data only. Not yet used on real
+data or by its intended users.</p>
+</section>
+<section class="slide" id="slide-2">
+<h2 id="the-need">The need</h2>
+<p>After a trip, a vehicle&#39;s recorders hold months of readings, one row a second from each
+sensor pack. Scientists need to:</p>
+<ul>
+<li><strong>load</strong> a trip&#39;s recordings, and know what was left out and why</li>
+<li><strong>replay and explore</strong> them: over time, on a map, as exact values</li>
+<li><strong>compare</strong> what was measured with climatology</li>
+<li><strong>mark</strong> what they find, and export it</li>
+<li><strong>add their own analysis models</strong>, without waiting for a software developer</li>
+</ul>
+<p>All of it on one laptop, with no network connection.</p>
+</section>
+<section class="slide" id="slide-3">
+<h2 id="what-embarjo-is">What embarjo is</h2>
+<pre class="mermaid">flowchart LR
+  F[&quot;Recorder files&lt;br/&gt;one folder per trip&quot;] --&gt; I[&quot;Import&quot;]
+  C[&quot;Climatology&quot;] --&gt; I
+  M[&quot;Scientists' models&lt;br/&gt;ordinary Python files&quot;] --&gt; I
+  I --&gt; D[&quot;Dataset&lt;br/&gt;one per trip&quot;]
+  D --&gt; P[&quot;Panels: timeline, scatter plot, map,&lt;br/&gt;table, statistics, annotations&quot;]
+  P --&gt; X[&quot;Annotations and exports&quot;]</pre>
+<ul>
+<li>Runs on <strong>one Windows laptop</strong>: no network, no installer, no account.</li>
+<li>Importing a trip builds its <strong>dataset</strong>; analysis then reads the dataset, not the files.</li>
+<li>Models run <strong>only</strong> during a build, so derived values do not change while you explore.</li>
+</ul>
+</section>
+<section class="slide" id="slide-4">
+<h2 id="for-an-analyst-one-trip-several-linked-views">For an analyst: one trip, several linked views</h2>
+<p><img src="images/app-front-survey.png" alt="The app showing a synthetic six-hour trip: temperature and its gradient over time, the vehicle&#39;s track on a map, and two fronts found by an example model"></p>
+<p><em>Every value in this picture is synthetic.</em> Time, map and table move together. A stored
+layout, here &quot;Front survey&quot;, opens a ready-made analysis.</p>
+</section>
+<section class="slide" id="slide-5">
+<h2 id="for-an-analyst-loading-a-trip">For an analyst: loading a trip</h2>
+<p><img src="images/app-datasets.png" alt="The Datasets screen listing three synthetic trips with their state, length, sensor packs and size, and the details of one of them"></p>
+<p><em>Every value in this picture is synthetic.</em> Preview a folder of recorder files, then
+import it. Bad rows are <strong>set aside and reported</strong>, and a trip whose models have since
+changed is <strong>flagged as stale</strong>: nothing is silently patched or rebuilt.</p>
+</section>
+<section class="slide" id="slide-6">
+<h2 id="for-an-analyst-measured-against-climatology">For an analyst: measured against climatology</h2>
+<p><img src="images/app-climatology.png" alt="The app comparing a synthetic trip&#39;s measured temperature with climatology: three timeline lanes for measured, climatology and anomaly, a scatter plot, the track on a map and a table of exact values"></p>
+<p><em>Every value in this picture is synthetic.</em> Filter by any measured or derived value, see
+months at once or every reading in a short window, then annotate and export.</p>
+</section>
+<section class="slide" id="slide-7">
+<h2 id="for-a-scientist-your-own-models">For a scientist: your own models</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What you do</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Write</td>
+<td>A model is an ordinary Python file</td>
+</tr>
+<tr>
+<td>Test</td>
+<td>Run it from the command line, through the same runner an import uses</td>
+</tr>
+<tr>
+<td>Register</td>
+<td>Its outputs appear to analysts as new parameters</td>
+</tr>
+<tr>
+<td>Mark</td>
+<td>It can mark features, such as fronts, as annotations</td>
+</tr>
+<tr>
+<td>Change</td>
+<td>Later versions flag the affected trips; nothing is silently rebuilt</td>
+</tr>
+</tbody></table>
+<p>Each model has a short document saying what it claims and how that was checked:
+<a href="models/README.html">model documents</a>. The <a href="scientist-guide.html">scientist guide</a> walks
+through the steps.</p>
+</section>
+<section class="slide" id="slide-8">
+<h2 id="can-its-answers-be-trusted">Can its answers be trusted?</h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Where the answer is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>What must it do?</td>
+<td><a href="srd.html">Requirements</a>, each with a priority and a source</td>
+</tr>
+<tr>
+<td>Is each requirement tested?</td>
+<td><a href="https://deepbluecltd.github.io/embarjo/main/report/">Release report</a>: every requirement, its test evidence, and the gaps</td>
+</tr>
+<tr>
+<td>Are its answers right?</td>
+<td>Expected values are worked out separately from the software, then compared (<a href="vv-strategy.html">verification strategy</a>)</td>
+</tr>
+<tr>
+<td>What stops a bad change?</td>
+<td>Seven automated checks must pass before anything reaches the main branch (<a href="quality-plan.html">quality plan</a>)</td>
+</tr>
+<tr>
+<td>Can I watch it work inside?</td>
+<td><a href="https://deepbluecltd.github.io/embarjo/main/verify/">The real service running in a browser tab</a>, step by step</td>
+</tr>
+</tbody></table>
+</section>
+<section class="slide" id="slide-9">
+<h2 id="how-it-was-built">How it was built</h2>
+<p>The code, tests and documents were <strong>drafted by an AI coding assistant, directed by the
+project&#39;s owner, who reviews and merges each change</strong>.</p>
+<ul>
+<li>People make the decisions: requirements, interfaces, anything touching user data, and
+releases.</li>
+<li>What the AI may and may not do, and each occasion a person checked its work, is
+recorded in <a href="ai-contributions.html">AI contributions and human verification</a>.</li>
+<li>A <a href="spec/README.html">system specification</a> describes the behaviour well enough to
+rebuild it without the source.</li>
+</ul>
+</section>
+<section class="slide" id="slide-10">
+<h2 id="what-is-not-done-yet">What is not done yet</h2>
+<ul>
+<li>No analyst or scientist has used it. The priorities in the requirements are proposals.</li>
+<li>It has not been run on real recordings or on the laptops it is meant for.</li>
+<li>Changes are not yet required to be reviewed by a second person.</li>
+<li>No licence has been chosen. Until one is, all rights are reserved.</li>
+</ul>
+<p>The <a href="quality-plan.html">quality plan</a> lists each open gap and what would close it.</p>
+</section>
+<section class="slide" id="slide-11">
+<h2 id="what-comes-next">What comes next</h2>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>First build on synthetic data</td>
+<td>Done, December 2026</td>
+</tr>
+<tr>
+<td>Requirements confirmed</td>
+<td>Under way</td>
+</tr>
+<tr>
+<td>Real files and a reference laptop</td>
+<td>Waiting on others</td>
+</tr>
+<tr>
+<td>Use by analysts and scientists</td>
+<td>Not started</td>
+</tr>
+<tr>
+<td>First release</td>
+<td>Not started</td>
+</tr>
+</tbody></table>
+<p>No dates are set: they depend on real files, a laptop and people&#39;s time
+(<a href="project-plan.html">project plan</a>).</p>
+</section>
+<section class="slide" id="slide-12">
+<h2 id="try-it-now">Try it now</h2>
+<p><strong><a href="https://deepbluecltd.github.io/embarjo/main/">Open the app in your browser</a></strong></p>
+<p>Nothing to install and no account. It runs on three synthetic trips, entirely inside the
+browser tab. Choose <strong>Load data</strong>, load a trip, then pick a stored layout such as
+&quot;Front survey&quot;.</p>
+<p>Then: the <a href="analyst-guide.html">analyst guide</a>, the <a href="scientist-guide.html">scientist guide</a>,
+or the <a href="welcome.html">welcome page</a> for everything else.</p>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/d8fb91d555924d055d1fac4db85df14856d3abb9/docs/presentation.md"><code>docs/presentation.md</code></a> at <code>d8fb91d</code></p>
+</section>
+</div><div class="deck-count" aria-hidden="true">1 / 12</div></main><script src="../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script><script>(()=>{const s=[...document.querySelectorAll('.slide')],c=document.querySelector('.deck-count');let at=0;
+document.documentElement.style.scrollSnapType='y proximity';
+const go=(i)=>s[Math.max(0,Math.min(s.length-1,i))].scrollIntoView({behavior:'smooth'});
+const o=new IntersectionObserver((es)=>{for(const e of es)if(e.isIntersecting){at=s.indexOf(e.target);c.textContent=(at+1)+' / '+s.length}},{threshold:.5});
+s.forEach((x)=>o.observe(x));
+addEventListener('keydown',(e)=>{if(e.target.closest('input,textarea,select'))return;
+if(['ArrowRight','ArrowDown','PageDown'].includes(e.key)){e.preventDefault();go(at+1)}
+if(['ArrowLeft','ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(at-1)}})})();</script></body></html>
