@@ -141,7 +141,9 @@ export async function pump(): Promise<void> {
         } catch (e) {
           const msg = e instanceof Error ? e.message : String(e);
           setContextData(id, { ...base, loading: false, error: msg, result: null });
-          useStore.getState().notify('error', `Data query failed: ${msg}`);
+          // A query that keeps failing the same way is retried, but reported once.
+          if (!(have?.key === want.key && have.error === msg))
+            useStore.getState().notify('error', `Data query failed: ${msg}`);
         }
       }
     } while (rerun);

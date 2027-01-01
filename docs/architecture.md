@@ -326,7 +326,7 @@ flowchart LR
 | Data layer | The only code that talks to the API. One query at a time; per context, chooses raw rows or an overview level (≤ 200 000 rows); holds each context's window | C-02, AR-05, FR-31 |
 | Panels | Timeline (uPlot, vendored: a lane per parameter on a shared time axis and cursor), Scatter plot (own raster scatter and lasso), Map (OpenLayers, own clipping and graticule, canvas fallback), Annotations Gantt, Data table, Parameter slider panel, Filter Builder | C-03, FR-32–35 |
 | Enrichment engine | Web Worker: simple-statistics, ml-matrix, ml-kmeans, own rolling statistics; point budgets; NaN contract | C-04, FR-43, FR-44 |
-| Client persistence | IndexedDB with versioned migrations, `persist()`, export/import of all browser-held data | C-05, FR-15, FR-49 |
+| Client persistence | IndexedDB with versioned migrations, `persist()`, export/import of all browser-held data. A kept view is not migrated when parameter names change: on opening it, what names a parameter its data no longer has is removed and reported once (`client/src/persist/outOfDate.ts`) | C-05, FR-15, FR-49, FR-61 |
 
 Each panel ships with its own tour (FR-40); a test fails if a panel has none.
 

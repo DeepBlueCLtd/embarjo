@@ -5,7 +5,7 @@ import { startSync } from './app/sync';
 import { createBackend } from './backend/backend';
 import { loadSaved } from './persist/presetsStore';
 import { requestPersistence, resetIfRequested } from './persist/db';
-import { restoreSession, startSessionSaving } from './persist/session';
+import { restoreSession, startSessionSaving, tidyRestoredSession } from './persist/session';
 import { App } from './shell/App';
 import { installErrorHandlers } from './shell/Notices';
 import { setBackend } from './backend/current';
@@ -23,6 +23,7 @@ async function main() {
   void requestPersistence();
   await loadSaved();
   await startSync();
+  tidyRestoredSession();
   root.render(<App />);
 }
 

@@ -6,6 +6,7 @@
 import { applyLayout } from '../shell/Dock';
 import type { View } from '../state/store';
 import { useStore } from '../state/store';
+import { withoutOutOfDate } from './outOfDate';
 
 const PREFIX = 'embarjo-state:1:';
 
@@ -42,7 +43,7 @@ export async function copyState(): Promise<string> {
 }
 
 export function restoreState(text: string): void {
-  const view = decodeState(text);
+  const view = withoutOutOfDate(decodeState(text));
   const missing = view.contexts.filter(
     (c) => c.dataset && !useStore.getState().session.datasets.some((d) => d.id === c.dataset),
   );
