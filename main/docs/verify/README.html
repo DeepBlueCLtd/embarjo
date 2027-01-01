@@ -220,11 +220,12 @@ service&#39;s reply, and the answer drawn. It is laid out for a phone first.</p>
 <ul>
 <li>The request box can be edited by hand and sent, to try anything: a malformed box, an
 unknown parameter, months that run over the year end.</li>
-<li><strong>Depth.</strong> The synthetic field is surface only, and the page says so: a <code>z</code> added to
-a request by hand is refused by the service, not answered with surface values.
-<strong>Install the synthetic file with depth levels</strong> (a second <code>--user-file</code>, written by
-<code>tools/pyodide/synthetic_netcdf.py --depth</code>) gives the collection twelve levels from
-the surface to 500 m. The page then offers a depth box (one depth, a list or a range)
+<li><strong>Depth.</strong> The synthetic field has twelve levels from the surface to 500 m, and so
+does the synthetic file with depth levels (a second <code>--user-file</code>, written by
+<code>tools/pyodide/synthetic_netcdf.py --depth</code>). The plain synthetic file is surface
+only, and once it is installed the page says so: a <code>z</code> added to a request by hand is
+then refused by the service, not answered with surface values. Where there are levels
+the page offers a depth box (one depth, a list or a range)
 sent as <code>z</code>, and under each reply names the level or levels the answer was given at
 beside the page&#39;s own working of the nearest-level rule from the levels the collection
 lists. That working is held to the specification&#39;s fixtures by a unit test. The checks
@@ -394,4 +395,4 @@ to the worker&#39;s and the dataset file copied back; nothing survives a reload.
 <li>A slow device is several times slower than a laptop; keep tour trips to an hour or two.</li>
 <li>The page must be cross-origin isolated, or a build cannot read climatology.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/ef6e7d1e5ff573d01fbaa0809e55707a6fa51a6d/verify/README.md"><code>verify/README.md</code></a> at <code>ef6e7d1</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/08438e39ca7245393af1a69ded0a72d0e210162e/verify/README.md"><code>verify/README.md</code></a> at <code>08438e3</code></p></main></body></html>

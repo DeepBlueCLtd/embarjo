@@ -140,7 +140,8 @@ or a climatology variable the installed climatology does not have, or has in ano
 place), then:</p>
 <pre><code>uv run embarjo-model climatology-install climatology/new-climatology.nc</code></pre>
 <p>The file must hold, for every climatology variable the mapping names, monthly values on
-time × latitude × longitude (no depth), in the parameter&#39;s unit (spellings such as
+time × latitude × longitude, or on time × depth × latitude × longitude with depths in
+metres below the surface (positive down, any spacing), in the parameter&#39;s unit (spellings such as
 <code>degC</code> for <code>°C</code> are accepted); a regular latitude/longitude grid (0–360 longitudes are
 fine); and the 12 calendar months once each. The app keeps its own copy in
 <code>climatology/</code> and serves it at once, without a restart.</p>
@@ -149,4 +150,4 @@ fine); and the 12 calendar months once each. The app keeps its own copy in
 <code>front_detector.py</code>, <code>turn_rate.py</code>, and two deliberately bad ones, <code>bad_crash.py</code> and
 <code>bad_hang.py</code>. Each of the first three has a model document in
 <code>docs/models/</code>.</p>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/ef6e7d1e5ff573d01fbaa0809e55707a6fa51a6d/docs/scientist-guide.md"><code>docs/scientist-guide.md</code></a> at <code>ef6e7d1</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/08438e39ca7245393af1a69ded0a72d0e210162e/docs/scientist-guide.md"><code>docs/scientist-guide.md</code></a> at <code>08438e3</code></p></main></body></html>

@@ -96,6 +96,11 @@
                   "values": [
                     48.5
                   ]
+                },
+                "z": {
+                  "values": [
+                    0
+                  ]
                 }
               }
             },
@@ -229,13 +234,14 @@
     {
       "id": "RH-07",
       "rules": [
-        "REF-08"
+        "REF-08",
+        "REF-22"
       ],
       "status": "required",
       "title": "A cube on the 1° grid",
       "given": {
         "method": "GET",
-        "path": "/collections/climatology/cube?bbox=-17.2,48.1,-15.9,49.0&datetime=2026-08-01T00:00:00Z&parameter-name=salinity",
+        "path": "/collections/climatology/cube?bbox=-17.2,48.1,-15.9,49.0&datetime=2026-08-01T00:00:00Z&parameter-name=salinity&z=0/5",
         "headers": {
           "host": "127.0.0.1:8743",
           "content-type": "application/json"
@@ -265,6 +271,12 @@
                   "values": [
                     "2000-08-15T00:00:00Z"
                   ]
+                },
+                "z": {
+                  "values": [
+                    0,
+                    5
+                  ]
                 }
               }
             },
@@ -273,10 +285,12 @@
                 "shape": [
                   1,
                   2,
+                  2,
                   3
                 ],
                 "axisNames": [
                   "t",
+                  "z",
                   "y",
                   "x"
                 ]
@@ -463,28 +477,34 @@
                   "dataType": "tuple",
                   "coordinates": [
                     "x",
-                    "y"
+                    "y",
+                    "z"
                   ],
                   "values": [
                     [
                       0.5,
-                      -0.5
+                      -0.5,
+                      0
                     ],
                     [
                       -0.5,
-                      0.5
+                      0.5,
+                      0
                     ],
                     [
                       0.5,
-                      0.5
+                      0.5,
+                      0
                     ],
                     [
                       1.5,
-                      0.5
+                      0.5,
+                      0
                     ],
                     [
                       0.5,
-                      1.5
+                      1.5,
+                      0
                     ]
                   ]
                 }
@@ -572,19 +592,23 @@
                   "values": [
                     [
                       179.5,
-                      -0.5
+                      -0.5,
+                      0
                     ],
                     [
                       -179.5,
-                      0.5
+                      0.5,
+                      0
                     ],
                     [
                       179.5,
-                      0.5
+                      0.5,
+                      0
                     ],
                     [
                       179.5,
-                      1.5
+                      1.5,
+                      0
                     ]
                   ]
                 }
@@ -727,23 +751,27 @@
                   "coordinates": [
                     "t",
                     "x",
-                    "y"
+                    "y",
+                    "z"
                   ],
                   "values": [
                     [
                       "2026-08-01T00:00:00Z",
                       -16.2,
-                      48.5
+                      48.5,
+                      0
                     ],
                     [
                       "2027-02-10T12:00:00Z",
                       -15.1,
-                      49.2
+                      49.2,
+                      0
                     ],
                     [
                       "2026-12-31T23:59:59Z",
                       3.7,
-                      -10.4
+                      -10.4,
+                      0
                     ]
                   ]
                 }
@@ -794,17 +822,20 @@
                     [
                       "2000-03-15T00:00:00Z",
                       -16.2,
-                      48.5
+                      48.5,
+                      0
                     ],
                     [
                       "2000-03-15T00:00:00Z",
                       -15.1,
-                      49.2
+                      49.2,
+                      0
                     ],
                     [
                       "2000-03-15T00:00:00Z",
                       3.7,
-                      -10.4
+                      -10.4,
+                      0
                     ]
                   ]
                 }
@@ -949,13 +980,14 @@
     {
       "id": "RH-27",
       "rules": [
-        "REF-20"
+        "REF-06",
+        "REF-22"
       ],
       "status": "required",
-      "title": "A cube that names a depth is refused",
+      "title": "A cube at one depth answers the nearest level",
       "given": {
         "method": "GET",
-        "path": "/collections/climatology/cube?bbox=-17,47,-15,49&z=100",
+        "path": "/collections/climatology/cube?bbox=-17,47,-16,48&z=110&datetime=2026-03-09T00:00:00Z&parameter-name=temperature",
         "headers": {
           "host": "127.0.0.1:8743",
           "content-type": "application/json"
@@ -963,18 +995,68 @@
       },
       "expect": {
         "response": {
-          "status": 400,
-          "code": "InvalidParameter"
+          "status": 200,
+          "contains": {
+            "domain": {
+              "domainType": "Grid",
+              "axes": {
+                "x": {
+                  "values": [
+                    -16.5,
+                    -15.5
+                  ]
+                },
+                "y": {
+                  "values": [
+                    47.5,
+                    48.5
+                  ]
+                },
+                "z": {
+                  "values": [
+                    100
+                  ]
+                },
+                "t": {
+                  "values": [
+                    "2000-03-15T00:00:00Z"
+                  ]
+                }
+              }
+            },
+            "ranges": {
+              "temperature": {
+                "axisNames": [
+                  "t",
+                  "z",
+                  "y",
+                  "x"
+                ],
+                "shape": [
+                  1,
+                  1,
+                  2,
+                  2
+                ],
+                "values": [
+                  8.416,
+                  8.425,
+                  8.234,
+                  8.243
+                ]
+              }
+            }
+          }
         }
       }
     },
     {
       "id": "RH-28",
       "rules": [
-        "REF-20"
+        "REF-22"
       ],
       "status": "required",
-      "title": "A position that names a depth range is refused",
+      "title": "A position that asks for more than one level is refused",
       "given": {
         "method": "GET",
         "path": "/collections/climatology/position?coords=POINT(-16%2048)&z=0/100",
@@ -993,10 +1075,10 @@
     {
       "id": "RH-29",
       "rules": [
-        "REF-20"
+        "REF-22"
       ],
       "status": "required",
-      "title": "An empty depth is refused as well",
+      "title": "An empty depth is refused",
       "given": {
         "method": "GET",
         "path": "/collections/climatology/area?coords=POLYGON((-17%2047,-15%2047,-15%2049,-17%2049,-17%2047))&z=",
@@ -1015,13 +1097,14 @@
     {
       "id": "RH-30",
       "rules": [
-        "REF-20"
+        "REF-06",
+        "REF-22"
       ],
       "status": "required",
-      "title": "A radius that names a depth is refused",
+      "title": "A radius at one depth: a depth between two levels takes the deeper",
       "given": {
         "method": "GET",
-        "path": "/collections/climatology/radius?coords=POINT(-16%2048)&within=100&z=5",
+        "path": "/collections/climatology/radius?coords=POINT(0.5%200.5)&within=60&within-units=nmi&z=62.5&datetime=2026-08-01T00:00:00Z&parameter-name=salinity",
         "headers": {
           "host": "127.0.0.1:8743",
           "content-type": "application/json"
@@ -1029,18 +1112,48 @@
       },
       "expect": {
         "response": {
-          "status": 400,
-          "code": "InvalidParameter"
+          "status": 200,
+          "contains": {
+            "domain": {
+              "axes": {
+                "composite": {
+                  "coordinates": [
+                    "x",
+                    "y",
+                    "z"
+                  ],
+                  "values": [
+                    [
+                      0.5,
+                      0.5,
+                      75
+                    ]
+                  ]
+                }
+              }
+            },
+            "ranges": {
+              "salinity": {
+                "shape": [
+                  1,
+                  1
+                ],
+                "values": [
+                  35.266
+                ]
+              }
+            }
+          }
         }
       }
     },
     {
       "id": "RH-31",
       "rules": [
-        "REF-20"
+        "REF-22"
       ],
       "status": "required",
-      "title": "A path that names depths is refused",
+      "title": "A path that names two levels is refused",
       "given": {
         "method": "GET",
         "path": "/collections/climatology/trajectory?coords=LINESTRING(-17%2047,-15%2049)&datetime=2000-01-15T00:00:00Z&z=10,20",
@@ -1059,7 +1172,7 @@
     {
       "id": "RH-32",
       "rules": [
-        "REF-20"
+        "REF-08"
       ],
       "status": "required",
       "title": "A box with six numbers is refused",
@@ -1075,6 +1188,186 @@
         "response": {
           "status": 400,
           "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "RH-33",
+      "rules": [
+        "REF-06",
+        "REF-22"
+      ],
+      "status": "required",
+      "title": "Without a depth a position answers the shallowest level, and a box every level",
+      "given": {
+        "method": "GET",
+        "path": "/collections/climatology/cube?bbox=-16.5,48.5,-16.5,48.5&datetime=2026-03-09T00:00:00Z&parameter-name=temperature",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "contains": {
+            "domain": {
+              "axes": {
+                "z": {
+                  "values": [
+                    0,
+                    5,
+                    10,
+                    20,
+                    30,
+                    50,
+                    75,
+                    100,
+                    150,
+                    200,
+                    300,
+                    500
+                  ]
+                }
+              }
+            },
+            "ranges": {
+              "temperature": {
+                "shape": [
+                  1,
+                  12,
+                  1,
+                  1
+                ],
+                "values": [
+                  10.981,
+                  10.809,
+                  10.641,
+                  10.317,
+                  10.009,
+                  9.437,
+                  8.798,
+                  8.234,
+                  7.298,
+                  6.568,
+                  5.558,
+                  4.573
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "RH-34",
+      "rules": [
+        "REF-06",
+        "REF-21"
+      ],
+      "status": "required",
+      "title": "A depth below the deepest level has no level and is refused",
+      "given": {
+        "method": "GET",
+        "path": "/collections/climatology/position?coords=POINT(-16.2%2048.5)&z=500.5",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 400,
+          "code": "InvalidParameter"
+        }
+      }
+    },
+    {
+      "id": "RH-35",
+      "rules": [
+        "REF-06"
+      ],
+      "status": "incidental",
+      "title": "North of 60 degrees the synthetic field has no value below 100 m",
+      "given": {
+        "method": "GET",
+        "path": "/collections/climatology/position?coords=POINT(5.5%2070.5)&z=150&datetime=2026-03-09T00:00:00Z&parameter-name=salinity",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "contains": {
+            "domain": {
+              "axes": {
+                "z": {
+                  "values": [
+                    150
+                  ]
+                }
+              }
+            },
+            "ranges": {
+              "salinity": {
+                "shape": [
+                  1
+                ],
+                "values": [
+                  null
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "RH-36",
+      "rules": [
+        "REF-20"
+      ],
+      "status": "required",
+      "title": "The collection lists its depth levels",
+      "given": {
+        "method": "GET",
+        "path": "/collections/climatology",
+        "headers": {
+          "host": "127.0.0.1:8743",
+          "content-type": "application/json"
+        }
+      },
+      "expect": {
+        "response": {
+          "status": 200,
+          "contains": {
+            "extent": {
+              "vertical": {
+                "interval": [
+                  [
+                    0,
+                    500
+                  ]
+                ],
+                "values": [
+                  0,
+                  5,
+                  10,
+                  20,
+                  30,
+                  50,
+                  75,
+                  100,
+                  150,
+                  200,
+                  300,
+                  500
+                ]
+              }
+            }
+          }
         }
       }
     }

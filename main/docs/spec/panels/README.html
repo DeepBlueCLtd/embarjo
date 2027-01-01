@@ -114,7 +114,21 @@ default). The projection defaults to polar north when the trip&#39;s latitude is
 75°, polar south below −75°, otherwise Web Mercator. Basemap land and coastline
 (REF-11). The track can be coloured by a parameter, breaks at gaps, and draws with
 hardware acceleration where available, falling back to plain drawing. The climatology
-heatmap draws one polygon per 1° cell. Drawing an area selects it; the replay cursor
+heatmap draws one polygon per cell of the answer that has a value, over the trip&#39;s box
+widened by three degrees, for the month of the window&#39;s start; a cell reaches half
+the grid&#39;s spacing either side of its centre (one degree across when the answer has a
+single cell on both axes). Where the climatology has depth levels
+(<a href="../reference-data/README.html">reference data</a>, REF-21) a depth chooser lists them,
+shallowest first, each as &quot;at N m&quot;; the heatmap draws the level chosen, by default the
+shallowest, and the shallowest again if the climatology in use does not have the
+level chosen. Every level is coloured on one scale, from the smallest to the largest
+value of all the levels over the box, so that one level can be told from another by
+its colours: the box is asked for once with no depth, and choosing a level asks
+nothing more. The legend shows that scale, names the level, and gives the smallest and
+largest value of the level drawn, or says that it has no values there. If every level
+at once is refused, the level chosen is asked for alone and coloured on its own
+smallest and largest. Where the climatology has no levels, there is no chooser and no
+depth is asked for. Drawing an area selects it; the replay cursor
 is a ring at the cursor position. Every pack rides on the same vehicle, so the map
 draws one pack&#39;s rows: a pack chooser (shown when the trip has more than one pack)
 picks it, the first in id order by default.</li>
@@ -263,4 +277,4 @@ and clear it.</li>
 <td><code>formatDuration(seconds)</code>, <code>formatNumber(x)</code></td>
 </tr>
 </tbody></table>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/ef6e7d1e5ff573d01fbaa0809e55707a6fa51a6d/docs/spec/panels/README.md"><code>docs/spec/panels/README.md</code></a> at <code>ef6e7d1</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/08438e39ca7245393af1a69ded0a72d0e210162e/docs/spec/panels/README.md"><code>docs/spec/panels/README.md</code></a> at <code>08438e3</code></p></main><script src="../../../../vendor/mermaid-12.4.1.min.js"></script><script>mermaid.initialize({startOnLoad:true,securityLevel:'strict'})</script></body></html>

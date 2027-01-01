@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UUV Display Retrofit — API contract (draft v0.17) · embarjo</title><style>
+<title>UUV Display Retrofit — API contract (draft v0.18) · embarjo</title><style>
 :root{--fg:#1d2433;--muted:#5b6478;--line:#dde1ea;--bg:#fff;--soft:#f5f7fa;--accent:#1f5fae;
 --ok:#1e7a3c;--bad:#b3261e;--warn:#8a5a00;--none:#6b4fa0}
 *{box-sizing:border-box}body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg)}
@@ -36,7 +36,7 @@ details summary{cursor:pointer}details ul{margin:.3rem 0;padding-left:1.2rem;fon
 </style></head>
 <body><header><nav><b><a href="../../">embarjo</a> <span class="muted">· main</span></b><a href="../../main/">App preview</a><a href="../../main/docs/">Documentation</a><a href="../../main/docs/#blog">Blog</a><a href="../../main/report/">Release report</a></nav></header>
 <div class="banner">Project site. Previews run on a mock backend with SYNTHETIC data only.</div>
-<main><h1 id="uuv-display-retrofit--api-contract-draft-v017">UUV Display Retrofit — API contract (draft v0.17)</h1>
+<main><h1 id="uuv-display-retrofit--api-contract-draft-v018">UUV Display Retrofit — API contract (draft v0.18)</h1>
 <p><strong>Status:</strong> Draft, 10 December 2026. Implemented by our own FastAPI service (see decision
 record 0001) and by the browser mock backend; one shared contract-test suite runs
 against both. <strong>The climatology EDR collection keeps the shape of pygeoapi 0.24&#39;s xarray
@@ -46,7 +46,7 @@ our own implementation too.</strong> The
 contract describes behaviour, not implementation. Any change is a versioned change to
 this document. Requirement IDs refer to <code>docs/srd.md</code> v1.1.
 <strong>Base URL:</strong> <code>http://127.0.0.1:8743/</code> (fixed origin). All responses JSON unless stated.
-<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.17</code>.</p>
+<strong>API version:</strong> reported in the landing page as <code>x-uuv-api-version: 0.18</code>.</p>
 <p>Items marked <strong>[vendor]</strong> are our extensions beyond the OGC standards; everything else
 is standard OGC API behaviour. Items marked <strong>[verify]</strong> are details to confirm in the
 first contract tests.</p>
@@ -395,8 +395,11 @@ interpolated: a place takes the value of the cell that holds it.</p>
 (default all 12 months) apply to each. A malformed or missing parameter is 400
 <code>InvalidParameter</code>; more than 500 000 values per parameter is 400 <code>TooLarge</code>.</p>
 </li>
-<li><p><strong>Depth levels.</strong> An installed climatology may have depth levels: metres below the
-sea surface, positive down, unevenly spaced if the file is. The collection then lists
+<li><p><strong>Depth levels.</strong> A climatology may have depth levels: metres below the sea surface,
+positive down, unevenly spaced if the file is. The synthetic field has twelve, from
+the surface to 500 m, so that the shape is exercised before a real file arrives, and
+the mock holds the same field. The tables above give the answers of a climatology
+without levels; with levels each gains a <code>z</code>, as said here. The collection then lists
 them under <code>extent.vertical</code> (<code>interval</code>, <code>values</code>, and <code>vrs</code> saying how to read them),
 and every query takes the EDR parameter <code>z</code>:</p>
 <table>
@@ -428,15 +431,15 @@ level, a malformed <code>z</code> (the repeating form <code>R…</code> included
 query that takes one is 400 <code>InvalidParameter</code>, and the description lists the levels.
 A depth is never answered with another level&#39;s values without the answer saying so.</p>
 </li>
-<li><p><strong>Surface only.</strong> A climatology without depth levels (the synthetic field, and any
-file without them) describes no vertical extent and answers no <code>z</code> axis. There a query
-of any type that carries <code>z</code>, in any form, is 400 <code>InvalidParameter</code> with a
-description saying the collection is surface only. A <code>bbox</code> of six numbers is always
-refused, as any other malformed box. The mock serves only the synthetic field, so it
-is always surface only.</p>
+<li><p><strong>Surface only.</strong> A climatology without depth levels (an installed file without them)
+describes no vertical extent and answers no <code>z</code> axis. There a query of any type that
+carries <code>z</code>, in any form, is 400 <code>InvalidParameter</code> with a description saying the
+collection is surface only. A <code>bbox</code> of six numbers is always refused, as any other
+malformed box. The mock serves only the synthetic field, so it always has levels.</p>
 </li>
 <li><p>Models and the ingest-time comparison read the same collection through <code>cube</code>, once
-per build (FR-27), every level of it where it has levels. The comparison takes for
+per build (FR-27): one request for each month and, where it has levels, each level,
+so that no answer passes the limit however many levels there are. The comparison takes for
 each reading the level nearest the reading&#39;s own depth (its <code>depth</code> parameter, in
 metres), by the rule above; a reading below the deepest level, or with no depth, has
 no climatology value (FR-67).</p>
@@ -920,5 +923,12 @@ sign-off and the scientists&#39; file): a climatology may have depth levels (§2
 the collection lists the levels, every query type takes <code>z</code>, and a build compares each
 reading with the level nearest its depth. A climatology without levels behaves as in
 v0.16.</li>
+<li><strong>v0.18</strong> (31 December 2026, the owner asked for depth levels in the mock; that the
+service&#39;s synthetic field has them too is a proposal awaiting sign-off): the synthetic
+field, in the service and in the mock alike, has twelve depth levels from the surface
+to 500 m (version <code>synthetic-clim-2</code>), so its collection lists a vertical extent, its
+answers carry <code>z</code>, and builds on it compare each reading at its own depth. Only an
+installed file without levels is surface only now. A build reads the collection one
+level at a time.</li>
 </ul>
-<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/ef6e7d1e5ff573d01fbaa0809e55707a6fa51a6d/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>ef6e7d1</code></p></main></body></html>
+<p class="muted">Source: <a href="https://github.com/DeepBlueCLtd/embarjo/blob/08438e39ca7245393af1a69ded0a72d0e210162e/docs/api-contract.md"><code>docs/api-contract.md</code></a> at <code>08438e3</code></p></main></body></html>
