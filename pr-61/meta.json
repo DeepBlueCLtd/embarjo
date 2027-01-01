@@ -1,8 +1,8 @@
 {
   "target": "pr-61",
   "pr": 61,
-  "title": "Choose the depth of the map's climatology overlay",
-  "sha": "408d902df26fd683deccb0ee78524084e2051ab2",
-  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/52947512242",
-  "updated": "2026-12-31T10:32:12.863Z"
+  "title": "Depth levels in the mock and the synthetic climatology; choose the map overlay's depth",
+  "sha": "d6c8fda33760c0ae291de19b9bc8fcf25b5f97ad",
+  "run": "https://github.com/DeepBlueCLtd/embarjo/actions/runs/53112173189",
+  "updated": "2027-01-01T08:30:06.557Z"
 }
