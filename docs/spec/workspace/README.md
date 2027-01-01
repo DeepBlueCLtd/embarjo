@@ -7,7 +7,7 @@ status footer. Everything here is held in the browser; the server is only read. 
 are in [panels](../panels/README.md); filters in the
 [filter builder](../filter-builder/README.md).
 
-Traces to FR-15, FR-29, FR-30, FR-38 to FR-42, FR-48 to FR-51, FR-53, FR-54, AR-06, AR-08.
+Traces to FR-15, FR-29, FR-30, FR-38 to FR-42, FR-48 to FR-51, FR-53, FR-54, FR-59, FR-61, AR-06, AR-08.
 
 ```mermaid
 flowchart TB
@@ -105,7 +105,8 @@ flowchart TB
   context's filter (the AND of its enabled chips) and exact filtering when the context
   asks for it and the window is at most the exact-filter limit (31 days). Queries go one at
   a time, in context order; a result that went out of date while loading is discarded
-  and the query repeated. A failed query shows an error notice.
+  and the query repeated. A failed query shows an error notice; a query that is tried
+  again and fails the same way does not repeat the notice.
 
 ## Undo and notices
 
@@ -147,6 +148,26 @@ flowchart TB
   refuses another `kind` or a newer `version`, then adds or replaces items by id. A
   reset request in the app's address (from the launcher's rollback, [operations](../operations/README.md)) deletes
   the browser database before anything opens it.
+
+- **WSP-22 [Required]** A kept view can name parameters its data no longer has: names
+  change between versions of the system, and a model can be withdrawn. Whenever a kept
+  view is opened (the view restored on starting the app, an analyst's own preset, a saved
+  query loaded into a context, a restored state string), each context whose dataset's
+  parameters are known (the names its queryables declare, including time, geometry and
+  pack) is checked, and what names a parameter outside that set is removed:
+  a filter chip whose expression refers to one anywhere (the whole chip), a slider on
+  one together with its chip, and each such parameter chosen in a panel showing that
+  context or as the context's time-strip overview (the panel stays, with its other
+  choices; a kept axis range goes with its lane, and saved cluster centres are cleared
+  when the parameters they were computed over change). A context whose dataset's
+  parameters are not known (no such dataset, not yet built, server unreachable) is left
+  as it is. When anything was removed, one information notice says so in one sentence:
+  the number of filters, sliders and panel choices, in that order and leaving out a zero
+  count, and the missing names in alphabetical order, for example "Removed 2 filters and 1 panel
+  choice that used names this data no longer has: a, b" ("a name" for one name). The
+  exact wording is **[Incidental]**. On starting the app the removal is not an undo
+  step and the tidied view is the one kept; elsewhere it is part of the step that opened
+  the view. Stored presets and saved queries are not rewritten.
 
 ## Shortcuts, tours and the footer
 
@@ -219,3 +240,4 @@ flowchart TB
 | [undo.json](fixtures/undo.json) | `undoRedo(steps)` |
 | [state-string.json](fixtures/state-string.json), [state-string-read.json](fixtures/state-string-read.json) | `encodeState(view)`, `decodeState(text)` (errors `NotAStateString`, `DamagedStateString`) |
 | [next-annotation.json](fixtures/next-annotation.json) | `nextAnnotation(windowStart, position, starts, direction)` |
+| [out-of-date.json](fixtures/out-of-date.json) | `dropOutOfDate(contexts, filters, sliders, parameters)`: the ids kept and the notice |

@@ -45,5 +45,7 @@ sequenceDiagram
 ## Out of scope for this slice
 
 Saving and loading named sets of chips, the slider panel's own behaviour (only the chips it
-makes are covered) and temporal operators. The builder makes no arithmetic or area
+makes are covered) and temporal operators. Removing a chip that names a parameter its
+data no longer has, when a kept view is opened, is in the
+[workspace](../workspace/README.md) (WSP-22). The builder makes no arithmetic or area
 conditions, but the service evaluates them (FB-40, FB-41).
