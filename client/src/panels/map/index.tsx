@@ -19,8 +19,9 @@ import { Circle as CircleStyle, Fill, Stroke, Style, Text } from 'ol/style';
 import { transform } from 'ol/proj';
 import 'ol/ol.css';
 import type { Geometry } from '@embarjo/contracts';
+import type { Coverage } from '../../api/api';
 import { climatologyCube, climatologyLevels, getBasemap } from '../../api/api';
-import { depthToAsk, heatmapCells } from './heatmap';
+import { depthToAsk, heatmapCells, valueRange } from './heatmap';
 import { contiguousRuns, useContextData } from '../../data/dataLayer';
 import { keepPacks, packColour, shownPacks, usePacks } from '../common/packs';
 import { usePanelExport } from '../../shell/png';
@@ -154,6 +155,10 @@ function MapPanel({ panelId, contextId }: PanelProps) {
   const [drawing, setDrawing] = useState(false);
   const [gl] = useState(webglAvailable);
   const [climRange, setClimRange] = useState<[number, number] | null>(null);
+  /** What the level drawn holds, said in the legend where the scale spans every level. */
+  const [climLevelNote, setClimLevelNote] = useState('');
+  /** The last answer holding every level, kept so that choosing a depth asks nothing. */
+  const climWhole = useRef<{ key: string; cov: Coverage } | null>(null);
   /** The installed climatology's depth levels; none when it is surface only. */
   const [climLevels, setClimLevels] = useState<number[] | null>(null);
   const climDepth = climLevels ? depthToAsk(climLevels, settings.climatologyDepth ?? null) : null;
@@ -484,17 +489,38 @@ function MapPanel({ panelId, contextId }: PanelProps) {
       Math.min(89, Math.ceil(n) + 3),
     ];
     let cancelled = false;
-    climatologyCube(
-      bbox,
-      settings.climatology,
-      new Date(window[0] * 1000).toISOString().replace('.000Z', 'Z'),
-      climDepth,
-    )
+    const parameter = settings.climatology;
+    const month = new Date(window[0] * 1000).toISOString().replace('.000Z', 'Z');
+    // Every level is asked for at once and kept, so that all of them are coloured on one
+    // scale and a deeper level looks different from a shallower one. Each level on its
+    // own smallest and largest would look the same wherever the levels are alike in
+    // pattern. If every level is too much to ask for, the level drawn is asked for alone.
+    const key = `${parameter} ${bbox.join(',')} ${month.slice(0, 7)} ${climLevels.join(',')}`;
+    const kept = climWhole.current?.key === key ? climWhole.current.cov : null;
+    const whole = kept
+      ? Promise.resolve(kept)
+      : climatologyCube(bbox, parameter, month).then((cov) => {
+          climWhole.current = { key, cov };
+          return cov;
+        });
+    whole
+      .catch((err: Error) => {
+        if (climDepth === null) throw err;
+        return climatologyCube(bbox, parameter, month, climDepth);
+      })
       .then((cov) => {
         if (cancelled) return;
-        const cells = heatmapCells(cov, settings.climatology);
-        const ex = extent(cells.map((c) => c.value));
+        const cells = heatmapCells(cov, parameter, climDepth);
+        const ex = valueRange(cov, parameter);
         setClimRange(ex);
+        const own = extent(cells.map((c) => c.value));
+        setClimLevelNote(
+          (cov.domain.axes.z?.values.length ?? 1) < 2
+            ? ''
+            : own
+              ? ` (${tickLabel(own[0])} to ${tickLabel(own[1])})`
+              : ' (no values here)',
+        );
         if (!ex) return;
         const t = tf(projection);
         src.addFeatures(
@@ -685,6 +711,7 @@ function MapPanel({ panelId, contextId }: PanelProps) {
             <span>
               Climatology {settings.climatology}
               {climDepth !== null && ` at ${climDepth} m`}
+              {climLevelNote}
             </span>
             <span>{tickLabel(climRange[0])}</span>
             <span className="ramp" />

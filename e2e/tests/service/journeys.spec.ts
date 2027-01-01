@@ -302,9 +302,12 @@ test('a climatology with depth levels: the map draws the level the analyst choos
     .getByRole('button', { name: /Settings/ })
     .click();
   await expect(map.getByLabel('Climatology depth')).toHaveCount(0);
-  const surface = page.waitForRequest((r) => /climatology\/cube\?.*z=0(&|$)/.test(r.url()));
+  // Every level is asked for at once, so that all are coloured on one scale.
+  const every = page.waitForResponse((r) => /climatology\/cube\?/.test(r.url()));
   await map.getByLabel('Climatology overlay').selectOption('temperature');
-  await surface;
+  const asked = await every;
+  expect(new URL(asked.url()).searchParams.has('z')).toBe(false);
+  expect((await asked.json()).domain.axes.z.values).toHaveLength(12);
   // The levels offered are the climatology's own, shallowest first and chosen.
   const depth = map.getByLabel('Climatology depth');
   await expect(depth.locator('option')).toHaveText([
@@ -324,14 +327,32 @@ test('a climatology with depth levels: the map draws the level the analyst choos
   await expect(depth).toHaveValue('0');
   const legend = map.locator('.map-legend.clim');
   await expect(legend).toContainText('Climatology temperature at 0 m');
-  const warmest = async () => Number(await legend.locator('span').nth(3).innerText());
-  const atSurface = await warmest();
+  // The legend gives the one scale for every level, and what the level drawn holds.
+  const scale = async () => [
+    await legend.locator('span').nth(1).innerText(),
+    await legend.locator('span').nth(3).innerText(),
+  ];
+  const drawn = async () => {
+    const m = /at \d+ m \((-?[\d.]+) to (-?[\d.]+)\)/.exec(
+      await legend.locator('span').first().innerText(),
+    );
+    return m ? ([Number(m[1]), Number(m[2])] as [number, number]) : null;
+  };
+  const whole = await scale();
+  const atSurface = (await drawn())!;
+  expect(atSurface[1]).toBe(Number(whole[1]));
 
-  const deep = page.waitForRequest((r) => /climatology\/cube\?.*z=200(&|$)/.test(r.url()));
+  // Choosing a depth asks the service nothing more: the level is already held.
+  let again = 0;
+  page.on('request', (r) => {
+    if (/climatology\/cube\?/.test(r.url())) again++;
+  });
   await depth.selectOption('200');
-  await deep;
   await expect(legend).toContainText('Climatology temperature at 200 m');
-  // The synthetic field cools with depth, so the slice drawn is a different one.
-  await expect.poll(warmest).toBeLessThan(atSurface);
+  // The synthetic field cools with depth: the level drawn is colder, on the same scale,
+  // so its colours sit lower on the ramp than the surface's did.
+  await expect.poll(async () => (await drawn())?.[1]).toBeLessThan(atSurface[0]);
+  expect(await scale()).toEqual(whole);
+  expect(again).toBe(0);
   expect(errors).toEqual([]);
 });
