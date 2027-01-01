@@ -6,7 +6,7 @@
 import { appendFileSync, cpSync, existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
-import { modelCli } from '../../service/harness';
+import { execute, modelCli, syntheticDepthClimatology } from '../../service/harness';
 import {
   addPanel,
   annotateSelection,
@@ -279,4 +279,80 @@ test('back up the user data folder with the browser data in it, lose both, resto
   expect(errors).toEqual([]);
   await context.close();
   rmSync(backup, { recursive: true, force: true });
+});
+
+test('a climatology with depth levels: the map draws the level the analyst chooses [V-06] [FR-35] [FR-12] [FR-16]', async ({
+  page,
+  backend,
+}) => {
+  const errors = watchErrors(page);
+  await openWithDemo(page);
+  const service = backend.service()!;
+  // The scientist installs a climatology that has depth levels (SYNTHETIC, 0 to 500 m).
+  const installed = await execute(service.origin, 'climatology-install', {
+    path: syntheticDepthClimatology(service.userData),
+  });
+  expect(installed.ok, JSON.stringify(installed)).toBe(true);
+
+  await openTrip(page, SHORT);
+  await addPanel(page, 'Map');
+  const map = page.locator('.map-panel');
+  await page
+    .locator('.panel', { has: map })
+    .getByRole('button', { name: /Settings/ })
+    .click();
+  await expect(map.getByLabel('Climatology depth')).toHaveCount(0);
+  // Every level is asked for at once, so that all are coloured on one scale.
+  const every = page.waitForResponse((r) => /climatology\/cube\?/.test(r.url()));
+  await map.getByLabel('Climatology overlay').selectOption('temperature');
+  const asked = await every;
+  expect(new URL(asked.url()).searchParams.has('z')).toBe(false);
+  expect((await asked.json()).domain.axes.z.values).toHaveLength(12);
+  // The levels offered are the climatology's own, shallowest first and chosen.
+  const depth = map.getByLabel('Climatology depth');
+  await expect(depth.locator('option')).toHaveText([
+    'at 0 m',
+    'at 5 m',
+    'at 10 m',
+    'at 20 m',
+    'at 30 m',
+    'at 50 m',
+    'at 75 m',
+    'at 100 m',
+    'at 150 m',
+    'at 200 m',
+    'at 300 m',
+    'at 500 m',
+  ]);
+  await expect(depth).toHaveValue('0');
+  const legend = map.locator('.map-legend.clim');
+  await expect(legend).toContainText('Climatology temperature at 0 m');
+  // The legend gives the one scale for every level, and what the level drawn holds.
+  const scale = async () => [
+    await legend.locator('span').nth(1).innerText(),
+    await legend.locator('span').nth(3).innerText(),
+  ];
+  const drawn = async () => {
+    const m = /at \d+ m \((-?[\d.]+) to (-?[\d.]+)\)/.exec(
+      await legend.locator('span').first().innerText(),
+    );
+    return m ? ([Number(m[1]), Number(m[2])] as [number, number]) : null;
+  };
+  const whole = await scale();
+  const atSurface = (await drawn())!;
+  expect(atSurface[1]).toBe(Number(whole[1]));
+
+  // Choosing a depth asks the service nothing more: the level is already held.
+  let again = 0;
+  page.on('request', (r) => {
+    if (/climatology\/cube\?/.test(r.url())) again++;
+  });
+  await depth.selectOption('200');
+  await expect(legend).toContainText('Climatology temperature at 200 m');
+  // The synthetic field cools with depth: the level drawn is colder, on the same scale,
+  // so its colours sit lower on the ramp than the surface's did.
+  await expect.poll(async () => (await drawn())?.[1]).toBeLessThan(atSurface[0]);
+  expect(await scale()).toEqual(whole);
+  expect(again).toBe(0);
+  expect(errors).toEqual([]);
 });

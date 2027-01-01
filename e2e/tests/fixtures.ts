@@ -239,7 +239,7 @@ export async function previewTrip(page: Page, name: string) {
   // The picker opens on a folder by itself; wait for it before typing a path over it.
   await expect(dialog.getByRole('list', { name: 'Folder contents' })).toBeVisible();
   await dialog.getByLabel('Folder path').fill(tripFolder(page, name));
-  await dialog.getByRole('button', { name: 'Go' }).click();
+  await dialog.getByRole('button', { name: 'Go', exact: true }).click();
   const preview = dialog.getByTestId('trip-preview');
   await expect(preview).toBeVisible();
   return { dialog, preview };

@@ -218,7 +218,7 @@ def test_rejected_files_change_nothing(live: Live, tmp_path: Path) -> None:
         assert body["ok"] is False, (reason, body)
         assert any(reason in r for r in body["reasons"]), (reason, body["reasons"])
     after = live.http.get("/collections/climatology").json()["x-uuv-climatology-version"]
-    assert after == before == "synthetic-clim-1"
+    assert after == before == "synthetic-clim-2"
     assert not (live.settings.user_data / "climatology").exists() or not any(
         (live.settings.user_data / "climatology").iterdir()
     )

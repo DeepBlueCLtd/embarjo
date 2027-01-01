@@ -234,6 +234,46 @@ test('a Timeline keeps its y-axis range when the resolution switches, until Fit 
   expect((await keptRanges(page)).temperature).toEqual(raw);
 });
 
+test('the map\u2019s climatology overlay looks different at each depth, on one colour scale [V-06] [FR-35] [FR-12]', async ({
+  page,
+}) => {
+  const errors = watchErrors(page);
+  await openTrip(page, 'far north');
+  await addPanel(page, 'Map');
+  const map = page.locator('.map-panel');
+  const canvas = map.locator('.map-canvas');
+  await page
+    .locator('.panel', { has: map })
+    .getByRole('button', { name: /Settings/ })
+    .click();
+  await map.getByLabel('Climatology overlay').selectOption('salinity');
+  const legend = map.locator('.map-legend.clim');
+  const picture = async (depth: string) => {
+    await map.getByLabel('Climatology depth').selectOption(depth);
+    await expect(legend).toContainText(`Climatology salinity at ${depth} m`);
+    await page.waitForTimeout(500);
+    if (process.env.EMBARJO_SHOTS)
+      await map.screenshot({ path: `${process.env.EMBARJO_SHOTS}/salinity-${depth}m.png` });
+    return {
+      image: await canvas.screenshot(),
+      text: await legend.locator('span').first().innerText(),
+      scale: await legend.locator('span').nth(3).innerText(),
+    };
+  };
+  const top = await picture('0');
+  const lower = await picture('100');
+  // The synthetic salinity rises with depth by the same amount everywhere, so each level
+  // coloured on its own smallest and largest would look exactly like the one above it.
+  expect(lower.image.equals(top.image)).toBe(false);
+  expect(lower.text).not.toBe(top.text);
+  expect(lower.scale).toBe(top.scale);
+  // This far north the synthetic field has nothing below 100 m, and the legend says so.
+  const below = await picture('150');
+  expect(below.text).toContain('no values here');
+  expect(below.image.equals(lower.image)).toBe(false);
+  expect(errors).toEqual([]);
+});
+
 test('the map switches projection while it runs, polar included, and keeps the track in view [V-06] [FR-35]', async ({
   page,
 }) => {

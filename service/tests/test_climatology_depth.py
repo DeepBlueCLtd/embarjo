@@ -77,7 +77,7 @@ def get(live: Live, query: str, **params: str) -> Any:  # noqa: F811
 def test_the_collection_describes_its_depth_levels(live: Live, tmp_path: Path) -> None:  # noqa: F811
     """[FR-16] an installed file with depth levels is served, and the collection lists them."""
     before = live.http.get("/collections/climatology").json()
-    assert "vertical" not in before["extent"]
+    assert len(before["extent"]["vertical"]["values"]) == 12  # the synthetic field's own
     install(live, write_deep(tmp_path / "deep.nc"))
     vertical = live.http.get("/collections/climatology").json()["extent"]["vertical"]
     assert vertical["interval"] == [[0.0, 100.0]]

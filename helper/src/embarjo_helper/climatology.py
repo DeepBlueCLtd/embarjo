@@ -182,6 +182,31 @@ class EdrClimatology:
         out.grids = {n: np.concatenate([block(p, n) for p in parts]) for n in names}
         return out
 
+    @classmethod
+    def stack(cls, parts: Sequence[EdrClimatology]) -> EdrClimatology:
+        """One grid from answers for single depth levels, shallowest first, over the same
+        x and y axes and the same months."""
+        first = parts[0]
+        for p in parts:
+            same = (
+                np.array_equal(p.x, first.x)
+                and np.array_equal(p.y, first.y)
+                and p.month_index == first.month_index
+                and p.levels is not None
+            )
+            if not same:
+                raise ClimatologyError("per-level answers have different grids")
+        out = cls.__new__(cls)
+        out.x, out.y, out.version, out.month_index = first.x, first.y, "", first.month_index
+        out.levels = np.concatenate([p.levels for p in parts if p.levels is not None])
+        shape = (len(first.month_index), 1, first.y.size, first.x.size)
+        names = sorted({n for p in parts for n in p.grids})
+        out.grids = {
+            n: np.concatenate([p.grids.get(n, np.full(shape, np.nan)) for p in parts], axis=1)
+            for n in names
+        }
+        return out
+
     @property
     def variables(self) -> list[str]:
         return sorted(self.grids)
@@ -249,12 +274,14 @@ def fetch_climatology(
     get: Fetch = http_get,
     expect_version: str | None = None,
 ) -> EdrClimatology:
-    """Read the collection's description, then one ``cube`` over ``bbox`` per month.
+    """Read the collection's description, then one ``cube`` over ``bbox`` per month, and
+    per depth level where the collection lists levels.
 
     ``months`` (1-12) limits the read to the calendar months a trip covers; None reads all
-    the collection offers. One request per month keeps each answer small whatever the
-    trip's extent. Raises :class:`ClimatologyError` when the service cannot be read, or
-    when its version is not ``expect_version`` (the climatology changed under a build).
+    the collection offers. One request per month and level keeps each answer small
+    whatever the trip's extent and however many levels there are. Raises
+    :class:`ClimatologyError` when the service cannot be read, or when its version is not
+    ``expect_version`` (the climatology changed under a build).
     """
     root = f"{base_url.rstrip('/')}/collections/{COLLECTION}"
     meta = get(root)
@@ -276,16 +303,25 @@ def fetch_climatology(
     if bbox is None or not names or not times:
         axes = {"x": {"values": [0]}, "y": {"values": [0]}, "t": {"values": []}}
         return EdrClimatology({"domain": {"axes": axes}, "ranges": {}}, version)
-    parts = []
-    for t in times:
-        query = urllib.parse.urlencode(
-            {
-                "bbox": ",".join(repr(float(v)) for v in bbox),
-                "datetime": t,
-                "parameter-name": ",".join(names),
-            }
-        )
-        parts.append(EdrClimatology(get(f"{root}/cube?{query}")))
+    try:
+        levels = [float(v) for v in meta["extent"]["vertical"]["values"]]
+    except (KeyError, TypeError, ValueError):
+        levels = []  # a surface climatology
+
+    def cube(t: str, level: float | None) -> EdrClimatology:
+        query = {
+            "bbox": ",".join(repr(float(v)) for v in bbox),
+            "datetime": t,
+            "parameter-name": ",".join(names),
+        }
+        if level is not None:
+            query["z"] = repr(level)
+        return EdrClimatology(get(f"{root}/cube?{urllib.parse.urlencode(query)}"))
+
+    parts = [
+        EdrClimatology.stack([cube(t, level) for level in levels]) if levels else cube(t, None)
+        for t in times
+    ]
     return EdrClimatology.merge(parts, version)
 
 

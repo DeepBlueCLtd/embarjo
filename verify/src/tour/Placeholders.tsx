@@ -5,7 +5,8 @@
  * itself. Decision record 0008.
  */
 import { useEffect, useState, type ReactNode } from 'react';
-import { climatologyCube } from '@client/api/api';
+import { climatologyCube, climatologyLevels } from '@client/api/api';
+import { depthToAsk } from '@client/panels/map/heatmap';
 import type { Columns } from '@client/api/api';
 import { useContextData, useData } from '@client/data/dataLayer';
 import { contextFilter, effectiveWindow, useStore } from '@client/state/store';
@@ -232,17 +233,22 @@ function MapPanel() {
     }
     const [w, s, e, n] = bboxKey.split(',').map(Number) as [number, number, number, number];
     let live = true;
-    // The same request the real map makes for its climatology layer: a horizontal slice.
-    climatologyCube(
-      [
-        Math.floor(w) - 3,
-        Math.max(-89, Math.floor(s) - 3),
-        Math.ceil(e) + 3,
-        Math.min(89, Math.ceil(n) + 3),
-      ],
-      'temperature',
-      new Date(start * 1000).toISOString().replace('.000Z', 'Z'),
-    )
+    // The same requests the real map makes for its climatology layer: the levels, then a
+    // horizontal slice at the shallowest.
+    climatologyLevels()
+      .then((levels) =>
+        climatologyCube(
+          [
+            Math.floor(w) - 3,
+            Math.max(-89, Math.floor(s) - 3),
+            Math.ceil(e) + 3,
+            Math.min(89, Math.ceil(n) + 3),
+          ],
+          'temperature',
+          new Date(start * 1000).toISOString().replace('.000Z', 'Z'),
+          depthToAsk(levels, null),
+        ),
+      )
       .then((cov) => {
         const cells = (cov.ranges.temperature?.values ?? []).filter((v): v is number => v !== null);
         if (live)

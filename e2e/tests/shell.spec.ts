@@ -51,7 +51,7 @@ test('an import never takes the screen; the footer flags it and opens its summar
   // The picker opens on a folder by itself; wait for it before typing a path over it.
   await expect(dialog.getByRole('list', { name: 'Folder contents' })).toBeVisible();
   await dialog.getByLabel('Folder path').fill(tripFolder(page, 'north-atlantic-short'));
-  await dialog.getByRole('button', { name: 'Go' }).click();
+  await dialog.getByRole('button', { name: 'Go', exact: true }).click();
   await dialog.getByTestId('trip-preview').getByRole('button', { name: 'Import' }).click();
   await expect(dialog).toBeHidden();
 

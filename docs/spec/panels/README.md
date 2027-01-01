@@ -83,7 +83,21 @@ flowchart LR
   75°, polar south below −75°, otherwise Web Mercator. Basemap land and coastline
   (REF-11). The track can be coloured by a parameter, breaks at gaps, and draws with
   hardware acceleration where available, falling back to plain drawing. The climatology
-  heatmap draws one polygon per 1° cell. Drawing an area selects it; the replay cursor
+  heatmap draws one polygon per cell of the answer that has a value, over the trip's box
+  widened by three degrees, for the month of the window's start; a cell reaches half
+  the grid's spacing either side of its centre (one degree across when the answer has a
+  single cell on both axes). Where the climatology has depth levels
+  ([reference data](../reference-data/README.md), REF-21) a depth chooser lists them,
+  shallowest first, each as "at N m"; the heatmap draws the level chosen, by default the
+  shallowest, and the shallowest again if the climatology in use does not have the
+  level chosen. Every level is coloured on one scale, from the smallest to the largest
+  value of all the levels over the box, so that one level can be told from another by
+  its colours: the box is asked for once with no depth, and choosing a level asks
+  nothing more. The legend shows that scale, names the level, and gives the smallest and
+  largest value of the level drawn, or says that it has no values there. If every level
+  at once is refused, the level chosen is asked for alone and coloured on its own
+  smallest and largest. Where the climatology has no levels, there is no chooser and no
+  depth is asked for. Drawing an area selects it; the replay cursor
   is a ring at the cursor position. Every pack rides on the same vehicle, so the map
   draws one pack's rows: a pack chooser (shown when the trip has more than one pack)
   picks it, the first in id order by default.

@@ -163,10 +163,15 @@ def test_the_preview_is_the_first_and_last_timed_line_of_each_file(modelled: Mod
 
 def test_climatology_is_the_nearest_cell_of_the_month(modelled: Modelled) -> None:
     """[FR-67] [FR-12] on every row the climatology value is the synthetic field at the
-    nearest cell centre for the row's UTC month. Provisional: FR-67 is still proposed."""
+    nearest cell centre for the row's UTC month, at the level nearest the row's own depth;
+    a row with no depth has none. Provisional: FR-67 is still proposed."""
+    levels = set()
     for f, row in zip(modelled.raw, modelled.trip.rows, strict=True):
-        want = oracle.synthetic_climatology("temperature", row.lat, row.lon, row.time)
+        depth = row.values.get("depth")
+        want = oracle.synthetic_climatology("temperature", row.lat, row.lon, row.time, depth)
         assert close(f["properties"]["climatology__temperature"], want), f["id"]
+        levels.add(oracle.level_for(oracle.SYNTHETIC_LEVELS, depth))
+    assert len(levels) > 1, "the trip must reach more than one level"
     assert {math.floor(r.lon) for r in modelled.trip.rows} == {179, 180, -180}
 
 
@@ -207,7 +212,8 @@ def test_climatology_at_cell_edges_a_month_end_and_the_equator(
         r = c.get("/collections/observations/items", params={"dataset": d["id"]})
         got = [f["properties"] for f in r.json()["features"]]
     want = [
-        oracle.synthetic_climatology("temperature", lat, lon, time_ms(t)) for t, lat, lon in EDGES
+        oracle.synthetic_climatology("temperature", lat, lon, time_ms(t), 20)  # every row at 20 m
+        for t, lat, lon in EDGES
     ]
     assert [p["climatology__temperature"] for p in got] == pytest.approx(want, abs=1e-9)
     assert len(set(want)) == len(want)

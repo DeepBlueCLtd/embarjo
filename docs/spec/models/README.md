@@ -194,7 +194,9 @@ flowchart LR
   first use it reads the collection description, then one `cube` query per calendar
   month that the run's times cover (`datetime` set to that month's time from the
   description, `bbox` the west, south, east and north of the run's finite positions,
-  `parameter-name` every listed parameter), keeps the answers, and serves every later
+  `parameter-name` every listed parameter; and, where the description lists depth
+  levels, one such query for each level in turn, `z` set to that level, so that no
+  answer grows with the number of levels), keeps the answers, and serves every later
   lookup from them. A run in which nothing asks for climatology still reads it for the
   climatology comparison of a build ([import](../import/README.md), IMP-18), from the
   same copy.

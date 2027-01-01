@@ -51,10 +51,11 @@ The default mapping, for the synthetic demo sensor packs (every pack carries the
 ## Climatology
 
 - **REF-06 [Incidental]** Until the scientists' climatology file is installed, a
-  synthetic climatology stands in (version `synthetic-clim-1`), with variables
-  `temperature` (°C) and `salinity` (unit `1`). For latitude φ, longitude λ and month m
-  (1 to 12), on the 1° cell centres φc = ⌊φ⌋ + 0.5 and λc = ⌊λ⌋ + 0.5, with
-  s = cos(2π (m − 8) / 12) × (1 if φ ≥ 0 else −1):
+  synthetic climatology stands in (version `synthetic-clim-2`), with variables
+  `temperature` (°C) and `salinity` (unit `1`), and with depth levels (REF-21) at 0, 5,
+  10, 20, 30, 50, 75, 100, 150, 200, 300 and 500 m. For latitude φ, longitude λ and
+  month m (1 to 12), on the 1° cell centres φc = ⌊φ⌋ + 0.5 and λc = ⌊λ⌋ + 0.5, with
+  s = cos(2π (m − 8) / 12) × (1 if φ ≥ 0 else −1), the surface values are:
 
   ```text
   temperature = round3(max(−1.8, 28 − 0.3 |φc| + 2.5 s + 0.4 sin(π λc / 60)))
@@ -62,7 +63,17 @@ The default mapping, for the synthetic demo sensor packs (every pack carries the
   round3(x)   = ⌊1000 x + 0.5⌋ / 1000
   ```
 
-  Any other variable has no value. The month of a time is its UTC calendar month.
+  and the values at the level L metres down, from those surface values:
+
+  ```text
+  temperature(L) = round3(4 + (temperature − 4) e^(−L / 200))
+  salinity(L)    = round3(salinity + 0.3 (1 − e^(−L / 300)))
+  ```
+
+  except that where φc > 60 there is no value at a level below 100 m, as over a shallow
+  sea. Any other variable has no value. The month of a time is its UTC calendar month.
+  The environment that stands in for the service in a browser holds the same field, so
+  that it answers in the same shape.
 - **REF-07 [Required]** `GET /collections/climatology` describes an OGC API EDR
   collection: `id`, `title`, the whole globe as its extent (and, where the climatology has
   depth levels, its vertical extent, REF-21), the 12 month times
@@ -80,9 +91,11 @@ The default mapping, for the synthetic demo sensor packs (every pack carries the
     axes `t`, `y`, `x`, values in that order.
   - `radius` and `trajectory`: REF-18 and REF-19.
   Malformed `coords` or `bbox` → 400 `InvalidParameter`; more than 500 000 cells
-  (columns × rows × months) → 400 `TooLarge`.
-- **REF-20 [Required]** A climatology without depth levels is surface only: the synthetic
-  field, and any installed file without them. Its collection describes no vertical
+  (columns × rows × months) → 400 `TooLarge`. These are the shapes of a climatology
+  without depth levels; one with levels, the synthetic field included, adds a `z` to
+  each (REF-22).
+- **REF-20 [Required]** A climatology without depth levels is surface only: an installed
+  file without them (the synthetic field has levels, REF-06). Its collection describes no vertical
   extent, its answers have no `z` axis, and a query of any type that carries a `z`
   parameter, whatever its value (one level, a range, a list, or nothing), answers 400
   `InvalidParameter`; it is never answered with surface values. A `bbox` that is not

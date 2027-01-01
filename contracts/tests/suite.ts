@@ -474,7 +474,9 @@ export function defineContractTests(target: Target): void {
         checked++;
       }
       expect(checked).toBeGreaterThan(0);
-    });
+      // The climatology columns have missing values too (a reading below the deepest
+      // level, or under the shelf), so more parameters are checked: slow in a browser.
+    }, 60_000);
     test('[FR-66] [FR-32] an area filter keeps the rows inside it, leaves out a hole, and loses no bucket', async () => {
       const raw = await c.getJson(
         `/collections/observations/items?${q()}&limit=200000&properties=pack`,
@@ -913,25 +915,100 @@ export function defineContractTests(target: Target): void {
       expect(cov.type).toBe('Coverage');
       expect(cov.ranges.temperature.values).toHaveLength(12);
     });
-    test('[FR-12] climatology EDR is surface only: any query that names a depth is refused, not answered with surface values', async () => {
+    test('[FR-12] [FR-67] climatology EDR depth levels: z chooses the nearest levels, and a depth with no level is refused', async () => {
       const at = '/collections/climatology';
+      const levels = [0, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 500];
+      const meta = await c.getJson(at);
+      expect(meta.extent.vertical).toEqual({
+        interval: [[0, 500]],
+        values: levels,
+        vrs: expect.stringContaining('positive down'),
+      });
+      // Worked by hand from the synthetic field's formula, in March: the surface values
+      // are 10.981 °C and 34.34; 100 m gives 4 + 6.981 e^-0.5, 150 m 4 + 6.981 e^-0.75,
+      // 300 m 34.34 + 0.3 (1 - e^-1).
+      const point = `${at}/position?coords=POINT(-16.2 48.5)&datetime=2026-03-09T00:00:00Z`;
+      const top = await c.getJson(point);
+      expect(top.domain.axes.z).toEqual({ values: [0] });
+      expect(top.ranges.temperature.values).toEqual([10.981]);
+      const down = await c.getJson(`${point}&z=110`);
+      expect(down.domain.axes.z).toEqual({ values: [100] });
+      expect(down.ranges.temperature.values).toEqual([8.234]);
+      // A depth exactly between two levels takes the deeper.
+      const tie = await c.getJson(`${point}&z=125`);
+      expect(tie.domain.axes.z).toEqual({ values: [150] });
+      expect(tie.ranges.temperature.values).toEqual([7.298]);
+      expect((await c.getJson(`${point}&z=300`)).ranges.salinity.values).toEqual([34.53]);
+      // Above the surface takes the shallowest level.
+      expect((await c.getJson(`${point}&z=-3`)).domain.axes.z).toEqual({ values: [0] });
+      // A box: every level without z, values by month, level, south to north, west to east.
+      const box = `${at}/cube?bbox=-17,47,-15,49&datetime=2026-03-09T00:00:00Z`;
+      const every = await c.getJson(`${box}&parameter-name=temperature`);
+      expect(every.domain.axes.z).toEqual({ values: levels });
+      expect(every.ranges.temperature).toMatchObject({
+        axisNames: ['t', 'z', 'y', 'x'],
+        shape: [1, 12, 3, 3],
+      });
+      // The cell at -16.5, 48.5 is the fourth of each level.
+      expect(every.ranges.temperature.values[3]).toBe(10.981);
+      expect(every.ranges.temperature.values[7 * 9 + 3]).toBe(8.234);
+      expect((await c.getJson(`${box}&z=0/20`)).domain.axes.z.values).toEqual([0, 5, 10, 20]);
+      const some = await c.getJson(`${box}&z=400,7.5,7&parameter-name=temperature`);
+      expect(some.domain.axes.z.values).toEqual([5, 10, 500]);
+      expect(some.ranges.temperature.shape).toEqual([1, 3, 3, 3]);
+      const area = await c.getJson(
+        `${at}/area?coords=POLYGON((-17 47,-15 47,-15 49,-17 49,-17 47))&z=100&datetime=2026-03-09T00:00:00Z&parameter-name=temperature`,
+      );
+      expect(area.ranges.temperature.values[3]).toBe(8.234);
+      // North of 60° there is nothing below 100 m: no value, not the level above.
+      const north = `${at}/position?coords=POINT(5.5 70.5)&datetime=2026-03-09T00:00:00Z`;
+      expect((await c.getJson(`${north}&z=150`)).ranges.temperature.values).toEqual([null]);
+      expect((await c.getJson(`${north}&z=100`)).ranges.temperature.values[0]).toBeGreaterThan(0);
       for (const q of [
-        'position?coords=POINT(-16 48)&z=100',
-        'radius?coords=POINT(-16 48)&within=100&within-units=km&z=100',
-        'area?coords=POLYGON((-17 47,-15 47,-15 49,-17 49,-17 47))&z=0/100',
-        'cube?bbox=-17,47,-15,49&z=0',
+        'position?coords=POINT(-16 48)&z=0/100',
+        'position?coords=POINT(-16 48)&z=600',
+        'radius?coords=POINT(-16 48)&within=100&within-units=km&z=10,200',
+        'area?coords=POLYGON((-17 47,-15 47,-15 49,-17 49,-17 47))&z=100/50',
         'cube?bbox=-17,47,-15,49&z=',
+        'cube?bbox=-17,47,-15,49&z=deep',
+        'cube?bbox=-17,47,-15,49&z=501/600',
+        'cube?bbox=-17,47,-15,49&z=0/10/20',
         'cube?bbox=-17,47,0,-15,49,100',
         'trajectory?coords=LINESTRING(-17 47,-15 49)&datetime=2000-01-15T00:00:00Z&z=10,20',
       ]) {
         const res = await c.send('GET', `${at}/${q}`);
         expect(res.status, q).toBe(400);
-        const body = await res.json();
-        expect(body.code, q).toBe('InvalidParameter');
-        if (q.includes('z=')) expect(body.description, q).toMatch(/surface/);
+        expect((await res.json()).code, q).toBe('InvalidParameter');
       }
-      const meta = await c.getJson(at);
-      expect(meta.extent.vertical).toBeUndefined();
+      const deep = await (await c.send('GET', `${at}/cube?bbox=-17,47,-15,49&z=600`)).json();
+      expect(deep.description).toContain('0, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 500');
+      // Every level of a wide box passes the size limit; one level of it does not.
+      const wide = `${at}/cube?bbox=-180,-60,180,60&datetime=2026-03-09T00:00:00Z`;
+      expect((await (await c.send('GET', wide)).json()).code).toBe('TooLarge');
+      expect((await c.send('GET', `${wide}&z=50`)).status).toBe(200);
+    });
+    test('[FR-67] [FR-12] a build compares each reading with the level nearest its own depth', async () => {
+      const start = Date.parse(dataset.time_start);
+      const span = Date.parse(dataset.time_end) - start;
+      const levels = new Set<number>();
+      for (let i = 0; i < 12; i++) {
+        const from = new Date(start + Math.floor((span * i) / 12 / 1000) * 1000);
+        const window = `${from.toISOString()}/${dataset.time_end}`;
+        const row = (
+          await c.getJson(
+            `/collections/observations/items?dataset=${dataset.id}&datetime=${window}&limit=1`,
+          )
+        ).features[0];
+        const { depth, time, climatology__temperature: compared } = row.properties;
+        expect(typeof depth, 'the demo trip records a depth').toBe('number');
+        const [lon, lat] = row.geometry.coordinates;
+        const cov = await c.getJson(
+          `/collections/climatology/position?coords=POINT(${lon} ${lat})&datetime=${time}&z=${Math.max(0, depth)}&parameter-name=temperature`,
+        );
+        expect(Math.abs(cov.ranges.temperature.values[0] - compared)).toBeLessThan(1e-6);
+        levels.add(cov.domain.axes.z.values[0]);
+      }
+      expect(levels.size, 'the trip reaches more than one level').toBeGreaterThan(1);
     });
     test('[FR-12] climatology EDR radius: the cells whose centre is within the distance, south to north then west to east', async () => {
       const meta = await c.getJson('/collections/climatology');
@@ -950,13 +1027,13 @@ export function defineContractTests(target: Target): void {
       expect(cov.domain.axes.t.values).toEqual(['2000-08-15T00:00:00Z', '2000-09-15T00:00:00Z']);
       expect(cov.domain.axes.composite).toEqual({
         dataType: 'tuple',
-        coordinates: ['x', 'y'],
+        coordinates: ['x', 'y', 'z'],
         values: [
-          [0.5, -0.5],
-          [-0.5, 0.5],
-          [0.5, 0.5],
-          [1.5, 0.5],
-          [0.5, 1.5],
+          [0.5, -0.5, 0],
+          [-0.5, 0.5, 0],
+          [0.5, 0.5, 0],
+          [1.5, 0.5, 0],
+          [0.5, 1.5, 0],
         ],
       });
       // Worked by hand from the synthetic field's formula: months outermost.
@@ -970,16 +1047,22 @@ export function defineContractTests(target: Target): void {
       ]);
       // One degree of latitude is 111.195 km: 60 nautical miles (111.12 km) falls short.
       const near = await c.getJson(`${at}&within=60&within-units=nmi`);
-      expect(near.domain.axes.composite.values).toEqual([[0.5, 0.5]]);
+      expect(near.domain.axes.composite.values).toEqual([[0.5, 0.5, 0]]);
+      // One level only, the one asked for: 35.2 + 0.3 (1 - e^-0.1) at 30 m in August.
+      const below = await c.getJson(
+        `${at}&within=60&within-units=nmi&z=28&datetime=2026-08-01T00:00:00Z`,
+      );
+      expect(below.domain.axes.composite.values).toEqual([[0.5, 0.5, 30]]);
+      expect(below.ranges.salinity.values).toEqual([35.229]);
       // Across the 180° meridian, and over a pole.
       const far = await c.getJson(
         '/collections/climatology/radius?coords=POINT(179.9 0.5)&within=120000&within-units=m',
       );
       expect(far.domain.axes.composite.values).toEqual([
-        [179.5, -0.5],
-        [-179.5, 0.5],
-        [179.5, 0.5],
-        [179.5, 1.5],
+        [179.5, -0.5, 0],
+        [-179.5, 0.5, 0],
+        [179.5, 0.5, 0],
+        [179.5, 1.5, 0],
       ]);
       const pole = await c.getJson(
         '/collections/climatology/radius?coords=POINT(0 90)&within=120&within-units=km',
@@ -1000,11 +1083,11 @@ export function defineContractTests(target: Target): void {
       expect(timed.domain.domainType).toBe('Trajectory');
       expect(timed.domain.axes.composite).toEqual({
         dataType: 'tuple',
-        coordinates: ['t', 'x', 'y'],
+        coordinates: ['t', 'x', 'y', 'z'],
         values: [
-          ['2026-08-01T00:00:00Z', -16.2, 48.5],
-          ['2027-02-10T12:00:00Z', -15.1, 49.2],
-          ['2026-12-31T23:59:59Z', 3.7, -10.4],
+          ['2026-08-01T00:00:00Z', -16.2, 48.5, 0],
+          ['2027-02-10T12:00:00Z', -15.1, 49.2, 0],
+          ['2026-12-31T23:59:59Z', 3.7, -10.4, 0],
         ],
       });
       // Worked by hand from the synthetic field's formula: August, February, December.
@@ -1025,6 +1108,14 @@ export function defineContractTests(target: Target): void {
       );
       expect(plain.ranges.temperature.values).toEqual([10.981, 10.695, 27.088]);
       expect(plain.ranges.salinity.values).toEqual([34.34, 34.32, 35.147]);
+      // The whole path at one level: 4 + (surface - 4) e^-0.5 at 100 m.
+      const under = await c.getJson(
+        `${base}LINESTRING(-16.2 48.5,-15.1 49.2,3.7 -10.4)&datetime=2026-03-09T00:00:00Z&z=100`,
+      );
+      expect(under.domain.axes.composite.values.map((v: unknown[]) => v[3])).toEqual([
+        100, 100, 100,
+      ]);
+      expect(under.ranges.temperature.values).toEqual([8.234, 8.061, 18.004]);
       // Each point agrees with the position query for the same place and month.
       const point = await c.getJson(
         '/collections/climatology/position?coords=POINT(3.7 -10.4)&datetime=2026-03-09T00:00:00Z',

@@ -493,9 +493,43 @@ def quick_look(folder: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]
 # --- climatology (REF-06, MOD-20) ----------------------------------------------------------
 
 
-def synthetic_climatology(variable: str, lat: float, lon: float, time: int) -> float | None:
+#: REF-06: the synthetic climatology's depth levels, in metres below the surface.
+SYNTHETIC_LEVELS = [0, 5, 10, 20, 30, 50, 75, 100, 150, 200, 300, 500]
+
+
+def level_for(levels: list[int], depth: object) -> int | None:
+    """REF-21, read literally: no level for a missing depth or one below the deepest;
+    otherwise the nearest, and of two equally near the deeper."""
+    if not isinstance(depth, int | float) or math.isnan(depth) or depth > levels[-1]:
+        return None
+    best = levels[0]
+    for level in levels[1:]:
+        if abs(level - depth) <= abs(best - depth):
+            best = level
+    return best
+
+
+def synthetic_climatology(
+    variable: str, lat: float, lon: float, time: int, depth: object = 0
+) -> float | None:
     """REF-06, read literally: the cell centre is ``floor + 0.5`` on each axis, so a position
-    exactly on a cell edge takes the larger cell, and the month is the UTC calendar month."""
+    exactly on a cell edge takes the larger cell, the month is the UTC calendar month, and
+    the value is that of the level for the depth (none where there is no level, or below
+    100 m in a cell centred north of 60°)."""
+    level = level_for(SYNTHETIC_LEVELS, depth)
+    surface = _synthetic_surface(variable, lat, lon, time)
+    if level is None or surface is None:
+        return None
+    if math.floor(lat) + 0.5 > 60 and level > 100:
+        return None
+    if variable == "temperature":
+        v = 4 + (surface - 4) * math.exp(-level / 200)
+    else:
+        v = surface + 0.3 * (1 - math.exp(-level / 300))
+    return math.floor(1000 * v + 0.5) / 1000
+
+
+def _synthetic_surface(variable: str, lat: float, lon: float, time: int) -> float | None:
     yc, xc = math.floor(lat) + 0.5, math.floor(lon) + 0.5
     month = _civil_month(time // 86_400_000)
     s = math.cos(2 * math.pi * (month - 8) / 12) * (1 if lat >= 0 else -1)
